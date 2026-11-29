@@ -11,7 +11,8 @@ the constants of the ST11 formula are read from the frozen files, never written 
   protocol text        sections 0 (determinism), 6.4 2a (exact rationals), 8, 9 (G0, T1-T3, CI levels, words,
                        vocabulary), 10 step 2 and 6 (preflight, ST3), 11 (FLOPs), 12 (ST11 formula), 13 (ST18)
   the E1-PILOT freeze commit (git cat-file; protocol "沿用 Pilot"): SEARCH_SPACE.json hardware check (ST8,
-                       interpretation V1-I8), the section 10 record template and the section 11 stop rows.
+                       interpretation V1-I8), the protocol text (the section 10 record template, the section 11 stop
+                       rows of the stops E1-V1 keeps unchanged, the section 8 "过难" bound; contract.Pilot).
 
 Where a value is written inside a sentence, the whole sentence is matched (re.fullmatch) and the number taken from it:
 a sentence that differs from the one this implementation was written for stops with IMPLEMENTATION_FAIL, so a changed
@@ -569,6 +570,28 @@ def _compute(fz, protocol_text):
                    dev_evaluations=dev_ev)
 
 
+@dataclass(frozen=True)
+class Pilot:
+    """The E1-PILOT protocol at its freeze commit (protocol v1: "沿用 Pilot 第 x 节"; read as V1-I3, V1-I8)."""
+    commit: str
+    protocol_text: str
+    too_hard_below: float           # Pilot section 8: seed-average Acc(F) below it is "对该模型与该训练量过难"
+
+
+def _pilot(fz, gate0):
+    commit = re.fullmatch(r".*, frozen commit ([0-9a-f]{40})", fz.dose_space["origin"]["pilot_protocol"]).group(1)
+    text = FZ.git_blob(fz.repo_root, commit, PILOT_REL + "/METRIX_E1_PROTOCOL.md").decode("utf-8")
+    hard, lo, hi = _fm(r"- seed-average `Acc\(F, DEV-QA, learned\)` < %s 记为“对该模型与该训练量过难”;在 \[%s, %s\) 记为 "
+                       r"OPTIMIZATION_OR_CAPACITY_UNRESOLVED。两者都属于 PIPELINE_NOT_QUALIFIED。" % (NUM, NUM, NUM),
+                       protocol_line(text, "- seed-average `Acc(F, DEV-QA, learned)` <"), "Pilot section 8 too-hard line").groups()
+    _eq(float(lo), float(hard), "Pilot too-hard bound vs unresolved interval")
+    _eq(float(hi), gate0.g5_acc_min, "Pilot unresolved interval upper bound vs E1-V1 G0.5")
+    v1 = _fm(r".*F 的正确率 < %s 与 \[%s, %s\) 的标注沿用 Pilot 第 8 节。.*" % (NUM, NUM, NUM),
+             protocol_line(fz.protocol_text, "任一不满足 → PIPELINE_NOT_QUALIFIED"), "protocol 9.1 Pilot labels").groups()
+    _eq(tuple(float(x) for x in v1), (float(hard), float(lo), float(hi)), "protocol 9.1 vs Pilot section 8 labels")
+    return Pilot(commit=commit, protocol_text=text, too_hard_below=float(hard))
+
+
 def preflight_steps(protocol_text):
     """Protocol section 10 step 2: F, L, A each run the first n steps for the timing (ST11)."""
     return int(_fm(r"2\. 预检\(ST11\):在 A100 上跑 F、L、A 各前 (\d+) 步并计时,.*", protocol_line(protocol_text, "2. 预检(ST11)"),
@@ -600,6 +623,7 @@ class Contract:
     statuses: tuple
     preflight_steps: int
     training_seeds: tuple
+    pilot: Pilot
 
 
 def load(fz):
@@ -609,7 +633,8 @@ def load(fz):
     dose = _dose(fz, methods, text)
     ev = _evaluation(fz)
     _eq(ev.endoftext_id, training.endoftext_id, "endoftext id")
+    gate0 = _gate0(text)
     return Contract(training=training, methods=methods, dose=dose, evaluation=ev, statistics=_statistics(fz, text),
-                    gate0=_gate0(text), gate_d=_gate_d(fz, text), comparisons=_comparisons(fz, dose, ev, text),
+                    gate0=gate0, gate_d=_gate_d(fz, text), comparisons=_comparisons(fz, dose, ev, text),
                     compute=_compute(fz, text), statuses=check_status_vocabulary(text),
-                    preflight_steps=preflight_steps(text), training_seeds=methods["F"].seeds)
+                    preflight_steps=preflight_steps(text), training_seeds=methods["F"].seeds, pilot=_pilot(fz, gate0))

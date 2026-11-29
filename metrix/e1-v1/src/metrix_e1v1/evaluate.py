@@ -15,9 +15,10 @@ The D2 letters: ' A', ' B', ' C', ' D' must each be one token with the ids of th
 to the context must add exactly that one token; otherwise HALTED (Implementation Task Order section 12;
 check_d2_letters, d2_context).
 
-TEST (split "test") is not evaluated by this version of the module: the TEST gate (testgate.py: ST10 from the
-committed records, the TEST marker, TEST evaluated once) is wired in the second work commit of stage B; until then
-evaluate_model refuses split "test".
+TEST (split "test", formal mode only; protocol 9.5): evaluate_model first verifies the authorization
+(leakage.verify_authorization), then the TEST session of this process (testgate.require_test_session: the marker
+commit, the TEST rows of the marker, ST10 from the committed records, the model and its parts in the marker, its
+state_sha256), then the GPU, and claims the model once (testgate.claim_checkpoint) right before it is evaluated.
 
 Ported from metrix/e1-pilot/src/metrix_e1/evaluate.py (PROVENANCE.md); D2 and the E1-V1 evaluation contents are new.
 """
@@ -364,20 +365,33 @@ PART_FILES = {"dev": {"qa": "dev_qa.jsonl", "d1": "general_dev.jsonl", "d2": "d2
 
 
 def evaluate_model(model, tok, data, templates, ev, mode, device, split="dev", parts=DEV_PARTS, with_s_mapping=False,
-                   batch_size=64):
+                   batch_size=64, test=None):
     """One evaluation of protocol section 5 (DEV: DEV-QA, TRAIN closed book, D1 DEV, D2 DEV; no EM). `data`: the
     parsed files of the data directory (smoke mode: reduced by smoke_subset). Returns {"split", "parts", "qa",
-    "cb", "d1", "d2"[, "em"][, "s_mapping_qa", "s_mapping_cb"]} with every per-unit row. Split "test" is refused in
-    this version (see the module docstring)."""
-    if split != "dev":
-        raise ImplementationFail("TEST evaluation is refused: the TEST gate (testgate.py) is wired in the second work "
-                                 "commit of stage B")
+    "cb", "d1", "d2"[, "em"][, "s_mapping_qa", "s_mapping_cb"]} with every per-unit row. Split "test": `test` =
+    {"fz", "contract", "authorization", "session", "name", "repo_root"} (see the module docstring)."""
+    if split not in PART_FILES:
+        raise ValueError("split %r" % (split,))
     if with_s_mapping and split != "dev":
         raise ValueError("S's own-mapping accuracy is reported on DEV only")
     bad = [p for p in parts if p not in ("qa", "cb", "d1", "d2", "em")]
     if bad or ("em" in parts and split == "dev"):
         raise ValueError("evaluation parts %r (DEV has no EM, protocol 5)" % (parts,))
-    require_gpu(mode, device)
+    if split == "test":
+        if not mode.formal:
+            raise ImplementationFail("TEST is evaluated in formal mode only (%s mode; protocol 9.5)" % mode.name)
+        from . import leakage as LK
+        from . import testgate as TG
+        t = test or {}
+        if not t.get("fz"):
+            raise ImplementationFail("TEST path refused: the frozen files and the TEST session are needed")
+        LK.verify_authorization(t.get("authorization"), t["fz"])
+        TG.require_test_session(t["fz"], t["contract"], t["authorization"], t.get("session"), t.get("name"), parts,
+                                data, model, t["repo_root"])
+        require_gpu(mode, device)
+        TG.claim_checkpoint(t["session"], t["name"])
+    else:
+        require_gpu(mode, device)
     data = smoke_subset(data, mode, ev)
     facts, cands, files = data["facts.jsonl"], data["candidates.json"], PART_FILES[split]
     out = {"split": split, "parts": list(parts)}

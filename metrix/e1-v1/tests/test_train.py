@@ -18,7 +18,7 @@ from fractions import Fraction
 import pytest
 import torch
 
-from conftest import small_contract, tiny_model
+from conftest import GUARD, small_contract, tiny_model
 from metrix_e1v1 import evaluate as EV
 from metrix_e1v1 import iso as ISO
 from metrix_e1v1 import mode as M
@@ -88,7 +88,7 @@ def test_formal_mode_cannot_take_smoke_reductions(contract):
 def test_formal_and_preflight_refuse_the_cpu(contract, tok, data_rows):
     for mode in (M.FORMAL_MODE, M.preflight_mode(contract)):
         with pytest.raises(ImplementationFail, match="only on the GPU"):
-            T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), contract, mode, "cpu")
+            T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), contract, mode, "cpu", margin=GUARD)
     with pytest.raises(ImplementationFail):
         EV.require_gpu(M.FORMAL_MODE, "cpu")
 
@@ -144,7 +144,7 @@ def test_2_dose_point_evaluation_does_not_change_training(method, contract, fz, 
                      ("evaluation_no_save", _evaluator(tok, data_rows, fz, c, mode)),
                      ("evaluation_and_save", _evaluator(tok, data_rows, fz, c, mode, save_dir=tmp_path / method))):
         model = tiny_model()
-        res = T.train_run(model, tok, data_rows, spec, c, mode, "cpu", on_dose_point=cb)
+        res = T.train_run(model, tok, data_rows, spec, c, mode, "cpu", margin=GUARD, on_dose_point=cb)
         runs[case] = (T.state_sha256(model), [(e["loss"], e["grad_norm"]) for e in res.log], res)
     hashes = {k: v[0] for k, v in runs.items()}
     assert len(set(hashes.values())) == 1, hashes
@@ -165,7 +165,7 @@ def test_2_a_random_stream_change_is_detected(contract, tok, data_rows):
         torch.rand(1)
         return {}
     with pytest.raises(ImplementationFail, match="changed a random stream"):
-        T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), c, M.smoke_mode(2), "cpu", on_dose_point=bad)
+        T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), c, M.smoke_mode(2), "cpu", margin=GUARD, on_dose_point=bad)
 
 
 def test_2_evaluation_runs_in_eval_mode_without_gradients(contract, tok, data_rows):
@@ -175,7 +175,7 @@ def test_2_evaluation_runs_in_eval_mode_without_gradients(contract, tok, data_ro
     def cb(event):
         seen.append((event["model"].training, torch.is_grad_enabled()))
         return {}
-    T.train_run(tiny_model(), tok, data_rows, T.RunSpec("A", 101), c, M.smoke_mode(2), "cpu", on_dose_point=cb)
+    T.train_run(tiny_model(), tok, data_rows, T.RunSpec("A", 101), c, M.smoke_mode(2), "cpu", margin=GUARD, on_dose_point=cb)
     assert seen == [(False, False)] * 3
 
 
@@ -241,7 +241,7 @@ def test_3_dose_point_handler_saves_in_place_by_6_7(method, acqs, want, contract
     spec = T.RunSpec(method, 101)
     h = T.dose_point_handler(spec, c, evaluate=lambda m: {"stub": True}, acquisition=lambda ev: next(script),
                              ckpt_dir=tmp_path, base_state_sha256="0" * 64 if method == "L" else None)
-    res = T.train_run(tiny_model(), tok, data_rows, spec, c, M.smoke_mode(1), "cpu", on_dose_point=h)
+    res = T.train_run(tiny_model(), tok, data_rows, spec, c, M.smoke_mode(1), "cpu", margin=GUARD, on_dose_point=h)
     saved = [d["pass"] for d in res.dose_points if d["checkpoint"]]
     assert saved == want and sorted(p.name for p in tmp_path.iterdir()) == ["%s-pass%02d.pt" % (spec.name, k) for k in want]
     assert h.acquisitions == [Fraction(x) for x in acqs]
@@ -249,6 +249,17 @@ def test_3_dose_point_handler_saves_in_place_by_6_7(method, acqs, want, contract
         b = ISO.bracket(h.acquisitions, t, c.dose.tau_dev)
         if b["status"] == ISO.BRACKETED:
             assert {c.dose.passes[b["lo"] - 1], c.dose.passes[b["hi"] - 1]} <= set(saved)
+
+
+def test_3_dose_point_handler_refuses_a_float_acquisition(contract, tok, data_rows, tmp_path):
+    """Protocol 6.4 2a: the acquisitions of 6.7 are exact; a float (0.7 is 0.6999... as a binary fraction) is refused
+    instead of being converted (code-reviewer round 2 of the first work commit, MAJOR)."""
+    c = small_contract(contract, passes=4, ladder=(1, 2, 3, 4))
+    spec = T.RunSpec("A", 101)
+    h = T.dose_point_handler(spec, c, evaluate=lambda m: {}, acquisition=lambda ev: 0.7, ckpt_dir=tmp_path)
+    with pytest.raises(ImplementationFail, match="not an exact fraction"):
+        T.train_run(tiny_model(), tok, data_rows, spec, c, M.smoke_mode(1), "cpu", margin=GUARD, on_dose_point=h)
+    assert not list(tmp_path.iterdir())
 
 
 def test_full_checkpoint_stores_the_tied_embedding_once(contract, tmp_path):
@@ -269,7 +280,7 @@ def test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise(contract, 
     base_hash = T.state_sha256(tiny_model())
     model = tiny_model()
     spec = T.RunSpec("L", 202)
-    T.train_run(model, tok, data_rows, spec, c, mode, "cpu")
+    T.train_run(model, tok, data_rows, spec, c, mode, "cpu", margin=GUARD)
     info = T.save_checkpoint(model, spec, 4, tmp_path, base_state_sha256=base_hash)
     payload = torch.load(info["path"], map_location="cpu", weights_only=True)
     assert payload["kind"] == "lora_adapter" and payload["base_state_sha256"] == base_hash
@@ -292,7 +303,7 @@ def test_full_checkpoint_reload_and_no_overwrite(contract, tok, data_rows, tmp_p
     c = small_contract(contract)
     model = tiny_model()
     spec = T.RunSpec("P+", 101)
-    T.train_run(model, tok, data_rows, spec, c, M.smoke_mode(1), "cpu")
+    T.train_run(model, tok, data_rows, spec, c, M.smoke_mode(1), "cpu", margin=GUARD)
     info = T.save_checkpoint(model, spec, c.methods["P+"].passes, tmp_path)
     reloaded, sha = T.reload_checkpoint(info["path"], tiny_model, c, spec, M.smoke_mode(1))
     assert sha == info["state_sha256"]
@@ -308,7 +319,7 @@ def test_st6_non_finite(contract, tok, data_rows):
     with torch.no_grad():
         m.model.embed_tokens.weight.fill_(float("nan"))
     with pytest.raises(T.NonFinite) as e:
-        T.train_run(m, tok, data_rows, T.RunSpec("F", 101), c, M.smoke_mode(2), "cpu")
+        T.train_run(m, tok, data_rows, T.RunSpec("F", 101), c, M.smoke_mode(2), "cpu", margin=GUARD)
     assert (e.value.stop, e.value.status) == ("ST6", "IMPLEMENTATION_FAIL")
 
 
@@ -324,8 +335,8 @@ def test_arm_a_base_copy_is_frozen_and_anchor_kl_is_zero_at_start(contract, tok,
 
 def test_controls_use_the_f_code_path(contract, tok, data_rows):
     c = dataclasses.replace(small_contract(contract))
-    res = T.train_run(tiny_model(), tok, data_rows, T.RunSpec("Z0", 303), c, M.smoke_mode(2), "cpu")
+    res = T.train_run(tiny_model(), tok, data_rows, T.RunSpec("Z0", 303), c, M.smoke_mode(2), "cpu", margin=GUARD)
     assert res.steps_run == 4 and [d["pass"] for d in res.dose_points] == [2] and res.dose_points[0]["dose_index"] is None
     assert all(e["lr"] == 0.0 for e in res.log)
     with pytest.raises(ImplementationFail, match="not a seed"):
-        T.train_run(tiny_model(), tok, data_rows, T.RunSpec("Z0", 404), c, M.smoke_mode(2), "cpu")
+        T.train_run(tiny_model(), tok, data_rows, T.RunSpec("Z0", 404), c, M.smoke_mode(2), "cpu", margin=GUARD)

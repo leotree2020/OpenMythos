@@ -114,14 +114,16 @@ def iso_points(curves, dose, tau_dev=None):
 
 
 def acq_test(test_acc_lo, test_acc_hi, w):
-    """Protocol 6.5, one seed: (1 - w_s) Acc(X_s@lo, TEST) + w_s Acc(X_s@hi, TEST), exact."""
-    w = Fraction(w)
-    return (1 - w) * Fraction(test_acc_lo) + w * Fraction(test_acc_hi)
+    """Protocol 6.5, one seed: (1 - w_s) Acc(X_s@lo, TEST) + w_s Acc(X_s@hi, TEST), exact (a float is refused,
+    protocol 6.4 2a)."""
+    lo, hi, w = _exact([test_acc_lo, test_acc_hi, w])
+    return (1 - w) * lo + w * hi
 
 
 def match_status(acq_x, acq_f, tau_test):
-    """Protocol 6.5: |Acq_TEST(X, t) - Acq_TEST(F, t)| > tau_TEST -> MATCH_FAILED (exact)."""
-    return MATCH_FAILED if abs(Fraction(acq_x) - Fraction(acq_f)) > Fraction(tau_test) else MATCHED
+    """Protocol 6.5: |Acq_TEST(X, t) - Acq_TEST(F, t)| > tau_TEST -> MATCH_FAILED (exact; a float is refused)."""
+    x, f, tau = _exact([acq_x, acq_f, tau_test])
+    return MATCH_FAILED if abs(x - f) > tau else MATCHED
 
 
 def comparison_status(status_x, status_f):

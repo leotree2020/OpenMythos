@@ -98,6 +98,16 @@ def test_test_uses_the_dev_w_and_match_failed():
     assert ISO.match_status(f - Fr("0.06"), f, Fr("0.05")) == ISO.MATCH_FAILED
 
 
+def test_test_matching_refuses_floats():
+    """Protocol 6.4 2a: TEST acquisitions are exact; at |delta| = 0.05 a float would flip the match."""
+    assert ISO.match_status(Fr("0.75"), Fr("0.70"), Fr("0.05")) == ISO.MATCHED
+    assert Fr(0.75) - Fr(0.7) > Fr("0.05")                                  # why floats are refused
+    with pytest.raises(TypeError, match="not exact"):
+        ISO.match_status(0.75, Fr("0.70"), Fr("0.05"))
+    with pytest.raises(TypeError, match="not exact"):
+        ISO.acq_test(0.6, Fr("0.8"), Fr(1, 2))
+
+
 def test_per_unit_interpolation_uses_float_weights():
     w = Fr(11, 24)
     got = ISO.interpolate([1.0, 2.0], [3.0, -1.0], w)

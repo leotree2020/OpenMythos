@@ -12,7 +12,7 @@ from metrix_e1v1 import damage_data as DD
 from metrix_e1v1 import data as D
 from metrix_e1v1 import interpretations as INT
 from metrix_e1v1 import leakage as LK
-from metrix_e1v1.errors import Halted, ImplementationFail
+from metrix_e1v1.errors import ProtocolStop, Halted, ImplementationFail
 
 
 def test_row_prefix_regex_is_the_protocols(fz):
@@ -75,8 +75,9 @@ def test_test_builders_refuse_without_authorization(fz, tmp_path, auth):
 
 
 def test_test_builders_refuse_in_the_current_state(fz, tmp_path, monkeypatch):
-    """A TestAuthorization for the freeze commit is refused while interpretations are PENDING, and in stage A in any
-    case; one for another commit is refused too."""
+    """A TestAuthorization for the freeze commit is refused while interpretations are PENDING, and, with the PENDING
+    check replaced in this process, because the records and the approval TEST needs are not committed and pushed
+    (testgate.verify); one for another commit is refused too."""
     dp = DD.damage_params(fz)
     missing = tmp_path / "missing"
     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
@@ -87,7 +88,7 @@ def test_test_builders_refuse_in_the_current_state(fz, tmp_path, monkeypatch):
     with pytest.raises(ImplementationFail, match="authorization for freeze commit"):
         LK.verify_authorization(LK.TestAuthorization("1" * 40, "", ""), fz)
     monkeypatch.setattr(INT, "pending_problem", lambda: None)
-    with pytest.raises(ImplementationFail, match="in stage A no TEST path runs"):
+    with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         DD.build_d2_test(fz, dp, missing, [], [], [], auth)
     assert not missing.exists()
 

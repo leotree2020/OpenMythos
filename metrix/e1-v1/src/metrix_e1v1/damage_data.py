@@ -13,8 +13,9 @@ DEV (section 10 step 1, called by data.generate):
   d2_dev.jsonl       the D2 DEV source rows in the order rng_rule(DATA_SEED, <purpose>).shuffle(list(range(n))); items
                      without exactly 4 options or with an answer outside 0-3, then L8 hits, then L6 hits are excluded;
                      the first 800 are kept. Rows {"item", "source_row", "subject", "prompt", "answer"}.
-TEST (section 10 step 10 only): build_d1_test, build_d2_test; both call leakage.verify_authorization first, which in
-stage A refuses every call. Before step 10 the TEST sources are only hashed as whole files (data.check_inputs), the
+TEST (section 10 step 10 only): build_d1_test, build_d2_test; both call leakage.verify_authorization first, which
+refuses unless the TEST authorization of testgate.py holds (no PENDING interpretation; the pushed records and the
+approval of test_generation). Before step 10 the TEST sources are only hashed as whole files (data.check_inputs), the
 eval_sets.jsonl rows matched on the row-prefix bytes and counted (count_rows), and the D2 TEST parquet's row count read
 from the file footer (parquet_rows). No test row is decoded or parsed before step 10.
 

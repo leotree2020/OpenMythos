@@ -85,10 +85,16 @@ def test_dev_evaluation_contents(tok, contract, fz, data_rows):
     assert EV.smoke_subset(data_rows, M.FORMAL_MODE, contract.evaluation) is data_rows
 
 
-def test_test_split_is_refused_in_this_version(tok, contract, fz, data_rows):
-    with pytest.raises(ImplementationFail, match="TEST evaluation is refused"):
-        EV.evaluate_model(tiny_model(), tok, data_rows, fz.templates, contract.evaluation, M.smoke_mode(2), "cpu",
-                          split="test")
+def test_test_split_needs_formal_mode_and_the_test_session(tok, contract, fz, data_rows):
+    """TEST is evaluated in formal mode only, after the authorization and the TEST session (protocol 9.5; the
+    gate itself is test 12, tests/test_testgate.py); every refusal comes before any model or row is used."""
+    args = (tiny_model(), tok, data_rows, fz.templates, contract.evaluation)
+    with pytest.raises(ImplementationFail, match="TEST is evaluated in formal mode only"):
+        EV.evaluate_model(*args, M.smoke_mode(2), "cpu", split="test")
+    with pytest.raises(ImplementationFail, match="the TEST session are needed"):
+        EV.evaluate_model(*args, M.FORMAL_MODE, "cpu", split="test")
+    with pytest.raises(ImplementationFail, match="no TestAuthorization"):
+        EV.evaluate_model(*args, M.FORMAL_MODE, "cpu", split="test", test={"fz": fz})
 
 
 def test_general_nll_definition(tok, contract, data_rows):

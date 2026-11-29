@@ -25,8 +25,9 @@ no TEST question is instantiated). The matchers of L6 and L8 (shares_ngram, V1St
 rules of the damage sets (damage_data.py), so L6 and L8 are 0 by construction; the checks still run (protocol 3).
 
 TEST part (section 10 step 10): run_test_part(), reachable only with a TestAuthorization that verify_authorization()
-accepts; its report holds counts only for everything that concerns TEST rows (protocol 3 "只输出计数"). In stage A of the Implementation Task Order no TEST path can run: verify_authorization() refuses every
-authorization (the step 10 driver and the content checks of the committed records are stage B). The counting
+accepts; its report holds counts only for everything that concerns TEST rows (protocol 3 "只输出计数").
+verify_authorization() re-checks the authorization against the committed and pushed records and the Owner approval
+(testgate.verify; stage B); while an interpretation is PENDING it refuses every TEST path. The counting
 functions below take in-memory lists and read no file, so the same functions serve both parts.
 
 Command (SPLIT_MANIFEST.json leakage_checks.command; also python -m metrix_e1v1.leakage):
@@ -303,24 +304,26 @@ def run_gate0(fz, data):
 # ----------------------------------------------------------------------------------------- TEST part (step 10)
 
 class TestAuthorization:
-    """The permission of a TEST path (section 10 step 10 and 11). Built only by the step 10 driver (stage B) once its
-    preconditions hold; every TEST path re-checks it with verify_authorization()."""
+    """The permission of a TEST path (section 10 steps 10 and 11), built by testgate.authorize once its preconditions
+    hold (the sha256 of the pushed selection freeze, Gate 0 and Gate D records and of the approval of test_generation);
+    every TEST path re-checks it with verify_authorization()."""
     __test__ = False        # not a pytest test class
 
-    def __init__(self, frozen_commit, selection_record_sha256, approval_sha256):
+    def __init__(self, frozen_commit, selection_record_sha256, approval_sha256, gate0_record_sha256=None,
+                 gate_d_record_sha256=None):
         self.frozen_commit = frozen_commit
         self.selection_record_sha256 = selection_record_sha256
         self.approval_sha256 = approval_sha256
-
-
-STAGE_A_REFUSAL = ("TEST path refused: the step 10 driver and the checks of the committed selection freeze record and "
-                   "of the TEST approval belong to stage B of the Implementation Task Order; in stage A no TEST path runs")
+        self.gate0_record_sha256 = gate0_record_sha256
+        self.gate_d_record_sha256 = gate_d_record_sha256
 
 
 def verify_authorization(authorization, fz):
-    """Every TEST path (damage_data.build_d1_test, build_d2_test, run_test_part) calls this first. Refuses
-    (IMPLEMENTATION_FAIL) without a TestAuthorization for the freeze commit `fz` runs with, while an interpretation of
-    interpretations.py is PENDING (Task Order section 2), and, in stage A, in every case (STAGE_A_REFUSAL)."""
+    """Every TEST path (damage_data.build_d1_test, build_d2_test, run_test_part, test_data.build_test_qa,
+    evaluate.evaluate_model on TEST) calls this first. Refuses (IMPLEMENTATION_FAIL) without a TestAuthorization for
+    the freeze commit `fz` runs with, while an interpretation of interpretations.py is PENDING (Task Order section 2),
+    and unless the authorization is still bound to the committed and pushed records and approval of the repository of
+    `fz` (testgate.verify: the checkout at the remote branch's latest commit, ST13, ST16)."""
     if not isinstance(authorization, TestAuthorization):
         raise ImplementationFail("TEST paths run only in section 10 step 10 (no TestAuthorization)")
     if authorization.frozen_commit != fz.record.commit:
@@ -329,7 +332,8 @@ def verify_authorization(authorization, fz):
     problem = INT.pending_problem()
     if problem:
         raise ImplementationFail("TEST path refused: %s" % problem)
-    raise ImplementationFail(STAGE_A_REFUSAL)
+    from . import testgate as TG
+    return TG.verify(authorization, fz, fz.repo_root)
 
 
 TEST_CHECKS = ("L3a", "L3b", "L4", "L5", "L6", "L8")

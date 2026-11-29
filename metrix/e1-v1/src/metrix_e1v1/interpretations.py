@@ -117,6 +117,51 @@ ENTRIES = (
              "checkpoints of its bracketed seeds are not evaluated on TEST: by rule 4 the method takes part in no "
              "comparison at t, and 6.5 matches only comparable (X, t). TEST is evaluated once, so this cannot be "
              "extended afterwards (code-reviewer round 1 of stage B, MAJOR 3)."},
+    {"id": "V1-I18", "status": PENDING, "stage": "B", "where": "stops.require_margin_record, train.train_run (margin)",
+     "protocol": "7.6 (时机), 13 ST15",
+     "text": "'提交并推送' of the MARGIN_RECORD is read as for the approvals (V1-I1): results/margin_record.json is in the "
+             "latest commit of the remote branch (fetched now) with the same blob in HEAD and the working tree, and is "
+             "a record of kind margin of the run's mode for the freeze commit. Every training run of section 10 step 6 "
+             "or later (F, S, Y, L, A; not the preflight) is refused before it trains without that proof: BLOCKED with "
+             "no stop code, since ST15 is the event that such a run took place (IMPLEMENTATION_FAIL), which the refusal "
+             "prevents. In the smoke test the record is a smoke record (mode smoke) in a throw-away repository."},
+    {"id": "V1-I19", "status": PENDING, "stage": "B", "where": "errors.ProtocolStop, stops.st17",
+     "protocol": "13 ST17, 9.6",
+     "text": "ST17 (the termination check of step 13 did not pass) carries no section 9.6 status: its action is 'do not "
+             "terminate the machine; write the missing values; check again', not a status of the run."},
+    {"id": "V1-I20", "status": PENDING, "stage": "B", "where": "gate_d.unit_compare (G-D1, G-D4, G0.8)",
+     "protocol": "7.5 G-D1 (预测(事实 QA、D2)须完全相同), 9.1 G0.8, B15",
+     "text": "The prediction rule of G-D1 and G-D4 is applied to the TRAIN closed book as well as to the fact QA and D2 "
+             "(B15: the candidate scores of an evaluation are those of DEV-QA and of the TRAIN closed book, Pilot "
+             "G0.8). This is stricter than the words '事实 QA、D2' of G-D1 and the same as G0.8."},
+    {"id": "V1-I21", "status": PENDING, "stage": "B", "where": "gate.final_status, gate.gate_m",
+     "protocol": "9.4, 9.7 rule 3 (主比较族的两个比较都有结论词 → PASS)",
+     "text": "A primary comparison 'has a conclusion word' when it is comparable on both sides and matched on TEST; "
+             "'inconclusive' is one of the four words, so the final status is PASS also when a primary word is "
+             "inconclusive. A comparison where one side is NOT_REACHED, or MATCH_FAILED, has no word."},
+    {"id": "V1-I22", "status": PENDING, "stage": "B", "where": "testgate.authorize, testgate.verify",
+     "protocol": "9.5 (选择冻结记录提交之后、Owner 批准入库之后), 10 steps 9-10, 13 ST13, ST14, ST19, 16",
+     "text": "The TEST authorization requires, besides the committed and pushed selection freeze record and the pushed "
+             "approval of test_generation, the committed and pushed Gate 0 record with status PASS and Gate D record with "
+             "status PASS (the steps before step 9 stop otherwise, ST14, ST19). The TEST evaluation also requires the "
+             "pushed approval of test_evaluation (protocol 16 lists TEST 生成 and TEST 评测 as two approvals)."},
+    {"id": "V1-I23", "status": PENDING, "stage": "B", "where": "testgate.begin_test_evaluation, require_test_session",
+     "protocol": "9.5 (标记写明要评的全部 checkpoint 的 state_sha256), 10 step 11",
+     "text": "The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts, derived "
+             "by testgate.test_models from the pushed records (not given by the caller): N (qa, em, cb, d1, d2; the "
+             "hash of the loaded base model), F at d0 (named F-seed<s>@<dose index of d0>) and S, Y at their last pass "
+             "(S-seed<s>, Y-seed<s>), 3 seeds each, with the hashes of their pushed run records (qa, em), and every "
+             "checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2). A checkpoint that "
+             "is both F at d0 and a bracket end is one model with the union of the parts; two names with one "
+             "state_sha256 are refused. A model is evaluated on TEST only with exactly the parts of the marker, once."},
+    {"id": "V1-I24", "status": PENDING, "stage": "B", "where": "testgate.st10_record, testgate.AUDITOR_COUNTS_REL",
+     "protocol": "3 (时机: Executor 与 data-auditor 各自计算), 14; DATA_MANIFEST.json reported_values (st10_record.json counts: "
+                 "'Executor and data-auditor')",
+     "text": "results/st10_record.json is written by the step 10 driver before the data-auditor counts, so its field "
+             "counts holds the Executor's TEST-part counts; the data-auditor's L6 / L8 counts (D1, D2) are in its own "
+             "committed file audit/st10_test_counts.json (as the Pilot's audit/st10_l6_test_count.json), which the ST10 "
+             "gate reads and the TEST marker binds by sha256. The termination check reads both files (code-reviewer "
+             "round 1 of the second work commit, MAJOR 3)."},
 )
 
 

@@ -70,6 +70,16 @@ def tiny_model(seed=0, layers=2):
     return Qwen3ForCausalLM(tiny_config(layers)).eval()
 
 
+def _guard():
+    """A stops.MarginGuard for CPU training runs of section 10 step 6 and later in tests (no git repository: the
+    guard's own checks are test 8, tests/test_stops.py)."""
+    from metrix_e1v1 import stops as STP
+    return STP.MarginGuard("(test: no repository)", None, None, None)
+
+
+GUARD = _guard()
+
+
 @pytest.fixture(scope="session")
 def contract(fz):
     from metrix_e1v1 import contract as C

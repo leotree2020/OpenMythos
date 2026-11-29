@@ -41,11 +41,13 @@ import torch.nn.functional as Fn
 
 from . import frozen as FZ
 from . import iso as ISO
+from . import stops as STP
 from .errors import ImplementationFail, ProtocolStop
 
 ANCHOR_FILE = "anchor_text.jsonl"
 CURVES = ("F", "L", "A")
 CONTROLS = ("S", "Y", "Z0", "P+")
+STEP6_METHODS = ("F", "S", "Y", "L", "A")    # protocol 10 steps 6 and 8: trained only after the MARGIN_RECORD (ST15)
 LORA_KEYS = ("lora_A", "lora_B")
 
 
@@ -311,7 +313,10 @@ def dose_point_handler(spec, contract, evaluate, acquisition, ckpt_dir, base_sta
 
     def handle(event):
         ev = evaluate(event["model"])
-        a = Fraction(acquisition(ev))
+        a = acquisition(ev)
+        if type(a) is not Fraction and type(a) is not int:          # protocol 6.4 2a: Acq is exact (no float)
+            raise ImplementationFail("%s: Acq %r is not an exact fraction (protocol 6.4 2a)" % (spec.name, a))
+        a = Fraction(a)
         j = event["dose_index"]
         if j is not None:
             acqs.append(a)
@@ -465,13 +470,19 @@ def spec_has_anchor(spec):
     return spec.method == "A"
 
 
-def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None, log_fn=None):
+def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None, log_fn=None, margin=None):
     """Train `model` in place for one run. `data`: {file name: rows} of the data directory. At every dose point
     (after the last step of pass k) on_dose_point(event) is called with the model in eval mode inside
     torch.no_grad(); event = {"spec", "pass", "dose_index", "step", "model", "accounting"}; its return value (a dict)
     is stored in RunResult.dose_points with the accounting. The call must not change any random stream (checked) and
-    returns the model to training mode. Raises NonFinite (ST6) on a non-finite loss, KL or gradient norm."""
+    returns the model to training mode. Raises NonFinite (ST6) on a non-finite loss, KL or gradient norm. A run of
+    section 10 step 6 or later (F, S, Y, L, A; not the preflight) needs `margin`, the stops.MarginGuard of the
+    committed and pushed MARGIN_RECORD (stops.require_margin_record); without it the run is refused before anything is
+    trained (prevents ST15; V1-I18)."""
     tr, m = contract.training, contract.methods[spec.method]
+    if spec.method in STEP6_METHODS and not mode.preflight and not isinstance(margin, STP.MarginGuard):
+        raise ProtocolStop(None, "BLOCKED", "%s refused (prevents ST15): training from section 10 step 6 needs the "
+                           "committed and pushed MARGIN_RECORD (stops.require_margin_record)" % spec.name)
     if not mode.smoke and torch.device(device).type != "cuda":
         raise ImplementationFail("%s mode trains only on the GPU (protocol section 0)" % mode.name)
     if mode.preflight and spec.method not in CURVES:

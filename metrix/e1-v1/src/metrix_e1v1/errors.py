@@ -1,10 +1,10 @@
 """Stop and failure signals of METRIX E1-V1.
 
 Protocol v1 section 9.6 (fixed status vocabulary; the three new words NOT_REACHED, MATCH_FAILED, D2_NOT_QUALIFIED are
-not statuses of a stop and come with gate.py in stage B), section 13 (stop conditions ST1-ST19) and
+not statuses of a stop and are used by gate.py and iso.py), section 13 (stop conditions ST1-ST19) and
 section 16 (approvals, ST16); Implementation Task Order V1.0 section 12 (HALTED). A ProtocolStop carries the stop
-condition (e.g. "ST12") when one applies and the section 9.6 status the run must be given. Stage B (stops.py) adds the
-remaining stop conditions; this module holds the classes stage A needs.
+condition (e.g. "ST12") when one applies and the section 9.6 status the run must be given. stops.py raises the stop
+conditions (stops.Stop); this module holds the base class and the classes raised outside stops.py.
 """
 
 # Protocol section 9.6: the fixed vocabulary, used as stated in Pilot section 9.
@@ -14,10 +14,11 @@ STATUSES = ("PASS", "HYPOTHESIS_FAIL", "IMPLEMENTATION_FAIL", "OPTIMIZATION_FAIL
 
 class ProtocolStop(Exception):
     """A condition of the protocol that stops the run. `stop` is the section 13 code or None; `status` is a section
-    9.6 status, or None only for ST6, where no status is decided yet."""
+    9.6 status, or None only for ST6 (no status decided yet) and ST17 (the termination check: not a run status,
+    interpretation V1-I19)."""
 
     def __init__(self, stop, status, message):
-        if status not in STATUSES and not (status is None and stop == "ST6"):
+        if status not in STATUSES and not (status is None and stop in ("ST6", "ST17")):
             raise ValueError("status %r is not in the protocol section 9.6 vocabulary" % (status,))
         self.stop = stop
         self.status = status
