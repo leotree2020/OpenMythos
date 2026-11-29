@@ -6,8 +6,8 @@ Before anything is generated (no TEST row is read or decoded before these hold):
 the TestAuthorization (testgate.authorize: no PENDING interpretation, the Gate 0, Gate D and selection freeze records
 committed and pushed, the Owner approval of test_generation pushed); --out outside the repository and without TEST
 files; ST12 for the inputs and the data directory (data.verify). In the current state of the implementation the
-authorization refuses (the stage C interpretations V1-I26 onwards are PENDING; no Gate 0, Gate D or selection freeze
-record and no approval is committed and pushed).
+authorization refuses (no Gate 0, Gate D or selection freeze record and no approval is committed and pushed; nothing is
+PENDING since the Review Gate ruling on stage C, 2026-11-29, item 1).
 
 Then: test_qa.jsonl (every fact x the TEST templates of its relation, fact order then template order; protocol 2.3),
 general_test.jsonl and d2_test.jsonl (damage_data.build_d1_test, build_d2_test: 7.2 with the exclusions of 3; too few
@@ -16,12 +16,21 @@ the ST10 record is written (testgate.write_st10_record) and committed and pushed
 L6 / L8 TEST counts and the TEST evaluation follow outside this command. A push refused after generation: TEST counts
 as generated (the record in the working tree refuses any further generation), BLOCKED, the Owner decides (C1 ruling 2).
 
-  python -m metrix_e1v1.test_data --inputs DIR --data DIR --out DIR      (RESULT: PASS / RESULT: FAIL)
+Stops with a code (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50; V1-I32): when this command is given
+--stop-record FILE (a path outside the repository that does not exist yet; run_v1.py test-generate gives one under
+<work>), a protocol stop with a stop code raised by it -- ST10 (too few TEST units, protocol 7.2), ST12 (the frozen
+files, the inputs or the data directory) -- is written to FILE ({kind, code, status, message, utc}) and raised again;
+the caller (pipeline.run_test_generate) then writes and commits the experiment record of steps 10-12. A refusal or
+stop without a code is not written there (the log only).
+
+  python -m metrix_e1v1.test_data --inputs DIR --data DIR --out DIR [--stop-record FILE]   (RESULT: PASS / FAIL)
 
 Ported from metrix/e1-pilot/src/metrix_e1/test_data.py (PROVENANCE.md).
 """
 import argparse
+import json
 import sys
+import time
 from pathlib import Path
 
 from . import damage_data as DD
@@ -31,7 +40,7 @@ from . import leakage as LK
 from . import names as NM
 from . import testgate as TG
 from ._cli import run_guarded
-from .errors import ImplementationFail
+from .errors import ImplementationFail, ProtocolStop
 
 __test__ = False
 
@@ -60,12 +69,39 @@ def _outside(path, root):
     return p != r and r not in p.parents
 
 
+STOP_RECORD_KIND = "test_generate_stop"
+
+
+def write_stop_record(path, e):
+    """The stop file of --stop-record (module docstring): the stop's code, status and message."""
+    rec = {"kind": STOP_RECORD_KIND, "code": e.stop, "status": e.status, "message": str(e),
+           "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    Path(path).write_text(json.dumps(rec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m metrix_e1v1.test_data")
     ap.add_argument("--inputs", required=True)
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--stop-record", default=None,
+                    help="file outside the repository, not yet existing, for a stop with a code (IC-50)")
     a = ap.parse_args(argv)
+    if a.stop_record is not None:
+        if not _outside(a.stop_record, FZ.default_repo_root()):
+            raise ImplementationFail("--stop-record %s must lie outside the repository" % a.stop_record)
+        if Path(a.stop_record).exists():
+            raise ImplementationFail("--stop-record %s exists already" % a.stop_record)
+    try:
+        generate_test(a)
+    except ProtocolStop as e:
+        if a.stop_record is not None and e.stop is not None:
+            write_stop_record(a.stop_record, e)
+        raise
+
+
+def generate_test(a):
+    """The body of main (module docstring) for the parsed arguments `a`."""
     fz = FZ.load()
     root = fz.repo_root
     TG.code_commit(root)

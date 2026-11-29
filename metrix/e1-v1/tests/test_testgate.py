@@ -1,10 +1,12 @@
 """Implementation Task Order V1.0 section 6, test 12: the TEST gate (protocol v1 sections 9.5, 10 steps 10-11, 13 ST10,
 ST13, 16; testgate.py, test_data.py, leakage.verify_authorization).
 
-  - In the current state the TEST generator refuses (the stage C interpretations are PENDING; no record exists): the
-    authorization, the TEST builders and the command.
+  - In the current state the TEST generator refuses (no Gate 0, Gate D or selection freeze record and no approval is
+    committed and pushed; since the ruling on stage C nothing is PENDING): the authorization, the TEST builders and the
+    command.
   - With artificial TEST rows in a throw-away git repository (the five frozen files at a commit of their own, a bare
-    remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only):
+    remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only, which
+    is a no-op since nothing is PENDING):
     the authorization needs the pushed Gate 0, Gate D and selection freeze records and the pushed approval of
     test_generation (ST13, ST16); ST10 from the committed ST10 record and the data-auditor's counts (over a limit or
     different counts -> ST10); the marker, the approval of test_evaluation, every model claimed once; the result;
@@ -43,9 +45,9 @@ def git(repo, *args):
 # ------------------------------------------------------------------------------------------- current state
 
 def test_current_state_refuses_test_generation(fz, data_rows):
-    """The TEST paths refuse: the stage C interpretations are PENDING (second work commit), and no Gate 0, Gate D or
-    selection freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the
-    remote branch's latest commit)."""
+    """The TEST paths refuse: no Gate 0, Gate D or selection freeze record and no approval is committed and pushed
+    (refused, or BLOCKED when the checkout is not the remote branch's latest commit). Nothing is PENDING since the
+    ruling on stage C (2026-11-29, item 1); a PENDING entry refuses first (tests/test_damage_data.py)."""
     with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         TG.authorize(fz, fz.repo_root)
     with pytest.raises(ImplementationFail, match="no TestAuthorization"):

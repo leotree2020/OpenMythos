@@ -32,12 +32,18 @@ Commands (run_v1.py; every command prints RESULT: PASS / RESULT: FAIL, exit 0 on
                   recorded as "would stop" and the run continues.
   test-generate   step 10, on the Owner's pushed approval: python -m metrix_e1v1.test_data as a subprocess (--out
                   <work>/test), which commits the ST10 record; the data-auditor's TEST counts follow outside this
-                  command (audit/st10_test_counts.json).
-  test-evaluate   step 11: TEST evaluated once (testgate.begin_test_evaluation, every model of the marker through
+                  command (audit/st10_test_counts.json). A stop with a code of the generator (ST10: too few TEST
+                  units; ST12 of the frozen files, the inputs or the data directory) is written to a stop file in
+                  <work> and this command writes and commits the
+                  experiment record of steps 10-12 (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50).
+  test-evaluate   step 11: before the marker, every checkpoint of the marker read on the CPU with the GPU clock not
+                  open and its state_sha256 recomputed (verify_checkpoint_hashes; ruling on stage C, item 5); TEST
+                  evaluated once (testgate.begin_test_evaluation, every model of the marker through
                   evaluate.evaluate_model(split="test"), the computations of step 11, testgate.finish_test_evaluation
                   with the per-unit TEST details), then step 12's second experiment record.
-  termination-check  step 13, the Executor's self-check (termination.check); the data-auditor's check in a fresh
-                  clone follows (RUNBOOK_A100_V1.md).
+  termination-check  step 13, the Executor's self-check (termination.check: PASS, or PASS_EARLY_STOP when the run
+                  ended before step 12 because of a stop, V1-I33); the data-auditor's check in a fresh clone follows
+                  (RUNBOOK_A100_V1.md).
 
 Directories. <work> (outside the repository; refused inside it) holds the data files, the checkpoints, the preflight
 checkpoint, the device ledger and the GPU clock (formal), the TEST files and the complete TEST evaluations (formal;
@@ -48,6 +54,7 @@ Continuity (start_checks). One formal E1-V1 is one sequence of commands on one m
 step record is committed, formal refuses to run again (a restart is the Owner's decision, RUNBOOK_A100_V1.md), and
 test-generate / test-evaluate refuse a --work without the device ledger (ST9 and ST7 read it).
 """
+import copy
 import dataclasses
 import gc
 import json
@@ -98,11 +105,13 @@ GITIGNORES = (".gitignore", FZ.V1_REL + "/.gitignore")
 SMOKE_GIT = ["-c", "user.name=metrix-smoke", "-c", "user.email=metrix-smoke@invalid", "-c", "commit.gpgsign=false"]
 
 # Per-unit fields of the committed results (protocol 14: every per-unit value; no question, window or item text, no
-# token ids). TEST D2 rows carry no answer letter (only its correctness): no TEST content is committed.
+# token ids). D2 rows carry the index (0-3) of the correct option on DEV and on TEST (Review Gate ruling on stage C,
+# 2026-11-29, item 2; V1-I30): D2 correctness is recomputed from the 4 letter scores and that index; on TEST it is
+# written to results/test_details/ only after the TEST evaluation (write_test_detail, after each model's evaluation).
 QA_KEYS = ("fact_id", "template_id", "answer_index", "scores", "K", "correct", "prediction", "top2_gap")
 D1_KEYS = ("domain", "doc_id", "n_w", "nll")
 D2_KEYS = {"dev": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap"),
-           "test": ("item", "scores", "correct", "prediction", "top2_gap")}
+           "test": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap")}
 EM_KEYS = ("fact_id", "template_id", "em")
 
 
@@ -242,6 +251,7 @@ class Run:
         self.written, self.uncommitted = [], []
         self.code_commit = None
         self.step1_started = False
+        self.current_step = None                        # the step in progress (the stop step of a stop; V1-I33)
         self.approvals = {}
 
     # -- output
@@ -303,6 +313,7 @@ class Run:
         """ST12 before every step: PROTOCOL_FROZEN and the five frozen files (frozen.load), from step 2 on also the
         inputs and the whole data directory (data.verify); ST13: no TEST file in the data or TEST directory before
         the selection freeze record is committed and pushed; the commit and push preconditions."""
+        self.current_step = k
         self.fz = FZ.load(self.root)
         if k > 1:
             D.verify(self.fz, self.inputs, self.data_dir)
@@ -954,8 +965,14 @@ def final_record(r, part, status, actual, nxt, stop=None):
     return path
 
 
+def records_written(r):
+    """The records this command wrote into the repository's results (step and run records), as repository paths: the
+    termination check of an early stop requires each of them (V1-I33)."""
+    return sorted({r.rel(p) for p in r.written if not Path(p).name.startswith("experiment_record_")})
+
+
 def actual_of(r):
-    a = {"runs_completed": sorted(r.runs), "smoke_stops": r.smoke_stops}
+    a = {"runs_completed": sorted(r.runs), "smoke_stops": r.smoke_stops, "records_written": records_written(r)}
     if getattr(r, "gate_d", None):
         a["gate_d"] = r.gate_d
         a["positive_control"] = {"G-D3": r.gate_d["d1_conditions"], "D2": r.gate_d["d2_conditions"]}
@@ -1022,10 +1039,11 @@ def run_formal(r):
                "RUNBOOK_A100_V1.md); run_v1.py test-generate")
     except ProtocolStop as e:
         status = e.status or "NOT_TESTED"
-        stop, nxt = stop_dict(e), "report to the Owner (stop %s)" % (e.stop,)
+        stop, nxt = dict(stop_dict(e), step=r.current_step), "report to the Owner (stop %s)" % (e.stop,)
         r.log("STOP: %s" % e)
     except Exception as e:           # noqa: BLE001 -- a crash: the record is written, then the crash is raised
-        crash, stop, nxt = e, {"code": None, "status": None, "message": "crash: %r" % (e,)}, "report to the Owner"
+        crash, nxt = e, "report to the Owner"
+        stop = {"code": None, "status": None, "message": "crash: %r" % (e,), "step": r.current_step}
     finally:
         r.close_clock()
     final_record(r, "steps1-9", status, actual_of(r), nxt, stop)
@@ -1034,9 +1052,10 @@ def run_formal(r):
     return stop is None, status
 
 
-def test_generate_command(r, out):
-    return [sys.executable, "-m", "metrix_e1v1.test_data", "--inputs", str(r.inputs), "--data", str(r.data_dir),
-            "--out", str(out)]
+def test_generate_command(r, out, stop_record=None):
+    cmd = [sys.executable, "-m", "metrix_e1v1.test_data", "--inputs", str(r.inputs), "--data", str(r.data_dir),
+           "--out", str(out)]
+    return cmd + (["--stop-record", str(stop_record)] if stop_record is not None else [])
 
 
 def subprocess_env():
@@ -1046,15 +1065,33 @@ def subprocess_env():
     return env
 
 
+TEST_GENERATE_STEP, TEST_EVALUATE_STEP = 10, 11       # protocol section 10 steps 10 and 11 (the stop step, V1-I33)
+
+
 def run_test_generate(r):
     """Step 10 (formal, after the Owner's approval of test_generation is pushed): test_data.main as a subprocess
-    with --out <work>/test; its output passes through. Returns its exit code."""
+    with --out <work>/test and --stop-record <work>/test_generate_stop_<start>.json; its output passes through.
+    When the generator stopped with a stop code (it wrote the stop file: ST10, too few TEST units; ST12 of the frozen
+    files, the inputs or the data directory), the experiment record of steps 10-12 is written and committed with the
+    stop's status (TEST not evaluated), as the Pilot did (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50;
+    V1-I32). A refusal without a stop code leaves the log only. Returns the generator's exit code."""
     if not r.mode.formal:
         raise ImplementationFail("TEST is generated in formal mode only")
+    r.code_commit = TG.code_commit(r.root)
     start_checks(r, "test-generate")
-    cmd = test_generate_command(r, r.work / TEST_DIR)
+    stop_file = r.work / ("test_generate_stop_%s.json" % r.started)
+    cmd = test_generate_command(r, r.work / TEST_DIR, stop_file)
     r.log("running %s" % " ".join(cmd))
-    return subprocess.run(cmd, cwd=str(r.root), check=False, env=subprocess_env()).returncode
+    rc = subprocess.run(cmd, cwd=str(r.root), check=False, env=subprocess_env()).returncode
+    if stop_file.exists():
+        s = json.loads(stop_file.read_text(encoding="utf-8"))
+        stop = {"code": s["code"], "status": s["status"], "message": s["message"], "step": TEST_GENERATE_STEP}
+        present = sorted(n for n in TG.TEST_FILES if (r.work / TEST_DIR / n).exists())
+        r.log("STOP at step 10 (stop %s; TEST not evaluated): %s" % (s["code"], s["message"]))
+        final_record(r, "steps10-12", s["status"], {"stopped": s["message"], "test_begun": False,
+                                                    "test_files_present": present, "records_written": []},
+                     "report to the Owner (stop %s at step 10; TEST is not evaluated)" % s["code"], stop)
+    return rc
 
 
 def test_details_rows(ev):
@@ -1163,12 +1200,10 @@ def checkpoint_of(r, name, run_records):
 
 
 def check_checkpoint_files(r, models, run_records):
-    """Before the TEST marker (the Pilot's step 11 did the same, metrix/e1-pilot/src/metrix_e1/pilot.py): every
-    checkpoint the marker will name is a file at the committed run record's path with the run record's size (bytes),
-    and the run record's state_sha256 is the one of testgate.test_models. A missing or truncated file stops TEST before
-    it begins (BLOCKED, no stop code), not after the marker. The file is not hashed here (that would add an unbudgeted
-    read of every checkpoint); the state_sha256 of each reloaded model is checked against the marker's before its
-    evaluation (testgate.require_test_session)."""
+    """Before the TEST marker, first and cheaply: every checkpoint the marker will name is a file at the committed run
+    record's path with the run record's size (bytes), and the run record's state_sha256 is the one of
+    testgate.test_models. A missing or truncated file stops TEST before it begins (BLOCKED, no stop code), not after
+    the marker. The content of each file is checked next, on the CPU (verify_checkpoint_hashes)."""
     for name, m in models.items():
         if name == "N":
             continue
@@ -1179,6 +1214,50 @@ def check_checkpoint_files(r, models, run_records):
             raise ProtocolStop(None, "BLOCKED", "TEST not started: checkpoint %s (%s): %s bytes on disk, %s in the run "
                                "record; state_sha256 %s in the run record, %s for the marker; report to the Owner" % (
                                    name, p, size, ck["bytes"], ck["state_sha256"], m["state_sha256"]))
+
+
+def cpu_base_model(r):
+    """A fresh base model (N) on the CPU, without opening the GPU clock (formal: the pinned model of
+    <inputs>/qwen_model, its files checked against the frozen revision once per command; smoke: the random small
+    model). For verify_checkpoint_hashes."""
+    mdir = MD.model_dir(r.inputs)
+    if r.mode.formal:
+        if r.model_files is None:
+            r.model_files = MD.check_model_dir(r.fz, mdir, weights=True)
+        return T.load_model(mdir, "cpu")
+    cfg, rec = MD.smoke_config(r.fz, r.inputs)
+    r.smoke_model_record = rec
+    return MD.smoke_model(cfg, "cpu")
+
+
+def verify_checkpoint_hashes(r, models, run_records, cpu_base):
+    """Review Gate ruling on stage C, 2026-11-29, item 5 (IC-54): before the TEST marker is written, on the CPU and
+    with the GPU clock not open, every checkpoint of the marker's models (all but N) is read from its file and its
+    state_sha256 recomputed: a full checkpoint loaded into a copy of `cpu_base` (N on the CPU), an L checkpoint
+    rebuilt as V1-I11 states (the base's state_sha256 checked, the LoRA modules applied as in training, the adapter
+    loaded; train.reload_checkpoint). It must equal the state_sha256 of the pushed run record and of the marker's
+    model. A file that cannot be read or rebuilt, or another hash: stop, the marker is not written, BLOCKED (no stop
+    code; TEST not begun; V1-I32), report to the Owner. Returns {model name: recomputed state_sha256}."""
+    out = {}
+    for name, m in models.items():
+        if name == "N":
+            continue
+        spec, ck = checkpoint_of(r, name, run_records)
+        try:
+            model, sha = T.reload_checkpoint(ck["path"], lambda: copy.deepcopy(cpu_base), r.contract, spec, r.mode)
+        except Exception as e:       # noqa: BLE001 -- unreadable or not rebuildable: TEST does not begin
+            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): checkpoint %s (%s) cannot be "
+                               "read and rebuilt on the CPU: %r; report to the Owner" % (name, ck["path"], e)) from e
+        del model
+        gc.collect()
+        if sha != ck["state_sha256"] or sha != m["state_sha256"]:
+            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): checkpoint %s (%s): "
+                               "state_sha256 %s recomputed on the CPU, %s in the pushed run record, %s for the "
+                               "marker; report to the Owner" % (name, ck["path"], sha, ck["state_sha256"],
+                                                                m["state_sha256"]))
+        out[name] = sha
+        r.log("checkpoint %s: state_sha256 recomputed on the CPU equals the pushed one" % name)
+    return out
 
 
 def model_of(r, name, run_records, base):
@@ -1204,8 +1283,11 @@ def test_evaluate(r):
     result or marker (read-only), the TEST authorization (testgate.authorize: fetched, the pushed records and the
     approval of test_generation), ST12 (the inputs and the data directory, data.verify, as at the start of every
     step; the frozen files were checked when this Run was built), ST8, the TEST rows, the committed records step 11
-    reads, the base model's state_sha256, the checkpoint files of the marker's models (check_checkpoint_files), the
-    ST7 look-ahead of the whole TEST evaluation. testgate.begin_test_evaluation (the approval of
+    reads; then on the CPU with the GPU clock not open: N loaded and its state_sha256, the marker's models
+    (testgate.test_models: N's hash against the pushed N DEV record, IB-47), the checkpoint files
+    (check_checkpoint_files) and every checkpoint read and its state_sha256 recomputed (verify_checkpoint_hashes;
+    ruling on stage C, item 5); then the ST7 look-ahead of the whole TEST evaluation (ST9; the GPU clock opens), N
+    loaded on the GPU with the CPU's state_sha256. testgate.begin_test_evaluation (the approval of
     test_evaluation, ST10 from the committed records, N's hash against the pushed N DEV record, IB-47; the marker
     committed and pushed). Then every model of the marker is loaded and evaluated once with
     evaluate.evaluate_model(split="test") (none of these calls fetches: IB-24); its complete evaluation goes to
@@ -1229,17 +1311,24 @@ def test_evaluate(r):
         recs[kind], _ = R.committed_json(r.root, name)
     runs = {s.name: R.committed_json(r.root, "%s/runs/%s.json" % (RES, s.name))[0] for s in r.plan}
     r.pre = recs["preflight"]["preflight"]["measured_seconds"]
+    cpu_base = cpu_base_model(r)                    # the CPU, the GPU clock not open (ruling on stage C, item 5)
+    base_sha = T.state_sha256(cpu_base)
+    tip = TG.check_checkout(r.fz, r.root)
+    models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
+    check_checkpoint_files(r, models, runs)
+    verify_checkpoint_hashes(r, models, runs, cpu_base)
+    del cpu_base
+    gc.collect()
     full_dir = r.work / TEST_FULL_DIR
     full_dir.mkdir(parents=True, exist_ok=True)
     session, head = None, None
     try:
-        r.before_run()
-        base = r.base_model()
-        base_sha = T.state_sha256(base)
-        tip = TG.check_checkout(r.fz, r.root)
-        models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
-        check_checkpoint_files(r, models, runs)
         r.before_run(test_look_ahead(r, models))
+        base = r.base_model()
+        gpu_sha = T.state_sha256(base)
+        if gpu_sha != base_sha:
+            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): N loaded on the device has "
+                               "state_sha256 %s, on the CPU %s; report to the Owner" % (gpu_sha, base_sha))
         session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root)
         r.log("TEST marker committed and pushed (%s); %d models, each evaluated once" % (session.marker_commit,
                                                                                          len(models)))
@@ -1280,12 +1369,17 @@ def run_test_evaluate(r):
     """The command test-evaluate (V1-I32). TEST counts as begun by this process when the marker file was absent when
     the command started and is present in the working tree now (begin_test_evaluation may raise after writing it).
     Before that: a refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker
-    present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and commit
-    preconditions) writes nothing (nothing was evaluated; the Owner reads the log); a crash writes nothing and is
-    raised; a protocol stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the experiment record
-    of steps 10-12 with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the
-    stop's status; BLOCKED for a crash or a stop without a status) is written and committed whatever happens, and a
-    crash is raised again. TestAlreadyEvaluated writes nothing. Returns (completed without a stop, status)."""
+    present, the TEST authorization, a checkpoint file missing or with another size or state_sha256 -- recomputed on
+    the CPU, ruling on stage C item 5 --, the checkout and commit preconditions) writes nothing (nothing was evaluated;
+    the Owner reads the log); a crash writes nothing and is raised -- this includes a committed record that step 11
+    reads and that is missing (record.NotCommitted is not a ProtocolStop; IC-52 (a)); a protocol stop with a code (ST7
+    look-ahead, ST8, ST9, ST10, ST12 of the inputs or the data directory) writes the experiment record of steps 10-12
+    with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the stop's status;
+    BLOCKED for a crash or a stop without a status) is written whatever happens, and a crash is raised again. A written
+    record is committed and pushed unless that commit or push fails (final_record: then it stays in the working tree
+    and the failure is logged). The stop names step 11 (V1-I33). The frozen files' ST12 is raised while the Run is
+    built, before this function (no record; IC-52 (b)). TestAlreadyEvaluated writes nothing. Returns (completed
+    without a stop, status)."""
     status, stop, crash = None, None, None
     marker_before = (r.root / TG.MARKER_REL).exists()
     try:
@@ -1305,12 +1399,14 @@ def run_test_evaluate(r):
                 return False, e.status
         crash = None if isinstance(e, ProtocolStop) else e
         status = getattr(e, "status", None) or "BLOCKED"
-        stop = {"code": code, "status": status, "message": str(e)}
+        stop = {"code": code, "status": status, "message": str(e), "step": TEST_EVALUATE_STEP}
         if began:
-            actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
+            actual, nxt = ({"stopped": str(e), "test_begun": True, "records_written": []},
+                           "report to the Owner (TEST counts as evaluated)")
             r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
         else:
-            actual, nxt = {"stopped": str(e), "test_begun": False}, "report to the Owner (stop %s; TEST not begun)" % code
+            actual, nxt = ({"stopped": str(e), "test_begun": False, "records_written": []},
+                           "report to the Owner (stop %s; TEST not begun)" % code)
             r.log("STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s" % (code, e))
     final_record(r, "steps10-12", status, actual, nxt, stop)
     if crash is not None:

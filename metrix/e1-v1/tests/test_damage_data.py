@@ -55,15 +55,24 @@ def test_letter_tokens(fz, tok):
 
 # ------------------------------------------------------------------------------------- TEST builders refuse
 
-def test_interpretation_statuses_after_the_ruling_on_stage_b():
+def test_interpretation_statuses_after_the_ruling_on_stage_c():
     """V1-I1 to V1-I6 are ACCEPTED (ruling on stage A, item 1); V1-I7 to V1-I24 are ACCEPTED (ruling on stage B, item
-    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); the readings registered in stage C
-    (V1-I26 onwards, second work commit) are PENDING for Review Gate, so every TEST path refuses until they are ruled."""
+    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); V1-I26 to V1-I32 are ACCEPTED (ruling
+    on stage C, item 1) and V1-I33 (IC-74, the early stop) was registered and accepted by the same ruling (item 4):
+    nothing is PENDING (pending() is empty). The texts the ruling amends (items 1 and 2) say what the code does."""
     ids = [e["id"] for e in INT.ENTRIES]
-    assert ids == ["V1-I%d" % i for i in range(1, len(ids) + 1)] and len(ids) > 25
-    assert [e["status"] for e in INT.ENTRIES[:25]] == ["ACCEPTED（Review Gate 2026-11-29）"] * 25
-    assert INT.pending() == ids[25:] and all(e["stage"] == "C" for e in INT.ENTRIES[25:])
-    assert INT.pending_problem().startswith("interpretations not yet ruled by Review Gate: V1-I26")
+    assert ids == ["V1-I%d" % i for i in range(1, 34)]
+    assert [e["status"] for e in INT.ENTRIES] == ["ACCEPTED（Review Gate 2026-11-29）"] * 33
+    assert [e["stage"] for e in INT.ENTRIES[25:]] == ["C"] * 8
+    assert INT.pending() == [] and INT.pending_problem() is None
+    text = {e["id"]: e["text"] for e in INT.ENTRIES}
+    assert "TEST 评测会话中（TEST 标记提交到结果提交之间）不 fetch，只在本地核对" in text["V1-I1"]       # IC-6
+    assert "results/n_dev_record.json" in text["V1-I23"] and "IB-47" in text["V1-I23"]              # IC-19
+    assert "the index (0-3) of the correct option" in text["V1-I30"] and "no D2 answer" not in text["V1-I30"]
+    for words in ("record.NotCommitted", "ST12 of frozen.load", "a crash before the marker writes no record",
+                  "when that commit or push itself fails", "test-generate"):                      # IC-52, IC-50
+        assert words in text["V1-I32"], words
+    assert "PASS_EARLY_STOP" in text["V1-I33"] and "NOT_PRODUCED" in text["V1-I33"]
 
 
 def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):
@@ -89,10 +98,10 @@ def test_test_builders_refuse_without_authorization(fz, tmp_path, auth):
 
 
 def test_test_builders_refuse_in_the_current_state(fz, tmp_path):
-    """A TestAuthorization for the freeze commit is refused (the stage C interpretations are PENDING; without them the
-    records and the approval TEST needs are not committed and pushed: testgate.verify refuses, or BLOCKED when the
-    checkout is not at the remote branch's latest commit); one for another commit is refused too. The (here
-    non-existent) source is never opened."""
+    """A TestAuthorization for the freeze commit is refused (the records and the approval TEST needs are not committed
+    and pushed: testgate.verify refuses, or BLOCKED when the checkout is not at the remote branch's latest commit;
+    nothing is PENDING since the ruling on stage C); one for another commit is refused too. The (here non-existent)
+    source is never opened."""
     dp = DD.damage_params(fz)
     missing = tmp_path / "missing"
     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
