@@ -1,0 +1,23 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD ed19e5c。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON）；你的脚本写在 metrix/e1-v1/audit/ 下（本阶段建议前缀 ic_），完整 stdout 写在 metrix/e1-v1/audit/stdout/impl_c/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（Review Gate 对阶段 B 的裁决第 1–9 项）。
+
+审查对象：暂存树 064ab43b3ca485356b54fa20036e0df5740fcd93（阶段 C 的第一个工作提交；第 1 轮）。代码与测试的 diff：metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/review_input_round1_code.diff；文件清单：同目录 tree_round1.txt。工作区与暂存区相同；不要修改 metrix/e1-v1/audit/ 以外的任何文件，不要改动 git 索引、提交或远端（git write-tree 只用于核对暂存树）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求每次调用写入原文）：裁决原文「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；interpretations.py 的原文「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」。本轮不涉及 L8 的计数。
+
+运行环境：Python 解释器与依赖为 /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python（按 metrix/e1-v1/requirements.lock 安装；CPU only，没有 GPU）；输入文件目录 METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs（只有分词器、锚文本 parquet、MMLU 的两个 parquet 与 parcae 分词器，没有模型权重）。不得下载或加载模型权重；可以用随机初始化的 Qwen3 小模型（tests/conftest.py 的 tiny_model 的做法）。不得生成、读取或统计 V1 的任何 TEST（MMLU test parquet 只允许整文件 sha256 与读文件尾行数）。可以把 Executor 的代码当作被测对象在临时 git 仓库中驱动（C1 裁决第 5 项：可以运行 Executor 的探针，但预期结果须由你独立算出），不得把 Executor 的检查代码复制为你的检查。
+
+本提交执行 Review Gate 对阶段 B 的裁决（原文见 IMPL_C_OWNER_MESSAGE.md）：第 1 项（V1-I7–V1-I24 ACCEPTED）、第 3 项（IB-24：第 11 步只在 begin 与 finish 时 fetch，其间逐模型的 TEST 核对只在本地核对 HEAD 仍是本会话的标记提交）、第 4 项（V1-I25）、第 7 项（ST3 的动作以第 10 节第 6 步为准）、第 8 项（IB-47：TEST 标记中 N 的 state_sha256 必须等于已推送的 results/n_dev_record.json 中 N 的 state_sha256）、第 9 项（frozen.load 删两个参数）；另：termination 读取 ST10 记录与 data-auditor 计数文件两份（V1-I24 原文）。
+
+请用自写脚本独立核对（每项写明你的预期如何独立得出）：
+1. 解释的状态：V1-I1 至 V1-I25 全部为「ACCEPTED（Review Gate 2026-11-29）」，没有 PENDING；V1-I25 的表述与 gate.gate_m 的实际 CI 百分位一致（用你自己构造的输入驱动 gate_m，检查主比较族每个种子与 seed-average 的百分位为 1.25/98.75，其余为 2.5/97.5）。
+2. IB-24：在你自建的临时 git 仓库（裸远端路径以 leotree2020/OpenMythos.git 结尾，分支 metrix-e1-v1-protocol-v1，五个冻结文件取自冻结提交的字节）中，用人造的假 TEST 行（不是 V1 的 TEST）驱动 testgate：begin 之后，(a) 逐模型的核对（leakage.verify_authorization 带会话、testgate.require_test_session）不调用 git fetch（例如在 begin 之后让远端不可达，或记录 git 子进程的参数），(b) 远端在会话期间被他人推送时逐模型核对仍按标记提交进行，(c) finish 会 fetch 并在远端移动后拒绝，(d) 会话之外的 verify 仍然 fetch。若你只能在本进程内替换 interpretations 的检查才能走到 begin，请说明。
+3. IB-47：N 的 state_sha256 与已推送 n_dev_record 不同时，begin 在写标记之前拒绝；相同则通过。
+4. TEST 隔离：本提交的 diff 中是否新增了任何会打开 TEST 来源内容的路径（eval_sets.jsonl 的 test 行、MMLU test parquet 的行）；当前仓库状态下 TEST 生成器（python -m metrix_e1v1.test_data）是否仍拒绝运行（RESULT: FAIL，--out 不创建）。
+5. termination.check 对 data-auditor 计数文件的检查：你构造的缺失、kind 错误、计数不全、TEST 文件哈希不对应四种情形都 FAIL，正确时 PASS。
+
+提交审查结论：每项的预期、实际与是否一致；你的脚本路径与完整 stdout 路径；最后一行「结论：PASS 或 BLOCK」。只修 BLOCKER 与实质性 MAJOR（Task Order 第 9 节），其余写成 MINOR。

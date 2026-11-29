@@ -1,0 +1,91 @@
+diff --git a/metrix/e1-v1/RUNBOOK_A100_V1.md b/metrix/e1-v1/RUNBOOK_A100_V1.md
+index 53682fd..71418a8 100644
+--- a/metrix/e1-v1/RUNBOOK_A100_V1.md
++++ b/metrix/e1-v1/RUNBOOK_A100_V1.md
+@@ -6,6 +6,8 @@
+ 
+ **开始之前必须有 Owner 的批准,并已入库**(协议第 16 节;第 4 节):租卡与 H(事件 `gpu_rental`)。TEST 生成(`test_generation`)与 TEST 评测(`test_evaluation`)各需一次批准;可以事先以有条件的批准入库(第 4 节)。
+ 
++**开始之前还必须没有 PENDING 的解释**:`src/metrix_e1v1/interpretations.py` 中存在 PENDING 的解释时,一切 TEST 路径都拒绝(`testgate.authorize`);`formal` 不检查这一点。阶段 C 结束时 V1-I26–V1-I32 为 PENDING。Review Gate 裁决之后,改动解释状态的提交须经审查并推送;A100 上检出的就是该提交(或其后的提交)。这一条不满足就不租卡:否则 `formal` 跑完之后 `test-generate` 必然拒绝,而租用的机器上不改代码(上一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
++
+ **与 metrix/CLAUDE.md 的关系**:A100 上的依赖安装、输入与权重下载属于正式流程;“租卡后只跑正式流程”指不在租用的机器上开发、调试或试跑(Pilot 手册开头的读法,沿用)。依赖锁定、输入文件的哈希、数据生成与参考哈希、CPU 冒烟测试与终止前核对的演练都已在 CPU 环境完成(`reports/impl/IMPL_A_REPORT.md`、`IMPL_B_REPORT.md`、`IMPL_C_REPORT.md`)。在租用的机器上只执行本手册的命令:不改代码、不改冻结内容;出现问题时停下,报告 Owner(第 5 节总则)。`run_v1.py smoke` 只在 CPU 环境、正式运行之前运行,不在租用的机器上运行(冒烟会以子进程运行真实的 TEST 生成器来测它的拒绝)。
+ 
+ ---
+@@ -90,6 +92,8 @@ git checkout metrix-e1-v1-protocol-v1
+ echo "export REPO=$(pwd)" >> ~/metrix-vars.sh
+ git config user.name "<Executor 账户>" && git config user.email "<Executor 邮箱>"
+ { date -u; git rev-parse HEAD; git config user.name; git config user.email; } 2>&1 | tee -a "$E"
++#     没有 PENDING 的解释(开头第三段):interpretations.py 只用标准库,用系统的 python3 即可;输出必须是 "pending: None"
++{ date -u; PYTHONPATH=metrix/e1-v1/src python3 -c "from metrix_e1v1 import interpretations as I; print('pending:', I.pending_problem())"; } 2>&1 | tee -a "$E"
+ 
+ # 3.2 Python 与依赖(只用 requirements.lock;pip 固定为 26.3)。两条长命令,依次发送。3.2a 与 Pilot 手册第 3.2 节的
+ #     3.2a 逐字相同(下面 18 行原样复制;其中的 reports/… 与“本阶段”指 metrix/e1-pilot/ 与 Pilot 的阶段 C)
+@@ -161,7 +165,10 @@ $PY metrix/e1-v1/run_v1.py test-generate --inputs "$INPUTS" --work "$WORK" 2>&1
+ ```
+ 
+ 3. 提交之前,Executor 逐行查看 audit 的完整 stdout、data-auditor 的原文与转录,确认不含 TEST 题目、答案或文本;有疑问不提交,报告 Owner。然后只 `git add` 计数文件、audit 脚本与完整 stdout(提交前 `git diff --cached --stat` 只含 `metrix/e1-v1/audit/` 下的路径)并推送;data-auditor 的原文、转录、调用文字与 frontmatter 核对存入 `metrix/e1-v1/reviews/<该提交>/`,作为下一个证据提交推送。两者都在第 3.9 节之前完成。
+-4. 两份计数是否相同、是否在上限内,由 `test-evaluate` 在写标记之前从这两个已提交的文件判定(`testgate.st10_check`;不同或超限即 ST10,BLOCKED,TEST 不评测)。
++4. 两份计数是否相同、是否在上限内,由 `test-evaluate` 在写标记之前从这两个已提交的文件判定(`testgate.st10_check`;不同或超限即 ST10,BLOCKED,TEST 不评测)。ST10 是带停止码的停止,`test-evaluate` 为它写出并提交第 10–12 步的实验记录(解释 V1-I32)。`test-generate` 在计数超限时并不停止(打印计数后 `RESULT: PASS`)。
++5. 第 3.8 节的提交推送之后,Executor 把 `test-generate` 输出中的计数与 data-auditor 的计数文件对照,写进给 Owner 的报告(超限、两份不同,或都在上限内且相同)。计数超限或两份不同时:
++   - 有条件的批准已入库(第 4 节),或 Owner 回复批准 TEST 评测:照常执行第 3.9 节。`test-evaluate` 在写标记之前以 ST10 停止,写出 BLOCKED 的实验记录,TEST 不评测。
++   - Owner 不批准 TEST 评测:`test-evaluate` 不运行,也就没有第 10–12 步的实验记录。是否改由 Executor 手写记录(Pilot 手册第 3.7 节第 5 项的做法),交 Review Gate。
+ 
+ ```bash
+ # 3.9 第 11 步:TEST 评测,只评一次(test_evaluation 的批准已入库且条件成立之后)。git pull 前台运行,成功后再发送长命令
+@@ -195,7 +202,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ | `test_evaluation` | `test-evaluate` 之前 | `testgate.begin_test_evaluation` |
+ | `plan_change` | 本代码不运行改动后的方案:已推送的 `plan_change` 批准使 `formal` 拒绝运行;方案或 H 的改动须开新的协议版本(协议第 12 节) | `pipeline.formal_approvals` |
+ 
+-**有条件的批准事先入库**(Owner 阶段 C 消息第 13(b) 项;协议第 16 节“有条件的批准须在执行之前入库,并写明条件如何判定”):TEST 生成与 TEST 评测的批准可以在 `formal` 之前(或期间)以有条件的形式入库;条件写在原文之前的 `approval-conditions` 代码块中(JSON 列表),每个条件是 `file_pushed` 或 `json_equals` 两种之一(V1-I2),判定时读远端分支最新提交中的文件,该文件在 HEAD 与工作区中也必须相同。条件不成立时动作被拒绝,批准文件不需要改写;条件成立后同一份批准即生效。
++**有条件的批准事先入库**(Owner 阶段 C 消息第 13(b) 项;协议第 16 节“有条件的批准须在执行之前入库,并写明条件如何判定”):TEST 生成与 TEST 评测的批准可以在 `formal` 开始之前,或 `formal` 结束之后,以有条件的形式入库。**`formal` 运行期间不在本克隆中做任何 git 操作**:`formal` 的每一次自动提交都要求暂存区为空;每一步开始时还要求 HEAD 等于远端最新提交。手工提交与它交错会使 `formal` 以 BLOCKED 停下。条件写在原文之前的 `approval-conditions` 代码块中(JSON 列表),每个条件是 `file_pushed` 或 `json_equals` 两种之一(V1-I2),判定时读远端分支最新提交中的文件,该文件在 HEAD 与工作区中也必须相同。条件不成立时动作被拒绝,批准文件不需要改写;条件成立后同一份批准即生效。
+ 
+ 推荐的条件(都只读已推送记录中由代码写出的字段;字段路径写法同 `PROTOCOL_FROZEN` 的“出处”列,`frozen.resolve`):
+ 
+@@ -216,18 +223,11 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ ````
+ ```approval-conditions
+ [{"kind": "file_pushed", "path": "metrix/e1-v1/results/st10_record.json"},
+- {"kind": "json_equals", "path": "metrix/e1-v1/results/st10_record.json", "field": "counts.L6.D1", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/results/st10_record.json", "field": "counts.L6.D2", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/results/st10_record.json", "field": "counts.L8.D1", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/results/st10_record.json", "field": "counts.L8.D2", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/audit/st10_test_counts.json", "field": "L6.D1", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/audit/st10_test_counts.json", "field": "L6.D2", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/audit/st10_test_counts.json", "field": "L8.D1", "value": 0},
+- {"kind": "json_equals", "path": "metrix/e1-v1/audit/st10_test_counts.json", "field": "L8.D2", "value": 0}]
++ {"kind": "file_pushed", "path": "metrix/e1-v1/audit/st10_test_counts.json"}]
+ ```
+ ````
+ 
+-  “条件”一行写“ST10 记录与 data-auditor 的计数文件已推送,L6、L8 的 D1、D2 计数在两份文件中都为 0(上限 0,协议第 3 节)”。L3a–L5 的上限与两份计数相等由 `testgate.st10_check` 判定(ST10),不必写成条件。
++  “条件”一行写“ST10 记录与 data-auditor 的计数文件已推送”。计数是否在上限内、两份是否相同,**不写成条件**,由 `testgate.st10_check` 在写标记之前判定:不满足即 ST10 停止(BLOCKED,TEST 不评测),并写出第 10–12 步的实验记录(第 3.8 节第 4、5 项)。若把计数写成 `json_equals` 条件,计数不满足时由批准拒绝,这种拒绝没有停止码,不留实验记录。
+ 
+   Owner 的条件不能写成这两种条件时,停下报告,不执行(`approvals/TEMPLATE.md`)。
+ 
+@@ -255,7 +255,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ | ST7 | 累计 GPU 时间超过 H = 9 小时,或下一步会超过 | 停并报告进度。GPU 时间记在 `<work>/gpu_clock.json`(跨进程累计) |
+ | ST8 | 设备或库版本不满足第 0 节 | BLOCKED;`formal` 在第 1 步之前停下。检查第 1 节各项 |
+ | ST9 | 某次运行开始时设备全名与首次记录不同 | 整批作废,BLOCKED;由 Owner 决定在设备全名一致的机器上从第 10 节第 2 步重新开始 |
+-| ST10 | TEST 部分超限,TEST 集合不足,或 Executor 与 data-auditor 的 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED;报告 Owner |
++| ST10 | TEST 部分超限,TEST 集合不足,或 Executor 与 data-auditor 的 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED;报告 Owner。超限与计数不同由 `test-evaluate` 在写标记之前判定并写实验记录(第 3.8 节第 4、5 项);TEST 集合不足出现在 `test-generate` 中,只留命令输出(IC-50) |
+ | ST11 | 预检的 E > 7.875 小时 | 停止;BLOCKED;报告 Owner |
+ | ST12 | 数据、manifest、模板、候选、模型或分词器版本与冻结值不同 | 停止;BLOCKED;不得改动冻结文件来通过 |
+ | ST13 | 选择冻结记录提交并推送之前出现 TEST 文件 | IMPLEMENTATION_FAIL;本次 E1-V1 作废 |
+@@ -277,8 +277,15 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ ## 6. 终止前核对与终止机器(协议第 10 节第 13 步、第 14 节;ST17)
+ 
+ 1. 第 12 步的两份实验记录与全部结果都已推送;`run_v1.py termination-check` 的自检为 `RESULT: PASS`(第 3.10 节)。
+-2. Executor 调用 data-auditor(固定的第一句;防范对象原文),要求它在一个**新的克隆**中核对:`git clone --branch metrix-e1-v1-protocol-v1 https://github.com/leotree2020/OpenMythos.git <新目录>`(只含已推送的分支,不访问 `<work>`),用自写脚本 (1) 确认 `DATA_MANIFEST.json reported_values` 的每个文件与字段都存在;(2) 从入库的逐单位值独立重算全部汇总值、CI、iso 插值、匹配状态、结论词与最终状态,与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);报告比对项数、不一致数与清单缺项数。脚本、完整 stdout 与结论写入 `metrix/e1-v1/audit/termination_check.*`。本阶段在 CPU 上用冒烟输出做过同样的演练(`reports/impl/IMPL_C_REPORT.md`)。
+-3. 结论为 PASS(不一致数 0、缺项数 0):Executor 只 `git add` `audit/termination_check.*` 与审查记录,提交并推送(证据提交),报告 Owner。
++2. Executor 调用 data-auditor(固定的第一句;防范对象原文),要求它在一个**新的克隆**中核对:`git clone --branch metrix-e1-v1-protocol-v1 https://github.com/leotree2020/OpenMythos.git <新目录>`(只含已推送的分支,不访问 `<work>`),用自写脚本 (1) 确认 `DATA_MANIFEST.json reported_values` 的每个文件与字段都存在;(2) 从入库的逐单位值独立重算全部汇总值、CI、iso 插值、匹配状态、结论词与最终状态,与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);报告比对项数、不一致数与清单缺项数。
++   - 正式核对的文件名(都匹配冻结的 reported_values 路径 `audit/termination_check.*`):
++     - 脚本 `metrix/e1-v1/audit/termination_check.formal.py`;
++     - 完整 stdout `metrix/e1-v1/audit/termination_check.formal.txt`;
++     - 结论 `metrix/e1-v1/audit/termination_check.formal.md`;
++     - reported_values 要求的字段 `result` 所在的文件 `metrix/e1-v1/audit/termination_check.formal.json`,内容至少为 `{"result": "PASS" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>}`。
++   - 不用 `.log` 等会被根目录 `.gitignore` 忽略的扩展名。
++   - 阶段 C 在 CPU 上用冒烟输出做过同样的演练(`reports/impl/IMPL_C_REPORT.md`,在阶段 C 的报告提交中写出)。演练的脚本 `audit/termination_check.py` 也匹配这个路径,但它不是正式核对:不得覆盖或修改它;`run_v1.py termination-check --include-auditor` 会把它算作已存在,所以正式核对是否通过只看 `termination_check.formal.json` 的 `result`。
++3. 结论为 PASS(`termination_check.formal.json` 的 `result` 为 `PASS`,不一致数 0、缺项数 0):Executor 只 `git add` `audit/termination_check.formal.*` 与审查记录(提交前 `git check-ignore -v` 对这些路径应无输出),提交并推送(证据提交),报告 Owner。
+ 4. **只有在第 3 项的提交推送之后,Owner 才可以终止(Terminate)机器。** 结论不是 PASS:ST17,不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件(由 Review Gate 决定做法),重新核对。
+ 
+ ## 7. 预计时长与费用

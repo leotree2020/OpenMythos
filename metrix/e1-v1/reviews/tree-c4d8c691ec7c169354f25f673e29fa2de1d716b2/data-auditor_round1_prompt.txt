@@ -1,0 +1,27 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 5ebe3190afff765aaa8d4a582473095cd8bddc2a（阶段 C 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON）；你的脚本写在 metrix/e1-v1/audit/ 下（本轮建议前缀 ic_w2_），完整 stdout 写在 metrix/e1-v1/audit/stdout/impl_c/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 7、11 节）与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（第 10–14 项；第 12 项是本次的终止前核对演练）。
+
+审查对象：暂存树 c4d8c691ec7c169354f25f673e29fa2de1d716b2（阶段 C 的第二个工作提交；第 1 轮）：run_v1.py（五个命令）、src/metrix_e1v1/pipeline.py（协议第 10 节第 1–13 步的驱动）、synthetic.py（冒烟测试中人造的序列与合成的 TEST 阶段记录）、models.py（冒烟小模型的配置；A100 上的权重下载）、mode.py / train.py / testgate.py 的改动、interpretations.py 的 V1-I26–V1-I32（PENDING）、测试。代码与测试的 diff：metrix/e1-v1/reviews/tree-c4d8c691ec7c169354f25f673e29fa2de1d716b2/review_input_round1_code.diff；文件清单：同目录 tree_round1.txt。工作区与暂存区相同；不要修改 metrix/e1-v1/audit/ 以外的任何文件，不要改动 git 索引、提交或远端。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求每次调用写入原文）：裁决原文「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；interpretations.py 的原文「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」。本轮不涉及 TEST 的 L8 计数（冒烟中没有任何 TEST）。
+
+运行环境：/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python（按 requirements.lock 安装；CPU only）；METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs（分词器、锚文本 parquet、MMLU 两个 parquet、parcae 分词器、模型的 config.json；没有权重）。不得下载或加载模型权重；不得生成、读取或统计 V1 的任何 TEST。
+
+冒烟运行（Executor 在本仓库、暂存树 c4d8c691ec7c169354f25f673e29fa2de1d716b2 上运行，CPU）：命令与完整输出 metrix/e1-v1/reports/impl/c/t6_smoke.txt；参数 --steps-per-pass 2 --eval-units 4；--work 为 /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence。冒烟的全部记录已提交并推送到一个临时的本地裸仓库：/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence/smoke_remote/leotree2020/OpenMythos.git（分支 metrix-e1-v1-protocol-v1）；它的工作副本是 /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence/smoke_repo（不要用它）。
+
+请完成（每项写明你的预期如何独立得出；只用自写脚本，不 import、不调用、不复制 Executor 的检查代码；Executor 的代码只可作为被测对象运行）：
+
+1. 终止前核对的演练（Owner 阶段 C 消息第 12 项；协议第 14 节第 (1)(2) 项）：
+   - 在只含该裸仓库的新克隆中核对：git clone --branch metrix-e1-v1-protocol-v1 /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence/smoke_remote/leotree2020/OpenMythos.git metrix/e1-v1/audit/tmp_drill_clone（克隆放在你可写的 audit/ 下；这是临时目录，Executor 之后把它移出仓库，不提交）。之后只读这个克隆（不访问 /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence 的其它内容、不访问本仓库的 results/）。
+   - (1) 按克隆中的 metrix/e1-v1/DATA_MANIFEST.json reported_values，确认每个文件与字段都存在（runs/<run>.json 按 DOSE_SPACE.json 的 21 次训练；experiment_record_*.json 两份；test_details/ 非空；audit/termination_check.* 由你写，列为本次核对的输出）。报告清单缺项数。
+   - (2) 从克隆中入库的逐单位值（每个模型每条 fact 的 Score、CB、EM、AllCorrect，每个 D1 窗口的 NLL，每道 D2 题的 4 个字母分数与对错）独立重算 reported_values 中的全部汇总值：每次训练每个剂量点的 Acq、各 stratum 与 unread 的正确率、Spill、FPR、Acc_CB、D1-all / D1-diff / D1-same / 逐领域 dNLL 与 PPL_degradation%、Acc_D2、D2；N 的汇总与水平；Gate D（Z0 的逐单位最大差、P+ 的损伤与 95% CI、σ_N、margin、各条件的判定值）；MARGIN_RECORD；Gate 0 的 G0.1–G0.9 数值与 bootstrap、事实比较、Spill、d0_damage；选择冻结记录的 iso（按第 6.4 节从各剂量点的 Acq 重算夹逼、w、NOT_REACHED 与原因）、DEV 比较、G-D5 的 Spearman；合成 TEST 阶段的汇总、T1–T3 数值、Acq_TEST 与匹配、TEST 比较、最终状态。bootstrap 按协议第 8 节与解释 B10–B12 自行实现（rng_rule(BOOTSTRAP_SEED, purpose)，B = 10,000，事实按 natural、random 分层，D1 按 books、c4、fineweb、wikitext 在领域内重抽，D2 不分层，百分位按 B11）。比较规则（协议第 14 节）：浮点绝对差 ≤ 1e-12，分数按精确值，整数、字符串、布尔值精确相等。
+   - 报告：比对项数、不一致数、清单缺项数（要求后两者为 0），以及不一致或缺项的逐条清单。把脚本、完整 stdout 与结论写成 metrix/e1-v1/audit/termination_check.py、metrix/e1-v1/audit/stdout/impl_c/termination_check.txt 与 metrix/e1-v1/audit/termination_check_drill.md（这是演练；正式运行时的文件名按协议为 audit/termination_check.*）。
+2. 人造序列的设计运行（冒烟仓库中的 metrix/e1-v1/smoke/synthetic_gate_m.json：inputs 与 outputs）：从 inputs 独立重算 outputs 中的 iso、test_checkpoints、DEV 与 TEST 的比较（含 D2_NOT_QUALIFIED 一次）、test_match、words，报告比对项数与不一致数；并说明第 6.4–6.8、9.3–9.4 节的哪些路径被走到（夹逼、w = 1、非单调、第一个剂量点已 ≥ t、跳过 τ_DEV、从未越过、MATCHED、MATCH_FAILED、四个结论词）。
+3. TEST 隔离：冒烟中没有生成、读取或统计任何 TEST（冒烟日志、冒烟报告 smoke/smoke_report.json 的 refusals、--work 下没有 test_qa.jsonl / general_test.jsonl / d2_test.jsonl）；synthetic.py 的合成 TEST 阶段不打开任何 TEST 来源（静态检查与运行时记录二选一）；本仓库的 results/ 在冒烟前后没有变化。
+4. 数据：冒烟第 1 步生成的九个非 TEST 文件的规范化 SHA-256 等于冻结的参考哈希（读克隆中 step1_record.json 的 files 与 content_hashes，与 PROTOCOL_FROZEN 的值比对）。
+
+提交审查结论：每项的预期、实际与是否一致；脚本路径与完整 stdout 路径；最后附运行后的 git status --short；最后一行「结论：PASS 或 BLOCK」。只把 BLOCKER 与实质性 MAJOR（协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量、TEST 隔离）标为须修复，其余写 MINOR（Task Order 第 9 节：本提交两份审查各最多 2 轮）。

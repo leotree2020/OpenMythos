@@ -1,0 +1,64 @@
+ic_r2_rerun: ic_2_ib24.py with ic_lib.TREE = 45330bd7eef11fe1fa53be230bef0a4714d968c8, ic_lib.TMP = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit
+OK   no interpretation is PENDING; nothing is patched to reach begin
+tiny models: 12, distinct B25 hashes (auditor's b25); N a8dfc0965c0f006db07aa4a5e375062a5cefd062af81f9586e6831fa10344a99
+== scenario A: begin; per-model checks while the remote is unchanged, moved, unreachable; finish refused
+box: work /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic2-A/work, remote /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic2-A/leotree2020/OpenMythos.git
+OK   A: frozen.load of the box: freeze commit 9a19e70e1bc1, branch metrix-e1-v1-protocol-v1
+OK   A: the authorization binds the sha256 of the auditor's selection freeze record, approval, Gate 0 and Gate D record bytes
+OK   A: the TEST row hashes (object) = the auditor's canonical JSONL sha256
+OK   A: the object's paths are the auditor's (approvals/, audit/st10_test_counts.json, results/st10_record.json, results/n_dev_record.json)
+  git log begin: 94 commands, subcommands {'add': 1, 'cat-file': 38, 'commit': 1, 'diff': 3, 'fetch': 6, 'ls-remote': 1, 'ls-tree': 2, 'merge-base': 1, 'push': 2, 'remote': 5, 'rev-parse': 32, 'status': 1, 'var': 1}
+OK   begin: the session's marker commit is HEAD and the remote tip
+OK   begin fetches (6) and pushes the marker
+OK   the marker's models and parts = the auditor's expectation (12 models)
+OK   the marker binds the auditor's TEST file hashes and the sha256 of the data-auditor counts file
+-- (a) per-model checks, remote unchanged (incl. evaluate.evaluate_model on TEST up to its GPU check)
+  remote unchanged: per-model checks of ['N', 'F-seed101@7', 'F-seed202@7', 'F-seed303@7'] -> all passed
+  evaluate_model(split='test', formal, cpu) -> ImplementationFail: IMPLEMENTATION_FAIL: formal mode evaluates only on the GPU (protocol section 0)
+OK   evaluate_model passes the authorization and session checks and stops at the GPU check (CPU)
+  git log per-model (unchanged): 120 commands, subcommands {'cat-file': 60, 'ls-tree': 5, 'merge-base': 5, 'rev-parse': 50}
+OK   (a) per-model checks pass and run no fetch / pull / push / ls-remote (120 git commands)
+-- (d) verify without the session, remote unchanged
+  git log verify without session: 24 commands, subcommands {'cat-file': 9, 'fetch': 2, 'ls-tree': 1, 'remote': 1, 'rev-parse': 11}
+OK   (d) verify without the session fetches and passes while HEAD is the remote tip
+-- (b) somebody else pushes to the branch (and removes the test_generation approval there)
+  remote tip 3dce1b85f5d7fb0888691b16fd7a69797f75c702 (marker commit 88c96e97745be7394a79ff5ba59a56ff951d0f77)
+OK   the remote moved; HEAD is still the marker
+  remote moved: per-model checks of ['S-seed101', 'S-seed202', 'S-seed303', 'Y-seed101'] -> all passed
+  git log per-model (moved): 96 commands, subcommands {'cat-file': 48, 'ls-tree': 4, 'merge-base': 4, 'rev-parse': 40}
+OK   (b) per-model checks pass at the marker commit after the remote moved, no network git
+  verify without session -> ProtocolStop: BLOCKED: TEST path refused: HEAD 88c96e97745be7394a79ff5ba59a56ff951d0f77 is not the latest commit '3dce1b85f5d7fb0888691b16fd7a69797f75c702' of origin metrix-e1-v1-protocol-v1; report to the Owner
+OK   (d) verify without the session fetches and refuses (BLOCKED) after the remote moved
+-- (a) the remote unreachable (bare repository renamed)
+  remote unreachable: per-model checks of ['Y-seed202', 'Y-seed303', 'L-seed101@3', 'A-seed202@5'] -> all passed
+  git log per-model (unreachable): 96 commands, subcommands {'cat-file': 48, 'ls-tree': 4, 'merge-base': 4, 'rev-parse': 40}
+OK   (a) per-model checks pass with the remote unreachable, no network git
+  verify without session -> ProtocolStop: BLOCKED: TEST path refused: cannot fetch origin metrix-e1-v1-protocol-v1: fatal: '/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic2-A/leotree2020/OpenMythos.git' does not appear to be a git repository
+fatal: Could not read from remote r
+OK   (d) verify without the session tries to fetch and refuses (BLOCKED) with the remote unreachable
+-- a local commit on top of the marker
+  verify(session) -> ProtocolStop: BLOCKED: TEST path refused: the checkout is 'metrix-e1-v1-protocol-v1' at af4f97b37bbfe7658cd9bfeacb12f00e9d46e3c9, not 'metrix-e1-v1-protocol-v1' at the TEST marker commit 88c96e97745be
+OK   HEAD not the marker commit -> both per-model checks refused (BLOCKED)
+OK   every marker model was claimed once
+OK   a second claim of a model is refused
+-- (c) finish after the remote moved
+  git log finish: 9 commands, subcommands {'cat-file': 1, 'fetch': 1, 'remote': 1, 'rev-parse': 6}
+  finish -> ProtocolStop: BLOCKED: TEST path refused: HEAD 88c96e97745be7394a79ff5ba59a56ff951d0f77 is not the latest commit '3dce1b85f5d7fb0888691b16fd7a69797f75c702' of origin metrix-e1-v1-protocol-v1; report to the Owner
+OK   (c) finish refuses (BLOCKED) when the remote moved
+OK   (c) finish fetched; nothing pushed
+OK   (c) no result written, HEAD still the marker commit, the remote unchanged by finish
+== scenario B: begin; per-model checks; finish with the remote unchanged
+OK   B: frozen.load of the box: freeze commit 9a19e70e1bc1, branch metrix-e1-v1-protocol-v1
+OK   B: the authorization binds the sha256 of the auditor's selection freeze record, approval, Gate 0 and Gate D record bytes
+OK   B: the TEST row hashes (object) = the auditor's canonical JSONL sha256
+OK   B: the object's paths are the auditor's (approvals/, audit/st10_test_counts.json, results/st10_record.json, results/n_dev_record.json)
+  remote unchanged: per-model checks of ['N', 'F-seed101@7', 'F-seed202@7', 'F-seed303@7', 'S-seed101', 'S-seed202', 'S-seed303', 'Y-seed101', 'Y-seed202', 'Y-seed303', 'L-seed101@3', 'A-seed202@5'] -> all passed
+  git log per-model: 288 commands, subcommands {'cat-file': 144, 'ls-tree': 12, 'merge-base': 12, 'rev-parse': 120}
+OK   (a) all 12 per-model checks pass without network git
+  git log finish: 19 commands, subcommands {'add': 1, 'cat-file': 1, 'commit': 1, 'diff': 3, 'fetch': 1, 'ls-remote': 1, 'push': 2, 'remote': 1, 'rev-parse': 7, 'var': 1}
+OK   (c) finish with the remote unchanged fetches, then commits and pushes
+OK   the result commit holds only the result, directly on the marker commit, pushed; it names the marker and session
+  second begin -> TestAlreadyEvaluated: TEST was already evaluated (metrix/e1-v1/results/test_evaluation_result.json in working tree, commit 3925ac5509018dc5987ac473f0af0f8e0074e; verify with the finished session -> ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: no TEST session of this process (begin_test_evaluation)
+OK   after the result: a second begin is TestAlreadyEvaluated; the finished session no longer authorizes a TEST check
+checks: 31 OK, 0 FAIL
+RESULT: PASS

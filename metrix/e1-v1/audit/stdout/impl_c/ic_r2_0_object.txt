@@ -1,0 +1,77 @@
+review tree 45330bd7eef11fe1fa53be230bef0a4714d968c8 (round 1: 064ab43b3ca485356b54fa20036e0df5740fcd93), HEAD ed19e5c41cb37675a9f876eaf57a94b584d1b34f
+OK   git write-tree of the real repository's index = 45330bd7eef11fe1fa53be230bef0a4714d968c8
+OK   HEAD = ed19e5c41cb37675a9f876eaf57a94b584d1b34f
+OK   working tree = index for every tracked path (git diff --name-only empty)
+untracked entries before the round-2 scripts write anything else: 22
+OK   untracked entries are only under metrix/e1-v1/audit/ and metrix/e1-v1/reviews/
+== the round-2 diff (round-1 tree -> round-2 tree)
+  A	metrix/e1-v1/.gitignore
+  M	metrix/e1-v1/reports/impl/PROVENANCE.md
+  M	metrix/e1-v1/reports/impl/c/provenance_check.txt
+  A	metrix/e1-v1/reports/impl/c/t4_wc1_round1_fix.txt
+  M	metrix/e1-v1/tests/test_termination.py
+OK   exactly the 5 files of the call: new .gitignore, tests/test_termination.py, PROVENANCE.md, provenance_check.txt, new t4_wc1_round1_fix.txt
+  own `git diff 064ab43b 45330bd7`: 17376 bytes sha256 4b39e97f345c639f50d865cea3552217b19678eee5ba90321eba74b6e1d96a12; review_input_round2_vs_round1.diff: 17376 bytes sha256 4b39e97f345c639f50d865cea3552217b19678eee5ba90321eba74b6e1d96a12
+OK   review_input_round2_vs_round1.diff is byte-identical to the auditor's own diff
+  own `git diff --cached HEAD -- src tests PROVENANCE.md .gitignore`: 85723 bytes sha256 510e34d743efd6efeee2433658bd78b09201f96c33ae8d1102cdebd1f9df30ec; review_input_round2_code.diff: 85723 bytes sha256 510e34d743efd6efeee2433658bd78b09201f96c33ae8d1102cdebd1f9df30ec
+OK   review_input_round2_code.diff is byte-identical to the auditor's own diff
+  tree_round2.txt: 190 paths; review tree under metrix/e1-v1/ without reviews/, audit/stdout/: 190
+OK   tree_round2.txt lists exactly the review tree's files under metrix/e1-v1/ other than reviews/ and audit/stdout/
+== what the round-1 items 1-5 rest on is unchanged
+OK   metrix/e1-v1/src/                          26 paths, blobs identical in both trees
+OK   metrix/e1-v1/tests/                        17 paths, blobs identical in both trees except ['metrix/e1-v1/tests/test_termination.py']
+OK   metrix/e1-v1/approvals/                     2 paths, blobs identical in both trees
+OK   metrix/e1-v1/requirements.lock              1 paths, blobs identical in both trees
+OK   metrix/e1-v1/SUBMISSION_NOTE.md             1 paths, blobs identical in both trees
+OK   metrix/e1-v1/tasks/                         6 paths, blobs identical in both trees
+OK   .gitignore                                  1 paths, blobs identical in both trees
+OK   .claude/agents/                             2 paths, blobs identical in both trees
+OK   metrix/e1-v1/METRIX_E1V1_PROTOCOL.md        1 paths, blobs identical in both trees
+OK   metrix/e1-v1/DATA_MANIFEST.json             1 paths, blobs identical in both trees
+OK   metrix/e1-v1/SPLIT_MANIFEST.json            1 paths, blobs identical in both trees
+OK   metrix/e1-v1/DOSE_SPACE.json                1 paths, blobs identical in both trees
+OK   metrix/e1-v1/DAMAGE_MANIFEST.json           1 paths, blobs identical in both trees
+OK   metrix/e1-v1/PROTOCOL_FROZEN                1 paths, blobs identical in both trees
+OK   root .gitignore at HEAD = in the review tree (not touched)
+OK   frozen METRIX_E1V1_PROTOCOL.md: review tree bytes = freeze commit bytes
+OK   frozen DATA_MANIFEST.json: review tree bytes = freeze commit bytes
+OK   frozen SPLIT_MANIFEST.json: review tree bytes = freeze commit bytes
+OK   frozen DOSE_SPACE.json: review tree bytes = freeze commit bytes
+OK   frozen DAMAGE_MANIFEST.json: review tree bytes = freeze commit bytes
+== tests/test_termination.py: round 1 -> round 2
+  functions: round 1 7, round 2 8; new ['test_committed_record_paths_are_not_ignored_by_the_repository']
+OK   every round-1 test function / fixture is unchanged (ast.unparse equal)
+OK   one new test function
+OK   module-level statements other than the docstring and the functions are unchanged
+OK   the module docstring only gains one sentence
+== added lines of the round-2 diff in src/ and tests/ that read anything or name TEST
+  import subprocess
+      -> module import
+  paths += ["%s/test_details/N.json" % res, "%s/test_evaluation_marker.json" % res,
+      -> path strings handed to git check-ignore (names only; nothing is opened)
+  r = subprocess.run(["git", "-C", str(fz.repo_root), "check-ignore", "--no-index", "-v", *paths],
+      -> git check-ignore on path strings: evaluates .gitignore rules, reads no file content
+  added lines in src/ and tests/: 19 (all in tests/test_termination.py: True)
+OK   no line of src/ changed in round 2
+OK   every added read / TEST name classified; none opens a TEST source, TEST rows or any .jsonl
+== the new metrix/e1-v1/.gitignore
+  452 bytes, sha256 387f6bd15c22d045c5fd6ad741f32b24103dc362b00eee09b69b7e75c9b51c67, blob 304b5c2c485b9b0ab714661b2744026e123af430
+  1: "# METRIX E1-V1 (stage C, first work commit; data-auditor round 1, F-1): the repository's root .gitignore ignores every"
+  2: '# directory named "runs" (its line "runs"), but the frozen reported_values path results/runs/<run>.json must be'
+  3: '# committed and pushed (protocol section 14; DATA_MANIFEST.json reported_values; testgate reads the pushed run'
+  4: '# records). The directory is re-included here; nothing else of the root .gitignore is changed.'
+  5: '!results/runs/'
+OK   LF line endings, final newline, no CR
+OK   exactly one pattern line: '!results/runs/' (all others are comments): ['!results/runs/']
+OK   no trailing whitespace on any line
+OK   working-tree metrix/e1-v1/.gitignore = the staged blob
+== PROVENANCE.md, provenance_check.txt, t4_wc1_round1_fix.txt
+  PROVENANCE.md: +1 -0: +| `.gitignore` | — | — | 新写 | 阶段 C 第一个工作提交(data-auditor 第 1 轮 F-1):根目录 `.gitignore` 的 `runs` 一行忽略 `results/runs/<run>.j
+OK   PROVENANCE.md gains one row: .gitignore, no source, 新写
+OK   provenance_check.txt gains the two checks of the new file (exists; no source)
+OK   t4 Part A records `git check-ignore -v --no-index .../runs/F-seed101.json` -> exit=1
+  own run of the same command: exit 1, stdout '', stderr ''
+OK   the auditor's own run of that command: exit 1, no output (not ignored)
+OK   t4 records: new test fails without the file, passes with it; whole suite 268 passed (Executor's record; not re-run by the auditor, whose own evidence is ic_r2_1 to ic_r2_3)
+checks: 43 OK, 0 FAIL
+RESULT: PASS

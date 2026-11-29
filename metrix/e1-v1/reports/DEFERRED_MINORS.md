@@ -220,3 +220,125 @@ code-reviewer:PASS(第 1 轮 BLOCKER 与 13 个 MAJOR 逐条为“已解决”�
 ### 6.3 合计
 
 阶段 B 登记:59 条(IB-1 至 IB-59)。其中 IB-17 已在第二个工作提交中修复;IB-35 的前半部分已解决(label 一项未修);其余未修。**登记未修:58 条**(IB-17 以外),其中 MAJOR 2 条(IB-1、IB-24,交 Review Gate),其余为 MINOR。来源:第一个工作提交 code-reviewer 第 1 轮 1 MAJOR(M4)与 14 MINOR、第 2 轮 1 MAJOR 与 8 MINOR(m4 并入 IB-4,m8 并入 IB-14),data-auditor 两轮各 2 条(并入或单列);第二个工作提交 code-reviewer 第 1 轮 1 MAJOR(M6)与 17 MINOR、第 2 轮 1 MAJOR(同 M6)与 12 MINOR,data-auditor 第 1 轮 5 条、第 2 轮 5 条(4 条并入,1 条单列为 IB-59)。交 Review Gate 决定的:IB-1、IB-24、IB-37、IB-55(第 3 节与第 10 节第 6 步的措辞),以及 `reports/impl/IMPL_B_REPORT.md`“待 Review Gate 决定”所列各项。
+
+## 7. Implementation 阶段 C(指令 `tasks/IMPL_C_OWNER_MESSAGE.md`;`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 阶段 C)
+
+本节写于阶段 C;本节之前的内容未改动。依据同第 5、6 节(Task Order 第 9 节;Owner 阶段 C 消息:只修 BLOCKER 与实质性 MAJOR,其余登记)。来源记法:`C1-CR1 m<n>` = `reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/code-reviewer_round1.md` 中第 n 个 MINOR(按出现顺序);`C1-DA1 <n>` = 同目录 `data-auditor_round1.md` 的第 n 个 MINOR;`C2-…` = 第二个工作提交的审查(见 7.2)。
+
+### 7.1 第一个工作提交(`5ebe3190afff765aaa8d4a582473095cd8bddc2a`;Review Gate 对阶段 B 的裁决第 1、3、4、7、8、9 项)
+
+code-reviewer 第 1 轮 PASS,无 BLOCKER、无须修复类别的 MAJOR;data-auditor 第 1 轮 BLOCK(只因 F-1,第 2 轮之前修复,见 `reports/impl/IMPL_C_REPORT.md`);第 2 轮两份审查都 PASS。下表的条目都没有在第一个工作提交中修改。标“已处理(第二个工作提交)”的条目属于第二个工作提交的工作范围,在那里完成。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IC-1 | C1-CR1 m1 | MINOR(测试覆盖) | `tests/test_testgate.py` IB-24 测试 | 没有经由生产调用方 `evaluate.evaluate_model(split="test")` 测试会话中不 fetch | 已处理(第二个工作提交):`tests/test_testgate.py::test_12_ib24_evaluate_model_passes_the_session_and_does_not_fetch` |
+| IC-2 | C1-CR1 m2 | MINOR | `stops.py` `ST3_STEP6`;`contract.py` `_gate0` | 同一条冻结句子由两处各自整句匹配 | 登记 |
+| IC-3 | C1-CR1 m3 | MINOR(措辞) | `stops.py` `st3_action` | 英文释义标作“protocol section 10 step 6”,实际是裁决第 7 项的读法;末尾附已被取代的 Pilot 行 | 登记 |
+| IC-4 | C1-CR1 m4 | MINOR | `termination.py`;V1-I24 | 路径字面量与 `testgate.AUDITOR_COUNTS_REL` 重复;V1-I24 的 where 未列 termination(IB-56 只关闭了“reads both files”一项) | 登记 |
+| IC-5 | C1-CR1 m5 | MINOR | `termination.auditor_counts_problems` | 计数检查比 ST10 闸门宽(接受负整数,不核对 frozen_commit) | 登记 |
+| IC-6 | C1-CR1 m6 | MINOR(文档) | V1-I1;`approvals.require(at_commit)` | 已接受的 V1-I1 原文写“检查时 git fetch”;TEST 会话中按裁决第 3 项在标记提交上判定、不 fetch | 报告写明例外出自裁决第 3 项;是否改 V1-I1 原文交 Review Gate |
+| IC-7 | C1-CR1 m7 | MINOR(跟踪) | `testgate.test_models`;`n_dev_record.json` | N 的 `state_sha256` 不在 reported_values 的必需字段中,驱动漏写时拒绝要到第 11 步才出现 | 已处理(第二个工作提交):`pipeline.step3` 把 N 的 `state_sha256` 写入 `results/n_dev_record.json`;`tests/test_run_v1.py::test_14_on_a_real_smoke_output` 核对该字段 |
+| IC-8 | C1-CR1 m8 | MINOR | `approvals.require` | `at_commit` 不做格式校验 | 登记 |
+| IC-9 | C1-CR1 m9 | MINOR(测试) | `tests/test_testgate.py`、`tests/test_damage_data.py` 当前状态的拒绝测试 | 接受任一“TEST path refused”;对真实仓库做一次真实 fetch;命令测试实际由 `code_commit` 拒绝 | 登记 |
+| IC-10 | C1-CR1 m10 | MINOR(测试) | `tests/test_damage_data.py::test_a_pending_interpretation_refuses_every_test_path` | 名称与 docstring 说“every TEST path”,只测了一条路径 | 登记 |
+| IC-11 | C1-CR1 m11 | MINOR(测试) | `tests/test_gate.py` | NOT_REACHED 的守卫走不到;X−N 损伤的 95% 没有断言 | 登记 |
+| IC-12 | C1-CR1 m12 | MINOR(出处) | V1-I25 的 protocol 字段 | 引第 293 行的措辞,更直接的是第 294 行 | 登记 |
+| IC-13 | C1-CR1 m13 | MINOR(跟踪) | 驱动;`stops.py` ST13 的动作文字 | “ST3 之后不再启动任何训练”的强制执行与测试在第二个工作提交;ST13 的“本次 Pilot 全部作废”不在裁决第 7 项内 | 驱动部分已处理(第二个工作提交):`pipeline.step6` 与 `tests/test_run_v1.py::test_st3_*`;ST13 的措辞登记,未修 |
+| IC-14 | C1-CR1 m14 | MINOR(死代码) | `tests/test_testgate.py` | 未使用的 `import shutil`(本提交之前已存在) | 登记 |
+| IC-15 | C1-CR1 m15 | MINOR | `testgate.py`、`interpretations.py` docstring | 引用了尚不存在的 `RUNBOOK_A100_V1.md`、`IMPL_C_REPORT.md`;会话中不 fetch 的安全性依赖 RUNBOOK 的一条 | 已处理(文档提交):`RUNBOOK_A100_V1.md` 第 3.9 节逐字写入“TEST 标记提交到结果提交之间任何人不得推送本分支”,由 code-reviewer 核对;两个文件现在都已存在 |
+| IC-16 | C1-DA1 M-1 | MINOR(测试) | `tests/test_testgate.py` `box` | fixture 仍替换 `INT.pending_problem`,docstring 仍写“the PENDING check replaced”;第 1 轮时已无 PENDING | 第二个工作提交登记了 PENDING 的阶段 C 解释,该替换重新有用;登记 |
+| IC-17 | C1-DA1 M-2(同 IC-5) | MINOR | `termination.auditor_counts_problems` | 接受负数计数,不核对 frozen_commit | 并入 IC-5 |
+| IC-18 | C1-DA1 M-3(同 IC-7) | MINOR(跟踪) | `n_dev_record.json` 的 `state_sha256` | 写出方与读取方未在测试中绑定 | 并入 IC-7(已处理) |
+| IC-19 | C1-DA1 M-4 | MINOR(文档) | V1-I23 原文 | 写“N 的哈希为载入的底座模型的哈希”,没有写 IB-47 的相等核对(`test_models` 的 docstring 已写) | 登记;是否改 V1-I23 原文交 Review Gate |
+| IC-20 | C1-CR2 m1;C1-DA2 MR2-1 | MINOR(测试) | `tests/test_termination.py` 新测试 | 路径清单手写且不全(details/、其他批准、`termination_check` 只测 .txt、命令输出);根目录 `.gitignore` 还忽略 `*.log`、`logs`、`models/` 等名字 | 已处理:测试 14 对冒烟实际写出的全部记录路径运行 `check-ignore`(第二个工作提交);RUNBOOK 的命令输出文件名避开这些名字(文档提交) |
+| IC-21 | C1-CR2 m2 | MINOR | `metrix/e1-v1/.gitignore` | 只重新纳入 `metrix/e1-v1/results/runs/`;冒烟输出若放在仓库内名为 runs 的目录会被忽略 | 已处理(第二个工作提交):冒烟输出以 git bundle 一个文件入库(`reports/impl/c/smoke/`、`smoke_r2/`) |
+| IC-22 | C1-CR2 m3 | MINOR(测试) | `tests/test_termination.py` | `check-ignore -v` 对取反模式也打印并计入(fail-safe) | 登记 |
+| IC-23 | C1-CR2 m4 | MINOR | `tests/test_termination.py` | run 路径与 21、6 硬写;函数内 import | 登记 |
+| IC-24 | C1-CR2 m5 | MINOR(证据格式) | `reports/impl/c/t4_wc1_round1_fix.txt` | 第 B 部分的 mv 命令不在原始输出中,只在注释头 | 登记 |
+| IC-25 | C1-DA2 MR2-2 | MINOR | `results/runs/` | 重新纳入之后,放进该目录的 checkpoint 或 TEST 文件会被 `git add -A` 收入 | 已处理(第二个工作提交):`pipeline.Run` 拒绝仓库内的 `--work`(checkpoint、数据与 TEST 文件都在 `--work` 下) |
+
+### 7.2 第二个工作提交(`27cdce75836273864775c50b3a5f449bc03287ef`;Owner 阶段 C 消息第 10–14 项)
+
+第 1 轮:code-reviewer BLOCK(1 个 BLOCKER、4 个 MAJOR,都在第 2 轮之前修改,见 `reports/impl/IMPL_C_REPORT.md`);data-auditor PASS。下表的条目都没有在第二个工作提交中修改,标“已处理”的除外。来源记法:`C2-CR1 m<n>` = `reviews/tree-c4d8c691ec7c169354f25f673e29fa2de1d716b2/code-reviewer_round1.md` 中第 n 个 MINOR;`C2-DA1 MINOR-<n>` = 同目录 `data-auditor_round1.md` 的 MINOR 表第 n 行;`C2-CR2 MAJOR`、`C2-CR2 m<n>` = `reviews/tree-036691bc48097aa8587a57154f09bbb65e4d0296/code-reviewer_round2.md` 的 MAJOR 与第 n 个 MINOR;`C2-DA2 N<n>` = 同目录 `data-auditor_round2.md` 本轮新增 MINOR 表第 n 行。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IC-26 | C2-CR1 m1 | MINOR(TEST 隔离;防范对象范围外) | `pipeline.smoke_refusals` | 冒烟以子进程在真实仓库上运行真实的 TEST 生成器;若在正式第 9 步之后、`test_generation` 批准已推送时在 A100 上运行 smoke,生成器会真的生成 TEST | RUNBOOK 写明 smoke 只在 CPU 环境、正式运行之前运行;登记 |
+| IC-27 | C2-CR1 m2 | MINOR(ST11 计时口径) | `pipeline.step2` | `t_load` 含第一次 `check_model_dir` 对 safetensors 求 sha256 与设备检查的时间,E 偏大(偏保守) | 登记 |
+| IC-28 | C2-CR1 m3 | MINOR(死代码) | `pipeline.Run` | `records`、`written` 只写不读;`r.st3` 只有测试读取 | 登记 |
+| IC-29 | C2-CR1 m4 | MINOR(死代码) | `synthetic.py` | 未使用的 `import stats as S` | 登记 |
+| IC-30 | C2-CR1 m5 | MINOR | `run_v1.py` | `TM.main` 之后的 `return` 不可达;test-generate 输出两行 RESULT | 登记 |
+| IC-31 | C2-CR1 m6 | MINOR(文档) | `pipeline.Run.reload` | docstring 说核对 state_sha256,代码不核对(由调用方或 `require_test_session` 核对) | 登记 |
+| IC-32 | C2-CR1 m7 | MINOR | `pipeline.init_smoke_repo` | `SMOKE_GIT` 的 `-c` 与 `git config` 重复设置身份 | 登记 |
+| IC-33 | C2-CR1 m8 | MINOR | `pipeline.run_smoke` | `<work>/synthetic_checkpoints` 没有 LABEL.txt | 登记 |
+| IC-34 | C2-CR1 m9 | MINOR(措辞) | `pipeline.step2`、`step3`;V1-I26 | 冒烟中未触发时记录写 "within bound" / "not triggered",V1-I26 说冒烟中不判定 | 登记;与 V1-I26 一并交 Review Gate |
+| IC-35 | C2-CR1 m10 | MINOR | V1-I32 | 文字与代码两处不一致(标记“提交”与“写出”;状态) | 已处理:第 2 轮之前随 C2-CR1 的 MAJOR 2 改写 V1-I32 |
+| IC-36 | C2-CR1 m11 | MINOR(表述) | V1-I30 | 文字说不入库 D2 答案字母,但答对的题由 prediction 与 correct 可推出字母 | 交 Review Gate(与 V1-I30 一并裁决) |
+| IC-37 | C2-CR1 m12 | MINOR | `pipeline.step5` | MARGIN_RECORD 的 σ_N 取自内存,协议 7.6 写“取自 Gate D 记录”(数值相同) | 登记 |
+| IC-38 | C2-CR1 m13 | MINOR | `pipeline.test_evaluate` | 写标记之后某个模型评测失败时,已写出的 `results/test_details/*.json` 不随实验记录提交 | 登记 |
+| IC-39 | C2-CR1 m14 | MINOR | `models.smoke_config` | 冒烟小模型配置中 `layer_types`、`max_window_layers` 仍为 28 层的值(运行正常) | 登记 |
+| IC-40 | C2-CR1 m15 | MINOR(测试) | `tests/test_run_v1.py::test_14_on_a_real_smoke_output` | 没有断言 Gate 状态全部为 NOT_TESTED | 登记 |
+| IC-41 | C2-CR1 m16 | MINOR(防范对象范围外) | `pipeline.start_checks` | formal 不拒绝曾用于冒烟的 `--work`(同名 checkpoint 会在第 4 步被拒绝覆盖而停止) | RUNBOOK:整个 E1-V1 只用一个新的 `<work>`;登记 |
+| IC-42 | C2-CR1 m17 | MINOR | `pipeline.run_formal`、`run_test_evaluate` | 崩溃时第 1–9 步记录为 NOT_TESTED,第 10–12 步为 BLOCKED(沿用 Pilot) | 交 Review Gate 统一 |
+| IC-43 | C2-CR1 m18 | MINOR | `models.check_model_dir` | 只核对 config.json 与 *.safetensors 的 revision(沿用 Pilot) | 登记 |
+| IC-44 | C2-DA1 MINOR-1 | MINOR | `pipeline.experiment_values` | 实验记录中每次训练的 `accounting.wall_seconds` 取最后一个剂量点的值,比 run 记录少最后一步之后的尾段(≤ 8.5e-5 秒,42 处);不进入任何门槛 | 登记 |
+| IC-45 | C2-DA1 MINOR-2 | MINOR(覆盖) | `synthetic.py` | 设计运行缺少“一端离 t 超过 τ_DEV → NOT_REACHED”的情形,docstring 却写 "a jump over tau_DEV";该路径只有 `tests/test_iso.py` 覆盖 | 登记 |
+| IC-46 | C2-DA1 MINOR-3 | MINOR | `synthetic._Stand` | 设计运行的合成 state_sha256 只由(种子,剂量点)决定,F 与 A 有 6 组相同;不进入标记,无害 | 登记 |
+| IC-47 | C2-DA1 MINOR-4 | MINOR(覆盖) | 冒烟 | 冒烟只记录 ST2–ST5 的 would-stop,不记录 ST14、ST19;正式模式下的 Gate 状态词与第 9.7 节最终状态只有单元测试覆盖 | 登记 |
+| IC-48 | C2-DA1 MINOR-5 | MINOR | 冒烟第 10–11 步 | TEST 生成器与 test-evaluate 被“代码未提交”拦下,不是 PENDING 闸门 | 已处理:同 C2-CR1 的 MAJOR 4(拒绝原因的判据;报告提交中在已提交的树上重跑两个命令) |
+| IC-49 | C2-DA1 MINOR-6 | MINOR(交 Review Gate) | V1-I30 | TEST 的 D2 不入库答案字母,终止前核对无法由 4 个字母分数复算 D2 对错,只能用记录中的对错标志 | 交 Review Gate(与 V1-I30 一并裁决) |
+| IC-50 | C2-CR2 MAJOR | **MAJOR**(协议一致性:第 14 节两份实验记录、9.6;第 1 轮漏报) | `pipeline.run_test_generate`;`test_data.main` | 第 10 步(test-generate)中带停止码的停止(TEST 集合不足的 ST10,数据目录的 ST12)在子进程中抛出,`run_test_generate` 只返回退出码,仓库中没有第 10–12 步的实验记录;之后的 test-evaluate 读 `<work>/test` 时崩溃,不写记录。底本在生成器以 ST10 停止时写出并提交实验记录 | 第 2 轮是本提交的最后一轮(Task Order 第 9 节),未改;交 Review Gate(与 V1-I32 一并裁决:补写记录,或这种情形只留日志) |
+| IC-51 | C2-CR2 m1 | MINOR(测试) | `tests/test_step11.py::test_refusal_reason` | 没有“输出中有已知拒绝原因、最后一个异常是崩溃类”的用例;条件 `cls is None or cls in REFUSAL_CLASSES` 在全部用例中不起决定作用(代码本身正确) | 登记 |
+| IC-52 | C2-CR2 m2 | MINOR(文字) | V1-I32 | 新文字与代码还有三处不完全一致:(a) 已提交记录缺失是 `R.NotCommitted`(普通异常),走崩溃分支(效果同样不写记录),测试用人造的 ProtocolStop;(b) 冻结文件的 ST12 在构造 Run 时抛出,不写记录;(c) 标记之前的崩溃不写记录只写在 docstring;提交失败时“always written and committed”不成立 | 交 Review Gate(裁决 V1-I32 时参考) |
+| IC-53 | C2-CR2 m3 | MINOR(测试) | `tests/test_step11.py` | 人造的 ST9 停止用 IMPLEMENTATION_FAIL,协议与代码中 ST9 为 BLOCKED(测试只检验状态原样传递) | 登记 |
+| IC-54 | C2-CR2 m4 | MINOR(TEST 隔离;防范对象范围外) | `pipeline.check_checkpoint_files` | docstring 说“Pilot 也这样做”,但 Pilot 核对文件 sha256,V1 只核对大小与 run 记录的 state_sha256;大小相同而内容损坏的文件要到标记之后才发现(TEST 作废);在 GPU 时钟打开之前求哈希不计入 GPU 时间 | 登记;是否在保存时记下文件 sha256 并在时钟打开前核对,交 Review Gate |
+| IC-55 | C2-CR2 m5 | MINOR(文档) | `pipeline.refusal_reason` | docstring 的返回值写法与代码不同;“第一个”按模式顺序而非出现顺序;复写了几处消息格式(格式一改,冒烟判为未拒绝,偏安全) | 登记 |
+| IC-56 | C2-CR2 m6 | MINOR(证据链) | `c/t7_wc2r2_pytest.txt`、`c/t8_smoke_r2.txt` | 记录的 `git write-tree` 是加入证据之前的树,没有入库的输出证明代码与审查的树相同 | 已处理:报告提交中的 `c/t11_tested_tree_vs_reviewed_tree.txt`(两轮的代码路径 diff 都为空) |
+| IC-57 | C2-CR2 m7 | MINOR | `pipeline.test_evaluate` | `D.verify` 之后 `load_data` 又调用一次 `D.check_inputs`,输入文件求两次 sha256(都在 GPU 时钟打开之前) | 登记 |
+| IC-58 | C2-CR2 m8 | MINOR(测试;TEST 隔离) | `pipeline.test_evaluate` 写标记之后的主体 | 各部件分别有测试,但没有一个测试从头走到尾 | 登记 |
+| IC-59 | C2-DA2 N1 | MINOR(证据完整性) | `pipeline.smoke_refusals` | 冒烟报告只保存 stderr(与 test-evaluate 的 stdout)的最后 4000 个字符;traceback 较长时单凭存档文本不能复现拒绝的判定(本次冒烟的存档足以复现) | 登记 |
+| IC-60 | C2-DA2 N2 | MINOR(防范对象范围外) | `pipeline.refusal_reason` | 两种不是崩溃、边界不清的情形判为拒绝:处理异常时主动抛出的已知拒绝(链式异常,最后一个是 ImplementationFail),`sys.exit("<拒绝文字>")`(没有 traceback);两者都是代码有意的拒绝 | 登记 |
+
+data-auditor 第 2 轮的 N3(`check_checkpoint_files` 不对文件内容求哈希)与 IC-54 相同,并入 IC-54。两份审查第 2 轮都确认第 1 轮的其余 MINOR(IC-26–IC-34、IC-36–IC-47、IC-49)仍然成立。第 2 轮是本提交的最后一轮:第 2 轮之后没有任何改动,工作提交 `27cdce75836273864775c50b3a5f449bc03287ef` 的树就是第 2 轮审查的暂存树 `036691bc48097aa8587a57154f09bbb65e4d0296`。
+
+### 7.3 文档提交(`953bcd566966d76177ee79bfd626b795a6975066`;`RUNBOOK_A100_V1.md`;只送 code-reviewer)
+
+第 1 轮(暂存树 `635342cfb027ac1a7dd7537b5ac565339f5ea71c`):code-reviewer 结论 PASS,但列出 4 个 MAJOR,其中 3 个属须修类别,1 个不确定;4 个都在第 2 轮之前修改,见 `reports/impl/IMPL_C_REPORT.md`。下表的 14 个 MINOR 都没有改。来源记法:`C3-CR1 m<n>` = `reviews/tree-635342cfb027ac1a7dd7537b5ac565339f5ea71c/code-reviewer_round1.md` 中第 n 个 MINOR;`C3-CR2 …` = 第 2 轮(暂存树 `cfed0824d926e6fd32f8d6662e89611af3a87dc9`)。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IC-61 | C3-CR1 m1 | MINOR(出处) | RUNBOOK 第 2 节表 | 模型 `config.json` 哈希的出处写成 `c/t2_fetch.txt`,该文件没有这一行;值见冒烟报告的 `config_json_sha256` | 登记 |
+| IC-62 | C3-CR1 m2 | MINOR | RUNBOOK 开头 | 把 `IMPL_C_REPORT.md` 当作已有证据引用,未注明在报告提交中写出(第 6 节一处已注明) | 登记;报告提交之后该文件存在 |
+| IC-63 | C3-CR1 m3 | MINOR(ST16 的文字;取决于 V1-I28) | RUNBOOK 开头与第 4 节表 | 开头写“开始之前”,表格写“formal 开始之前”,照表格读可能在租卡之后才入库 | 登记;与 V1-I28 一并交 Review Gate |
+| IC-64 | C3-CR1 m4 | MINOR | RUNBOOK 第 4 节 | “都只读由代码写出的字段”,而 `audit/st10_test_counts.json` 由 data-auditor 写出 | 登记 |
+| IC-65 | C3-CR1 m5 | MINOR | RUNBOOK 第 5.3 节 | “每次提交前核对 … push --dry-run”不准确:每次训练后的 run 记录提交只检查暂存区 | 登记 |
+| IC-66 | C3-CR1 m6 | MINOR | RUNBOOK 第 5 节 | 第 1 步之前停止的情形不全;formal 崩溃的状态、Ctrl-C / SIGHUP、构造 Run 时失败只有回溯,没有写明(Pilot 手册第 4 节写了) | 登记 |
+| IC-67 | C3-CR1 m7 | MINOR | RUNBOOK 第 5.3 节 | 没有沿用 Pilot 手册的 `git check-ignore -v` 核对与“不用 logs/、.log”的提醒(第 6 节的正式核对一处已补) | 登记 |
+| IC-68 | C3-CR1 m8 | MINOR | RUNBOOK 第 1 节“网络” | 漏了 3.2a 中 uv 下载 CPython 的主机(releases.astral.sh) | 登记 |
+| IC-69 | C3-CR1 m9 | MINOR(出处) | RUNBOOK 第 1、7 节 | 若干数值没有出处(模型 4.1 GB 等取自 Pilot 手册;“÷ 730”;“再加 50%”);“data-auditor 的两次核对”不在协议第 12 节原文中;磁盘费用只有公式、没有示例数 | 登记 |
+| IC-70 | C3-CR1 m10 | MINOR | RUNBOOK 第 3.6、4 节 | 有条件批准已入库时,formal 之后是直接执行第 3.7 节还是等 Owner 指令,没有分开写 | 登记 |
+| IC-71 | C3-CR1 m11 | MINOR | RUNBOOK 第 6 节 | `git clone --branch` 默认取全部分支,与“只含已推送的分支”不符;没有规定新克隆在仓库工作区之外 | 登记 |
+| IC-72 | C3-CR1 m12 | MINOR | RUNBOOK 第 3.9 节 | test-evaluate 的步骤顺序漏了加载 N 之前的 ST9 / ST7 检查与 `test_models` 之前的 `check_checkout` | 登记 |
+| IC-73 | C3-CR1 m13 | MINOR | RUNBOOK 开头“依据” | 只列了 Review Gate 对阶段 B 裁决的第 3 项,正文还依据了第 1、7、8 项 | 登记 |
+| IC-74 | C3-CR1 m14 | MINOR(协议未覆盖;交 Review Gate) | RUNBOOK 第 1、6 节;`termination.check` | 正式运行在第 12 步之前停止时(ST1、ST2、ST3、ST11、ST14、ST19、ST10 等),终止前核对一定 FAIL,而手册规定只有核对 PASS 才可终止机器,于是机器无法终止、只能继续计费 | 交 Review Gate:早停时的终止与核对范围 |
+| IC-75 | C3-CR2 m1 | MINOR(可读性) | RUNBOOK 开头第四段 | 交叉引用“(上一段)”应为“(下一段)” | 登记 |
+| IC-76 | C3-CR2 m2 | MINOR(可读性) | RUNBOOK 第 3.1 节 | 注释“开头第三段”应为第四段 | 登记 |
+| IC-77 | C3-CR2 m3 | MINOR(可复现性的边缘) | RUNBOOK 开头、第 3.1 节 | “不满足就不租卡”,但唯一的核对命令在租卡之后;没有写租卡前在 CPU 环境对已推送的 HEAD 核对,也没有写第 3.1 节不满足时停止、退租、报告 | 登记 |
+| IC-78 | C3-CR2 m4 | MINOR(协议第 14 节的边缘) | RUNBOOK 第 3.8 节第 4、5 项;`testgate.st10_check` | `STP.st10` 之前还有几种结构性拒绝(计数文件的 kind 或 frozen_commit、两份文件对应的 TEST 文件哈希不同、ST10 记录与授权不绑定),不带停止码,不写实验记录;第 5 项只让 Executor 对照计数,没有对照哈希 | 登记;与 IC-50 一并交 Review Gate |
+| IC-79 | C3-CR2 m5 | MINOR(可复现性的边缘;防范对象范围外) | RUNBOOK 第 4 节 | 只禁止“本克隆”中的 git 操作;formal 期间从别的克隆推送本分支、重启 Claude Code 同样会使 formal 停下 | 登记 |
+| IC-80 | C3-CR2 m6 | MINOR(TEST 隔离:没有会评测 TEST 的路径) | RUNBOOK 第 3.8 节第 5 项 | 计数超限或不同时仍运行 test-evaluate,只靠代码闸门;没有要求事后确认输出中的 ST10 停止、标记不存在、停止码确为 ST10 | 登记 |
+| IC-81 | C3-CR2 m7 | MINOR(ST17 的边缘) | RUNBOOK 第 6 节第 2 项 | 第 (1) 项清单中的 `audit/termination_check.*` 正是本次核对的输出,没有写怎样计数(演练中作为本次核对的输出处理) | 登记 |
+| IC-82 | C3-CR2 m9 | MINOR(可读性) | RUNBOOK 第 6 节第 3 项 | `git add audit/termination_check.formal.*` 在仓库根目录下照字面不匹配,应写全 `metrix/e1-v1/audit/…` | 登记 |
+
+第 2 轮(暂存树 `cfed0824d926e6fd32f8d6662e89611af3a87dc9`;最后一轮):code-reviewer PASS,第 1 轮的 4 个 MAJOR 都已解决;9 个新 MINOR 中 8 个登记为 IC-75–IC-82,第 8 个(“由代码写出的字段”)与 IC-64 相同,并入 IC-64;第 1 轮的 14 个 MINOR 中 IC-62、IC-67 部分解决,其余仍然成立。第 2 轮之后没有任何改动,文档提交 `953bcd566966d76177ee79bfd626b795a6975066` 的树就是第 2 轮审查的暂存树。
+
+### 7.4 合计
+
+阶段 C 登记 82 条(IC-1 至 IC-82;同一问题的重复条目 IC-17 并入 IC-5、IC-18 并入 IC-7,另有 2 条审查条目并入 IC-54、IC-64,不另编号)。
+
+- **已处理 10 条**:IC-1、IC-7、IC-15、IC-18、IC-20、IC-21、IC-25、IC-35、IC-48、IC-56。
+- **IC-13**:驱动部分已处理;ST13 措辞一项未修。
+- **登记未修 72 条**(IC-13 计入未修;其中 IC-17 与 IC-5 是同一问题):
+  - MAJOR 1 条:IC-50,交 Review Gate。
+  - 交 Review Gate 的 MINOR:IC-6、IC-19、IC-34、IC-36、IC-42、IC-49、IC-52、IC-54、IC-63、IC-74、IC-78。
+  - 其余按 Task Order 第 9 节只登记。

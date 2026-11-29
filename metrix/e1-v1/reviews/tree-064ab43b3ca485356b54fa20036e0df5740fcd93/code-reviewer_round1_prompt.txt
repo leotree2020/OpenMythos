@@ -1,0 +1,32 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD ed19e5c（阶段 C 的证据提交：Owner 消息记录）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 7–11 节；阶段 C 行）与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（Owner 的阶段 C 消息：Review Gate 对阶段 B 的裁决第 1–9 项与阶段 C 的任务第 10–14 项）。上一阶段报告：metrix/e1-v1/reports/impl/IMPL_B_REPORT.md（“待 Review Gate 决定”一节是裁决所答的事项）；登记项：metrix/e1-v1/reports/DEFERRED_MINORS.md 第 6 节（IB-1 至 IB-59）。
+
+审查对象：暂存树 064ab43b3ca485356b54fa20036e0df5740fcd93（阶段 C 的第一个工作提交；第 1 轮）。代码与测试的 diff（= git diff --cached HEAD -- metrix/e1-v1/src metrix/e1-v1/tests metrix/e1-v1/reports/impl/PROVENANCE.md）：metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/review_input_round1_code.diff；完整 diff（含原始输出 t*.txt 与 provenance 文件）：同目录 review_input_round1.diff；文件清单：同目录 tree_round1.txt。工作区与暂存区相同。阶段 C 分两个工作提交：本提交只执行 Review Gate 对阶段 B 的裁决；run_v1.py、CPU 冒烟测试与终止前核对的演练在第二个工作提交，RUNBOOK_A100_V1.md 为之后的纯文档提交。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+范围（Task Order 第 2、9 节）：相对 Pilot 来源的差异与全部新写的代码；本提交的改动即上面的 diff。来源与状态见 metrix/e1-v1/reports/impl/PROVENANCE.md（本提交在改动行加“阶段 C 第一个工作提交:”）；核对输出 metrix/e1-v1/reports/impl/c/provenance_check.txt（RESULT: PASS）。原始输出：reports/impl/c/t0_step0.txt（第 0 步）、t1_env.txt（venv 与锁文件）、t2_fetch.txt（输入文件与冻结哈希）、t3_wc1_pytest.txt（暂存树上全部 267 项测试通过）。
+
+本提交对应的裁决（原文在 tasks/IMPL_C_OWNER_MESSAGE.md）：
+- 第 1 项：interpretations.py 中 V1-I7 至 V1-I24 的 status 设为「ACCEPTED（Review Gate 2026-11-29）」（常量 ACCEPTED_B）。
+- 第 4 项（IB-37）：登记新解释 V1-I25（主比较中每个种子的 CI 也用 97.5%），status ACCEPTED；tests/test_gate.py 加对每个种子 CI 百分位的断言。
+- 第 3 项（IB-24）：第 11 步只在 begin（提交 TEST 标记）与 finish（提交结果）时 fetch 并要求 HEAD 等于远端最新提交；其间每个模型的 TEST 评测只在本地核对 HEAD 仍是本会话的标记提交。实现：testgate.verify(..., session) 在会话中用 _check_session_checkout 并在标记提交上读记录；approvals.require(..., at_commit) 不 fetch；leakage.verify_authorization(..., session)；evaluate.evaluate_model 的 TEST 路径传入会话。测试 tests/test_testgate.py::test_12_ib24_nothing_fetches_between_the_marker_and_the_result（会话期间任何 git fetch 都使测试失败；会话期间他人推送不影响逐模型核对；本地多一个提交即 BLOCKED；finish 在远端移动后拒绝）。RUNBOOK 的写明在之后的文档提交。
+- 第 7 项（IB-55）：ST3 的动作以协议第 10 节第 6 步为准（「停,不跑其余训练」，含 F 的种子 202、303 与 L、A、S、Y）：stops.st3_action。驱动层面「ST3 之后不再启动任何训练」的代码与测试在第二个工作提交（run_v1.py 的驱动尚不存在）。
+- 第 8 项（IB-47）：testgate.test_models 要求 N 的 state_sha256 等于已推送的 results/n_dev_record.json 的 state_sha256（该字段由第二个工作提交的驱动在第 3 步写入）；测试 test_12_ib47_*。
+- 第 9 项（IA-1）：frozen.load 删除 protocol_frozen_path、check_working_tree 两个参数（没有调用方传入；工作区逐字节比对总是执行）；测试 tests/test_st12.py::test_load_takes_only_the_repository_root。
+- 第 2、5、6 项无代码改动（第 5 项的冒烟输出检查在第二个工作提交）。
+- 另：V1-I24 原文写「The termination check reads both files」（IB-56 指出代码只检查文件存在）。V1-I24 已被接受，本提交使代码与原文一致：termination.auditor_counts_problems 读取 ST10 记录与 data-auditor 的计数文件，要求后者 kind 正确、L6 / L8 为 {D1, D2} 整数、对应 ST10 记录中的同一组 TEST 文件；测试 tests/test_termination.py。
+- 当前状态下没有 PENDING 的解释，TEST 路径的拒绝原因改为“记录与批准未提交并推送”；相关测试（test_testgate.py::test_current_state_*、test_damage_data.py）随之改写，另加「本进程内加入一个 PENDING 条目即拒绝」的测试。
+
+请按你的定义逐项核对，并特别核对：
+1. 每项改动是否如实执行了对应的裁决，没有超出裁决的范围（例如 IB-24 的会话中是否还有任何路径 fetch；会话核对是否仍能防止按 RUNBOOK 操作时意外评测两次或在 ST10 不成立时评测；finish 是否仍 fetch 并要求 HEAD 等于远端最新提交）。
+2. stops.st3_action 读取冻结协议第 10 节第 6 步的整句匹配是否正确；动作文字与裁决第 7 项是否一致。
+3. IB-47 的核对是否在写标记之前、是否不能被绕过（按防范对象的范围）。
+4. 测试是否真正检验了裁决所要求的行为；测试是否有漏洞（例如会话测试中被 monkeypatch 掉的路径是否就是生产路径）。
+5. 数据隔离：本提交中是否有任何代码路径会生成、读取或统计 TEST。
+6. 新登记的解释 V1-I25 的表述是否与代码一致；是否还有未登记的协议解释。
+
+修改次数上限（Task Order 第 9 节；Owner 阶段 C 消息）：本提交两份审查各最多 2 轮；只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR，其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

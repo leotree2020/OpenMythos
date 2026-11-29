@@ -1,0 +1,94 @@
+$ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic_w2r2_3b_step11_dynamic.py /home/user/OpenMythos /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad
+
+S0 no stop until begin (ProtocolStop(None) at begin, no marker)
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > load_data > read_jsonl(test_qa.jsonl) > read_jsonl(general_test.jsonl) > read_jsonl(d2_test.jsonl) > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > before_run > base_model > state_sha256 > check_checkout > test_models > check_checkpoint_files > test_look_ahead > before_run[look-ahead] > begin_test_evaluation > close_clock > log
+  result: ('returned', (False, 'BLOCKED')); TEST file read: True; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S1 ST12 at data.verify
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > log > final_record
+  result: ('returned', (False, 'BLOCKED')); TEST file read: False; records: 1 [('steps10-12', 'BLOCKED', 'ST12', False)]
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S2 ST9 at the device check
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > log > final_record
+  result: ('returned', (False, 'IMPLEMENTATION_FAIL')); TEST file read: False; records: 1 [('steps10-12', 'IMPLEMENTATION_FAIL', 'ST9', False)]
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S3 ST8 at load_data
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > load_data > log > final_record
+  result: ('returned', (False, 'BLOCKED')); TEST file read: False; records: 1 [('steps10-12', 'BLOCKED', 'ST8', False)]
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S5 ST7 at the look-ahead
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > load_data > read_jsonl(test_qa.jsonl) > read_jsonl(general_test.jsonl) > read_jsonl(d2_test.jsonl) > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > before_run > base_model > state_sha256 > check_checkout > test_models > check_checkpoint_files > test_look_ahead > before_run[look-ahead] > close_clock > log > final_record
+  result: ('returned', (False, 'BLOCKED')); TEST file read: True; records: 1 [('steps10-12', 'BLOCKED', 'ST7', False)]
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S6 ST10 at begin_test_evaluation (no marker)
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > load_data > read_jsonl(test_qa.jsonl) > read_jsonl(general_test.jsonl) > read_jsonl(d2_test.jsonl) > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > before_run > base_model > state_sha256 > check_checkout > test_models > check_checkpoint_files > test_look_ahead > before_run[look-ahead] > begin_test_evaluation > close_clock > log > final_record
+  result: ('returned', (False, 'BLOCKED')); TEST file read: True; records: 1 [('steps10-12', 'BLOCKED', 'ST10', False)]
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S9 TestAlreadyEvaluated
+  calls: code_commit > start_checks > refuse_if_test_evaluated
+  result: ('raised', 'TestAlreadyEvaluated'); TEST file read: False; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S10 ApprovalRefused at authorize
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > log
+  result: ('returned', (False, 'BLOCKED')); TEST file read: False; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S11 ImplementationFail at code_commit
+  calls: code_commit > log
+  result: ('returned', (False, 'IMPLEMENTATION_FAIL')); TEST file read: False; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S12 ProtocolStop(None) at refuse_if_test_evaluated (marker without result)
+  calls: code_commit > start_checks > refuse_if_test_evaluated > log
+  result: ('returned', (False, 'BLOCKED')); TEST file read: False; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S13 crash (KeyError naming a TEST row) at test_models
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify > device_check > load_data > read_jsonl(test_qa.jsonl) > read_jsonl(general_test.jsonl) > read_jsonl(d2_test.jsonl) > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > committed_json > before_run > base_model > state_sha256 > check_checkout > test_models > close_clock
+  result: ('raised', 'KeyError'); TEST file read: True; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+S14 crash (ImportError) at data.verify
+  calls: code_commit > start_checks > refuse_if_test_evaluated > authorize > data.verify
+  result: ('raised', 'ImportError'); TEST file read: False; records: 0 []
+  sentinel in the record arguments: False; sentinel held by the Run object: False
+  -> as expected
+
+E1 / E2: the call order of S0 (every check passes; begin_test_evaluation stops without writing the marker)
+  [ok] authorize < data.verify
+  [ok] data.verify < device_check
+  [ok] data.verify < the first TEST file read
+  [ok] data.verify < begin_test_evaluation (marker)
+  [ok] code_commit < start_checks < refuse_if_test_evaluated < authorize
+  [ok] check_checkpoint_files < before_run[look-ahead] < begin_test_evaluation
+  [ok] the TEST files are read after the authorization (unchanged from round 1)
+
+E2: the real check_checkpoint_files (object under test) on a checkpoint file of the run record
+  present, 11 bytes as recorded                        passed True; reached begin True; records 0; result ('returned', (False, 'BLOCKED')); files opened by it: none; torch.load: False
+  missing                                              passed False; reached begin False; records 0; result ('returned', (False, 'BLOCKED')); files opened by it: none; torch.load: False
+  truncated to 10 bytes                                passed False; reached begin False; records 0; result ('returned', (False, 'BLOCKED')); files opened by it: none; torch.load: False
+  marker state_sha256 differs from the run record's    passed False; reached begin False; records 0; result ('returned', (False, 'BLOCKED')); files opened by it: none; torch.load: False
+
+E5: begin_test_evaluation writes the marker file, then stops (push refused)
+  result ('returned', (False, 'BLOCKED')); records [('BLOCKED', None, True)]
+
+RESULT step 11 dynamic: 12 scenarios + 7 order checks + 4 checkpoint-file cases + 1 marker case; 0 not as expected 
+exit=0

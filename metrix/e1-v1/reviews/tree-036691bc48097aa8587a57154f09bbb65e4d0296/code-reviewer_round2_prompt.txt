@@ -1,0 +1,45 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 5ebe3190afff765aaa8d4a582473095cd8bddc2a（阶段 C 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 3、4、7、9、11 节）与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（Review Gate 对阶段 B 的裁决第 1–9 项；阶段 C 的任务第 10–14 项）。底本：metrix/e1-pilot/run_pilot.py 与 metrix/e1-pilot/src/metrix_e1/pilot.py。
+
+审查对象：暂存树 036691bc48097aa8587a57154f09bbb65e4d0296（阶段 C 的第二个工作提交；第 2 轮，也是本提交的最后一轮）。第 1 轮的暂存树是 c4d8c691ec7c169354f25f673e29fa2de1d716b2；第 1 轮的报告：metrix/e1-v1/reviews/tree-c4d8c691ec7c169354f25f673e29fa2de1d716b2/code-reviewer_round1.md（你的，BLOCK：1 个 BLOCKER、4 个 MAJOR）与同目录 data-auditor_round1.md（PASS；终止前核对演练 27,201 项比对、0 不一致、0 缺项；6 个 MINOR）。本轮相对第 1 轮的 diff：metrix/e1-v1/reviews/tree-036691bc48097aa8587a57154f09bbb65e4d0296/review_input_round2_vs_round1.diff；本提交的全部代码与测试 diff（相对 HEAD）：同目录 review_input_round2_code.diff；完整 diff：同目录 review_input_round2.diff；文件清单 tree_round2.txt。工作区与暂存区相同。RUNBOOK_A100_V1.md 不在本提交（之后的纯文档提交）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮之后的处理（Task Order 第 9 节：只修 BLOCKER 与实质性 MAJOR，其余登记）：
+- BLOCKER（第 11 步不做 ST12）：pipeline.test_evaluate 在 TG.authorize 之后、设备检查（ST8）与写标记之前调用 D.verify(r.fz, r.inputs, r.data_dir)。放在授权之后，是为了让没有停止码的拒绝先发生、不写记录（V1-I32）。测试 tests/test_step11.py::test_st12_stops_test_evaluate_before_the_marker：数据未改时依次走到授权与设备检查；facts.jsonl 改一个字节后，在授权之后以 ST12Error 停下，不到设备检查、不写标记；run_test_evaluate 为此写第 10–12 步的实验记录（ST12，test_begun False）。
+- MAJOR 1（写标记之前不核对 checkpoint 文件）：新函数 check_checkpoint_files(r, models, runs)，在 test_models 之后、ST7 的事前判断与 begin 之前调用。对标记中 N 以外的每个模型，核对 run record 记下的路径上有文件、大小等于 run record 的 bytes、run record 的 state_sha256 等于 test_models 给出的值；否则 BLOCKED（无停止码，TEST 未开始）。这里不对文件求 sha256（读全部 checkpoint 会占用协议第 12 节没有计入的 GPU 时间）；重载后的 state_sha256 仍由 testgate.require_test_session 在每次评测前核对。model_of 改为调用共用的 checkpoint_of。测试 test_model_of_and_the_checkpoint_files_before_the_marker 覆盖四种情形：截断、缺失、哈希不符、全部正确。
+- MAJOR 2（标记之前的协议停止不写记录）：run_test_evaluate 在本进程写出标记之前，按 Pilot 的做法分两类处理：
+  - 没有停止码的拒绝（含 ImplementationFail、ApprovalRefused）：不写记录。
+  - 带停止码的 ProtocolStop（ST7、ST8、ST9、ST10、ST12）：写出并提交第 10–12 步的实验记录，状态为该停止的状态，actual.test_begun 为 False。
+
+  写出标记之后不变：记录总是写，状态为停止的状态，崩溃为 BLOCKED。标记之前的崩溃照旧抛出，不写记录。V1-I32 的文字已改写，并与代码统一：标记以“文件出现在工作区”判定，状态取停止本身的状态（你第 1 轮的第 10 个 MINOR 也一并处理）。测试 test_run_test_evaluate_*（三个）。
+- MAJOR 3（第 11 步的计算与命令路径没有测试）：新测试文件 tests/test_step11.py，测试如下：
+  - points_from_freeze 与 test_result_content：用 synthetic.DESIGN 经 iso.iso_points 与 iso.freeze_content 生成冻结记录，做 JSON 往返；人造 TEST 评测每个事实一题，Acc(learned) 精确等于 n/100。结果同时出现 MATCHED 与 MATCH_FAILED，F@d0（j = 7）兼为 F 在 0.90 的括号端点。全部值与直接调用 G.test_match、G.gate_m、G.compute_test_values、G.judge_test、G.final_status 的结果相等。
+  - test_look_ahead：与手算值对照，并测协议行格式不符时报 ImplementationFail。
+  - model_of。
+  - refuse_if_test_evaluated、formal_approvals（未推送 → 拒绝；已推送 → 通过；已推送 plan_change → BLOCKED）、start_checks：在 test_testgate 的临时仓库 box 中测。
+  - run_test_evaluate 的各分支。
+
+  在第 1 轮的 pipeline.py 上运行这些测试，有 15 个失败（ST12、标记之前的停止记录、checkpoint 核对、拒绝判据），失败原因与缺陷对应。
+- MAJOR 4（冒烟拒绝的判据不看原因）：新函数 refusal_reason(returncode, stdout, stderr)，与 REFUSAL_REASONS、REFUSAL_CLASSES、raised_class 一起使用。判为拒绝须同时满足：
+  - 退出码非 0，末行为 RESULT: FAIL。
+  - 回溯中最后一个异常属于 ImplementationFail、ProtocolStop 或 ApprovalRefused（没有回溯也可）。
+  - 输出中有已知拒绝原因：代码未提交、"TEST path refused"、批准被拒。
+
+  崩溃（ImportError、NameError 等）或未知原因都不算拒绝。smoke_report 记录每项拒绝的原因（reason）与异常类（exception）。测试 test_refusal_reason（8 种输出）、test_raised_class；test_14 也核对真实冒烟输出中两个命令的原因与异常类。
+
+  本次冒烟仍在暂存（未提交）的代码上运行，所以 TEST 生成器与 test-evaluate 两个命令都在 testgate.code_commit（代码未提交）处被拒，没有走到授权；进程内的 TG.authorize 因 PENDING 被拒。报告中写明这一点。本提交推送之后，Executor 在已提交的树上重跑 run_v1.py test-generate 与 test-evaluate（新的 --work，只取拒绝的原因，不写任何东西），作为报告提交中的证据。
+- 你第 1 轮的其余 17 个 MINOR，以及 data-auditor 第 1 轮的 6 个 MINOR（其中 MINOR-5 即上面的 MAJOR 4），都没有改，将登记到 reports/DEFERRED_MINORS.md 第 7 节（阶段 C 的报告提交）。
+
+本轮的原始输出：
+- reports/impl/c/t7_wc2r2_pytest.txt（298 项通过）：全部测试，在本暂存树上运行。
+- reports/impl/c/t8_smoke_r2.txt：冒烟，在本暂存树上用新的 --work 重跑。输出 reports/impl/c/smoke_r2/smoke_repo.bundle 与 smoke_r2/smoke_report.json。
+- reports/impl/c/provenance_check_w2r2.txt：PROVENANCE 核对。
+- 第 1 轮的原始输出 t5_wc2_pytest.txt、t6_smoke.txt 与 smoke/ 保留不动，第 1 轮的审查引用了它们。
+
+请核对：(1) 上述 BLOCKER 与 4 个 MAJOR 的修复是否正确、完整（ST12 的位置与第 13 节的一致性；checkpoint 核对是否足以避免“写标记之后才发现文件缺失”；V1-I32 的新文字是否与代码一致；新测试是否真正检验了所称的行为；拒绝判据是否会把崩溃误判为拒绝、或把真实拒绝误判为崩溃）；(2) 第 2 轮的改动是否引入新问题；(3) 第 1 轮其余结论是否仍然成立。
+
+修改次数上限（Task Order 第 9 节）：本轮是本提交两份审查的最后一轮；第 2 轮之后无论结论如何都停止修改本提交，提交现状与审查原文，交 Review Gate。只把 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR 标为须修复，其余写 MINOR，并在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

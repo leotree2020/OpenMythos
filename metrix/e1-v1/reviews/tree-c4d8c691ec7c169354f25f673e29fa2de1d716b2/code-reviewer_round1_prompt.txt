@@ -1,0 +1,29 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 5ebe3190afff765aaa8d4a582473095cd8bddc2a（阶段 C 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 3、4、7、11 节；阶段 C 行）与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（Review Gate 对阶段 B 的裁决第 1–9 项；阶段 C 的任务第 10–14 项）。底本：metrix/e1-pilot/run_pilot.py 与 metrix/e1-pilot/src/metrix_e1/pilot.py（Pilot 的入口与驱动）。
+
+审查对象：暂存树 c4d8c691ec7c169354f25f673e29fa2de1d716b2（阶段 C 的第二个工作提交；第 1 轮）。代码与测试的 diff（= git diff --cached HEAD -- metrix/e1-v1/src metrix/e1-v1/tests metrix/e1-v1/run_v1.py metrix/e1-v1/reports/impl/PROVENANCE.md）：metrix/e1-v1/reviews/tree-c4d8c691ec7c169354f25f673e29fa2de1d716b2/review_input_round1_code.diff；完整 diff：同目录 review_input_round1.diff；文件清单：tree_round1.txt。工作区与暂存区相同。RUNBOOK_A100_V1.md 不在本提交（之后的纯文档提交）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+本提交的内容：
+- run_v1.py：唯一入口，五个命令 formal / smoke / test-generate / test-evaluate / termination-check（Owner 第 10 项）；formal 没有缩减选项。
+- src/metrix_e1v1/pipeline.py：协议第 10 节第 1–13 步的驱动（每一步开始时 ST12 与提交前提；每一步的记录写入结果目录并提交推送；每次训练的记录在该次训练后提交）：第 1 步数据与 L1–L8 DEV；第 2 步预检（ST11）；第 3 步 N（G0.3，ST2；n_dev_record.json 写入 N 的 state_sha256，IB-47 / IC-7）；第 4 步 Gate D（Z0、P+、G-D4、σ_N，ST14）；第 5 步 MARGIN_RECORD 与 stops.require_margin_record；第 6 步 F 种子 101、ST3（触发即不再训练：Review Gate 对阶段 B 的裁决第 7 项，IC-13）、F 202 / 303、S、Y；第 7 步 G0.8、Gate 0（ST4、ST5、ST19）；第 8 步 L、A；第 9 步 iso、选择冻结记录、DEV 比较、G-D5；第 10 步（test_data 子进程）；第 11 步（TEST 只评一次；逐单位值写入 results/test_details/；与结果同一提交）；第 12 步两份实验记录；第 13 步自检。冒烟模式：记录写入临时仓库 <work>/smoke_repo，推送到本地裸仓库（V1-I18）；第 10–11 步只测拒绝；合成的 TEST 阶段与人造序列的设计运行（synthetic.py）。
+- src/metrix_e1v1/synthetic.py、models.py（冒烟小模型：Qwen3 配置类的 config.json，2 层、hidden 64，随机初始化；完整配置与 sha256 写入冒烟报告，Owner 第 14 项；A100 上的权重下载先做 ST8）。
+- mode.py：冒烟第 2 步的 smoke_preflight_mode 与 timing_only；train.py 用 timing_only；testgate.py：test_models 可读冒烟仓库的记录（mode_name），finish_test_evaluation 与 test_details 同一提交。
+- interpretations.py：V1-I26 至 V1-I32（PENDING，交 Review Gate；存在 PENDING 时一切 TEST 路径拒绝）。
+- 测试：tests/test_run_v1.py（新）、test_testgate.py 新增经由 evaluate_model 的 IB-24 测试（IC-1）、测试对 PENDING 的期望更新。
+- 原始输出：reports/impl/c/t5_wc2_pytest.txt（全部测试）、t6_smoke.txt（冒烟运行：命令、完整输出、冒烟仓库的提交列表与文件清单）。
+
+请按你的定义逐项核对，并特别核对：
+1. 协议第 10 节的步骤顺序、每一步的记录与字段（DATA_MANIFEST.json reported_values）、停止条件在各步的位置与动作（第 13 节；ST3 之后不再启动任何训练）；Gate D、Gate 0、iso、Gate M、TEST 匹配与最终状态是否按协议调用了阶段 B 已审查的函数（不重新实现判定）。
+2. Task Order 第 3 节红线：正式模式无法使用冒烟的缩减参数；冒烟输出不写入正式结果目录、不产生 Gate 结论（全部 NOT_TESTED）；代码不写死协议数值（冒烟小模型的覆盖值与设计序列只属于冒烟）；不在不同学习水平之间做方法间损伤比较。
+3. TEST 隔离：在任何模式下是否有路径会在选择冻结记录与批准之前生成、读取或统计 TEST；冒烟的合成 TEST 阶段是否只用合成的值；test-evaluate 的拒绝是否不写任何记录；第 11 步会话中是否不 fetch（IB-24）。
+4. 批准（协议第 16 节）：formal 要求已推送的 gpu_rental 批准、拒绝已推送的 plan_change 批准（V1-I28）；TEST 的两次批准由已审查的 testgate 判定。
+5. 算力：ST7 的事前判断（V1-I29）、ST11 的计时口径（第 12 节）、ST18、确定性设置与设备记录（ST8、ST9）。
+6. 新登记的解释 V1-I26–V1-I32 是否确有必要、表述是否与代码一致；是否还有未登记的协议解释。
+7. 测试是否真正检验了所称的行为（含 test_14 对真实冒烟输出的检查，裁决第 5 项）；死代码与可读性。
+
+修改次数上限（Task Order 第 9 节）：本提交两份审查各最多 2 轮；只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR，其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。
