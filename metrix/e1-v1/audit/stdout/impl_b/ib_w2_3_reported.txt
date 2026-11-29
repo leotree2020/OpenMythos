@@ -1,0 +1,64 @@
+== (a) DATA_MANIFEST.json reported_values (freeze commit): 13 entries
+  data hashes of the 9 non-TEST files; L1-L8 DEV counts          files ['metrix/e1-v1/results/step1_record.json'] fields ['files', 'leakage']
+  preflight step seconds (F, L, A), DEV evaluation seconds, peak files ['metrix/e1-v1/results/preflight_record.json'] fields ['preflight']
+  N on DEV: Acc learned / unread / per stratum, Acc_CB, per-fact files ['metrix/e1-v1/results/n_dev_record.json'] fields ['summary', 'units']
+  Gate D: Z0 per-tensor numerical equality to N (torch.equal; -0 files ['metrix/e1-v1/results/gate_d_record.json'] fields ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+  MARGIN_RECORD: formula, sigma_N inputs, input record sha256 an files ['metrix/e1-v1/results/margin_record.json'] fields ['margin']
+  every training run: per dose point Acq (learned, per stratum), files ['metrix/e1-v1/results/runs/<run>.json'] fields ['dose_points', 'accounting', 'checkpoints']
+  S own-mapping accuracy at d0; G0.1-G0.9 values (G0.9 report on files ['metrix/e1-v1/results/gate0_record.json'] fields ['values', 'comparisons']
+  S, Y and F at d0 side by side (protocol section 1 Non-claims;  files ['metrix/e1-v1/results/gate0_record.json'] fields ['d0_damage']
+  iso brackets, weights and checkpoint hashes per (method, seed, files ['metrix/e1-v1/results/selection_freeze_record.json'] fields ['iso', 'dev_comparisons', 'g_d5', 'test_checkpoints']
+  TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data-a files ['metrix/e1-v1/results/st10_record.json'] fields ['counts', 'files', 'exclusions']
+  TEST: per model per-fact Score, EM, AllCorrect (N also CB), pe files ['metrix/e1-v1/results/test_evaluation_result.json', 'metrix/e1-v1/results/test_details/'] fields ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'final']
+  experiment records (Pilot section 10 template), two            files ['metrix/e1-v1/results/experiment_record_*.json'] fields ['template']
+  termination check (data-auditor, protocol section 14)          files ['metrix/e1-v1/audit/termination_check.*'] fields ['result']
+OK   every file is under metrix/e1-v1/
+OK   every field is a single token
+OK   Executor entries 13 = auditor 13
+OK   every entry equal (value, files, fields; same order)
+record.py KIND_FILES: {'step1': 'step1_record.json', 'preflight': 'preflight_record.json', 'n_dev': 'n_dev_record.json', 'gate_d': 'gate_d_record.json', 'margin': 'margin_record.json', 'run': 'runs/<run>.json', 'gate0': 'gate0_record.json', 'selection_freeze': 'selection_freeze_record.json', 'st10': 'st10_record.json', 'test_evaluation_result': 'test_evaluation_result.json'}
+OK   KIND_FILES literal found in record.py
+auditor: result JSON files named by reported_values and the union of their fields:
+  metrix/e1-v1/results/step1_record.json                     ['files', 'leakage']
+  metrix/e1-v1/results/preflight_record.json                 ['preflight']
+  metrix/e1-v1/results/n_dev_record.json                     ['summary', 'units']
+  metrix/e1-v1/results/gate_d_record.json                    ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+  metrix/e1-v1/results/margin_record.json                    ['margin']
+  metrix/e1-v1/results/runs/<run>.json                       ['dose_points', 'accounting', 'checkpoints']
+  metrix/e1-v1/results/gate0_record.json                     ['values', 'comparisons', 'd0_damage']
+  metrix/e1-v1/results/selection_freeze_record.json          ['iso', 'dev_comparisons', 'g_d5', 'test_checkpoints']
+  metrix/e1-v1/results/st10_record.json                      ['counts', 'files', 'exclusions']
+  metrix/e1-v1/results/test_evaluation_result.json           ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'final']
+OK   KIND_FILES covers exactly the 10 result JSON files named by reported_values (patterns '*' excluded)
+OK   required_fields[step1] (step1_record.json) = ['files', 'leakage']
+OK   required_fields[preflight] (preflight_record.json) = ['preflight']
+OK   required_fields[n_dev] (n_dev_record.json) = ['summary', 'units']
+OK   required_fields[gate_d] (gate_d_record.json) = ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+OK   required_fields[margin] (margin_record.json) = ['margin']
+OK   required_fields[run] (runs/<run>.json) = ['dose_points', 'accounting', 'checkpoints']
+OK   required_fields[gate0] (gate0_record.json) = ['values', 'comparisons', 'd0_damage']
+OK   required_fields[selection_freeze] (selection_freeze_record.json) = ['iso', 'dev_comparisons', 'g_d5', 'test_checkpoints']
+OK   required_fields[st10] (st10_record.json) = ['counts', 'files', 'exclusions']
+OK   required_fields[test_evaluation_result] (test_evaluation_result.json) = ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'final']
+patterns / directories / non-JSON names: {'metrix/e1-v1/results/test_details/': ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'final'], 'metrix/e1-v1/results/experiment_record_*.json': ['template'], 'metrix/e1-v1/audit/termination_check.*': ['result']}
+== (b) termination.py (review tree; code reading with ast, not run)
+OK   functions check, _files, main present
+OK   check() iterates over every reported_values entry (record.reported_entries)
+OK   every file pattern of an entry is expanded (_files)
+OK   every field of the entry is required as a top-level key of each JSON file
+OK   a missing file is a problem
+OK   a JSON file that does not parse is a problem
+OK   result PASS only without problems
+OK   results/runs/<run>.json expanded
+OK   one file per run of the plan
+OK   experiment_record_*.json: at least 2 files (protocol 14 '写两份')
+OK   a directory pattern (results/test_details/) is a directory check
+OK   main prints RESULT and exits non-zero on FAIL
+OK   a directory must be non-empty
+OK   train.run_plan = Z0, P+ (their seeds), F, S, Y, L, A x 3 seeds
+OK   DOSE_SPACE counts.total_training_runs = 21 (train.check_plan_count compares the plan with it)
+OK   audit/termination_check.*: 'pending' unless include_auditor; then presence only ('any': the field 'result' is not looked up)
+OK   results/test_details/: presence and non-empty only (its entry's fields are checked on test_evaluation_result.json)
+reading: termination.check visits every entry and file pattern of reported_values; for every JSON file it requires every field as a top-level key; '<run>' -> the 21 runs of train.run_plan; '*' -> >= 2 experiment records; a directory must exist and be non-empty; the data-auditor's termination_check.* is pending or checked for presence only. It checks presence, not the nested content of a field (protocol 14 (1); the recomputation of (2) is the data-auditor's).
+checks: 33 OK, 0 FAIL
+RESULT: PASS

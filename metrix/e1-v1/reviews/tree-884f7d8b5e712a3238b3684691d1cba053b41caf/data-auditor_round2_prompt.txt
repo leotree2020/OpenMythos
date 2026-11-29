@@ -1,0 +1,29 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 31e6595b1a47a1cf839db78990168cc427e0bd55（阶段 B 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。
+
+这是阶段 B 第二个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节）。你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-3b02b42fc769f4030a4b712c98052049cf60b60e/data-auditor_round1.md（PASS；5 个 MINOR，按第 9 节登记，不修）；code-reviewer 第 1 轮：同目录 code-reviewer_round1.md（PASS；6 个 MAJOR）。本轮的审查对象：暂存树 884f7d8b5e712a3238b3684691d1cba053b41caf；相对第 1 轮的改动：metrix/e1-v1/reviews/tree-884f7d8b5e712a3238b3684691d1cba053b41caf/review_fixes_round2.diff（= git diff 3b02b42fc769f4030a4b712c98052049cf60b60e 884f7d8b5e712a3238b3684691d1cba053b41caf）。工作区与暂存区相同。你第 1、2 轮与本提交第 1 轮的脚本与 stdout（audit/ib_*.py、audit/ib_r2_*.py、audit/ib_w2_*.py、audit/stdout/impl_b/）尚未入库，保留在原处。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求把它原文写进调用文字；本轮不做任何 TEST 计数）：「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；interpretations.py V1-I5 原文：「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」
+
+本轮的改动（code-reviewer 第 1 轮 MAJOR 1–5 的处理；MAJOR 6 交 Review Gate）：
+- testgate.test_models：TEST 要评的模型集合与每个模型的 parts 由已推送的记录推出（N：qa、em、cb、d1、d2；F 在 d0、S 与 Y 在最后一遍：qa、em，哈希读自 results/runs/<run>.json；选择冻结记录的括号 checkpoint：qa、em、d1、d2；F 在 d0 与括号端点重合时合并、parts 取并集；重复的 state_sha256 拒绝）；begin_test_evaluation 改为接受 base_model_sha256；V1-I23 的表述同步。
+- stops.action：ST3、ST7、ST10、ST11、ST13 的动作文字取 Pilot 冻结提交该行的动作格，附上 V1 条目。
+- V1-I24（PENDING）：data-auditor 的 ST10 计数在 audit/st10_test_counts.json；termination.check 在 results/st10_record.json 存在时要求该文件存在。
+- gate.gate_m：TEST 上必须传入 match，DEV 上不得传入。
+- iso.acq_test、iso.match_status：float 被拒，只接受精确值。
+- 原始输出：metrix/e1-v1/reports/impl/b/t7_round1_fixes.txt（全部 263 项测试通过；第 D 部分 cases2.py 重跑的三个文件与已暂存的 cases2/ 逐字节相同）。
+
+硬性限制同第 1 轮：只用 CPU；不加载、不构造任何模型；不生成、不读取、不统计任何 V1 的 TEST；不运行 Executor 的代码或测试（复算须是你自己的实现）；不得 import、调用或复制 Executor 的代码；脚本写为 metrix/e1-v1/audit/ib_w2r2_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_b/（文件名带 _w2r2）；临时文件放在 metrix/e1-v1/audit/tmp_impl_b_w2r2/。可用环境：/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python。
+
+复算与核对项目：
+1. 你第 1 轮项目 1–3 的输入（metrix/e1-v1/reports/impl/b/cases2/ 的 gate_m_cases.json、st11_case.json、reported_values.json）：核对三个文件在本轮暂存树中的 blob 与第 1 轮暂存树相同（因此你第 1 轮的复算结论仍适用于本轮）。
+2. TEST 匹配的精确性（协议第 6.4 节 2a、第 6.5 节）：用你自己的实现，对 tests/test_iso.py::test_test_matching_refuses_floats 中的数值（Acq_TEST 0.75 与 0.70，τ_TEST 0.05）分别按精确有理数与按 float 判定，确认精确值为 MATCHED、float 会判为 MATCH_FAILED，与测试中写的期望一致；读 iso._exact、acq_test、match_status 与 gate.test_match，判断 TEST 学习量与匹配的路径上是否还有 float 能进入判定（只读代码）。
+3. TEST 模型集合（协议第 5 节 TEST 评测、第 6.4 节、第 9.5 节与第 10 节第 11 步）：自己从协议原文列出 TEST 应评的模型与每个模型应评的部分，与 testgate.test_models 及 tests/test_testgate.py 中 test_12 两个测试的期望值比对（只读代码）。
+4. 确认本轮改动没有引入任何生成、读取或统计 TEST 的代码路径；测试代码仍只用人造的 TEST 行，没有打开任何 TEST 来源文件的内容。
+5. 读 termination.check 的新增部分与 V1-I24，判断它与 DATA_MANIFEST.json reported_values 中 st10_record.json 一项（counts：Executor 与 data-auditor）的关系表述是否如实。
+
+按定义的输出格式；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。

@@ -1,0 +1,47 @@
+== the frozen texts
+OK   reported_values has one entry for results/st10_record.json
+  reported_values: value 'TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data-auditor); TEST file sha256; exclusion counts of D1 / D2 TEST'; file 'metrix/e1-v1/results/st10_record.json'; field 'counts, files, exclusions'
+OK   the entry: one file, fields counts / files / exclusions; counts described as 'Executor and data-auditor'
+  [3 时机] ...L6、L8 的 TEST 部分在 `general_test.jsonl`、`d2_test.jsonl` 生成之后、TEST 评测之前,由 Executor 与 data-auditor 各自计算,只输出计数,两者结果须一致(L6 的计数口径沿用 Pilot L6 的 TEST 部分,对 D1 TEST 与 D2 TEST 各自单独计数:锚文本的词 13-gram 集合分别与 `general_test.jsonl` 全部窗口、`d2_test.jsonl` 全部题面的词 13-gram 集合求交,各计交集的种类数;L8 对两个文件各计单位数);任一 TEST 部分超限或两者不一致 → ST10...
+  [10 step 10] 10. 生成 `test_qa.jsonl`、`general_test.jsonl`、`d2_test.jsonl`;对 TEST 运行 L3a–L5、L6、L8(L6、L8 由 Executor 与 data-auditor 各自计算,ST10)。记录 `results/st10_record.json`。
+OK   protocol 3: only L6, L8 TEST parts are computed by both Executor and data-auditor; the two must agree
+OK   protocol 10 step 10: L6, L8 by both; the step's record is results/st10_record.json
+== V1-I24 (interpretations.py, review tree)
+OK   V1-I24 exists
+  status   PENDING
+  stage    B
+  where    testgate.st10_record, testgate.AUDITOR_COUNTS_REL
+  protocol 3 (时机: Executor 与 data-auditor 各自计算), 14; DATA_MANIFEST.json reported_values (st10_record.json counts: 'Executor and data-auditor')
+  text     results/st10_record.json is written by the step 10 driver before the data-auditor counts, so its field counts holds the Executor's TEST-part counts; the data-auditor's L6 / L8 counts (D1, D2) are in its own committed file audit/st10_test_counts.json (as the Pilot's audit/st10_l6_test_count.json), which the ST10 gate reads and the TEST marker binds by sha256. The termination check reads both files (code-reviewer round 1 of the second work commit, MAJOR 3).
+OK   V1-I24 is PENDING (for Review Gate)
+OK   V1-I24 cites the reported_values wording it departs from
+== V1-I24's claims against the code
+  testgate.AUDITOR_COUNTS_REL = FZ.V1_REL + '/audit/st10_test_counts.json' ; frozen.V1_REL = 'metrix/e1-v1'
+OK   claim 'its own committed file audit/st10_test_counts.json': AUDITOR_COUNTS_REL = metrix/e1-v1/audit/st10_test_counts.json
+OK   claim 'its field counts holds the Executor's TEST-part counts': st10_record counts = the step-10 report of ('L3a', 'L3b', 'L4', 'L5', 'L6', 'L8')
+OK   claim 'written by the step 10 driver': test_data.main writes it from leakage.run_test_part's report
+OK   the auditor file layout: L6, L8 plus the sha256 of the two TEST files it counted
+OK   claim 'which the ST10 gate reads': st10_check reads the committed file, needs {D1, D2} counts, compares in stops.st10
+OK   claim 'the TEST marker binds by sha256': marker auditor_counts_sha256
+  Pilot audit/st10_l6_test_count.json keys ['frozen_commit', 'general_test_sha256', 'kind', 'l6_test_count']; Pilot results/st10_record.json counts keys ['L3a', 'L3b', 'L4', 'L5', 'L6']
+OK   claim 'as the Pilot's audit/st10_l6_test_count.json': in the Pilot the ST10 record held the Executor's counts and the auditor's count was its own file
+== termination.check (review tree)
+  new block:
+    st10 = root / R.RESULTS_REL / 'st10_record.json'
+        aud = root / FZ.V1_REL / 'audit' / 'st10_test_counts.json'
+        if st10.is_file() and (not aud.is_file()):
+            problems.append({'value': 'TEST-part counts of the data-auditor (V1-I24)', 'problem': 'file %s missing' % aud.relative_to(root).as_posix()})
+OK   the block's paths: results/st10_record.json and metrix/e1-v1/audit/st10_test_counts.json (= AUDITOR_COUNTS_REL)
+OK   the auditor file is required whenever st10_record.json exists
+  calls on `aud` inside check(): ['aud.is_file', 'aud.relative_to']
+OK   termination.check does not open or parse the auditor file: presence only (no kind / L6 / L8 / sha256 fields, not that it is committed)
+OK   st10_record.json itself is parsed through the reported_values loop (fields counts, files, exclusions present)
+OK   the problem text names V1-I24
+OK   test: '{}' as the auditor file passes; removing it fails
+== the wording of V1-I24 against the code
+  V1-I24 says 'The termination check reads both files': True; code: parses st10_record.json, is_file() only for the auditor file
+OK   recorded (MINOR): 'reads both files' overstates termination.check, which only checks that the auditor file exists
+OK   recorded (MINOR): V1-I24 'where' (testgate.st10_record, testgate.AUDITOR_COUNTS_REL) does not name termination.check
+OK   reported_values names only results/st10_record.json; the second file is added by V1-I24 (PENDING), not by the manifest
+checks: 23 OK, 0 FAIL
+RESULT: PASS

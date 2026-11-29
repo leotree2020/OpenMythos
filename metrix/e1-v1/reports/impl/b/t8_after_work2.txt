@@ -1,0 +1,77 @@
+# Stage B raw output after the second work commit 40b85ee11d053942e307980edfb3ef048046c5b2 was pushed (report commit; not reviewed). Host vm (Claude Code cloud container, CPU only). Sun Nov 29 08:00:19 UTC 2026
+# 1. HEAD, tree and remote; 2. approvals check; 3. the TEST generator in the current state (code committed now, so it reaches the authorization: must refuse with RESULT: FAIL and create no output directory); 4. the termination self-check of the repository (no results yet: RESULT: FAIL expected); 5. the whole test suite on the committed tree, the environment variables written on the command line (code-reviewer round 2 MINOR m12, DEFERRED IB-58). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD HEAD\^\{tree\}
+40b85ee11d053942e307980edfb3ef048046c5b2
+884f7d8b5e712a3238b3684691d1cba053b41caf
+exit=0
+$ git ls-remote origin refs/heads/metrix-e1-v1-protocol-v1
+40b85ee11d053942e307980edfb3ef048046c5b2	refs/heads/metrix-e1-v1-protocol-v1
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ env PYTHONPATH=metrix/e1-v1/src /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m metrix_e1v1.approvals check
+remote branch origin/metrix-e1-v1-protocol-v1 latest commit 40b85ee11d053942e307980edfb3ef048046c5b2
+metrix/e1-v1/approvals/01_implementation_task_order.md: 序号 01, 事件 implementation_task_order, UTC 2026-11-29 04:44:43 UTC, JST 2026-11-29 13:44:43 JST, conditions 0, sha256 32a7cea51c7862eae7df934bb2c607a9a372189dfbdd8497926f727863062cce
+RESULT: PASS
+exit=0
+$ env PYTHONPATH=metrix/e1-v1/src /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m metrix_e1v1.test_data --inputs /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/inputs --data /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/gen --out /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/test_out_should_not_exist
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/test_data.py", line 79, in main
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 256, in authorize
+    raise _refuse(problem)
+metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I7, V1-I8, V1-I9, V1-I10, V1-I11, V1-I12, V1-I13, V1-I14, V1-I15, V1-I16, V1-I17, V1-I18, V1-I19, V1-I20, V1-I21, V1-I22, V1-I23, V1-I24
+RESULT: FAIL
+exit=1
+$ sh -c ls\ -d\ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/test_out_should_not_exist\ 2\>\&1\;\ true
+ls: cannot access '/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/test_out_should_not_exist': No such file or directory
+exit=0
+$ env PYTHONPATH=metrix/e1-v1/src /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m metrix_e1v1.termination check
+pending: ['metrix/e1-v1/audit/termination_check.*'] (written by the data-auditor after this self-check)
+PROBLEM: data hashes of the 9 non-TEST files; L1-L8 DEV counts: file metrix/e1-v1/results/step1_record.json missing
+PROBLEM: preflight step seconds (F, L, A), DEV evaluation seconds, pe: file metrix/e1-v1/results/preflight_record.json missing
+PROBLEM: N on DEV: Acc learned / unread / per stratum, Acc_CB, per-fa: file metrix/e1-v1/results/n_dev_record.json missing
+PROBLEM: Gate D: Z0 per-tensor numerical equality to N (torch.equal; : file metrix/e1-v1/results/gate_d_record.json missing
+PROBLEM: MARGIN_RECORD: formula, sigma_N inputs, input record sha256 : file metrix/e1-v1/results/margin_record.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Z0-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Z0-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Z0-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/P+-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/P+-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/P+-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/F-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/F-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/F-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/S-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/S-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/S-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Y-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Y-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/Y-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/L-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/L-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/L-seed303.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/A-seed101.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/A-seed202.json missing
+PROBLEM: every training run: per dose point Acq (learned, per stratum: file metrix/e1-v1/results/runs/A-seed303.json missing
+PROBLEM: S own-mapping accuracy at d0; G0.1-G0.9 values (G0.9 report : file metrix/e1-v1/results/gate0_record.json missing
+PROBLEM: S, Y and F at d0 side by side (protocol section 1 Non-claims: file metrix/e1-v1/results/gate0_record.json missing
+PROBLEM: iso brackets, weights and checkpoint hashes per (method, see: file metrix/e1-v1/results/selection_freeze_record.json missing
+PROBLEM: TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data: file metrix/e1-v1/results/st10_record.json missing
+PROBLEM: TEST: per model per-fact Score, EM, AllCorrect (N also CB), : file metrix/e1-v1/results/test_evaluation_result.json missing
+PROBLEM: TEST: per model per-fact Score, EM, AllCorrect (N also CB), : directory metrix/e1-v1/results/test_details/ missing or empty
+PROBLEM: experiment records (Pilot section 10 template), two: 0 files metrix/e1-v1/results/experiment_record_*.json, protocol 14 needs 2
+RESULT: FAIL
+exit=1
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -q -p no:cacheprovider
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 82%]
+...............................................                          [100%]
+263 passed in 163.90s (0:02:43)
+exit=0
+$ git status --short --untracked-files=no
+exit=0

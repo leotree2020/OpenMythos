@@ -1,0 +1,25 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 31e6595b1a47a1cf839db78990168cc427e0bd55（阶段 B 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 5、6、9、10 节）与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。Pilot 的来源：metrix/e1-pilot/src/metrix_e1/（gate.py、stops.py、compute.py、testgate.py、record.py、test_data.py）与 metrix/e1-pilot/tasks/IMPL_C1_RULING.md。
+
+审查对象：暂存树 3b02b42fc769f4030a4b712c98052049cf60b60e（阶段 B 的第二个工作提交；第 1 轮）。完整 diff（= git diff --cached 31e6595b1a47a1cf839db78990168cc427e0bd55）：metrix/e1-v1/reviews/tree-3b02b42fc769f4030a4b712c98052049cf60b60e/review_input_round1.diff；文件清单：同目录 tree_round1.txt。工作区与暂存区相同（audit/ 与 reviews/ 下未暂存的文件是审查记录，不属于本提交）。第一个工作提交的审查记录：metrix/e1-v1/reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/、tree-08ecca00538a53479dbb45f6418e7090d7718003/（尚未入库，随报告提交入库）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+本提交的内容：
+- 新模块：gate.py（Gate 0 G0.1–G0.9、T1–T3、Gate M 的比较与结论词、最终状态）、stops.py（ST1–ST19；ST15 的事前拒绝 require_margin_record）、compute.py（确定性、设备、GPU 时间、ST11 公式、ST18 磁盘）、testgate.py（TEST 授权、ST10 记录与闸门、TEST 标记、只评一次）、test_data.py（第 10 步的 TEST 生成器，当前状态下拒绝运行）、record.py（结果记录与实验记录、reported_values 的必需字段、冒烟输出不得写入正式目录）、termination.py（reported_values 完整性自检）。
+- 第一个工作提交中模块的接线：contract.py 增加 Pilot 冻结提交的协议文本（第 10 节模板、第 11 节停止条件行、第 8 节“过难”界限）；errors.py（ST17 不带状态）；leakage.verify_authorization 改为经 testgate.verify 核对已提交并推送的记录与批准（去掉阶段 A 的无条件拒绝）；evaluate.evaluate_model 的 TEST 路径（仅正式模式，先授权、再 TEST 会话、再 GPU、再认领）；train.train_run 对第 6 步起的训练要求 MarginGuard（ST15）；train.dose_point_handler 拒绝非精确的 Acq（第一个工作提交第 2 轮 code-reviewer 的 MAJOR，在本提交修复）。
+- 新登记的解释 V1-I18–V1-I23（PENDING）。
+- 测试：test_gate.py（测试 9 与 Gate 0、T1–T3）、test_stops.py（测试 8、13 与各停止条件）、test_testgate.py（测试 12）、test_termination.py（测试 14 的阶段 B 形式：用 record.result_record 构造的完整结果树，自检通过；缺文件、缺字段即失败；冒烟运行后的同一检查在阶段 C）；第一个工作提交中测试的相应调整。
+- 原始输出：metrix/e1-v1/reports/impl/b/t5_pytest.txt（全部 259 项测试通过；运行前列出 src/ 与 tests/ 每个文件的 sha256）、t6_commands.txt（批准核对 RESULT: PASS；当前状态下 TEST 生成器拒绝运行：在第一个前提「代码已提交」处拒绝，没有建立输出目录；仓库的完整性自检 RESULT: FAIL，因为还没有任何结果；cases2.py）、provenance_check_w2.txt，以及 cases2/（data-auditor 的输入）。
+
+请按你的定义逐项核对，并特别核对：
+1. 协议一致性：第 9.1 节（G0.1–G0.8 的条件与原因词 B14，G0.9 只报告）、第 9.3、9.4 节（每个方法自身的损伤与 Δ(L−F)、Δ(A−F)；主比较族 97.5% CI，其余 95%；结论词互斥且穷尽；D2_NOT_QUALIFIED 时 D2 不给结论词；逐领域指标与每个方法自身的损伤不给结论词；NOT_REACHED、MATCH_FAILED）、第 6.5 节、第 9.7 节、第 13 节（ST1–ST19 的事件、动作、状态）、第 12 节 ST11 公式（常数来自冻结的公式行）、ST18。
+2. TEST 闸门（防范对象范围内）：在当前状态下（存在 PENDING 的解释，没有任何记录）TEST 生成器与一切 TEST 路径拒绝运行；在临时仓库中，ST10、标记与只评一次的行为（测试 12）是否足以防止「意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；ST10 由 Executor 与 data-auditor 的 L6、L8（D1、D2）计数判定（V1-I5）；TEST 授权需要已推送的选择冻结记录与批准（ST13、ST16）。
+3. Task Order 第 3 节红线：没有写死协议数值；冒烟输出不得写入正式结果目录（record.write_record）；正式模式不能用冒烟的缩减参数；不在不同学习水平之间做方法间损伤比较（gate.gate_m 只用 iso 插值值）。
+4. 测试是否真正检验了 Task Order 第 6 节的测试 8、9、12、13、14 所要求的内容（测试 14 的阶段 B 形式见上）。
+5. 新登记的解释 V1-I18–V1-I23 是否确有必要、表述是否与代码一致；是否还有未登记的解释。
+
+修改次数上限（Task Order 第 9 节）：本提交两份审查各最多 2 轮；只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR，其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

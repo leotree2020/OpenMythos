@@ -1,0 +1,20 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 31e6595b1a47a1cf839db78990168cc427e0bd55（阶段 B 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。
+
+审查对象：暂存树 3b02b42fc769f4030a4b712c98052049cf60b60e（阶段 B 的第二个工作提交；第 1 轮；完整 diff metrix/e1-v1/reviews/tree-3b02b42fc769f4030a4b712c98052049cf60b60e/review_input_round1.diff）。本提交新增 Gate 0、Gate M 与结论词、最终状态（gate.py），停止条件（stops.py），ST11 公式（compute.py），TEST 闸门（testgate.py、test_data.py、leakage.verify_authorization、evaluate 的 TEST 路径），结果记录与 reported_values 完整性自检（record.py、termination.py）。你第 1、2 轮的脚本与 stdout（audit/ib_*.py、audit/ib_r2_*.py、audit/stdout/impl_b/）尚未入库，保留在原处。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求把它原文写进调用文字）：「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；interpretations.py V1-I5 原文：「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」本提交的 ST10 记录与 data-auditor 计数文件的格式（testgate.st10_record、auditor_counts_record：L6、L8 各按 D1、D2 计数）供第 10 步使用；本轮不做任何 TEST 计数。
+
+硬性限制：只用 CPU；不加载、不构造任何模型；不生成、不读取、不统计任何 V1 的 TEST；不运行 Executor 的代码或测试（复算须是你自己的实现）；脚本写为 metrix/e1-v1/audit/ib_w2_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_b/（文件名带 _w2）；临时文件放在 metrix/e1-v1/audit/tmp_impl_b_w2/。可用环境：/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python。
+
+复算项目（与 Executor 的输出逐项比对）：
+1. Gate M 与结论词（协议第 6.4 第 3 条、6.5、8、9.3、9.4、9.7 节）：用 metrix/e1-v1/reports/impl/b/cases2/gate_m_cases.json 中 "inputs" 的逐单位值、学习量、margin 与 D2 状态，自己实现：iso 夹逼与 w（第 6.4 节）、逐单位插值（float(1 − w)、float(w)，V1-I9）、每个方法相对 N 的损伤与 Δ(L−F)、Δ(A−F) 的 seed-average 与每个种子的 bootstrap（10,000 次，purpose '<X>-<Y>:TEST:<指标>:<t>:<seed 或 avg>'，D1 在领域内重抽，D2 不分层；主比较族 TEST/0.80/D1-diff 用 1.25 与 98.75 百分位，其余 2.5 与 97.5）、TEST 匹配（Acq_TEST 精确值，τ_TEST）、结论词（第 9.4 节；逐领域指标与每个方法自身的损伤不给词）与最终状态（第 9.7 节，Gate 0、T1–T3、Gate D 都取 PASS）；与文件中的 points、match、damage、comparisons、final 逐项比对（浮点绝对差 ≤ 1e-12，分数与词精确相等）。
+2. ST11（协议第 12 节）：从冻结协议的公式行自己读出各项常数，用 metrix/e1-v1/reports/impl/b/cases2/st11_case.json 中的 measured 计时算 E 与界限 0.875 × H，与文件中的值比对。
+3. reported_values（协议第 14 节）：自己解析 DATA_MANIFEST.json reported_values 的文件与字段，与 metrix/e1-v1/reports/impl/b/cases2/reported_values.json 比对；读 termination.py，判断它是否检查了每个文件与字段（只读代码）。
+4. TEST 隔离（只读代码，不运行 TEST 路径）：在当前状态下（interpretations.py 中存在 PENDING 的解释；results/ 下没有任何记录）test_data.main、testgate.authorize、leakage.verify_authorization、damage_data.build_d1_test / build_d2_test、test_data.build_test_qa、evaluate.evaluate_model(split="test") 是否都在读取任何 TEST 来源内容之前拒绝；ST10 的判定是否用 Executor 与 data-auditor 两份 L6、L8（D1、D2）计数且须相等；TEST 只评一次（标记、结果）的逻辑是否在防范对象范围内成立；测试代码（tests/test_testgate.py 等）是否只用人造的 TEST 行、没有打开任何 TEST 来源文件的内容。
+
+按定义的输出格式；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。

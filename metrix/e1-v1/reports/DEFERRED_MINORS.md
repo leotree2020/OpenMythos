@@ -135,3 +135,88 @@ code-reviewer:PASS(第 1 轮 BLOCKER 与 13 个 MAJOR 逐条为“已解决”�
 | IA-29 | EX | 披露 | `reviews/tree-7c1b3441…/code-reviewer_round2_prompt.txt` | 第 2 轮调用文字写“第 1 轮 … 2 个 MAJOR、17 个 MINOR”,正确为 2 个 MAJOR、15 个 MINOR(共 17 条);第 2 轮报告沿用了“17” | 登记(披露);不影响审查范围 |
 
 阶段 A 登记未修:29 条(IA-1 至 IA-29;code-reviewer 第 1 轮 15 个 MINOR、第 2 轮 10 个 MINOR,data-auditor 两轮的登记项与观察 5 条合为 3 行(DA2 1 并入 IA-16,DA2 3 并入 IA-22),Executor 披露 1 条)。交 Review Gate 决定的:IA-4、IA-7、IA-9、IA-16。
+
+## 6. Implementation 阶段 B(指令 `tasks/IMPL_B_OWNER_MESSAGE.md`;`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 阶段 B)
+
+本节写于阶段 B 的报告提交;本节之前的内容未改动。依据同第 5 节(Task Order 第 9 节;Owner 阶段 B 消息:只修 BLOCKER 与实质性 MAJOR,其余登记)。来源记法:`B1-CR1 m<n>` = `reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/code-reviewer_round1.md` 中第 n 个 MINOR(按出现顺序);`B1-CR1 M<n>` = 同一报告第 n 个 MAJOR;`B1-DA1 <n>` = 同目录 `data-auditor_round1.md` 的 MINOR-n;`B1-DA2 MINOR-R2-<n>` = 第 2 轮 data-auditor 报告的同名条目;`B1-CR2 …`、`B1-DA2 …` = `reviews/tree-08ecca00538a53479dbb45f6418e7090d7718003/` 中第 2 轮的对应条目;`B2-…` = 第二个工作提交的审查(见 6.2)。
+
+### 6.1 第一个工作提交(`31e6595b1a47a1cf839db78990168cc427e0bd55`)
+
+第 1 轮 code-reviewer 的 MAJOR 1、2 已在第 2 轮之前修复,MAJOR 3 以登记 V1-I17 处理,MAJOR 4 只改 docstring 并交 Review Gate(`reports/impl/IMPL_B_REPORT.md`)。下表是未修的条目。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IB-1 | B1-CR1 M4;B1-DA1 2 | MAJOR(TEST 隔离;代码不改) | `tests/conftest.py` `generated`;`tests/test_data_hashes.py` | 会话级 fixture 调用 `data.generate`,逐行读 `eval_sets.jsonl`,对 test 行做行首字节匹配并计数(协议第 0 节允许);裁决第 4 项的例外只列“整文件 sha256 与文件尾行数” | `tests/test_st12.py` docstring 如实写明;请 Review Gate 确认这属于裁决第 4 项允许的范围(报告待决项) |
+| IB-2 | B1-CR1 m1 | MINOR | `stats.py` `d2_bootstrap` | D2 重抽用 `k=len(delta)`,未用冻结的 k = 800;`Statistics.d2_items` 无人使用 | 登记 |
+| IB-3 | B1-CR1 m2 | MINOR | `gate_d.py` `unit_compare` | 预测规则也用于 TRAIN 闭卷(协议 G-D1 写“事实 QA、D2”),比协议严;G0.8 与 G-D1 的容差在 contract 中未互相核对 | 登记;解释登记为 V1-I20(第二个工作提交) |
+| IB-4 | B1-CR1 m3;B1-CR2 m4 | MINOR | `train.py` `save_checkpoint`、`dose_point_handler` | `disk_check` 可选,正式模式漏传时 ST18 静默跳过 | 登记;阶段 C 的入口在正式模式下必须传入 |
+| IB-5 | B1-CR1 m4 | MINOR | `train.py` `CONTROLS`、`contract.fullmatch_frozen`、`iso.iso_points(tau_dev)`、`evaluate` 两个不可达分支、`interpretations.as_records` 等 | 死代码、暂无调用方的字段 | 登记;第二个工作提交接线后部分有了调用方(`as_records` → record.py) |
+| IB-6 | B1-CR1 m5 | MINOR | `reports/impl/PROVENANCE.md` | 未记载删去的 `stats.immediate_gain`、`stats.dnll`、`stats.purpose`、`train.fetch_model_config` 与 CLI;ImmediateGain 在 V1 中尚无实现 | 登记;ImmediateGain 属于第 5 节的“只报告”项,阶段 C 由 record 写入 |
+| IB-7 | B1-CR1 m6 | MINOR | `stats.py` `d1_metrics` | 含 D1-fineweb(与 D1-same 相同),与 `contract.comparisons.domain_metrics` 不一致 | 登记 |
+| IB-8 | B1-CR1 m7 | MINOR | `contract.py` `_statistics` | 交叉核对中写有 2.5 / 97.5、95 与 Bonferroni 的除数 2(核对值,不是来源) | 登记 |
+| IB-9 | B1-CR1 m8 | MINOR | `contract.py` `_compute` | origin 句式不符时为 AttributeError,不是 ImplementationFail | 登记 |
+| IB-10 | B1-CR1 m9 | MINOR | `evaluate.py` `score_s_mapping` | 新加的过滤在正式模式也会静默丢弃不在 facts 中的 train_S 行 | 登记 |
+| IB-11 | B1-CR1 m10 | MINOR | `gate_d.py` `judge` | P+ 缺种子时为 KeyError | 登记 |
+| IB-12 | B1-CR1 m11 | MINOR | `train.py` `train_run` | 运行时只检查随机流不变;参数、梯度、优化器状态不变由测试 2 证明 | 登记 |
+| IB-13 | B1-CR1 m12 | MINOR | `tests/test_train.py` | 冗余的 `dataclasses.replace(...)` | 登记 |
+| IB-14 | B1-CR1 m13;B1-CR2 m8 | MINOR | `reports/impl/b/t3_pytest.txt`、`t4_round1_fixes.txt` | 原始输出没有记录 `git write-tree`,测试结果与暂存树只能间接对应 | 登记;之后的原始输出记录 tree hash |
+| IB-15 | B1-CR1 m14 | MINOR | `train.py` `train_run` | 正式模式接受任意 Contract 对象(测试用的 small_contract),不核对它等于 `contract.load(fz)` | 登记;阶段 C 的入口核对 |
+| IB-16 | B1-DA1 1 | MINOR | `stats.py` `d1_bootstrap` | `units` 字段写 len(delta),不是统计量实际用到的窗口数(D1-diff 300 等) | 登记 |
+| IB-17 | B1-CR2 M1;B1-DA2 MINOR-R2-1 | MAJOR(第 2 轮新出现) | `train.py` `dose_point_handler` | `Fraction(acquisition(ev))` 把 float 静默转为二进制有理数,绕过 6.4 2a 的精确值要求 | 第一个工作提交在第 2 轮之后不再改动;在第二个工作提交中修复(非精确值即 ImplementationFail)并加测试 |
+| IB-18 | B1-CR2 m1;B1-DA2 MINOR-R2-2 | MINOR | `interpretations.py` V1-I17;`iso.method_status` | “all 3 seeds”:代码只检查出现的种子都夹逼,不检查种子数为 3;“不进 TEST”说得过于绝对(同一 checkpoint 可因另一个 t′ 进入) | 登记 |
+| IB-19 | B1-CR2 m2 | MINOR | `tests/test_train.py` 新测试 | d0 规则误用到其它曲线时发现不了;handler 的对照组路径未覆盖;注释不全 | 登记 |
+| IB-20 | B1-CR2 m3 | MINOR | `train.py` `dose_point_handler` | 不核对 event["spec"] 等于构造时的 spec | 登记 |
+| IB-21 | B1-CR2 m5 | MINOR | `tests/test_train.py` 测试 2 | “保存”情形仍用测试内的回调(每点都存),未走生产 handler;docstring 与死参数 `acqs` | 登记 |
+| IB-22 | B1-CR2 m6 | MINOR | `reports/impl/b/provenance_check.txt` | 是第 1 轮树的输出;当前树的结果在 `t4_round1_fixes.txt` 第 C 部分 | 登记;本报告中说明 |
+| IB-23 | B1-CR2 m7 | MINOR | `tests/test_st12.py` docstring | “除 … 外不打开”后接“besides”,前后矛盾;所引报告当时不存在 | 登记;报告已随报告提交入库 |
+
+### 6.2 第二个工作提交(`40b85ee11d053942e307980edfb3ef048046c5b2`)
+
+来源记法:`B2-CR1 m<n>` = `reviews/tree-3b02b42fc769f4030a4b712c98052049cf60b60e/code-reviewer_round1.md` 中第 n 个 MINOR(按出现顺序);`B2-CR1 M<n>` = 同一报告第 n 个 MAJOR;`B2-DA1 <n>` = 同目录 `data-auditor_round1.md` “登记项”的第 n 条;`B2-DA2 <n>` = 第 2 轮 data-auditor 报告“登记项”的第 n 条;`B2-CR2 …`、`B2-DA2 …` = `reviews/tree-884f7d8b5e712a3238b3684691d1cba053b41caf/` 中第 2 轮的对应条目。
+
+第 1 轮 code-reviewer 的 MAJOR 1、2、4、5 已在第 2 轮之前修复;MAJOR 3 以登记 V1-I24 处理,并让完整性自检要求 data-auditor 的计数文件;MAJOR 6 代码不改,交 Review Gate(`reports/impl/IMPL_B_REPORT.md`)。下表是未修的条目。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IB-24 | B2-CR1 M6;B2-CR2 M1(同一条,未改) | MAJOR(运行稳健性;审查者注明不属于须修复的类别;代码不改) | `evaluate.py` TEST 路径;`leakage.verify_authorization`;`testgate.verify`、`check_checkout`、`require_test_session` | 第 11 步每次 TEST 评测都重新 fetch 并要求 HEAD 等于远端最新提交,而会话要求 HEAD 等于标记提交;第 11 步期间若有人推送,余下的模型评不了,重启会留下没有结果的标记(BLOCKED)。Pilot 在会话内不再 fetch。不造成“评两次”或“ST10 不成立时评测” | 交 Review Gate:RUNBOOK 禁止第 11 步期间推送,或会话内只核对标记提交(报告待决项) |
+| IB-25 | B2-CR1 m1 | MINOR | `gate.py` `final_status` | 在判定第 9.7 节第 1、2 条之前按键取主比较,Gate 0 或 Gate D 不通过(没有 TEST 比较)时传入空字典会 KeyError;返回值不带原因词 | 登记 |
+| IB-26 | B2-CR1 m2 | MINOR | `stops.py` | `CODES` 无人使用;docstring 说 ST15 带 void,但没有 st15 函数(ST15 由 `require_margin_record` 事前拒绝) | 登记 |
+| IB-27 | B2-CR1 m3 | MINOR | `train.py` `train_run`;`stops.MarginGuard` | 只用 isinstance 检查 MarginGuard;guard 不带 mode,不绑定正式路径 `results/margin_record.json`,rel 由调用方决定 | 登记;阶段 C 的入口按正式路径构造 |
+| IB-28 | B2-CR1 m4 | MINOR | `record.py` `write_record` | “正式结果目录”按调用方传入的 repo_root 判定,不是 fz.repo_root | 登记 |
+| IB-29 | B2-CR1 m5 | MINOR | `termination.py` | “写两份”是字面量 2,按“至少 2 个”判定;不核对每条记录的 mode 为 formal、label 为空,冒烟树也能通过 | 登记;阶段 C 对冒烟输出运行时一并说明 |
+| IB-30 | B2-CR1 m6 | MINOR | `tests/test_testgate.py` | 测试 12 的缺口:超限只在 test_stops 直接测 `STP.st10`;未测 Gate 0 或 Gate D 不是 PASS 时授权被拒;未在 ST10 不成立时调用 begin / require_test_session;未用有效会话走 `evaluate_model(split="test")` 的完整前置检查;命令测试不断言拒绝原因 | 登记(审查者注明已有用例覆盖防范对象的主路径) |
+| IB-31 | B2-CR1 m7 | MINOR | `tests/test_gate.py` | 第 9.7 节第 4 条、G0.2、T2 不满足没有用例;第 1 条的用例仍传入 TEST 比较 | 登记 |
+| IB-32 | B2-CR1 m8 | MINOR | `reports/impl/b/cases2.py`;`cases2/gate_m_cases.json` | 合成数据在 FORMAL_MODE 下算出 final_status "PASS" 并入库,文件里没有“不是结果”的标注 | 登记;本报告与 cases2.py 的 docstring 说明它们是合成的审计输入 |
+| IB-33 | B2-CR1 m9 | MINOR | `gate.py` `gate_m` | 冒烟模式只给 comparisons 加 SMOKE_LABEL,damage 没有;mode 默认 None 时没有任何标注 | 登记 |
+| IB-34 | B2-CR1 m10 | MINOR | `gate.py` G0.8;`gate_d.unit_compare` | 两次复评都缺的 part 被跳过,两次都没有 d1、d2 时 G0.8 仍满足 | 登记 |
+| IB-35 | B2-CR1 m11 | MINOR | `testgate.py` | 冻结记录的 test_checkpoints 不校验 run 与 dose_index(KeyError);`st10_check` 不检查 label 为空(Pilot 有) | 前半部分随 MAJOR 1 的修复解决(`test_models` 拒绝缺 run 或 dose_index 的条目);label 一项登记 |
+| IB-36 | B2-CR1 m12 | MINOR | `evaluate.py` TEST 路径 | 授权按 fz.repo_root 核对,会话按 t["repo_root"] 核对,两者可以不同 | 登记 |
+| IB-37 | B2-CR1 m13 | MINOR(未登记的读法) | `gate.py` `gate_m` | 主比较每个种子的 CI 也用 97.5% | 登记;报告中列为请 Review Gate 确认的读法 |
+| IB-38 | B2-CR1 m14 | MINOR | `testgate.py` `finish_test_evaluation` | 不经 `record.result_record`,不强制 reported_values 的字段,不写 kind、mode、frozen_commit;缺字段只能事后按 ST17 补 | 登记;阶段 C 冒烟运行时核对 |
+| IB-39 | B2-CR1 m15 | MINOR | `stops.require_margin_record` | margin 记录是非对象 JSON 时为 AttributeError,不是 BLOCKED 的拒绝 | 登记 |
+| IB-40 | B2-CR1 m16 | MINOR | `test_data.py` | docstring 的前提顺序与 main 的实际顺序(--out 检查在提交前提之前)不一致 | 登记 |
+| IB-41 | B2-CR1 m17 | MINOR | `tests/test_termination.py` | 阶段 B 形式的测试 14 用 required_fields 生成字段再核对,本质上是自证;真实记录的完整性要到阶段 C 对冒烟输出运行 | 登记(调用文字已说明) |
+| IB-42 | B2-DA1 1 | MINOR | `test_data.main` | 第 10 步的 TEST 生成命令不读 `report["result"]`,一律打印 `RESULT: PASS`;计数超限要到第 11 步的 `st10_check` 才触发 ST10,与 Task Order 第 5 节“判定类代码不通过时打印 RESULT: FAIL”不完全一致。TEST 评测仍被拒,不越出防范对象 | 登记 |
+| IB-43 | B2-DA1 2 | MINOR | `stats.py` bootstrap 条目 | D1 条目的 `units` 是传入的窗口总数,不是该指标实际用到的窗口数(同 IB-16) | 登记 |
+| IB-44 | B2-DA1 3 | MINOR | `termination.py` | include_auditor 时,对 `audit/termination_check.*` 只查文件存在,不查 "result" 字段 | 登记 |
+| IB-45 | B2-DA1 4 | MINOR | `tests/test_testgate.py::test_current_state_command_refuses` | 在真实仓库上运行 `test_data.main`;代码提交之后,PENDING 拒绝之前会先对真实远端做 `git fetch` 与 `git push --dry-run`(不写远端,不涉及 TEST) | 登记 |
+| IB-46 | B2-DA1 5 | MINOR | `test_data.main` | TEST 文件已写入 `--out`、ST10 记录尚未写入时崩溃,可换一个 `--out` 再生成一次(生成是确定的,不涉及评测,在防范对象之外) | 登记 |
+| IB-47 | B2-CR2 m1;B2-DA2 4 | MINOR | `testgate.test_models`;V1-I23;`reports/impl/PROVENANCE.md` testgate 行 | N 的 state_sha256 仍由调用方传入(`base_model_sha256`),没有与已推送的记录核对;V1-I23 与 PROVENANCE 对 N 一项的说法(“由已推送的记录推出”)比代码强 | 登记;本报告如实写明 N 的哈希由调用方从载入的模型计算;阶段 C 可用 L 的 run 记录中的 base_state_sha256 或 Gate D 记录核对 |
+| IB-48 | B2-CR2 m2;B2-DA2 5 | MINOR | `testgate.test_models` | “并集”的表达式只遍历 BRACKET_PARTS,结果恒为 BRACKET_PARTS;现在只有 F@d0 合并且 FACT_PARTS ⊂ BRACKET_PARTS,结果正确,日后其它 part 会被静默丢掉 | 登记 |
+| IB-49 | B2-CR2 m3 | MINOR | `testgate.test_models` | run 名格式 "%s-seed%d" 写死,与 `train.RunSpec.name` 重复;不一致时以“同一哈希两个名字”在写标记之前拒绝(安全方向) | 登记 |
+| IB-50 | B2-CR2 m4 | MINOR | `testgate.test_models` | 函数名与 pytest 的收集规则冲突(同模块的类有 `__test__ = False`,这个函数没有) | 登记 |
+| IB-51 | B2-CR2 m5 | MINOR | `testgate.test_models` | 括号条目只校验 run 为 str、dose_index 为 int;不核对 run 属于计划内的 F、L、A,dose_index 在 1..10,F 在非 d0 的括号哈希与 run 记录一致 | 登记 |
+| IB-52 | B2-CR2 m6 | MINOR | `testgate.py` 模块 docstring | “TEST evaluated once”一段没有写模型集合由 test_models 推出、F、S、Y 的 run 记录须已推送 | 登记 |
+| IB-53 | B2-CR2 m7;B2-DA2 2 | MINOR | `tests/test_testgate.py::test_12_test_models_union_and_duplicates` | docstring 写了“a missing run record is refused”,测试中没有;缺括号条目缺字段、run 记录未推送、F@d0、S、Y 哈希直接断言等用例 | 登记(审查者注明现有用例覆盖 MAJOR 1 的主要缺陷) |
+| IB-54 | B2-CR2 m8 | MINOR | `stops.action` ST12 | 取“→”之后的全部文字,把比对范围(事件内容)也算进动作 | 登记 |
+| IB-55 | B2-CR2 m9 | MINOR | `stops.action`;`tests/test_stops.py` | ST13 的动作文字仍是“本次 Pilot 全部作废”(void 字段正确);ST3 的动作“不跑 L、A、S、Y”与协议第 10 节第 6 步“停,不跑其余训练”(含 F 的种子 202、303)措辞不同;测试未断言 ST9、ST11 | 登记;第 3 节与第 10 节第 6 步的措辞差异交 Review Gate |
+| IB-56 | B2-CR2 m10;B2-DA2 1 | MINOR | `termination.py`;V1-I24 | 路径是重新拼的字面量,与 testgate 的常量重复;V1-I24 写“reads both files”,代码对 data-auditor 的文件只查存在;V1-I24 的 where 未列 termination.check | 登记 |
+| IB-57 | B2-CR2 m11 | MINOR | `iso._exact` | 先 Fraction(v) 再检查类型,且接受 bool(True 当作 1) | 登记 |
+| IB-58 | B2-CR2 m12 | MINOR | `reports/impl/b/t7_round1_fixes.txt` | “Part B, repeated”记录的命令行与第一次相同,METRIX_INPUTS_DIR 只出现在 Executor 的说明里,不在记录的命令中 | 登记;报告提交的 `b/t8_after_work2.txt` 用 `env METRIX_INPUTS_DIR=… python -m pytest …` 在工作提交的树上重跑,命令行中写出变量 |
+| IB-59 | B2-DA2 3 | MINOR(阶段 C 的路径) | `iso._exact`;`stats.acc`、`seed_average`;`gate.gate_m` | `_exact` 只按类型检查,由 float 构造的 Fraction 能通过;`stats.acc` 与 `seed_average` 用 `Fraction(scores[f])` 包装,不拒绝 float 分数;`gate_m` 采信传入 `match` 的 status。现有代码中没有 float 能进入判定(`test_match` 尚无调用方) | 登记;阶段 C 的驱动只把 `stats.acc(fact_scores(...))` 传给 `test_match`,只把 `test_match` 的输出传给 `gate_m` |
+
+第二个工作提交第 2 轮之后没有任何改动;工作提交 `40b85ee11d053942e307980edfb3ef048046c5b2` 的树就是第 2 轮审查的暂存树 `884f7d8b5e712a3238b3684691d1cba053b41caf`。
+
+### 6.3 合计
+
+阶段 B 登记:59 条(IB-1 至 IB-59)。其中 IB-17 已在第二个工作提交中修复;IB-35 的前半部分已解决(label 一项未修);其余未修。**登记未修:58 条**(IB-17 以外),其中 MAJOR 2 条(IB-1、IB-24,交 Review Gate),其余为 MINOR。来源:第一个工作提交 code-reviewer 第 1 轮 1 MAJOR(M4)与 14 MINOR、第 2 轮 1 MAJOR 与 8 MINOR(m4 并入 IB-4,m8 并入 IB-14),data-auditor 两轮各 2 条(并入或单列);第二个工作提交 code-reviewer 第 1 轮 1 MAJOR(M6)与 17 MINOR、第 2 轮 1 MAJOR(同 M6)与 12 MINOR,data-auditor 第 1 轮 5 条、第 2 轮 5 条(4 条并入,1 条单列为 IB-59)。交 Review Gate 决定的:IB-1、IB-24、IB-37、IB-55(第 3 节与第 10 节第 6 步的措辞),以及 `reports/impl/IMPL_B_REPORT.md`“待 Review Gate 决定”所列各项。

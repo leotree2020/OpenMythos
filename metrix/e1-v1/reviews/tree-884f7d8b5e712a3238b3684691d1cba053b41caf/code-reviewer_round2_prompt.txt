@@ -1,0 +1,25 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 31e6595b1a47a1cf839db78990168cc427e0bd55（阶段 B 的第一个工作提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。Pilot 的来源：metrix/e1-pilot/src/metrix_e1/ 与 metrix/e1-pilot/tasks/IMPL_C1_RULING.md。
+
+这是阶段 B 第二个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节：每个提交两份审查各最多 2 轮；第 2 轮之后无论结论如何都停止修改该提交）。第 1 轮审查的是暂存树 3b02b42fc769f4030a4b712c98052049cf60b60e，你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-3b02b42fc769f4030a4b712c98052049cf60b60e/code-reviewer_round1.md（PASS；6 个 MAJOR、17 个 MINOR）。data-auditor 第 1 轮：同目录 data-auditor_round1.md（PASS，仅作参考；5 个 MINOR）。本轮的审查对象：暂存树 884f7d8b5e712a3238b3684691d1cba053b41caf。相对第 1 轮的改动：metrix/e1-v1/reviews/tree-884f7d8b5e712a3238b3684691d1cba053b41caf/review_fixes_round2.diff（= git diff 3b02b42fc769f4030a4b712c98052049cf60b60e 884f7d8b5e712a3238b3684691d1cba053b41caf）；完整 diff（= git diff --cached 31e6595b）：同目录 review_input_round2.diff；文件清单：同目录 tree_round2.txt。工作区与暂存区相同（audit/ 与 reviews/ 下未暂存的文件是审查记录，不属于本提交）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮的处理（Task Order 第 9 节：只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR；其余登记到 reports/DEFERRED_MINORS.md，在报告提交中写入）：
+- MAJOR 1（TEST 要评的模型集合由调用方传入）：新函数 testgate.test_models 由已推送的记录推出模型集合与每个模型的 parts：N（qa、em、cb、d1、d2；哈希为载入的底座模型的哈希）、F 在 d0（名为 F-seed<s>@<d0 的剂量下标>，哈希读自 results/runs/F-seed<s>.json 的 checkpoints 中 pass = d0 的一项）、S 与 Y 在最后一遍（S-seed<s>、Y-seed<s>，同样读自 run 记录），每个种子一个；选择冻结记录中的每个括号 checkpoint（<run>@<dose index>；qa、em、d1、d2）。同一 checkpoint 既是 F 在 d0 又是括号端点时合并为一个模型、parts 取并集，两处哈希不同即拒绝；两个名字的 state_sha256 相同即拒绝；括号 checkpoint 缺 run 或 dose_index 即拒绝。begin_test_evaluation 改为接受 base_model_sha256（不再接受 models）；V1-I23 的表述同步。测试：tests/test_testgate.py::test_12_st10_marker_and_evaluated_once（模型集合与 parts）与新测试 test_12_test_models_union_and_duplicates。
+- MAJOR 2（ST3、ST7、ST10、ST11、ST13 的动作文字）：stops.action：V1 条目写有「→」的（ST1、ST9、ST12）取其后的动作；否则取 Pilot 冻结提交该行的动作格，并附上「(E1-V1 section 13: <V1 条目>)」。tests/test_stops.py 的对应断言改写。
+- MAJOR 3（st10_record.json 的 counts 只含 Executor 的计数）：代码的数据流不改，登记为 V1-I24（PENDING：data-auditor 的计数在 audit/st10_test_counts.json，ST10 闸门读取、标记以 sha256 绑定）；termination.check 在 st10_record.json 存在时要求该文件存在。新测试 tests/test_termination.py::test_14_the_data_auditor_counts_are_required_with_the_st10_record。
+- MAJOR 4（gate_m 在 TEST 上不要求 match）：gate_m 在 split 为 TEST 时必须传入 match，在 DEV 上不得传入，否则 ValueError。新测试 tests/test_gate.py::test_gate_m_requires_the_match_on_test_only。
+- MAJOR 5（TEST 学习量与匹配把 float 静默转成 Fraction）：iso.acq_test 与 iso.match_status 经 iso._exact，float 被拒（TypeError）。新测试 tests/test_iso.py::test_test_matching_refuses_floats（含 0.75 − 0.70 的边界：精确值为 MATCHED，float 会判为 MATCH_FAILED）。
+- MAJOR 6（第 11 步每次 TEST 评测都重新 fetch 并要求 HEAD 等于远端最新提交）：代码不改；在报告中交 Review Gate 决定（RUNBOOK 是否禁止第 11 步期间推送，或者会话内只核对标记提交）。
+- 17 个 MINOR 与 data-auditor 的 5 个 MINOR：不修，登记。
+- 原始输出：metrix/e1-v1/reports/impl/b/t7_round1_fixes.txt（第 A 部分为改动的 diff；第 B 部分第一次运行因 Executor 漏设 METRIX_INPUTS_DIR 而在 fixture 处出错，原样保留，随后的「Part B, repeated」为全部 263 项测试通过；第 C 部分 provenance 核对 RESULT: PASS；第 D 部分 cases2.py 重跑的三个文件与已暂存的 cases2/ 逐字节相同）。
+
+请核对：
+1. MAJOR 1–5 的处理是否正确、完整（新测试是否真正检验了问题；test_models 的模型集合与 parts 是否与协议第 5、6.4、9.5 节及第 10 节第 11 步一致；V1-I23、V1-I24 的表述是否与代码一致）。
+2. 修复是否引入新的问题（包括 TEST 闸门在当前状态下仍在读取任何 TEST 来源内容之前拒绝）。
+3. 除修复外，暂存树相对第 1 轮没有其它改动（review_fixes_round2.diff 中 reports/impl/b/provenance_diffs.txt 的变化来自重新运行核对脚本；reports/impl/PROVENANCE.md 的两行改动描述 MAJOR 1、2 的修法）。
+
+每条问题写明它是否属于上述须修复的类别。按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

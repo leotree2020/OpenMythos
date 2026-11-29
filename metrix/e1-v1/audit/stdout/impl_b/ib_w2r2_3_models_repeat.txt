@@ -1,0 +1,97 @@
+== (a) the protocol text
+  [5 table] | TEST 评测(第 10 节第 11 步) | TEST-QA(960 问 × 4)、EM(TEST-QA 的 960 问)、AllCorrect、FPR;N 另做 TRAIN 闭卷(T3);括号 checkpoint 与 N 另做 D1 TEST、D2 TEST(第 6.4 节) |
+OK   protocol line found exactly once: 5 table
+  [10 step 11] 11. 提交 TEST 标记 `results/test_evaluation_marker.json`;对 N、F@d0、S、Y 与选择冻结记录中的全部 checkpoint 做 TEST 评测,只评一次;计算 T1–T3、第 6.5 节的匹配、第 9.3–9.4 节的全部比较与最终状态。记录 `results/test_evaluation_result.json`。
+OK   protocol line found exactly once: 10 step 11
+  [9.1 TEST] **TEST 确认**(第 10 节第 11 步,与 Gate M 的 TEST 评测同一次):T1 seed-average `Acc(F@d0, TEST-QA, learned)` ≥ 0.70,且 seed-average Δ(F@d0−N) 的 95% CI 下界 > 0;T2 S、Y 在 TEST-QA 上满足 G0.6、G0.7 的同样数值;T3 N 在 TEST-QA 上满足 G0.3 的同样范围(含 `Acc_CB(N)`,解释 B24)。
+OK   protocol line found exactly once: 9.1 TEST
+  [6.7] 每个剂量点评测之后:若存在一个比较点 t,使 t 在该点之前尚未被越过(没有 i < j 满足 a_{i−1} < t ≤ a_i),且 |a_j − t| ≤ 0.10,则保存该剂量点的 checkpoint 并计算 `state_sha256`;否则不保存。按第 6.4 节,任何合格的夹逼两端都满足这个条件,所以 TEST 需要的 checkpoint 都已保存。另外总是保存:F 在 d0 的 3 个 checkpoint(G0.8、T1)、S 与 Y 的最终 checkpoint、P+ 的最终 checkpoint、Z0 的最终 checkpoint。L 的 checkpoint 只保存适配器参数与所用 base 的 `state_sha256`;F、A、S、Y、P+、Z0 保存完整的 FP32 `state_dict`。不删除任何 checkpoint。
+OK   protocol line found exactly once: 6.7
+  [6.8] 第 10 节第 9 步提交 `results/selection_freeze_record.json`:每个 (方法, 种子, t) 的 j*、两个剂量点的遍数、a_{j*−1}、a_{j*}、w、两个 checkpoint 的 `state_sha256`,或 NOT_REACHED 及原因;每个 (方法, t) 的可比较状态;TEST 要评测的全部 checkpoint 清单(去重)。该记录提交并推送之前不得生成或读取任何 TEST(ST13)。
+OK   protocol line found exactly once: 6.8
+  [9.5] Gate 0、Gate D、iso 点的确定都只用 TRAIN 与 DEV。TEST(事实 QA 与损伤评测)在选择冻结记录提交之后、Owner 批准入库之后,按第 10 节第 10、11 步只生成一次、只评一次;ST10、TEST 标记与“只评一次”的闸门**沿用 Pilot 第 8 节第 8 步与 Pilot 实现**(评测前提交 TEST 标记,写明要评的全部 checkpoint 的 `state_sha256` 与 TEST 文件的 sha256;重载后重算 `state_sha256` 必须等于标记中的值;同一标记不得第二次评测)。
+OK   protocol line found exactly once: 9.5
+OK   5: every TEST model: TEST-QA, EM, AllCorrect, FPR
+OK   5: N also the TRAIN closed book (T3)
+OK   5: bracket checkpoints and N also D1 TEST and D2 TEST
+OK   10 step 11: N, F@d0, S, Y and every checkpoint of the selection freeze record, evaluated once
+OK   9.1: T1 F@d0 TEST-QA; T2 S, Y TEST-QA; T3 N TEST-QA and Acc_CB(N)
+OK   6.7: F at d0 (3) and S, Y final are always saved
+OK   6.8: the TEST checkpoint list is deduplicated
+OK   9.5: marker with every state_sha256; reload hash = marker; evaluated once
+  [reported_values TEST] TEST: per model per-fact Score, EM, AllCorrect (N also CB), per-window NLL and per-item D2 letter scores of N and every bracket checkpoint; Acc, EM, FPR, Spill on TEST; T1-T3; Acq_TEST(X, t) and match status; all Gate M TEST comparisons (seed-average and per seed, CI, conclusion words); per-method iso damage on TEST; final status
+OK   reported_values: every model Score / EM / AllCorrect, N also CB, N and bracket checkpoints D1 / D2
+  DOSE_SPACE: ladder [1, 2, 3, 4, 6, 8, 11, 16, 23, 32], d0 11 passes = dose point j = 7, seeds [101, 202, 303], S passes 11, Y passes 11
+OK   S and Y are trained to d0 (final = d0)
+== (b) testgate.test_models (ast)
+  constants: {'FACT_PARTS': ('qa', 'em'), 'N_PARTS': ('qa', 'em', 'cb', 'd1', 'd2'), 'BRACKET_PARTS': ('qa', 'em', 'd1', 'd2')}
+OK   N_PARTS = auditor's N parts ['cb', 'd1', 'd2', 'em', 'qa']
+OK   FACT_PARTS = auditor's F@d0 / S / Y parts ['em', 'qa']
+OK   BRACKET_PARTS = auditor's bracket parts ['d1', 'd2', 'em', 'qa']
+OK   test_models: F@d0 named by the 1-based dose index of d0
+OK   test_models: N: the loaded base hash, N_PARTS
+OK   test_models: F at d0 for every F seed
+OK   test_models: F-seed<s>@<d0 index>: hash of the pass-d0 checkpoint of run F-seed<s>, FACT_PARTS
+OK   test_models: S and Y
+OK   test_models: S / Y-seed<s>: hash of the checkpoint of their last pass, FACT_PARTS
+OK   test_models: every checkpoint of the selection freeze record
+OK   test_models: bracket named <run>@<dose index>
+OK   test_models: same name, other hash -> refused
+OK   test_models: same name, same hash -> one model, union of the parts
+OK   test_models: other brackets: BRACKET_PARTS
+OK   test_models: one hash under two names -> refused
+OK   _run_checkpoint: reads results/runs/<run>.json
+OK   _run_checkpoint: only as a committed and pushed record of kind run
+OK   _run_checkpoint: selects the checkpoint whose 'pass' is k
+OK   _run_checkpoint: exactly one, with a 64-hex state_sha256, else refused
+OK   begin_test_evaluation: the marker's models are test_models() of the pushed records
+OK   begin_test_evaluation: ST10 gate, then test_models, then the marker is written
+OK   begin_test_evaluation takes base_model_sha256
+OK   require_test_session: exactly the marker's parts and its state_sha256
+== (b) V1-I23 (interpretations.py) says what test_models does
+  V1-I23 status PENDING; where 'testgate.begin_test_evaluation, require_test_session'
+  V1-I23 text: The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts, derived by testgate.test_models from the pushed records (not given by the caller): N (qa, em, cb, d1, d2; the hash of the loaded base model), F at d0 (named F-seed<s>@<dose index of d0>) and S, Y at their last pass (S-seed<s>, Y-seed<s>), 3 seeds each, with the hashes of their pushed run records (qa, em), and every checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2). A checkpoint that is both F at d0 and a bracket end is one model with the union of the parts; two names with one state_sha256 are refused. A model is evaluated on TEST only with exactly the parts of the marker, once.
+OK   V1-I23 text: 'derived by testgate.test_models from the pushed records (not given by the caller)'
+OK   V1-I23 text: 'N (qa, em, cb, d1, d2; the hash of the loaded base model)'
+OK   V1-I23 text: 'F at d0 (named F-seed<s>@<dose index of d0>)'
+OK   V1-I23 text: 'S, Y at their last pass (S-seed<s>, Y-seed<s>), 3 seeds each, with the hashes of their pushed run records (qa, em)'
+OK   V1-I23 text: "every checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2)"
+OK   V1-I23 text: 'one model with the union of the parts'
+OK   V1-I23 text: 'two names with one state_sha256 are refused'
+OK   V1-I23 text: 'exactly the parts of the marker, once'
+OK   V1-I23 is PENDING
+== (b) naming consistency with the producers of the records
+OK   iso.freeze_content: test_checkpoints carry run, dose_index j (1-based, passes = ladder[j - 1])
+OK   train.RunSpec.name = '<method>-seed<seed>'
+OK   train.save_checkpoint info carries 'pass': k (the pass count)
+OK   reported_values: results/runs/<run>.json has the field 'checkpoints' (saved checkpoint state_sha256)
+== (c) the two test_12 tests (expected values evaluated by the auditor's own evaluator)
+OK   records(): default bracket ('L-seed101', 3, 'ab' * 32)
+OK   records(): run records F, S, Y x (101, 202, 303) in this order, one checkpoint at pass 11 with hash _h(i)
+OK   _h(i) = '%064x' % (i + 1)
+OK   the test's pass 11 is d0; the d0 dose index is 7
+  -- test_12_st10_marker_and_evaluated_once
+      assert set(models) == {'N', 'L-seed101@3'} | {'F-seed%d@%d' % (x, d0) for x in (101, 202, 303)} | {'%s-seed%d' % (y, x) for y in ('S', 'Y') for x in (101, 202, 303)}
+      assert models['N'] == {'state_sha256': sha, 'parts': list(TG.N_PARTS)}
+      assert models['L-seed101@3']['parts'] == list(TG.BRACKET_PARTS) and models['S-seed202']['parts'] == list(TG.FACT_PARTS)
+     auditor: 11 models ['F-seed101@7', 'F-seed202@7', 'F-seed303@7', 'L-seed101@3', 'N', 'S-seed101', 'S-seed202', 'S-seed303', 'Y-seed101', 'Y-seed202', 'Y-seed303']
+OK   assert 1 compares set(models)
+OK   assert 1: the test's model set = auditor's set (11 names)
+OK   assert 2: N has the base hash and N_PARTS = auditor's N parts
+OK   assert 3a: L-seed101@3 parts ['qa', 'em', 'd1', 'd2'] = auditor's
+OK   assert 3b: S-seed202 parts ['qa', 'em'] = auditor's
+OK   every marker model is claimed before finish; a second begin is TestAlreadyEvaluated
+  -- test_12_test_models_union_and_duplicates
+     docstring: V1-I23: F at d0 that is also a bracket end is one model with the union of the parts; one checkpoint under two names is refused; a missing run record is refused.
+     auditor (bracket F-seed202@7 with the run record's hash _h(1)): 10 models; F-seed202@7 = ('0002', ['d1', 'd2', 'em', 'qa'])
+OK   assert 1: F-seed202@7 = one model, run-record hash, parts = union = BRACKET_PARTS (auditor: ['d1', 'd2', 'em', 'qa'])
+OK   assert 2: 1 + 9 models (auditor: 10)
+     auditor: bracket L-seed303@2 with _h(4) (= S-seed202's hash) -> one hash under two names (evaluated once)
+OK   duplicate hash under two names: test expects refusal, auditor refuses
+     auditor: bracket F-seed202@7 with 'ef'*32 (run record says _h(1)) -> one checkpoint, two hashes
+OK   one name, two hashes: test expects refusal, auditor refuses
+     docstring names 'a missing run record is refused'; a case in the body: False
+     tests matching the refusal texts of _run_checkpoint ('no single checkpoint', 'is not committed' for runs/): 0
+OK   recorded (MINOR, see report): the docstring names a missing-run-record case the body does not exercise
+checks: 67 OK, 0 FAIL
+RESULT: PASS

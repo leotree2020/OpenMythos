@@ -1,0 +1,128 @@
+== (A) current state
+interpretations: 23 entries; status names ['ACCEPTED_A', 'PENDING']
+PENDING: ['V1-I7', 'V1-I8', 'V1-I9', 'V1-I10', 'V1-I11', 'V1-I12', 'V1-I13', 'V1-I14', 'V1-I15', 'V1-I16', 'V1-I17', 'V1-I18', 'V1-I19', 'V1-I20', 'V1-I21', 'V1-I22', 'V1-I23']
+OK   interpretations.py has PENDING entries (17: V1-I7 .. V1-I23)
+OK   pending_problem() returns a refusal reason while any entry is PENDING
+OK   no results/ file in the review tree and no metrix/e1-v1/results/ in the working tree
+approvals in the review tree: ['metrix/e1-v1/approvals/01_implementation_task_order.md', 'metrix/e1-v1/approvals/TEMPLATE.md']
+OK   no approval of test_generation / test_evaluation
+OK   no data-auditor TEST counts file
+== (B) every TEST path refuses before a TEST source is read
+testgate.authorize statements 2-4: ['problem = INT.pending_problem()', 'if problem:', 'tip = check_checkout(fz, root)']
+OK   testgate.authorize: PENDING check before any git / record / approval read
+OK   testgate.verify: PENDING check first
+leakage.verify_authorization: ['if not isinstance(authorization, TestAuthorization):', 'if authorization.frozen_commit != fz.record.commit:', 'problem = INT.pending_problem()', 'if problem:', 'from . import testgate as TG', 'return TG.verify(authorization, fz, fz.repo_root)']
+OK   leakage.verify_authorization: no TestAuthorization / other freeze commit / PENDING -> refused; then testgate.verify
+OK   damage_data.build_d1_test: first statement 'LK.verify_authorization(authorization, fz)' (before _rows_of_split)
+OK   damage_data.build_d2_test: first statement 'LK.verify_authorization(authorization, fz)' (before _read_items)
+OK   test_data.build_test_qa: first statement 'LK.verify_authorization(authorization, fz)' (before D.templates_by)
+OK   leakage.run_test_part: first statement 'verify_authorization(authorization, fz)' (before rules)
+callers: {'_rows_of_split': ['damage_data.build_d1_dev', 'damage_data.build_d1_test'], 'read_table': ['damage_data._read_items'], '_read_items': ['damage_data.build_d2_dev', 'damage_data.build_d2_test']}
+OK   eval_sets.jsonl rows are decoded only by build_d1_dev (DEV split) and build_d1_test (after the authorization)
+OK   parquet rows are read only by _read_items, called by build_d2_dev (DEV parquet) and build_d2_test (after the authorization)
+OK   build_d1_dev reads the DEV split only
+OK   _rows_of_split: a row of another split is skipped on its prefix bytes before any decode
+OK   count_rows: prefix bytes only (protocol 0)
+OK   parquet_rows: footer row count only
+test_data.main call order: ['argparse.ArgumentParser', 'FZ.load', 'TG.code_commit', '_outside', 'ImplementationFail', 'BinOp.exists', 'ImplementationFail', 'TG.check_commit_preconditions', 'TG.refuse_if_st10_record', 'TG.authorize', 'D.verify', 'D.params', 'DD.damage_params', 'D.check_inputs', 'D.load_parcae_tokenizer', 'D.load_qwen_tokenizer', 'LK.load_data', 'NM.strings_of', 'build_test_qa', 'DD.build_d1_test', 'DD.build_d2_test', 'FZ.jsonl_bytes']
+OK   test_data.main: TG.authorize (line 79) precedes D.verify, D.check_inputs, D.load_qwen_tokenizer, D.load_parcae_tokenizer, LK.load_data, build_test_qa, DD.build_d1_test, DD.build_d2_test, LK.run_test_part, TG.write_st10_record, TG.commit_paths
+calls before TG.authorize: ['argparse.ArgumentParser', 'ap.add_argument', 'ap.add_argument', 'ap.add_argument', 'ap.parse_args', 'FZ.load', 'TG.code_commit', '_outside', 'ImplementationFail', 'Path', 'BinOp.exists', 'ImplementationFail', 'TG.check_commit_preconditions', 'TG.refuse_if_st10_record']
+OK   before the authorization: argument parsing, frozen files, git state, --out checks and the ST10-record check only (no input or TEST source is opened)
+OK   evaluate_model has one 'if split == "test"' block
+evaluate_model TEST block: ['if not mode.formal:', 'from . import leakage as LK', 'from . import testgate as TG', 't = test or {}', "if not t.get('fz'):", "LK.verify_authorization(t.get('authorization'), t['fz'])", "TG.require_test_session(t['fz'], t['contract'], t['authorization'], t.get('session'), t.get('name'), parts, data, model, t['repo_root'])", 'require_gpu(mode, device)', "TG.claim_checkpoint(t['session'], t['name'])"]
+OK   TEST block: formal mode, verify_authorization, require_test_session, GPU, then claim_checkpoint
+OK   every scoring call (line 395) comes after the TEST block (ends line 394)
+OK   evaluate_model opens no file (the rows come from the caller)
+OK   no src module reads test_qa / general_test / d2_test by name ([])
+== (C) ST10: Executor and data-auditor counts
+OK   stops.st10: any Executor count over its limit, or L6 / L8 ({D1, D2}) of Executor and data-auditor not equal -> ST10 BLOCKED
+OK   testgate._counts_ok: L6 and L8 are {D1, D2} non-negative ints (no bool), the other checks ints
+OK   st10_check reads the committed ST10 record
+OK   st10_check reads the committed data-auditor counts
+OK   st10_check ST10 record names the TEST rows being evaluated
+OK   st10_check the data-auditor counted the same TEST files
+OK   st10_check the data-auditor's L6, L8
+OK   st10_check the data-auditor's counts are {D1, D2}
+OK   st10_check ST10 judged from both committed count sets and the frozen limits
+OK   testgate.begin_test_evaluation calls st10_check
+OK   testgate.require_test_session calls st10_check
+OK   auditor_counts_record layout {kind, frozen_commit, general_test_sha256, d2_test_sha256, L6, L8}
+AUDITOR_COUNTS_REL: ["FZ.V1_REL + '/audit/st10_test_counts.json'"]
+OK   leakage.V1StringMatcher (V1-I5) identical in HEAD and the review tree
+OK   leakage._damage_checks identical in HEAD and the review tree
+OK   leakage.shares_ngram identical in HEAD and the review tree
+OK   observation: test_data.main ends with RESULT: PASS without reading report['result'] (an over-limit TEST count is stopped only by st10_check at the TEST evaluation)
+== (D) TEST generated once, evaluated once
+OK   test_data.main: refuse_if_st10_record before the authorization
+OK   an ST10 record in the working tree or the remote tip refuses generation
+OK   write_st10_record refuses an existing record
+OK   _where: working tree and the fetched remote tip
+begin_test_evaluation: ['root = Path(repo_root)', 'refuse_if_marker(fz, root)', 'recs = verify(authorization, fz, root)', 'appr = AP.require(root, AP.EVENT_TEST_EVALUATION, fz.branch, REMOTE)', 'rows_hashes = rows_hashes_of(data)', 'st10_sha, aud_sha = st10_check(fz, contract, authorization, rows_hashes, root)', "sel = recs['selection_freeze'][0]", "for x in sel['test_checkpoints']:"]
+OK   begin_test_evaluation: refuse_if_marker first (after root)
+OK   begin: marker/result check, authorization, test_evaluation approval, ST10, commit preconditions, write marker, commit + push, then the session
+OK   the pushed commit must hold this marker, and its parent no marker
+OK   refuse_if_marker: a result -> TestAlreadyEvaluated; a marker without a result -> BLOCKED
+OK   require_test_session: _LIVE.get(session.session_id) is not session
+OK   require_test_session: _check_session_checkout(fz, root, session)
+OK   require_test_session: marker.get('test_files_sha256') != rows_hashes
+OK   require_test_session: if name in session.evaluated:
+OK   require_test_session: if list(parts) != list(m['parts']):
+OK   require_test_session: if got != m['state_sha256']:
+OK   claim_checkpoint: once per model
+OK   finish: every marker model claimed; the session ends after the result is pushed
+reading: within the C1 scope (an Executor following the RUNBOOK) a second TEST evaluation is refused by the pushed marker / result (any process), by the in-process session claims (same process), and TEST evaluation without ST10 holding is refused by st10_check in begin_test_evaluation and in every require_test_session.
+== (E) tests: artificial TEST rows only; no TEST source content opened
+lines of the tests naming a TEST source or TEST file (36):
+  test_damage_data.py:72: DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+  test_damage_data.py:87: DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+  test_damage_data.py:92: DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+  test_damage_data.py:111: def _eval_sets(path, rows):
+  test_damage_data.py:127: src = tmp_path / "eval_sets.jsonl"
+  test_damage_data.py:128: _eval_sets(src, rows)
+  test_damage_data.py:144: def test_d2_test_rules_on_artificial_rows(fz, tmp_path, unlocked):
+  test_damage_data.py:151: dp = dataclasses.replace(DD.damage_params(fz), d2_test_rows=8, d2_test_items=3, d2_test_purpose="artificial:order")
+  test_damage_data.py:153: out, info = DD.build_d2_test(fz, dp, src, dev_items, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+  test_damage_data.py:155: DD.FZ.rng_rule(dp.data_seed, dp.d2_test_purpose).shuffle(order)
+  test_damage_data.py:160: DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_items=5), src, dev_items, [{"text": "x"}], ["Zorbaxian"],
+  test_damage_data.py:163: DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_rows=9), src, dev_items, [{"text": "x"}], [], None)
+  test_damage_data.py:174: test_qa = [{"fact_id": "x", "template_id": "x", "question": planted_q},
+  test_damage_data.py:176: general_test = [{"domain": "books", "doc_id": 1, "ids": [1, 2, 3], "text": "artificial window " + anchor13},
+  test_damage_data.py:178: d2_test = [{"item": 0, "source_row": 0, "subject": "s", "prompt": "Artificial prompt " + anchor13, "answer": "A"}]
+  test_damage_data.py:179: report = LK.run_test_part(fz, data, test_qa, general_test, d2_test, authorization=None)
+  test_damage_data.py:187: for unit in [q["question"] for q in test_qa] + [w["text"] for w in general_test] + [x["prompt"] for x in d2_test]:
+  test_data_hashes.py:112: # every eval_sets.jsonl row decoded is a DEV row: as many as the row-prefix count of the DEV split
+  test_data_hashes.py:113: counts = generated["info"]["eval_sets_rows_by_domain_split"]
+  test_st12.py:9: - the input files (range (1)): eval_sets.jsonl, the four Qwen tokenizer files, the parcae tokenizer.json, the anchor
+  test_st12.py:10: parquet, the two D2 parquets; the two TEST sources (eval_sets.jsonl holds the D1 TEST rows; the D2 TEST parquet)
+  test_st12.py:13: fixture `generated` (data.generate) reads eval_sets.jsonl line by line, decodes its DEV rows and matches the
+  test_st12.py:56: eval_sets.jsonl in the working tree, and a PROTOCOL_FROZEN whose freeze commit is the mini repository's commit
+  test_st12.py:121: @pytest.mark.parametrize("key", ["qwen:vocab.json", "d2_test_source", "file:general_dev.jsonl", "facts", "template_set"]
+  test_st12.py:165: def test_eval_sets_one_byte(mini_repo, fz, inputs_dir):
+  test_st12.py:166: """eval_sets.jsonl lives in the repository; its file-byte hash (whole file, protocol 0) is checked. It holds the D1
+  test_st12.py:173: artificial_source(root / dp.d1_source, fz.repo_root / FZ.SPLIT_MANIFEST_REL)
+  test_st12.py:174: with pytest.raises(ST12Error, match="ST12 -> BLOCKED: eval_sets: file .* has sha256"):
+  test_st12.py:178: TEST_SOURCE_KEYS = ("d2_test_source",)
+  test_st12.py:196: INPUT_KEYS = [k for k in FZ.INPUT_KEYS if k != "eval_sets"]
+  test_st12.py:200: assert sorted(INPUT_KEYS + ["eval_sets"]) == sorted(FZ.INPUT_KEYS) and len(FZ.INPUT_KEYS) == 9
+  test_testgate.py:47: TD.build_test_qa(fz, data_rows["facts.jsonl"], None)
+  test_testgate.py:125: FAKE = {"test_qa.jsonl": [{"fact_id": "x", "template_id": "t", "question": "q?"}],
+  test_testgate.py:126: "general_test.jsonl": [{"domain": "books", "doc_id": "d", "ids": [1, 2], "text": "a b"}],
+  test_testgate.py:127: "d2_test.jsonl": [{"item": 0, "source_row": 0, "subject": "s", "prompt": "p", "answer": "A"}]}
+  test_testgate.py:176: aud = TG.auditor_counts_record(fzb, hashes["general_test.jsonl"], hashes["d2_test.jsonl"],
+OK   test_st12.artificial_source: the TEST-source symlink is removed before an artificial (non-TEST) file is written
+OK   test_st12.inputs_copy: the D2 TEST parquet is a symlink (not copied)
+OK   test_st12.mini_repo: eval_sets.jsonl is a symlink
+OK   test_input_file_one_byte: the D2 TEST source is replaced by the DEV parquet with one byte changed
+OK   test_eval_sets_one_byte: eval_sets.jsonl replaced by SPLIT_MANIFEST.json bytes with one byte changed
+OK   test_damage_data.test_d1_test_rules_on_artificial_rows: src = tmp_path / 'eval_sets.jsonl'
+OK   test_damage_data.test_d2_test_rules_on_artificial_rows: src = tmp_path / 'test.parquet'
+OK   test_damage_data.test_test_builders_refuse_without_authorization: missing = tmp_path / 'missing'
+OK   test_damage_data.test_test_builders_refuse_in_the_current_state: missing = tmp_path / 'missing'
+OK   test_testgate.FAKE: literal artificial TEST rows
+  FAKE = {'test_qa.jsonl': [{'fact_id': 'x', 'template_id': 't', 'question': 'q?'}], 'general_test.jsonl': [{'domain': 'books', 'doc_id': 'd', 'ids': [1, 2], 'text': 'a b'}], 'd2_test.jsonl': [{'item': 0, 'source_row': 0, 'subject': 's', 'prompt': 'p', 'answer': 'A'}]}
+OK   test_testgate.box: the PENDING check is replaced in a throw-away repository only
+file-reading calls of the tests naming a TEST source / TEST file: []
+OK   no test reads a TEST source or TEST file by name
+note: the session fixture `generated` (conftest.py) runs data.generate on the real inputs: eval_sets.jsonl is read line by line, DEV rows decoded, test rows matched on their prefix bytes and counted (protocol 0; stage A); the positive controls call data.check_inputs (whole-file sha256; D2 TEST footer row count).
+checks: 69 OK, 0 FAIL
+RESULT: PASS

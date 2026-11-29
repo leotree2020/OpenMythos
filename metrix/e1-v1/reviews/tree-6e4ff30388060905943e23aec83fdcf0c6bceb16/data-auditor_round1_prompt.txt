@@ -1,0 +1,23 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 75361f67f619326124639a4e2d2ec5a62ea77410。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（阶段 B）与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。
+
+审查对象：暂存树 6e4ff30388060905943e23aec83fdcf0c6bceb16（阶段 B 的第一个工作提交；第 1 轮；完整 diff metrix/e1-v1/reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/review_input_round1.diff）。本提交新增打分与统计代码：evaluate.py（D2 对选项字母打分）、stats.py（第 8 节的 bootstrap 与 σ_N）、iso.py（第 6.4、6.7 节）、gate_d.py（第 7.5、7.6 节），并按 Review Gate 裁决第 4 项改了 tests/test_st12.py。数据生成代码（data.py、names.py、damage_data.py、leakage.py）本提交没有改动。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求把它原文写进调用文字；本轮不涉及 L8 的 TEST 计数，供第 10 步沿用）：
+「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；src/metrix_e1v1/interpretations.py V1-I5 原文：「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」
+
+硬性限制（协议第 0 节“读取 TEST 数据”的定义与 Task Order 第 3 节）：只用 CPU；只加载分词器（Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e 的分词器文件），不下载、不加载任何模型权重，不构造模型；不生成、不读取、不统计任何 V1 的 TEST（MMLU all/test parquet 只许整文件 sha256 与 footer 行数；eval_sets.jsonl 的 test 行只许按行首字节匹配后计数）。临时文件放在 metrix/e1-v1/audit/tmp_impl_b/（不入库，审查后由 Executor 移出仓库）；脚本写为 metrix/e1-v1/audit/ib_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_b/（入库，metrix/CLAUDE.md 第 9 节）。不得 import、调用或复制 Executor 的代码（metrix/e1-v1/src/ 与 reports/ 下的任何脚本，也不用 Pilot 的代码）；可以读它们以理解做了什么，但复算须是你自己的实现。
+
+可用环境：/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python（CPython 3.13.18，按 metrix/e1-v1/requirements.lock 安装：transformers 5.22.2、tokenizers 0.23.3、pyarrow 26.0.1、jinja2 3.1.6；torch 也装了，但不得加载任何模型）。Executor 下载的输入在 /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/inputs/（qwen_tokenizer/ 下四个分词器文件；先自己核对 sha256 与 PROTOCOL_FROZEN 一致再用），Executor 生成的非 TEST 数据在 /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/gen/（先自己按协议第 0 节的规则核对九个文件的规范化 SHA-256 等于 DATA_MANIFEST.json files[*].reference_canonical_sha256 再用）。
+
+复算项目（与 Executor 的输出逐项比对）：
+1. D2 打分输入（协议第 0 节、第 7.1 节；evaluate.check_d2_letters、d2_context）：用分词器确认 " A"、" B"、" C"、" D" 各为单个 token，id 为 362、425、356、422（与 DAMAGE_MANIFEST.json d2.letter_token_ids 比对）；对 d2_dev.jsonl 的全部 800 题，按协议第 0 节自己构造 chat(p) + "The answer is" 的 id（chat template 一个 user 回合、add_generation_prompt=true、enable_thinking=false、不加 system prompt），确认在其后接 " " + 字母恰好只多出该字母的那一个 token；与 Executor 的 metrix/e1-v1/reports/impl/b/cases/d2_contexts.json（每题的 id 个数与 id 列表 json.dumps 后的 sha256）逐题比对。
+2. iso 与保存规则（协议第 6.4 节第 1–3 条与 2a、第 6.7 节；iso.bracket、iso.should_save）：自己实现，对 metrix/e1-v1/reports/impl/b/cases/iso_cases.json 中的 300 条学习量序列（精确分数，字符串形式）逐条复算每个 t ∈ {0.70, 0.80, 0.90} 的 status、j*、w（精确分数）与第 6.7 节当场保存的剂量点集合，逐项比对；并确认每个合格夹逼的两端都在保存集合中。
+3. bootstrap（协议第 8 节，DAMAGE_MANIFEST.json statistics；stats.damage_bootstrap、sigma_n、paired_fact_bootstrap）：自己实现，用 metrix/e1-v1/reports/impl/b/cases/bootstrap_cases.json 中 "inputs" 的逐单位值，按该文件中每项写明的 purpose 与百分位，复算 D1-all、D1-diff、D1-same、D1-books、D2 的点估计与 CI、四个指标的 σ_N 与水平值、事实指标的配对分层 bootstrap（10,000 次；生成器 rng_rule(BOOTSTRAP_SEED, purpose)，r.choices；B10–B12），与文件中的值比对（浮点绝对差 ≤ 1e-12）。
+4. TEST 隔离：读 tests/ 下全部测试与 src/ 中本提交的模块，判断本提交中有无任何代码路径会生成、读取或统计 TEST；特别核对 Review Gate 裁决第 4 项「测试代码此后不得打开任何 TEST 来源文件的内容（整文件 sha256 与文件尾行数除外）」（tests/test_st12.py 的 inputs_copy、mini_repo、artificial_source）。只读代码判断，不运行 TEST 路径。
+
+按定义的输出格式：每个项目给出执行的命令、原始输出、与 Executor 结果是否一致、不一致时的差异；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。
