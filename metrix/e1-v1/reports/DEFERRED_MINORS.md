@@ -97,3 +97,41 @@ code-reviewer:PASS(第 1 轮 BLOCKER 与 13 个 MAJOR 逐条为“已解决”�
 | F-15 | F-DA | 观察 | data-auditor 项目 (c) | Executor 提供的 venv 没有 jinja2,`apply_chat_template` 无法运行,MMLU / ARC 的 `context_ids_mean`(134.221、82.989)本轮没有复算;它不是哈希,不影响任何数据哈希;data-auditor 第一次运行的两处脚本错误与此中止的输出都已入库(`audit/stdout/*_firstrun_freeze.txt`) | 登记(披露) |
 
 冻结轮登记未修:15 条(F-1 至 F-15;code-reviewer 1 个 MAJOR、13 个 MINOR,data-auditor 1 条观察)。交 Review Gate 决定或知悉的:F-2、F-12。
+
+## 5. Implementation 阶段 A(工作提交 `f7abe5e18c2bd323875eed82d7f8a23b9614ca2f`;指令 `tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md`)
+
+本节写于阶段 A 的报告提交;本节之前的内容未改动。依据:Task Order 第 9 节(每一轮只修 BLOCKER,以及影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR;其余只登记;第 2 轮之后停止修改该提交)。第 1 轮 code-reviewer 的 2 个 MAJOR 已在第 2 轮之前修复(`reports/impl/IMPL_A_REPORT.md`);下表是未修的条目。来源记法:`CR1 m<n>` = `reviews/tree-6f7972fd1747ff0754032df3ca998c93d6d88263/code-reviewer_round1.md` 中第 n 个 MINOR(按出现顺序,共 15 个);`DA1 <n>` = 同目录 `data-auditor_round1.md` “登记项”第 n 条;`CR2 m<n>`、`DA2 <n>` = `reviews/tree-7c1b34414769afa7555b2ce2ac8ae033467211f8/` 中第 2 轮报告的对应条目;`EX` = Executor 自行披露。
+
+| # | 来源 | 严重度 | 位置(工作提交中的文件) | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IA-1 | CR1 m1 | MINOR | `src/metrix_e1v1/frozen.py` `load()` | 参数 `check_working_tree`、`protocol_frozen_path` 没有调用方;`check_working_tree=False` 可跳过 ST12 (2) 的工作区比对(协议:没有豁免) | 登记;阶段 B 删除这两个参数(或交 Review Gate) |
+| IA-2 | CR1 m2 | MINOR | `src/metrix_e1v1/data.py` `generate` 的 info | `d2_test_source_rows_footer` 记的是 manifest 的行数,不是 `check_inputs` 从文件尾读到的值(不相等即 ST12,所以实测值只是隐含) | 登记 |
+| IA-3 | CR1 m3 | MINOR | `src/metrix_e1v1/approvals.py` `_condition_holds` | `json_equals` 用 Python 的 `==`(`True == 1`、`1 == 1.0`) | 登记 |
+| IA-4 | CR1 m4 | MINOR | `approvals.py` `parse`;`approvals/TEMPLATE.md` | 协议第 16 节要求写入“条件”;解析不要求“条件”一行 | 登记;请 Review Gate 决定是否设为必需(无条件时写“无”) |
+| IA-5 | CR1 m5 | MINOR | `frozen.py` `check_data_dir`;`data.py` `verify` | ST12 (1) 对数据文件只比对规范化 SHA-256;解析结果不变的字节改动(如 `\u` 转义的大小写、分隔符后的空白)不会停止,测试 15 的“任一字节”不严格成立(文件按规范形式写出,字节哈希 = 规范化哈希,`reports/impl/a/t2_fetch_generate.txt`) | 登记;可选:另比对字节哈希 |
+| IA-6 | CR1 m6 | MINOR | `frozen.py` `parse_protocol_frozen` | `PROTOCOL_FROZEN` 本身没有冻结参照(只检被解析的字段);容许 CRLF 而 `source_sha256` 取原始字节;防范对象之外 | 登记(已知限制) |
+| IA-7 | CR1 m7 | MINOR(TEST 隔离,边缘) | `tests/test_st12.py` `flip`(参数 `d2_test_source`) | 对 D2 TEST parquet 的临时副本 `read_bytes()` 后按中间字节的值改一个字节;不解码任何 test 行,但字面上是“用其内容做了计算”(协议第 0 节:第 10 步之前只许整文件哈希与文件尾行数) | 登记;审查定为 MINOR,按第 9 节未修。如实披露:本测试在本阶段随整套测试运行了 3 次(`IMPL_A_REPORT.md`“事件与偏差”第 3 条);建议阶段 B 改为不读内容的改动(追加或截断一个字节),请 Review Gate 决定 |
+| IA-8 | CR1 m8 | MINOR | `src/metrix_e1v1/leakage.py` `rules` | 只对 L2、L3a、L4 corpora、L6、L8 的规则句做了整句匹配;L1、L3b、L5、L7 只取上限 | 登记 |
+| IA-9 | CR1 m9 | MINOR | `.claude/agents/data-auditor.md` | “独立实现 L1–L6”改为“全部泄漏检查(E1-V1 为 L1–L8)”是否在 Task Order 第 3 节第 8 条 (a) 的字面授权内;与 `metrix/CLAUDE.md` 第 1 节表中的“L1–L6”不再一致 | 登记;交 Review Gate 确认(`IMPL_A_REPORT.md` 待决第 2 项) |
+| IA-10 | CR1 m10 | MINOR | `src/metrix_e1v1/damage_data.py` `ROW_PREFIX` | 协议第 0 节的行首字节正则写在代码中(测试核对它在冻结协议中逐字出现,运行时不核对) | 登记 |
+| IA-11 | CR1 m11 | MINOR | `approvals.py` 事件常量 | `EVENT_TEST_EVALUATION`、`EVENT_PLAN_CHANGE` 在阶段 A 无引用 | 登记(阶段 B 接入) |
+| IA-12 | CR1 m12 | MINOR(防范对象之外) | `damage_data.py` `_rows_of_split`、`_read_items` | 私有函数不经 `verify_authorization` 也能读 TEST;公开入口已先检查 | 登记 |
+| IA-13 | CR1 m13 | MINOR | `src/metrix_e1v1/names.py` `name_params` | 先按下标取规则句、后检查列表长度,列表变短时为 IndexError 而不是 ImplementationFail(冻结文件受字节检查,不可达) | 登记 |
+| IA-14 | CR1 m14 | MINOR | `tests/test_damage_data.py`;`data.py` `write` | 人造 TEST 行没有触发 L6 排除的一行;`write()` 拒绝含 TEST 文件的目录没有测试 | 登记 |
+| IA-15 | CR1 m15 | MINOR | `frozen.py` `_data_hashes` | manifest 中重复携带同一哈希的字段(如 `expected_train_S_canonical_sha256`、authoring 字段)只在测试中核对,运行时不核对(冻结文件逐字节受检,等价) | 登记 |
+| IA-16 | DA1 1;DA2 1 | 登记项 | `leakage.py` `V1StringMatcher`(V1-I5) | L8 的前后字符:Executor 读 `lower()` 之后的文本,data-auditor 读原文本;DEV 上两者都为 0,没有单位在 `lower()` 后长度改变。第 10 步 L8 的 TEST 部分须两者一致(ST10) | 登记;请 Review Gate 在第 10 步之前裁决 V1-I5 |
+| IA-17 | DA1 2 | 观察 | `eval_sets.jsonl` | 行中的 `text_sha256` 与 parcae 解码后的文本不对应;冻结的 D1 DEV 参考哈希不受影响 | 登记(只作记录) |
+| IA-18 | CR2 m1 | MINOR | `reports/impl/PROVENANCE.md` | 第 2 轮只同步了 errors.py 一行;leakage.py(counts_only)与 test_damage_data.py(新测试)两行的摘要没有更新 | 登记;本报告中说明 |
+| IA-19 | CR2 m2 | MINOR | `reports/impl/a/t4_approvals.txt`、`t5_pytest.txt` | 第 1 轮树的原始输出(“ST16 -> BLOCKED”、133 项)仍在工作提交中,已由 `t6_round2_fixes.txt` 第 C、A 部分取代,文件里没有标注 | 登记;原文不改,本报告中写明 |
+| IA-20 | CR2 m3 | MINOR | `approvals.py` `require`、`main`;`errors.py` | 固定前缀加在每一个 `ApprovalRefused` 上:汇总时内层消息重复前缀;`check` 列出无效文件时打印“the action is not executed”,措辞易误读 | 登记 |
+| IA-21 | CR2 m4 | MINOR(防范对象之外) | `leakage.py` `counts_only` | 默认值 False 是输出内容的一侧;阶段 B 新增 TEST 调用方若漏传会重新带出 examples 与 units_hit | 登记;建议阶段 B 改为默认 True 或按文件名强制 |
+| IA-22 | CR2 m5;DA2 3 | MINOR | `leakage.py` `run_test_part` docstring | 写“training-corpus strings”,实际是在训练语料中找到的 V1 fact 字符串(不是 TEST 内容) | 登记 |
+| IA-23 | CR2 m6 | MINOR | `tests/test_damage_data.py`、`tests/test_leakage.py` | 没有测试断言 DEV 部分有命中时仍输出 examples、units_hit、found;新测试测的是 leakage 却放在 test_damage_data.py | 登记 |
+| IA-24 | CR2 m7 | MINOR | `reports/impl/a/t6_round2_fixes.txt` 第 B 部分 | DEV 报告 cmp 的参照文件 `$S/leakage_report_round1.json` 由同一条 shell 命令中的 `cp $S/gen1/leakage_report.json …` 生成,这一步不在 logrun 记录中;循环里的 `[ $n = leakage_report.json ] && continue` 永不触发 | 登记;本报告“事件与偏差”第 5 条说明;data-auditor 第 2 轮确认三个文件 sha256 相同(`audit/stdout/impl_a/ia_r2_2_leakage_round2.txt`) |
+| IA-25 | CR2 m8 | MINOR | `errors.py` 模块 docstring | 仍写“section 16 (approvals, ST16)” | 登记 |
+| IA-26 | CR2 m9 | MINOR | `leakage.py` 第 28 行、`approvals.py` 第 20 行 | 改写的 docstring 行没有重新折行 | 登记 |
+| IA-27 | CR2 m10 | 提醒 | `reports/DEFERRED_MINORS.md` | 第 1 轮的 MINOR 尚未登记 | 本节即登记(审查写作“17 条”,实为 2 个 MAJOR 与 15 个 MINOR;见 IA-29) |
+| IA-28 | DA2 2 | 登记项(范围外) | 阶段 B 的第 10 步驱动 | `run_test_part` 接收内存中的 TEST 行,“只输出计数”在阶段 A 只覆盖报告本身;驱动自己的打印与日志届时须再查 | 登记,阶段 B 复查 |
+| IA-29 | EX | 披露 | `reviews/tree-7c1b3441…/code-reviewer_round2_prompt.txt` | 第 2 轮调用文字写“第 1 轮 … 2 个 MAJOR、17 个 MINOR”,正确为 2 个 MAJOR、15 个 MINOR(共 17 条);第 2 轮报告沿用了“17” | 登记(披露);不影响审查范围 |
+
+阶段 A 登记未修:29 条(IA-1 至 IA-29;code-reviewer 第 1 轮 15 个 MINOR、第 2 轮 10 个 MINOR,data-auditor 两轮的登记项与观察 5 条合为 3 行(DA2 1 并入 IA-16,DA2 3 并入 IA-22),Executor 披露 1 条)。交 Review Gate 决定的:IA-4、IA-7、IA-9、IA-16。

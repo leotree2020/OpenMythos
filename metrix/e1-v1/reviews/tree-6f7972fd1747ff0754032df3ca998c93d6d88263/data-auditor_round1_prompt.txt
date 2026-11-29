@@ -1,0 +1,21 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD dd91cab249d0b87467be2e68af56853659fd7b30。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 A。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（阶段 A）。
+
+审查对象：暂存区（tree 6f7972fd1747ff0754032df3ca998c93d6d88263）中的数据代码 metrix/e1-v1/src/metrix_e1v1/{data.py,names.py,damage_data.py,leakage.py,frozen.py} 生成的非 TEST 数据（协议第 10 节第 1 步：第 2.8 节的九个文件 facts.jsonl、train_F.jsonl、train_S.jsonl、train_Y.jsonl、dev_qa.jsonl、candidates.json、anchor_text.jsonl、general_dev.jsonl（D1 DEV）、d2_dev.jsonl（D2 DEV，MMLU），另有辅助文件 pilot_facts.jsonl（重新生成的 Pilot 160 条 fact，第 2.2 节第 3 处改动））与 L1–L8 的 DEV 部分。Executor 的输出：生成目录 /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1/（含 leakage_report.json），原始输出 metrix/e1-v1/reports/impl/a/t2_fetch_generate.txt、t3_leakage.txt。这是第 1 轮。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+硬性限制（协议第 0 节“读取 TEST 数据”的定义与 Task Order 第 3 节）：只用 CPU；只加载分词器（Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e 的四个分词器文件、SandyResearch/parcae-tokenizer@6247b5d0592876b73660f34c2dd16c9db9e9045c 的 tokenizer.json），不下载、不加载模型权重；不生成、不读取、不统计任何 V1 的 TEST：MMLU 的 all/test-00000-of-00001.parquet 只许对整个文件求 sha256、读文件尾（footer）的行数；research/mini_mythos/stage1/results/r1/eval_sets.jsonl 的 test 行只许按行首字节正则 ^\{"domain": "([^"\\]*)", "split": "([^"\\]*)",  匹配 domain 与 split 后计数，不解码、不做 JSON 解析；不构造 general_test.jsonl、d2_test.jsonl、test_qa.jsonl。下载的文件与你生成的文件放在 metrix/e1-v1/audit/tmp_impl_a/ 下（不入库，审查结束后由 Executor 移出仓库）；脚本写为 metrix/e1-v1/audit/ia_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_a/（入库，metrix/CLAUDE.md 第 9 节）。
+
+可用环境：/tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python（CPython 3.13.18，按 metrix/e1-pilot/requirements.lock 安装：transformers 5.22.2、tokenizers 0.23.3、huggingface_hub 2.4.0、pyarrow 26.0.1、jinja2 3.1.6；torch 也装了，但不得加载任何模型）。网络可访问 Hugging Face（经代理）。不得 import、调用或复制 Executor 的检查代码（metrix/e1-v1/src/ 下的任何模块，也不复用 metrix/e1-v1/reports/authoring/v1_data_check.py 与 Pilot 的代码）；你可以读协议、manifest 与 Executor 的代码以理解它做了什么，但复算须是你自己写的实现。
+
+复算项目：
+1. 输入文件：按冻结的 revision 独立下载（或至少独立求哈希）PROTOCOL_FROZEN“输入文件”一节中的非 ARC 文件（四个 Qwen 分词器文件、parcae tokenizer.json、锚文本 parquet、MMLU validation 与 test 两个 parquet；eval_sets.jsonl 在仓库中），sha256 与 PROTOCOL_FROZEN / manifest 比对；MMLU test 只求整文件哈希与 footer 行数。
+2. 按协议第 2 节与第 7.2 节独立重新生成九个非 TEST 文件与 Pilot 的 160 条 fact（第 2.2 节第 3 处改动：按 Pilot 第 2.2 节以 DATA_SEED 20261110 重新生成，Pilot 的数量与 fact_id 规则见 git show 87a244db28a901f9e89282b50df76778ab5c2887:metrix/e1-pilot/DATA_MANIFEST.json），规范化 SHA-256 与 DATA_MANIFEST.json files[*].reference_canonical_sha256、内容哈希（name_generation.expected_facts_canonical_sha256、preseed.pilot_facts_canonical_sha256、anchor_text.decoded_texts_canonical_sha256、template_set_sha256）比对；再与 Executor 生成目录中的文件逐字节比对。
+3. 独立实现 L1–L8 的 DEV 部分（第 3 节表与 SPLIT_MANIFEST.json leakage_checks），与 Executor 的 leakage_report.json 逐项比对（L6、L8 的 D1、D2 两部分，L7 的 a、b、c）。
+4. 候选可行性（按你的定义第 3 项）与 split（fact_id 互斥、各集合数量是否符合协议：320 = 240 + 80、每 cell 30 + 10、DEV 问句 640、D1 DEV 每领域 100、D2 DEV 800）。
+5. 读 Executor 的 damage_data.py 与 leakage.py，判断在当前状态下有无任何代码路径会解码 eval_sets.jsonl 的 test 行、读取 MMLU test parquet 的行、或构造任何 TEST 文件（只读代码判断，不运行 TEST 路径）。
+
+按定义的输出格式：每个项目给出执行的命令、原始输出、与 Executor 结果是否一致、不一致时的差异；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。

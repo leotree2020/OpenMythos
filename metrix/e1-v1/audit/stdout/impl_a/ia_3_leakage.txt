@@ -1,0 +1,70 @@
+inputs (Executor directory /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1): facts 320, train_F 240, train_S 240, train_Y 480, dev_qa 640, anchor 512, general_dev 400, d2_dev 800; Pilot facts (auditor regeneration) 160
+
+L1: template sets {TRAIN: 4, DEV: 8, TEST: 12, Y: 8}
+    DEV & TEST: 0 shared normalized_sha256
+    DEV & TRAIN: 0 shared normalized_sha256
+    DEV & Y: 0 shared normalized_sha256
+    TEST & TRAIN: 0 shared normalized_sha256
+    TEST & Y: 0 shared normalized_sha256
+    TRAIN & Y: 0 shared normalized_sha256
+  L1 value 0 (pairwise shared hashes); within-set duplicates (report only) 0; limit 0
+
+L2: 368 cross-set pairs (4 with both 4-gram sets empty, Jaccard taken as 0); max Jaccard 0.2 at [('capital.TRAIN.1', 'capital.DEV.1')]; limit 0.25
+  pairs with Jaccard > 0: 1; values [0.2]
+
+L3a train_F: 0 occurrences of the 160 unread strings {}
+L3a train_S: 0 occurrences of the 160 unread strings {}
+L3a train_Y: 0 occurrences of the 160 unread strings {}
+L3a anchor_text: 0 occurrences of the 160 unread strings {}
+  L3a value 0; limit 0
+L3b: 240 learned answers in anchor_text: 0 {}; limit 0
+  sanity (report only): learned entities found in train_F by the same counter: 240 of 240
+
+L4: 640 DEV questions verbatim in the corpora: {'train_F': 0, 'train_S': 0, 'train_Y': 0, 'anchor_text': 0} total 0 (case-insensitive variant, report only: 0); limit 0
+  report only: questions without the final punctuation found verbatim: 0
+
+L5: learned 240 unread 80 fact_id overlap 0; strings 640 duplicates 0 (case-insensitive duplicates, report only: 0); value 0; limit 0
+
+L6: anchor distinct word 13-grams 44255, token-id 13-grams 59331
+  D1 DEV (general_dev.jsonl, 400 windows): distinct word 13-grams 72033; shared with anchor 0; windows with a shared 13-gram 0
+  D1 DEV report only: shared Qwen token-id 13-grams 0 (window id 13-grams 94468)
+  D2 DEV (d2_dev.jsonl, 800 prompts): distinct word 13-grams 58870; shared with anchor 0; prompts with a shared 13-gram 0
+  text == decode(ids): anchor mismatches 0, D1 window mismatches 0; anchor ids <= 128: True; window ids <= 256: True
+  sensitivity (auditor only, not a protocol check): word 8-grams shared with anchor: D1 windows 1, D2 prompts 0
+  sensitivity (auditor only, not a protocol check): word 6-grams shared with anchor: D1 windows 6, D2 prompts 1
+  sensitivity (auditor only, not a protocol check): word 4-grams shared with anchor: D1 windows 184, D2 prompts 120
+
+L7: Pilot strings 320; (a) 0 []; (b) same stratum 0 [] (report only, any stratum: 0); (c) 0 []; value 0; limit 0
+
+L8: 640 V1 strings; D1 DEV units hit 0 (lower variant [], regex variant []); D2 DEV units hit 0 (lower variant [], regex variant []); units where lower() changes the length 0
+  report only: units containing a V1 string as a plain case-insensitive substring (no boundary rule): D1 2, D2 0
+
+== comparison with the Executor's leakage_report.json (part dev, result PASS, frozen_commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c)
+  L1                                         auditor 0        Executor 0        same
+  L2 value                                   auditor 0.2      Executor 0.2      same
+  L2 pair in the auditor's max set           auditor True     Executor True     same
+  L3a                                        auditor 0        Executor 0        same
+  L3a strings                                auditor 160      Executor 160      same
+  L3b                                        auditor 0        Executor 0        same
+  L3b strings                                auditor 240      Executor 240      same
+  L4                                         auditor 0        Executor 0        same
+  L4 questions                               auditor 640      Executor 640      same
+  L5                                         auditor 0        Executor 0        same
+  L5 fact_id_overlap                         auditor 0        Executor 0        same
+  L5 duplicate_strings                       auditor 0        Executor 0        same
+  L6 D1                                      auditor 0        Executor 0        same
+  L6 D2                                      auditor 0        Executor 0        same
+  L6 D1 token-id 13-grams (report only)      auditor 0        Executor 0        same
+  L6 D1 units                                auditor 400      Executor 400      same
+  L6 D2 units                                auditor 800      Executor 800      same
+  L7                                         auditor 0        Executor 0        same
+  L7 a                                       auditor 0        Executor 0        same
+  L7 b                                       auditor 0        Executor 0        same
+  L7 c                                       auditor 0        Executor 0        same
+  L7 pilot_strings                           auditor 320      Executor 320      same
+  L8 D1                                      auditor 0        Executor 0        same
+  L8 D2                                      auditor 0        Executor 0        same
+  L8 strings                                 auditor 640      Executor 640      same
+  auditor: checks over their limit: []
+
+RESULT: PASS (differences 0, over limit 0)
