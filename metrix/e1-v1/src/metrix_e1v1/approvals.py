@@ -11,11 +11,13 @@ require() is called before an approved action. It accepts an approval only when 
   - the file is in the latest commit of the remote E1-V1 branch (fetched now), and the same blob is in HEAD and in
     the working tree ("入库" = committed and pushed, and the checkout runs with exactly that file);
   - the file has the layout of approvals/TEMPLATE.md: heading "# <序号>_<事件>" equal to the file name, the rows
-    序号, 事件, 收到时间(UTC), 收到时间(JST) (JST = UTC + 9 h), the original text between two "=====" lines;
+    序号, 事件, 收到时间(UTC), 收到时间(JST) (JST = UTC + 9 h) and 条件 (Review Gate ruling 2026-11-29 item 5: required;
+    "无" for an unconditional approval, and "无" if and only if the file has no conditions block, V1-I7), the
+    original text between two "=====" lines;
   - every condition of its conditions block holds (V1-I2): the block is a fenced code block of info string
     "approval-conditions" before the first "=====" line holding a JSON list; each condition is one of CONDITION_KINDS,
     judged by code on the files of the latest commit of the remote branch (each such file must also be the same blob
-    in HEAD and in the working tree). A file without that block is an unconditional approval.
+    in HEAD and in the working tree). A file without that block is an unconditional approval (its row 条件 is 无).
 Otherwise the action is refused before it runs: ApprovalRefused (status BLOCKED, no stop code; ST16, the action
 executed without its approval, is IMPLEMENTATION_FAIL and is what the refusal prevents). When several pushed approvals name the event, all must be valid and the one with the
 highest 序号 is used.
@@ -42,6 +44,7 @@ FILE_RE = re.compile(r"(\d{2,})_([a-z0-9_]+)\.md")
 CONDITIONS_INFO = "approval-conditions"
 SEPARATOR = "====="
 JST_OFFSET = dt.timedelta(hours=9)
+NO_CONDITION = "无"          # the value of the row 条件 of an unconditional approval (Review Gate 2026-11-29, item 5)
 
 # Events of protocol section 16 that gate an action (the file name's <事件>).
 EVENT_GPU_RENTAL = "gpu_rental"             # 租卡与 H
@@ -146,6 +149,12 @@ def parse(rel, data):
         if not isinstance(raw, list) or not raw:
             raise ApprovalRefused("%s: the conditions block must be a non-empty JSON list" % rel)
         conditions = tuple(_check_condition(c, rel) for c in raw)
+    # Review Gate ruling on stage A (2026-11-29) item 5: the row 条件 is required; an unconditional approval writes
+    # 条件: 无. The row and the conditions block must agree (interpretation V1-I7): 无 if and only if there is no block.
+    cond_row = _row(head, "条件", rel)
+    if (cond_row == NO_CONDITION) != (not conditions):
+        raise ApprovalRefused("%s: the row 条件 is %r but the file has %s conditions block (无 if and only if there is "
+                              "no block)" % (rel, cond_row, "a" if conditions else "no"))
     return Approval(seq=int(seq), event=m.group(2), rel=rel, utc=utc_s, jst=jst_s, conditions=conditions,
                     original=original, sha256=hashlib.sha256(data).hexdigest())
 

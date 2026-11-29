@@ -1,0 +1,302 @@
+# Stage B (first work commit) raw output after the round-1 fixes (code-reviewer round 1 MAJOR 1: full checkpoints keep the tied embedding shared; MAJOR 2: train.dose_point_handler; MAJOR 3: V1-I17 registered; MAJOR 4: test_st12 docstring states the eval_sets.jsonl row-prefix count). Host vm (Claude Code cloud container, CPU only). Sun Nov 29 06:55:27 UTC 2026
+# Part A: the fixes against the round-1 tree 6e4ff30388060905943e23aec83fdcf0c6bceb16 (git diff of the working tree). Part B: the whole test suite. Part C: provenance check. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh.
+## Part A
+$ git diff --stat 6e4ff30388060905943e23aec83fdcf0c6bceb16
+ metrix/e1-v1/reports/impl/PROVENANCE.md         |  2 +-
+ metrix/e1-v1/src/metrix_e1v1/interpretations.py |  7 ++++++
+ metrix/e1-v1/src/metrix_e1v1/iso.py             |  3 ++-
+ metrix/e1-v1/src/metrix_e1v1/train.py           | 30 +++++++++++++++++++++-
+ metrix/e1-v1/tests/test_st12.py                 |  5 +++-
+ metrix/e1-v1/tests/test_train.py                | 33 +++++++++++++++++++++++++
+ 6 files changed, 76 insertions(+), 4 deletions(-)
+exit=0
+$ git diff 6e4ff30388060905943e23aec83fdcf0c6bceb16 -- metrix/e1-v1/src metrix/e1-v1/tests metrix/e1-v1/reports/impl/PROVENANCE.md
+diff --git a/metrix/e1-v1/reports/impl/PROVENANCE.md b/metrix/e1-v1/reports/impl/PROVENANCE.md
+index c78bcd4..9e85ab7 100644
+--- a/metrix/e1-v1/reports/impl/PROVENANCE.md
++++ b/metrix/e1-v1/reports/impl/PROVENANCE.md
+@@ -40,7 +40,7 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `approvals/TEMPLATE.md` | — | — | 新写 | 批准文件的模板(第 16 节;不是批准)。阶段 B:“条件”一行必需(无条件写“无”) |
+ | `src/metrix_e1v1/contract.py` | `metrix/e1-pilot/src/metrix_e1/contract.py` | `98315baa6a68b7aed2c38bc392331ea64fcf91d8` | 修改 | 阶段 B:结构(整句匹配 `_fm`、`protocol_row`、`protocol_line`、互相核对 `_eq`)保留;读取的句子与数值换为 V1(DOSE_SPACE 的方法、对照、剂量阶梯、iso、保存规则、训练契约;DAMAGE_MANIFEST 的 D1 领域、D2 字母、统计、Gate D、margin、比较;协议的 G0、T1、ST3、ST11 公式、ST18、确定性、FLOPs、词汇);ST8 的 GPU 检查读自 Pilot 冻结提交的 SEARCH_SPACE(V1-I8) |
+ | `src/metrix_e1v1/mode.py` | `metrix/e1-pilot/src/metrix_e1/mode.py` | `3e865297f2ed9d3114e7525dea8493c29fdb726f` | 修改 | 阶段 B:冒烟的缩减改为每遍步数与评测单位数(Task Order 第 7 节);预检为 F、L、A 各 20 步 |
+-| `src/metrix_e1v1/train.py` | `metrix/e1-pilot/src/metrix_e1/train.py` | `635d9b431000ca1c9a3da51d0ad2f760f4904d98` | 修改 | 阶段 B:21 次训练的计划;warmup 后常数学习率(替换 B2);剂量点当场评测的回调(不改变随机流,有检查);第 6.7 节的保存理由;checkpoint 的保存与重载(L 只存适配器,V1-I11);Z0、P+ 走 F 的代码路径;ST6 一律 IMPLEMENTATION_FAIL;搜索与选择删去(E1-V1 不调参) |
++| `src/metrix_e1v1/train.py` | `metrix/e1-pilot/src/metrix_e1/train.py` | `635d9b431000ca1c9a3da51d0ad2f760f4904d98` | 修改 | 阶段 B:21 次训练的计划;warmup 后常数学习率(替换 B2);剂量点当场评测的回调(不改变随机流,有检查);第 6.7 节的保存理由与当场决定保存的剂量点处理(`dose_point_handler`:评测 → Acq → 6.7 → 保存;第 1 轮审查后加);checkpoint 的保存与重载(L 只存适配器,V1-I11;完整 checkpoint 保持绑定嵌入的共享存储,只写一份);Z0、P+ 走 F 的代码路径;ST6 一律 IMPLEMENTATION_FAIL;搜索与选择删去(E1-V1 不调参) |
+ | `src/metrix_e1v1/evaluate.py` | `metrix/e1-pilot/src/metrix_e1/evaluate.py` | `8ee841488de640ddbde27acf84827967b7704f04` | 修改 | 阶段 B:D2 字母打分(字母为单个 token 与上下文边界的检查,否则 HALTED);DEV 评测内容(不做 EM);冒烟的评测集缩减;TEST 在本版本中拒绝(TEST 闸门在阶段 B 第二个工作提交接入) |
+ | `src/metrix_e1v1/stats.py` | `metrix/e1-pilot/src/metrix_e1/stats.py` | `37999e59bec1dd6de76fdc9b4f7262218ef741b9` | 部分移植 | 阶段 B:来源中事实层面的函数与 B10–B12 的 bootstrap;新写 D1 领域内重抽、D2 不分层重抽、`sigma_N`、损伤的逐单位值与汇总、seed 的离散度、Spearman(V1-I10);G0.10 的规模估计删去(E1-V1 不使用) |
+ | `src/metrix_e1v1/iso.py` | — | — | 新写 | 阶段 B:协议第 6.4、6.5、6.7、6.8 节 |
+diff --git a/metrix/e1-v1/src/metrix_e1v1/interpretations.py b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+index 8992b84..f0e354e 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/interpretations.py
++++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+@@ -110,6 +110,13 @@ ENTRIES = (
+      "protocol": "13 ST18 (2 × 6.88 GB)",
+      "text": "GB in ST18 is 10^9 bytes: 6.88 GB is a float32 checkpoint of the 1.72e9-parameter model "
+              "(1.72e9 x 4 bytes); the bound is 2 x 6.88e9 bytes of free disk."},
++    {"id": "V1-I17", "status": PENDING, "stage": "B", "where": "iso.freeze_content",
++     "protocol": "6.4 rule 4, 6.5 (对每个可比较的 (X, t)), 6.8 (TEST 要评测的全部 checkpoint 清单), 9.3",
++     "text": "The TEST checkpoint list of the selection freeze record holds the two bracket checkpoints of every seed "
++             "of every (method, t) that is comparable (all 3 seeds bracketed). When a method is NOT_REACHED at t, the "
++             "checkpoints of its bracketed seeds are not evaluated on TEST: by rule 4 the method takes part in no "
++             "comparison at t, and 6.5 matches only comparable (X, t). TEST is evaluated once, so this cannot be "
++             "extended afterwards (code-reviewer round 1 of stage B, MAJOR 3)."},
+ )
+ 
+ 
+diff --git a/metrix/e1-v1/src/metrix_e1v1/iso.py b/metrix/e1-v1/src/metrix_e1v1/iso.py
+index 5a310a4..b95d270 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/iso.py
++++ b/metrix/e1-v1/src/metrix_e1v1/iso.py
+@@ -152,7 +152,8 @@ def freeze_content(points, dose, checkpoint_hashes, run_name):
+     """The iso part of results/selection_freeze_record.json (protocol 6.8). `points`: iso_points(); `checkpoint_hashes`:
+     {(method, seed): {dose index: state_sha256 of the saved checkpoint}}; run_name(method, seed) -> run name. Returns
+     {"iso": {method: {t: {"status", "seeds": {seed: entry}}}}, "test_checkpoints": [{run, dose_index, passes,
+-    state_sha256}] deduplicated, in method / seed / dose order}."""
++    state_sha256}] deduplicated, in method / seed / dose order}. Only comparable (method, t) contribute to the TEST
++    list (interpretation V1-I17)."""
+     iso, want = {}, {}
+     for m, by_t in points.items():
+         iso[m] = {}
+diff --git a/metrix/e1-v1/src/metrix_e1v1/train.py b/metrix/e1-v1/src/metrix_e1v1/train.py
+index ba689ad..5cb1fb6 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/train.py
++++ b/metrix/e1-v1/src/metrix_e1v1/train.py
+@@ -33,6 +33,7 @@ import math
+ import os
+ import time
+ from dataclasses import dataclass, field
++from fractions import Fraction
+ from pathlib import Path
+ 
+ import torch
+@@ -300,6 +301,31 @@ def save_reasons(spec, contract, k, j, acqs):
+     return out
+ 
+ 
++def dose_point_handler(spec, contract, evaluate, acquisition, ckpt_dir, base_state_sha256=None, disk_check=None):
++    """The on_dose_point callback of one run (protocol 6.3, 6.7): evaluate(model) gives the DEV evaluation of the dose
++    point, acquisition(evaluation) its Acq (exact); the decision of 6.7 is made in place from a_1..a_j of this run
++    (save_reasons) and the checkpoint saved when there is a reason (save_checkpoint; disk_check is ST18). Each call
++    returns {"evaluation", "acq", "save_reasons", "checkpoint"}; the callback's attribute `acquisitions` holds the
++    curve so far."""
++    acqs = []
++
++    def handle(event):
++        ev = evaluate(event["model"])
++        a = Fraction(acquisition(ev))
++        j = event["dose_index"]
++        if j is not None:
++            acqs.append(a)
++            if len(acqs) != j:
++                raise ImplementationFail("%s: dose point %d evaluated out of order" % (spec.name, j))
++        reasons = save_reasons(spec, contract, event["pass"], j, acqs)
++        ck = (save_checkpoint(event["model"], spec, event["pass"], ckpt_dir, base_state_sha256=base_state_sha256,
++                              disk_check=disk_check) if reasons else None)
++        return {"evaluation": ev, "acq": str(a), "save_reasons": reasons, "checkpoint": ck}
++
++    handle.acquisitions = acqs
++    return handle
++
++
+ def checkpoint_name(spec, k):
+     return "%s-pass%02d" % (spec.name, k)
+ 
+@@ -335,7 +361,9 @@ def save_checkpoint(model, spec, k, ckpt_dir, base_state_sha256=None, disk_check
+         payload = {"kind": "lora_adapter", "adapter": adapter, "base_state_sha256": base_state_sha256}
+         info.update(adapter_sha256=tensors_sha256(adapter), base_state_sha256=base_state_sha256)
+     else:
+-        sd = {n: t.detach().to("cpu").clone() for n, t in model.state_dict().items()}
++        # the state dict as it is: tensors that share storage (the tied embedding and lm_head) stay shared, so
++        # torch.save writes them once (a per-key copy would write the 151936 x 2048 embedding twice)
++        sd = model.state_dict()
+         if any(t.dtype != torch.float32 for t in sd.values() if t.is_floating_point()):
+             raise ImplementationFail("a full checkpoint is float32 (protocol 6.7)")
+         payload = {"kind": "full", "state_dict": sd}
+diff --git a/metrix/e1-v1/tests/test_st12.py b/metrix/e1-v1/tests/test_st12.py
+index e986931..dd29d78 100644
+--- a/metrix/e1-v1/tests/test_st12.py
++++ b/metrix/e1-v1/tests/test_st12.py
+@@ -9,7 +9,10 @@ Covered, each with the message of the check that must fire:
+   - the input files (range (1)): eval_sets.jsonl, the four Qwen tokenizer files, the parcae tokenizer.json, the anchor
+     parquet, the two D2 parquets; the two TEST sources (eval_sets.jsonl holds the D1 TEST rows; the D2 TEST parquet)
+     are replaced by an artificial file instead of being changed: test code opens no TEST source file except for its
+-    whole-file sha256 and footer row count (Review Gate ruling on stage A, 2026-11-29, item 4);
++    whole-file sha256 and footer row count (Review Gate ruling on stage A, 2026-11-29, item 4); besides, the session
++    fixture `generated` (data.generate) reads eval_sets.jsonl line by line, decodes its DEV rows and matches the
++    test rows on their row-prefix bytes only, counting them (protocol 0; whether this falls under item 4 is asked of
++    Review Gate, reports/impl/IMPL_B_REPORT.md);
+   - the nine generated data files and the auxiliary Pilot facts (range (1)).
+ Frozen files are tampered inside a throw-away git repository built in a temporary directory from the bytes of the real
+ freeze commit, so the real repository is never touched. Input files and data files are tampered in temporary copies.
+diff --git a/metrix/e1-v1/tests/test_train.py b/metrix/e1-v1/tests/test_train.py
+index fd3a8d7..4660ea8 100644
+--- a/metrix/e1-v1/tests/test_train.py
++++ b/metrix/e1-v1/tests/test_train.py
+@@ -228,6 +228,39 @@ def test_3_save_reasons_include_d0_and_controls(contract):
+         assert T.save_reasons(T.RunSpec(m, 202), c, c.methods[m].passes, None, None) == ["always: %s final" % m]
+ 
+ 
++@pytest.mark.parametrize("method, acqs, want", [
++    ("L", ["0.55", "0.65", "0.75", "0.95"], [2, 3, 4]),          # 6.7 only (t = 0.7 at 2 and 3, t = 0.9 at 4)
++    ("F", ["0.10", "0.20", "0.30", "0.40"], [3]),                # nothing by 6.7; d0 (pass 3 here) always
++    ("A", ["0.85", "0.86", "0.92", "0.99"], [1, 2, 3]),         # t = 0.8 at 1, 2; t = 0.9 at 3; nothing at 4
++])
++def test_3_dose_point_handler_saves_in_place_by_6_7(method, acqs, want, contract, tok, data_rows, tmp_path):
++    """The production callback (train.dose_point_handler) decides each save in place from a_1..a_j: the checkpoints
++    written are exactly those of the 6.7 rule plus the always-saved ones; every qualified bracket end is among them."""
++    c = small_contract(contract, passes=4, ladder=(1, 2, 3, 4))
++    script = iter(Fraction(x) for x in acqs)
++    spec = T.RunSpec(method, 101)
++    h = T.dose_point_handler(spec, c, evaluate=lambda m: {"stub": True}, acquisition=lambda ev: next(script),
++                             ckpt_dir=tmp_path, base_state_sha256="0" * 64 if method == "L" else None)
++    res = T.train_run(tiny_model(), tok, data_rows, spec, c, M.smoke_mode(1), "cpu", on_dose_point=h)
++    saved = [d["pass"] for d in res.dose_points if d["checkpoint"]]
++    assert saved == want and sorted(p.name for p in tmp_path.iterdir()) == ["%s-pass%02d.pt" % (spec.name, k) for k in want]
++    assert h.acquisitions == [Fraction(x) for x in acqs]
++    for t in c.dose.targets:
++        b = ISO.bracket(h.acquisitions, t, c.dose.tau_dev)
++        if b["status"] == ISO.BRACKETED:
++            assert {c.dose.passes[b["lo"] - 1], c.dose.passes[b["hi"] - 1]} <= set(saved)
++
++
++def test_full_checkpoint_stores_the_tied_embedding_once(contract, tmp_path):
++    m = tiny_model()
++    assert m.model.embed_tokens.weight.data_ptr() == m.lm_head.weight.data_ptr()          # tied
++    info = T.save_checkpoint(m, T.RunSpec("Z0", 101), 2, tmp_path)
++    unique = sum(p.numel() * p.element_size() for p in m.parameters())
++    assert info["bytes"] < 1.05 * unique, (info["bytes"], unique)
++    sd = torch.load(info["path"], map_location="cpu", weights_only=True)["state_dict"]
++    assert sd["model.embed_tokens.weight"].data_ptr() == sd["lm_head.weight"].data_ptr()
++
++
+ # --------------------------------------------------------------------------------------------- test 5
+ 
+ def test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise(contract, tok, data_rows, tmp_path):
+exit=0
+## Part B
+$ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -q -p no:cacheprovider
+........................................................................ [ 32%]
+........................................................................ [ 65%]
+........................................................................ [ 98%]
+...                                                                      [100%]
+219 passed in 153.09s (0:02:33)
+exit=0
+## Part C
+$ python3 metrix/e1-v1/reports/impl/b/provenance_check.py
+START e3ea4fe16b6e422a4826829bde53845a74184635; HEAD 75361f67f619326124639a4e2d2ec5a62ea77410
+CHECK exists src/metrix_e1v1/_cli.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/_cli.py                          ok 7458503748e724c250eadba2caa302acd063b51a
+CHECK byte-identical src/metrix_e1v1/_cli.py == metrix/e1-pilot/src/metrix_e1/_cli.py ok 
+CHECK exists src/metrix_e1v1/__init__.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/__init__.py                      ok 5c5d9cdca67e6e02c62c47a60f8609d4691365b3
+      src/metrix_e1v1/__init__.py (修改): +5 -4 lines against metrix/e1-pilot/src/metrix_e1/__init__.py
+CHECK exists src/metrix_e1v1/errors.py                                           ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/errors.py                        ok 4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9
+      src/metrix_e1v1/errors.py (修改): +37 -15 lines against metrix/e1-pilot/src/metrix_e1/errors.py
+CHECK exists src/metrix_e1v1/frozen.py                                           ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/frozen.py                        ok 9acd9b361bdbf7eea04ca3819086394ff0d496a3
+      src/metrix_e1v1/frozen.py (修改): +294 -200 lines against metrix/e1-pilot/src/metrix_e1/frozen.py
+CHECK exists src/metrix_e1v1/names.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/names.py (部分移植): +92 -520 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/data.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/data.py (修改): +173 -385 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/damage_data.py                                      ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/damage_data.py (部分移植): +301 -646 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/leakage.py                                          ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/leakage.py                       ok 884b934253ab8f91d3d58b14a9c729183cbf1019
+      src/metrix_e1v1/leakage.py (修改): +275 -196 lines against metrix/e1-pilot/src/metrix_e1/leakage.py
+CHECK exists src/metrix_e1v1/interpretations.py                                  ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/interpretations.py               ok a0eeb882df9e6c888223e989e2b8f679de5b1108
+      src/metrix_e1v1/interpretations.py (修改): +117 -169 lines against metrix/e1-pilot/src/metrix_e1/interpretations.py
+CHECK exists src/metrix_e1v1/approvals.py                                        ok 
+CHECK new file has no source: src/metrix_e1v1/approvals.py                       ok 
+CHECK exists src/metrix/e1_v1/__init__.py                                        ok 
+CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/__init__.py                ok 3e5469f54da836a3efc2d48c05e3b6e6e5918c96
+      src/metrix/e1_v1/__init__.py (修改): +2 -1 lines against metrix/e1-pilot/src/metrix/e1_pilot/__init__.py
+CHECK exists src/metrix/e1_v1/check_leakage.py                                   ok 
+CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py           ok 8bb2c5dc888ab9fbab41f0ce62a4f9440a21d386
+      src/metrix/e1_v1/check_leakage.py (修改): +8 -8 lines against metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py
+CHECK exists tests/conftest.py                                                   ok 
+CHECK source blob metrix/e1-pilot/tests/conftest.py                              ok 0d05dda468216eac845a96b72c3d179684a88672
+      tests/conftest.py (修改): +36 -27 lines against metrix/e1-pilot/tests/conftest.py
+CHECK exists tests/test_environment.py                                           ok 
+CHECK source blob metrix/e1-pilot/tests/test_environment.py                      ok 28340bcf5bb22815b28549c3d35beae9830e6b7a
+      tests/test_environment.py (修改): +37 -10 lines against metrix/e1-pilot/tests/test_environment.py
+CHECK exists tests/test_data_hashes.py                                           ok 
+CHECK source blob metrix/e1-pilot/tests/test_data_hashes.py                      ok 5501d8a8ec3a6b0f7f2b94564bd44d552cb58d6e
+      tests/test_data_hashes.py (修改): +155 -117 lines against metrix/e1-pilot/tests/test_data_hashes.py
+CHECK exists tests/test_st12.py                                                  ok 
+CHECK source blob metrix/e1-pilot/tests/test_st12.py                             ok 7b599e2b2871778e8ecd27319197b4d9330f4bfb
+      tests/test_st12.py (修改): +164 -107 lines against metrix/e1-pilot/tests/test_st12.py
+CHECK exists tests/test_leakage.py                                               ok 
+CHECK source blob metrix/e1-pilot/tests/test_leakage.py                          ok 548d43602937d5110af431e1d31939711b41ac04
+      tests/test_leakage.py (修改): +90 -31 lines against metrix/e1-pilot/tests/test_leakage.py
+CHECK exists tests/test_approvals.py                                             ok 
+CHECK new file has no source: tests/test_approvals.py                            ok 
+CHECK exists tests/test_damage_data.py                                           ok 
+CHECK new file has no source: tests/test_damage_data.py                          ok 
+CHECK exists requirements.lock                                                   ok 
+CHECK source blob metrix/e1-pilot/requirements.lock                              ok c6f0eb58c3817b6c4d9d6902a03a950a31f8af61
+CHECK non-comment lines identical requirements.lock == metrix/e1-pilot/requirements.lock ok 835 lines
+CHECK exists approvals/TEMPLATE.md                                               ok 
+CHECK new file has no source: approvals/TEMPLATE.md                              ok 
+CHECK exists src/metrix_e1v1/contract.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/contract.py                      ok 98315baa6a68b7aed2c38bc392331ea64fcf91d8
+      src/metrix_e1v1/contract.py (修改): +487 -285 lines against metrix/e1-pilot/src/metrix_e1/contract.py
+CHECK exists src/metrix_e1v1/mode.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/mode.py                          ok 3e865297f2ed9d3114e7525dea8493c29fdb726f
+      src/metrix_e1v1/mode.py (修改): +46 -28 lines against metrix/e1-pilot/src/metrix_e1/mode.py
+CHECK exists src/metrix_e1v1/train.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/train.py                         ok 635d9b431000ca1c9a3da51d0ad2f760f4904d98
+      src/metrix_e1v1/train.py (修改): +376 -280 lines against metrix/e1-pilot/src/metrix_e1/train.py
+CHECK exists src/metrix_e1v1/evaluate.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/evaluate.py                      ok 8ee841488de640ddbde27acf84827967b7704f04
+      src/metrix_e1v1/evaluate.py (修改): +214 -164 lines against metrix/e1-pilot/src/metrix_e1/evaluate.py
+CHECK exists src/metrix_e1v1/stats.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/stats.py                         ok 37999e59bec1dd6de76fdc9b4f7262218ef741b9
+      src/metrix_e1v1/stats.py (部分移植): +265 -136 lines against metrix/e1-pilot/src/metrix_e1/stats.py
+CHECK exists src/metrix_e1v1/iso.py                                              ok 
+CHECK new file has no source: src/metrix_e1v1/iso.py                             ok 
+CHECK exists src/metrix_e1v1/gate_d.py                                           ok 
+CHECK new file has no source: src/metrix_e1v1/gate_d.py                          ok 
+CHECK exists tests/test_train.py                                                 ok 
+CHECK source blob metrix/e1-pilot/tests/test_train.py                            ok fe03f85fa089089cd811e90fc5f93d0d5bffea14
+      tests/test_train.py (部分移植): +320 -284 lines against metrix/e1-pilot/tests/test_train.py
+CHECK exists tests/test_iso.py                                                   ok 
+CHECK new file has no source: tests/test_iso.py                                  ok 
+CHECK exists tests/test_stats.py                                                 ok 
+CHECK new file has no source: tests/test_stats.py                                ok 
+CHECK exists tests/test_gate_d.py                                                ok 
+CHECK new file has no source: tests/test_gate_d.py                               ok 
+CHECK exists tests/test_evaluate.py                                              ok 
+CHECK new file has no source: tests/test_evaluate.py                             ok 
+CHECK exists tests/test_contract.py                                              ok 
+CHECK new file has no source: tests/test_contract.py                             ok 
+CHECK every file under src/ and tests/ is in PROVENANCE.md                       ok []
+CHECK metrix/e1-pilot unchanged against START (commits)                          ok 
+CHECK metrix/e1-pilot unchanged (working tree and index)                         ok 
+CHECK outside metrix/ only the two agent definitions differ                      ok ['.claude/agents/code-reviewer.md', '.claude/agents/data-auditor.md']
+CHECK frontmatter name and tools lines unchanged: .claude/agents/code-reviewer.md ok ['name: code-reviewer', 'tools: Read, Grep, Glob']
+--- a/.claude/agents/code-reviewer.md
++++ b/.claude/agents/code-reviewer.md
+@@ -9 +9 @@
+-- 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
++- 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+CHECK frontmatter name and tools lines unchanged: .claude/agents/data-auditor.md ok ['name: data-auditor', 'tools: Read, Grep, Glob, Write, Bash']
+--- a/.claude/agents/data-auditor.md
++++ b/.claude/agents/data-auditor.md
+@@ -9,2 +9,2 @@
+-- 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+-- 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
++- 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
++- 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+@@ -12 +12 @@
+-- PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
++- PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+@@ -16 +16 @@
+-2. 独立实现 L1–L6 泄漏检查。
++2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+RESULT: PASS
+exit=0

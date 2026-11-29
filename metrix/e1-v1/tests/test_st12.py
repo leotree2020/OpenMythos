@@ -7,7 +7,12 @@ Covered, each with the message of the check that must fire:
   - PROTOCOL_FROZEN: one hex digit of a listed file hash, of an input row, of a generated-file row and of a content row
     of the data section (no longer the value of the freeze-commit manifest field named by the row);
   - the input files (range (1)): eval_sets.jsonl, the four Qwen tokenizer files, the parcae tokenizer.json, the anchor
-    parquet, the two D2 parquets;
+    parquet, the two D2 parquets; the two TEST sources (eval_sets.jsonl holds the D1 TEST rows; the D2 TEST parquet)
+    are replaced by an artificial file instead of being changed: test code opens no TEST source file except for its
+    whole-file sha256 and footer row count (Review Gate ruling on stage A, 2026-11-29, item 4); besides, the session
+    fixture `generated` (data.generate) reads eval_sets.jsonl line by line, decodes its DEV rows and matches the
+    test rows on their row-prefix bytes only, counting them (protocol 0; whether this falls under item 4 is asked of
+    Review Gate, reports/impl/IMPL_B_REPORT.md);
   - the nine generated data files and the auxiliary Pilot facts (range (1)).
 Frozen files are tampered inside a throw-away git repository built in a temporary directory from the bytes of the real
 freeze commit, so the real repository is never touched. Input files and data files are tampered in temporary copies.
@@ -65,7 +70,7 @@ def mini_repo(fz, tmp_path):
     (root / FZ.PROTOCOL_FROZEN_REL).write_text(text, encoding="utf-8")
     ev = fz.damage_manifest["d1"]["source_file"]
     (root / ev).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(fz.repo_root / ev, root / ev)
+    os.symlink(fz.repo_root / ev, root / ev)          # not copied: a TEST source is only hashed (Review Gate item 4)
     return root, commit, text
 
 
@@ -146,24 +151,45 @@ def test_protocol_frozen_row_source_changed(mini_repo):
         FZ.load(repo_root=root)
 
 
+def artificial_source(path, stand_in):
+    """Replace the input at `path` (a symlink to a TEST source, see inputs_copy and mini_repo) by an artificial file:
+    the bytes of the non-TEST file `stand_in` with one byte changed. The TEST source itself is never opened: Review
+    Gate ruling on stage A (2026-11-29) item 4, test code opens no TEST source file except for its whole-file sha256
+    and its footer row count."""
+    assert path.is_symlink()
+    path.unlink()
+    shutil.copyfile(stand_in, path)
+    flip(path)
+
+
 def test_eval_sets_one_byte(mini_repo, fz, inputs_dir):
-    """eval_sets.jsonl lives in the repository; its file-byte hash (whole file, protocol 0) is checked."""
+    """eval_sets.jsonl lives in the repository; its file-byte hash (whole file, protocol 0) is checked. It holds the D1
+    TEST rows, so the tampered file is artificial: the bytes of the frozen SPLIT_MANIFEST.json with one byte changed
+    (any other bytes have another hash)."""
     root, _, _ = mini_repo
     fzm = FZ.load(repo_root=root)
     p, dp = D.params(fz), DD.damage_params(fz)
     D.check_inputs(fzm, p, dp, inputs_dir)                         # positive control
-    flip(root / dp.d1_source)
+    artificial_source(root / dp.d1_source, fz.repo_root / FZ.SPLIT_MANIFEST_REL)
     with pytest.raises(ST12Error, match="ST12 -> BLOCKED: eval_sets: file .* has sha256"):
         D.check_inputs(fzm, p, dp, inputs_dir)
 
 
+TEST_SOURCE_KEYS = ("d2_test_source",)
+
+
 @pytest.fixture
 def inputs_copy(fz, inputs_dir, tmp_path):
+    """Copies of the downloaded inputs; the D2 TEST parquet is a symlink to the original (only its whole-file sha256
+    and its footer row count are read; Review Gate ruling 2026-11-29 item 4)."""
     dst = tmp_path / "inputs"
-    for path in D.input_paths(D.params(fz), DD.damage_params(fz), inputs_dir).values():
+    for key, path in D.input_paths(D.params(fz), DD.damage_params(fz), inputs_dir).items():
         target = dst / path.relative_to(inputs_dir)
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
+        if key in TEST_SOURCE_KEYS:
+            os.symlink(path, target)
+        else:
+            shutil.copyfile(path, target)
     return dst
 
 
@@ -178,7 +204,11 @@ def test_input_keys_cover_protocol_frozen():
 def test_input_file_one_byte(fz, inputs_copy, key, generated):
     p, dp = D.params(fz), DD.damage_params(fz)
     D.check_inputs(fz, p, dp, inputs_copy)                         # positive control
-    flip(D.input_paths(p, dp, inputs_copy)[key])
+    paths = D.input_paths(p, dp, inputs_copy)
+    if key in TEST_SOURCE_KEYS:
+        artificial_source(paths[key], paths["d2_dev_source"])     # the DEV parquet, one byte changed
+    else:
+        flip(paths[key])
     expected = "ST12 -> BLOCKED: %s: file .* has sha256" % key
     with pytest.raises(ST12Error, match=expected):
         D.check_inputs(fz, p, dp, inputs_copy)

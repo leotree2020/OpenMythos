@@ -41,10 +41,16 @@ def repo(tmp_path):
 
 
 def approval_text(seq, event, utc="2026-12-01 01:02:03", jst="2026-12-01 10:02:03", conditions=None,
-                  original="Owner: 批准。"):
+                  original="Owner: 批准。", cond_row=None):
+    """An approval file. The row 条件 (Review Gate 2026-11-29 item 5) is 无 without conditions, else a description;
+    cond_row overrides it (False: no row)."""
+    if cond_row is None:
+        cond_row = A.NO_CONDITION if conditions is None else "选择冻结记录已推送(见下)"
     lines = ["# %s_%s" % (seq, event), "", "| 项 | 值 |", "|---|---|", "| 序号 | %s |" % seq,
-             "| 事件 | %s(测试) |" % event, "| 收到时间(UTC) | %s UTC |" % utc, "| 收到时间(JST) | %s JST |" % jst,
-             "| 条件 | 见下 |", ""]
+             "| 事件 | %s(测试) |" % event, "| 收到时间(UTC) | %s UTC |" % utc, "| 收到时间(JST) | %s JST |" % jst]
+    if cond_row is not False:
+        lines.append("| 条件 | %s |" % cond_row)
+    lines.append("")
     if conditions is not None:
         lines += ["```" + A.CONDITIONS_INFO, json.dumps(conditions), "```", ""]
     lines += [A.SEPARATOR, "", original, "", A.SEPARATOR, ""]
@@ -123,6 +129,20 @@ def test_pushed_but_changed_locally_is_refused(repo):
 ])
 def test_malformed_is_refused(repo, bad, message):
     commit(repo, write(repo, rel_of("02", EV), approval_text("02", EV, **bad)))
+    with pytest.raises(ApprovalRefused, match=message):
+        A.require(repo, EV, BRANCH)
+
+
+@pytest.mark.parametrize("kw, message", [
+    (dict(cond_row=False), "expected one row 条件, found 0"),
+    (dict(cond_row="见原文"), "the row 条件 is '见原文' but the file has no conditions block"),
+    (dict(cond_row="无", conditions=[{"kind": "file_pushed", "path": "metrix/e1-v1/results/x.json"}]),
+     "the row 条件 is '无' but the file has a conditions block"),
+])
+def test_condition_row_is_required_and_agrees_with_the_block(repo, kw, message):
+    """Review Gate ruling 2026-11-29 item 5: the row 条件 is required (无 for an unconditional approval); V1-I7: 无 if
+    and only if there is no conditions block."""
+    commit(repo, write(repo, rel_of("02", EV), approval_text("02", EV, **kw)))
     with pytest.raises(ApprovalRefused, match=message):
         A.require(repo, EV, BRANCH)
 
@@ -222,6 +242,7 @@ def test_repository_approval_and_template():
     assert (a.seq, a.event, a.utc, a.jst, a.conditions) == (1, "implementation_task_order", "2026-11-29 04:44:43 UTC",
                                                            "2026-11-29 13:44:43 JST", ())
     assert "Implementation Task Order V1.0" in a.original
+    assert "| 条件 | 无 |" in (V1.parents[1] / rel).read_text(encoding="utf-8")
     assert A.FILE_RE.fullmatch("TEMPLATE.md") is None
     with pytest.raises(ApprovalRefused, match="is not a file approvals/"):
         A.parse(A.APPROVALS_REL + "/TEMPLATE.md", b"")

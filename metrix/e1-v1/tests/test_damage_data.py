@@ -56,7 +56,9 @@ def test_letter_tokens(fz, tok):
 # ------------------------------------------------------------------------------------- TEST builders refuse
 
 def test_interpretations_pending_refuse_test_paths():
-    assert INT.pending() and INT.pending_problem().startswith("interpretations not yet ruled by Review Gate: V1-I1")
+    """V1-I1 to V1-I6 are ACCEPTED (Review Gate 2026-11-29, item 1); the stage B entries from V1-I7 are PENDING."""
+    assert INT.pending() and INT.pending_problem().startswith("interpretations not yet ruled by Review Gate: V1-I7")
+    assert [e["status"] for e in INT.ENTRIES if e["stage"] == "A"] == ["ACCEPTED（Review Gate 2026-11-29）"] * 6
 
 
 @pytest.mark.parametrize("auth", [None, "token"])
