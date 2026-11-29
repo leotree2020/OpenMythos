@@ -1,8 +1,8 @@
 """Implementation Task Order V1.0 section 6, test 12: the TEST gate (protocol v1 sections 9.5, 10 steps 10-11, 13 ST10,
 ST13, 16; testgate.py, test_data.py, leakage.verify_authorization).
 
-  - In the current state the TEST generator refuses (no interpretation is PENDING since the ruling on stage B, but
-    no record exists): the authorization, the TEST builders and the command.
+  - In the current state the TEST generator refuses (the stage C interpretations are PENDING; no record exists): the
+    authorization, the TEST builders and the command.
   - With artificial TEST rows in a throw-away git repository (the five frozen files at a commit of their own, a bare
     remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only):
     the authorization needs the pushed Gate 0, Gate D and selection freeze records and the pushed approval of
@@ -43,10 +43,9 @@ def git(repo, *args):
 # ------------------------------------------------------------------------------------------- current state
 
 def test_current_state_refuses_test_generation(fz, data_rows):
-    """No interpretation is PENDING (ruling on stage B); the TEST paths refuse because no Gate 0, Gate D or selection
-    freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the remote
-    branch's latest commit)."""
-    assert INT.pending() == []
+    """The TEST paths refuse: the stage C interpretations are PENDING (second work commit), and no Gate 0, Gate D or
+    selection freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the
+    remote branch's latest commit)."""
     with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         TG.authorize(fz, fz.repo_root)
     with pytest.raises(ImplementationFail, match="no TestAuthorization"):
@@ -336,6 +335,32 @@ def test_12_ib24_nothing_fetches_between_the_marker_and_the_result(box, contract
     with pytest.raises(ProtocolStop, match="is not the latest commit"):
         TG.finish_test_evaluation(fzb, s, {"final": {}}, root, sleep=lambda s: None)
     assert not (root / TG.RESULT_REL).exists()
+
+
+def test_12_ib24_evaluate_model_passes_the_session_and_does_not_fetch(box, contract, monkeypatch, tok):
+    """Stage C (first work commit review, IC-1): the production caller evaluate.evaluate_model(split="test") verifies
+    the authorization with the session and the session itself without fetching (every git fetch raises here); on
+    the CPU it then refuses at the GPU check, before the model is claimed."""
+    from metrix_e1v1 import evaluate as EV
+    from metrix_e1v1 import mode as M
+    root, fzb = box
+    a = _st10_ready(root, fzb, contract)
+    s = TG.begin_test_evaluation(fzb, contract, a, FAKE, N_SHA, root, sleep=lambda s: None)
+    real_tg, real_ap = TG._git, AP._git
+
+    def no_fetch(real):
+        def git(r, *args):
+            assert args[0] != "fetch", "fetched during the TEST session: %r" % (args,)
+            return real(r, *args)
+        return git
+
+    monkeypatch.setattr(TG, "_git", no_fetch(real_tg))
+    monkeypatch.setattr(AP, "_git", no_fetch(real_ap))
+    test = {"fz": fzb, "contract": contract, "authorization": a, "session": s, "name": "N", "repo_root": root}
+    with pytest.raises(ImplementationFail, match="only on the GPU"):
+        EV.evaluate_model(tiny_model(), tok, FAKE, fzb.templates, contract.evaluation, M.FORMAL_MODE, "cpu",
+                          split="test", parts=TG.N_PARTS, test=test)
+    assert s.evaluated == set()
 
 
 def test_12_a_marker_without_result_is_blocked(box, contract):

@@ -57,19 +57,21 @@ def test_letter_tokens(fz, tok):
 
 def test_interpretation_statuses_after_the_ruling_on_stage_b():
     """V1-I1 to V1-I6 are ACCEPTED (ruling on stage A, item 1); V1-I7 to V1-I24 are ACCEPTED (ruling on stage B, item
-    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); none is PENDING."""
+    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); the readings registered in stage C
+    (V1-I26 onwards, second work commit) are PENDING for Review Gate, so every TEST path refuses until they are ruled."""
     ids = [e["id"] for e in INT.ENTRIES]
-    assert ids == ["V1-I%d" % i for i in range(1, 26)]
-    assert [e["status"] for e in INT.ENTRIES] == ["ACCEPTED（Review Gate 2026-11-29）"] * 25
-    assert INT.pending() == [] and INT.pending_problem() is None
+    assert ids == ["V1-I%d" % i for i in range(1, len(ids) + 1)] and len(ids) > 25
+    assert [e["status"] for e in INT.ENTRIES[:25]] == ["ACCEPTED（Review Gate 2026-11-29）"] * 25
+    assert INT.pending() == ids[25:] and all(e["stage"] == "C" for e in INT.ENTRIES[25:])
+    assert INT.pending_problem().startswith("interpretations not yet ruled by Review Gate: V1-I26")
 
 
 def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):
     """While any entry is PENDING every TEST path refuses (Task Order section 2), before anything else is checked."""
     monkeypatch.setattr(INT, "ENTRIES", INT.ENTRIES + ({"id": "V1-I99", "status": INT.PENDING, "stage": "C"},))
-    assert INT.pending() == ["V1-I99"]
+    assert INT.pending()[-1] == "V1-I99"
     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
-    with pytest.raises(ImplementationFail, match="TEST path refused: interpretations not yet ruled by Review Gate: V1-I99"):
+    with pytest.raises(ImplementationFail, match="TEST path refused: interpretations not yet ruled by Review Gate: .*V1-I99"):
         LK.verify_authorization(auth, fz)
 
 
@@ -87,9 +89,9 @@ def test_test_builders_refuse_without_authorization(fz, tmp_path, auth):
 
 
 def test_test_builders_refuse_in_the_current_state(fz, tmp_path):
-    """No interpretation is PENDING (ruling on stage B); a TestAuthorization for the freeze commit is refused because
-    the records and the approval TEST needs are not committed and pushed (testgate.verify: refused, or BLOCKED when
-    the checkout is not at the remote branch's latest commit); one for another commit is refused too. The (here
+    """A TestAuthorization for the freeze commit is refused (the stage C interpretations are PENDING; without them the
+    records and the approval TEST needs are not committed and pushed: testgate.verify refuses, or BLOCKED when the
+    checkout is not at the remote branch's latest commit); one for another commit is refused too. The (here
     non-existent) source is never opened."""
     dp = DD.damage_params(fz)
     missing = tmp_path / "missing"

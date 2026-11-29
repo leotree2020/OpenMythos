@@ -22,7 +22,8 @@ float32 master weights. F, L, A are evaluated at the 10 dose points; the control
 
 Modes (mode.py): formal trains only on the GPU with the contract's steps; smoke takes fewer steps per pass (the first
 steps_per_pass x batch rows of the corpus form each pass; the warmup is the first pass, as in formal mode); preflight
-runs exactly the first contract.preflight_steps steps of F, L or A (timing only).
+runs exactly the first contract.preflight_steps steps of F, L or A (timing only), and so does the smoke test's step 2
+(mode.smoke_preflight_mode; mode.timing_only covers both).
 
 Ported from metrix/e1-pilot/src/metrix_e1/train.py (PROVENANCE.md): run plan, schedule, dose points, checkpoints are
 those of E1-V1.
@@ -476,16 +477,16 @@ def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None
     torch.no_grad(); event = {"spec", "pass", "dose_index", "step", "model", "accounting"}; its return value (a dict)
     is stored in RunResult.dose_points with the accounting. The call must not change any random stream (checked) and
     returns the model to training mode. Raises NonFinite (ST6) on a non-finite loss, KL or gradient norm. A run of
-    section 10 step 6 or later (F, S, Y, L, A; not the preflight) needs `margin`, the stops.MarginGuard of the
+    section 10 step 6 or later (F, S, Y, L, A; not the preflight, mode.timing_only) needs `margin`, the stops.MarginGuard of the
     committed and pushed MARGIN_RECORD (stops.require_margin_record); without it the run is refused before anything is
     trained (prevents ST15; V1-I18)."""
     tr, m = contract.training, contract.methods[spec.method]
-    if spec.method in STEP6_METHODS and not mode.preflight and not isinstance(margin, STP.MarginGuard):
+    if spec.method in STEP6_METHODS and not mode.timing_only and not isinstance(margin, STP.MarginGuard):
         raise ProtocolStop(None, "BLOCKED", "%s refused (prevents ST15): training from section 10 step 6 needs the "
                            "committed and pushed MARGIN_RECORD (stops.require_margin_record)" % spec.name)
     if not mode.smoke and torch.device(device).type != "cuda":
         raise ImplementationFail("%s mode trains only on the GPU (protocol section 0)" % mode.name)
-    if mode.preflight and spec.method not in CURVES:
+    if mode.timing_only and spec.method not in CURVES:
         raise ImplementationFail("preflight runs F, L and A only (protocol 10 step 2), not %s" % spec.method)
     if spec.seed not in m.seeds:
         raise ImplementationFail("%s: seed %d is not a seed of %s" % (spec.name, spec.seed, spec.method))
@@ -513,9 +514,9 @@ def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None
             raise ImplementationFail("anchor_text.jsonl has %d documents, the protocol %d" % (len(anchors), tr.anchor_n_docs))
     seqs = encode_corpus(tok, rows, tr.endoftext_id)
     plan = schedule(len(seqs), m.batch, spec.seed, m.passes, tr.order_purpose)
-    if mode.preflight:
+    if mode.timing_only:
         plan = plan[:mode.preflight_steps]
-    points = {} if mode.preflight else dose_points(spec.method, contract)
+    points = {} if mode.timing_only else dose_points(spec.method, contract)
     opt = make_optimizer(params, tr, m.learning_rate, m.weight_decay)
     model.train()
     dev_type = torch.device(device).type

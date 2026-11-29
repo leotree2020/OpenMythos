@@ -229,9 +229,9 @@ def code_commit(repo_root):
 
 # ------------------------------------------------------------------------------------------------ authorization
 
-def _pushed(fz, root, rel, kind, tip):
+def _pushed(fz, root, rel, kind, tip, mode_name="formal"):
     try:
-        return R.pushed_record(root, rel, kind, fz.record.commit, tip)
+        return R.pushed_record(root, rel, kind, fz.record.commit, tip, mode_name)
     except R.NotCommitted as e:
         raise _refuse("%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)" % e) from e
 
@@ -412,27 +412,29 @@ N_PARTS = ("qa", "em", "cb", "d1", "d2")             # N also does the TRAIN clo
 BRACKET_PARTS = ("qa", "em", "d1", "d2")             # bracket checkpoints also do D1, D2 TEST
 
 
-def _run_checkpoint(fz, root, tip, run, k):
+def _run_checkpoint(fz, root, tip, run, k, mode_name="formal"):
     """state_sha256 of the checkpoint of pass k in the pushed run record results/runs/<run>.json (its "checkpoints":
     the save_checkpoint infos)."""
     rel = "%s/runs/%s.json" % (RESULTS, run)
-    rec, _ = _pushed(fz, root, rel, "run", tip)
+    rec, _ = _pushed(fz, root, rel, "run", tip, mode_name)
     hits = [c for c in rec.get("checkpoints") or [] if isinstance(c, dict) and c.get("pass") == k]
     if len(hits) != 1 or not FZ.HEX64.fullmatch(str(hits[0].get("state_sha256", ""))):
         raise _refuse("%s has no single checkpoint of pass %d with a state_sha256" % (rel, k))
     return hits[0]["state_sha256"]
 
 
-def test_models(fz, contract, root, tip, selection, base_model_sha256):
+def test_models(fz, contract, root, tip, selection, base_model_sha256, mode_name="formal"):
     """Every model TEST evaluates with its state_sha256 and parts (protocol 9.5, 10 step 11; V1-I23), derived from the
     pushed records: N (the loaded base model's hash, which must equal the state_sha256 of N in the pushed
     results/n_dev_record.json: Review Gate ruling on stage B, 2026-11-29, item 8, IB-47), F at d0 for each seed (its
     run record), S and Y at their last pass for each seed (their run records), and every checkpoint of the selection
     freeze record (named '<run>@<dose index>'). A checkpoint that is both F at d0 and a bracket end is one model with
-    the union of the parts; two names with one state_sha256 are refused (a checkpoint is evaluated once)."""
+    the union of the parts; two names with one state_sha256 are refused (a checkpoint is evaluated once).
+    `mode_name` "smoke": the records of the smoke test's throw-away repository (its synthetic TEST stage, stage C);
+    the TEST path itself (begin_test_evaluation) uses formal records only."""
     if not FZ.HEX64.fullmatch(str(base_model_sha256)):
         raise _refuse("base model hash %r" % (base_model_sha256,))
-    n_rec, _ = _pushed(fz, root, N_DEV_REL, "n_dev", tip)
+    n_rec, _ = _pushed(fz, root, N_DEV_REL, "n_dev", tip, mode_name)
     if n_rec.get("state_sha256") != base_model_sha256:
         raise _refuse("the loaded base model's state_sha256 %s is not N's %r in the pushed %s (IB-47)" % (
             base_model_sha256, n_rec.get("state_sha256"), N_DEV_REL))
@@ -440,12 +442,13 @@ def test_models(fz, contract, root, tip, selection, base_model_sha256):
     models = {"N": {"state_sha256": base_model_sha256, "parts": list(N_PARTS)}}
     for s in contract.methods["F"].seeds:
         models["F-seed%d@%d" % (s, d0_index)] = {"state_sha256": _run_checkpoint(fz, root, tip, "F-seed%d" % s,
-                                                                                contract.dose.d0),
+                                                                                contract.dose.d0, mode_name),
                                                   "parts": list(FACT_PARTS)}
     for m in ("S", "Y"):
         for s in contract.methods[m].seeds:
             name = "%s-seed%d" % (m, s)
-            models[name] = {"state_sha256": _run_checkpoint(fz, root, tip, name, contract.methods[m].passes),
+            models[name] = {"state_sha256": _run_checkpoint(fz, root, tip, name, contract.methods[m].passes,
+                                                            mode_name),
                             "parts": list(FACT_PARTS)}
     for x in selection["test_checkpoints"]:
         if not isinstance(x.get("run"), str) or type(x.get("dose_index")) is not int:
@@ -538,8 +541,16 @@ def claim_checkpoint(session, name):
     session.evaluated.add(name)
 
 
-def finish_test_evaluation(fz, session, result, repo_root, retries=4, sleep=None):
-    """After every model of the marker was claimed: commit and push results/test_evaluation_result.json."""
+TEST_DETAILS_REL = RESULTS + "/test_details/"
+
+
+def finish_test_evaluation(fz, session, result, repo_root, retries=4, sleep=None, details=()):
+    """After every model of the marker was claimed: commit and push results/test_evaluation_result.json, with
+    `details` (stage C): the per-unit TEST files the caller wrote under results/test_details/ (protocol 14: every
+    per-unit value is committed; no TEST text), in the same commit."""
+    bad = [d for d in details if not str(d).startswith(TEST_DETAILS_REL)]
+    if bad:
+        raise _refuse("TEST details outside %s: %s" % (TEST_DETAILS_REL, bad))
     root = Path(repo_root)
     if not isinstance(session, TestSession) or _LIVE.get(session.session_id) is not session:
         raise _refuse("no TEST session of this process")
@@ -552,7 +563,7 @@ def finish_test_evaluation(fz, session, result, repo_root, retries=4, sleep=None
     path = root / RESULT_REL
     path.write_text(json.dumps(dict(result, session_id=session.session_id, marker_commit=session.marker_commit),
                                ensure_ascii=False, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
-    head = commit_paths(fz, root, [RESULT_REL], "metrix: E1-V1 TEST evaluation result (section 10 step 11)",
-                        "the TEST result", retries, sleep)
+    head = commit_paths(fz, root, [RESULT_REL] + list(details), "metrix: E1-V1 TEST evaluation result (section 10 "
+                        "step 11)", "the TEST result", retries, sleep)
     del _LIVE[session.session_id]
     return head

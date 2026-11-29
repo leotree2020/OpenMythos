@@ -6,8 +6,8 @@ Before anything is generated (no TEST row is read or decoded before these hold):
 the TestAuthorization (testgate.authorize: no PENDING interpretation, the Gate 0, Gate D and selection freeze records
 committed and pushed, the Owner approval of test_generation pushed); --out outside the repository and without TEST
 files; ST12 for the inputs and the data directory (data.verify). In the current state of the implementation the
-authorization refuses (no Gate 0, Gate D or selection freeze record and no approval is committed and pushed; since
-the ruling on stage B no interpretation is PENDING).
+authorization refuses (the stage C interpretations V1-I26 onwards are PENDING; no Gate 0, Gate D or selection freeze
+record and no approval is committed and pushed).
 
 Then: test_qa.jsonl (every fact x the TEST templates of its relation, fact order then template order; protocol 2.3),
 general_test.jsonl and d2_test.jsonl (damage_data.build_d1_test, build_d2_test: 7.2 with the exclusions of 3; too few

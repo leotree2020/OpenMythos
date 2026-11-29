@@ -15,6 +15,9 @@ A RunMode is passed to every function whose behaviour differs between the modes.
              gate.py).
   preflight  exactly the protocol's preflight steps of F, L and A (contract.preflight_steps, 20), on the A100; only
              its timing is used; outputs carry PREFLIGHT_LABEL; no Gate is judged.
+  smoke preflight (stage C, smoke_preflight_mode): the smoke test's step 2 -- smoke mode (its reductions, the CPU,
+             SMOKE_LABEL) that also stops each of F, L, A after the protocol's preflight steps; timing only
+             (timing_only), as the preflight.
 
 Ported from metrix/e1-pilot/src/metrix_e1/mode.py (PROVENANCE.md): the reductions are those of E1-V1.
 """
@@ -43,8 +46,9 @@ class RunMode:
             if given:
                 raise ValueError("formal mode takes no reduction (got %r)" % (given,))
         elif self.name == SMOKE:
-            if set(given) - {"steps_per_pass", "eval_units"} or "steps_per_pass" not in given:
-                raise ValueError("smoke mode takes steps_per_pass and optionally eval_units (got %r)" % (given,))
+            if set(given) - {"steps_per_pass", "eval_units", "preflight_steps"} or "steps_per_pass" not in given:
+                raise ValueError("smoke mode takes steps_per_pass and optionally eval_units and (its step 2) "
+                                 "preflight_steps (got %r)" % (given,))
             for k, v in given.items():
                 if type(v) is not int or v < 1:
                     raise ValueError("smoke %s must be a positive integer (got %r)" % (k, v))
@@ -65,6 +69,12 @@ class RunMode:
     @property
     def preflight(self):
         return self.name == PREFLIGHT
+
+    @property
+    def timing_only(self):
+        """The preflight of protocol 10 step 2: formal preflight mode, or the smoke test's step 2
+        (smoke_preflight_mode). train.train_run stops after preflight_steps steps and evaluates no dose point."""
+        return self.preflight_steps is not None
 
     @property
     def label(self):
@@ -91,3 +101,12 @@ def smoke_mode(steps_per_pass, eval_units=None):
 def preflight_mode(contract):
     """Protocol section 10 step 2: F, L and A each run the protocol's first preflight_steps steps."""
     return RunMode(PREFLIGHT, preflight_steps=contract.preflight_steps)
+
+
+def smoke_preflight_mode(smoke, contract):
+    """The smoke test's step 2 (Task Order section 7): the smoke mode `smoke` with the protocol's preflight step
+    count (timing only; the outputs are smoke values)."""
+    if not smoke.smoke:
+        raise ValueError("smoke_preflight_mode needs a smoke mode")
+    return RunMode(SMOKE, steps_per_pass=smoke.steps_per_pass, eval_units=smoke.eval_units,
+                   preflight_steps=contract.preflight_steps)

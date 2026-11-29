@@ -174,6 +174,66 @@ ENTRIES = (
              "97.5% CIs (percentiles 1.25 and 98.75) like the seed-average CI; every other comparison uses 95% CIs for "
              "both (deferred item IB-37 of stage B, registered and accepted by Review Gate on 2026-11-29, ruling on "
              "stage B item 4)."},
+    # ------------------------------------------------------------------- stage C (PENDING; IMPL_C_REPORT.md)
+    {"id": "V1-I26", "status": PENDING, "stage": "C", "where": "mode.smoke_preflight_mode, pipeline.step2",
+     "protocol": "10 step 2 (预检); Implementation Task Order section 7 (冒烟跑通第 1–9 步)",
+     "text": "The smoke test's step 2 runs F, L and A in smoke mode (its reductions, the CPU, its label) stopped after "
+             "the protocol's preflight step count (mode.timing_only, as the preflight mode on the A100: no dose point, "
+             "no MARGIN_RECORD needed); its timings and its ST11 estimate are smoke values (ST11 is recorded as 'would "
+             "stop' in smoke mode, not judged)."},
+    {"id": "V1-I27", "status": PENDING, "stage": "C", "where": "synthetic.test_stage, pipeline.run_smoke",
+     "protocol": "Implementation Task Order sections 7 (第 10–11 步只测拒绝; 终止前核对的演练), 11 (reported_values 无缺项); "
+                 "protocol 14",
+     "text": "The smoke test's TEST paths only refuse, so the records of steps 10-11 that reported_values names "
+             "(results/st10_record.json, audit/st10_test_counts.json, results/test_details/, "
+             "results/test_evaluation_result.json, the second experiment record) are written in the smoke repository "
+             "from synthetic per-unit values (no TEST file exists; no TEST row is generated or read), for exactly the "
+             "models that the smoke's selection freeze record and run records give (testgate.test_models, with the "
+             "IB-47 check), through the computation of the formal step 11 (pipeline.test_result_content); every such "
+             "record is labelled smoke and synthetic. The termination drill then checks the complete list."},
+    {"id": "V1-I28", "status": PENDING, "stage": "C", "where": "pipeline.formal_approvals",
+     "protocol": "16 (租卡与 H、H 或方案的任何改动), 12 (缩减方案须开新的协议版本), 13 ST16",
+     "text": "The command formal is the action the approval gpu_rental ('租卡与 H') permits: it refuses to start "
+             "unless that approval is pushed and valid (approvals.require). A pushed approval of plan_change makes it "
+             "refuse too: this code runs only the frozen plan, and a changed plan or H needs a new protocol version "
+             "(protocol 12), so a plan change is not executed by this implementation."},
+    {"id": "V1-I29", "status": PENDING, "stage": "C", "where": "pipeline.Run.run_seconds, eval_seconds, test_look_ahead",
+     "protocol": "10 (任何一步若会使累计时间超过 H,按 ST7 停下), 12, 13 ST7",
+     "text": "ST7's 'would exceed H' is judged before each training run with the preflight timings: one base load, "
+             "the run's steps x its method's per-step time (S, Y, Z0, P+ at F's), its DEV evaluations x t_ev and the "
+             "saves that 6.7 always makes x t_save (the saves of the 6.7 rule cannot be known in advance and are not "
+             "counted); before a reload and evaluation: t_reload + t_ev; before the TEST evaluation begins: the whole "
+             "TEST evaluation (t_load, a reload per checkpoint, each model at the two TEST ratios of the frozen ST11 "
+             "formula: the first for N and the bracket checkpoints, the second for F at d0, S and Y). Before the "
+             "preflight the look-ahead is 0."},
+    {"id": "V1-I30", "status": PENDING, "stage": "C", "where": "pipeline.unit_rows, pipeline.test_details_rows",
+     "protocol": "14 (逐单位值也写入入库的结果文件; TEST 文件只入库 sha256), 0 (读取 TEST 数据)",
+     "text": "The committed per-unit TEST values (results/test_details/<model>.json) are per question the 4 candidate "
+             "scores, the answer's index among the candidates (from candidates.json, not TEST), correctness, "
+             "prediction and top-2 gap; per fact Score, EM, AllCorrect (N also CB); per D1 window domain, doc_id, n_w "
+             "and NLL; per D2 item its index, the 4 letter scores, correctness, prediction and top-2 gap. No question, "
+             "window or item text, no token id, no generated text and no D2 answer letter is committed; the complete "
+             "TEST evaluations stay in <work>/test_evaluations."},
+    {"id": "V1-I31", "status": PENDING, "stage": "C", "where": "pipeline.step4",
+     "protocol": "7.5 G-D1 (重载后的每个参数张量与 N … 相等; Z0 与 N 的 DEV 评测逐单位比较), 4 (Z0: F 的完整训练流程)",
+     "text": "Z0's DEV evaluation is the one F's code path makes in place at Z0's last pass (train.dose_point_handler, "
+             "which also saves the always-saved checkpoint); the tensor comparison with N is made on the checkpoint "
+             "reloaded from disk, whose state_sha256 must equal the saved one (otherwise IMPLEMENTATION_FAIL). G-D4 "
+             "evaluates P+ seed 101 in place and again after the reload."},
+    {"id": "V1-I32", "status": PENDING, "stage": "C", "where": "pipeline.run_formal, run_test_evaluate, final_record",
+     "protocol": "14 (实验记录写两份: 第 1–9 步一份, 第 10–12 步一份), 9.6",
+     "text": "The experiment record of steps 1-9 has the status NOT_TESTED when the steps complete without a stop "
+             "(Gate 0 and Gate D are in Actual; the final status follows step 11), and the stop's status otherwise; "
+             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate: TEST "
+             "counts as begun by this process when the marker file was absent when the command started and is present "
+             "in the working tree after the stop (begin_test_evaluation can raise after writing it). Before that, a "
+             "refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker "
+             "present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and "
+             "commit preconditions) writes no record (TEST was not evaluated; the Owner reads the log), and a protocol "
+             "stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the record of steps 10-12 "
+             "with the stop's status (TEST not begun). Once TEST counts as begun, that record is always written and "
+             "committed; its status is the final status of 9.7 on completion, otherwise the stop's status (BLOCKED "
+             "for a crash or a stop without a status)."},
 )
 
 
