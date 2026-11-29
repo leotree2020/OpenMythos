@@ -1,0 +1,196 @@
+$ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic2_3_testiso.py /home/user/OpenMythos /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2
+(a) source files changed by the patch (HEAD -> staged tree 536eec00):
+  M	metrix/e1-v1/src/metrix_e1v1/interpretations.py
+  M	metrix/e1-v1/src/metrix_e1v1/pipeline.py
+  M	metrix/e1-v1/src/metrix_e1v1/termination.py
+  M	metrix/e1-v1/src/metrix_e1v1/test_data.py
+  [ok] synthetic.py unchanged (the stage C audit of it carries over)
+  [ok] testgate.py unchanged (the stage C audit of it carries over)
+  [ok] record.py unchanged (the stage C audit of it carries over)
+  [ok] evaluate.py unchanged (the stage C audit of it carries over)
+  [ok] data.py unchanged (the stage C audit of it carries over)
+  [ok] damage_data.py unchanged (the stage C audit of it carries over)
+  [ok] leakage.py unchanged (the stage C audit of it carries over)
+  [ok] frozen.py unchanged (the stage C audit of it carries over)
+  [ok] train.py unchanged (the stage C audit of it carries over)
+  [ok] approvals.py unchanged (the stage C audit of it carries over)
+  [ok] working tree equals the index (the ast below is of the code that runs)
+
+(b) pipeline.test_evaluate: call order (line numbers of the review tree)
+  TG.code_commit (code committed)                                        line [1298]
+  refuse_if_test_evaluated (no result / marker)                          line [1300]
+  TG.authorize (selection freeze, Gate 0/D records, test_generation)     line [1301]
+  D.verify (ST12)                                                        line [1302]
+  FZ.read_jsonl(tdir / n) (the TEST files)                               line [1306]
+  cpu_base_model (N on the CPU; NEW)                                     line [1313]
+  T.state_sha256(cpu_base) (NEW position)                                line [1314]
+  TG.test_models (marker models; moved before the try)                   line [1316]
+  check_checkpoint_files                                                 line [1317]
+  verify_checkpoint_hashes (NEW)                                         line [1318]
+  r.before_run(test_look_ahead(...)) (ST7; the GPU clock opens)          line [1325]
+  r.base_model (N on the device)                                         line [1326]
+  TG.begin_test_evaluation (the TEST marker)                             line [1331]
+  E.evaluate_model(split='test')                                         line [1338]
+  write_test_detail (results/test_details/, with the D2 index)           line [1344]
+  TG.finish_test_evaluation (result commit)                              line [1359]
+  [ok] each of these calls occurs once
+  [ok] code check < refusal if evaluated < TEST authorization < ST12 < TEST file reads
+  [ok] TEST file reads < cpu_base_model < test_models < check_checkpoint_files < verify_checkpoint_hashes
+  [ok] verify_checkpoint_hashes < ST7 look-ahead (GPU clock) < base model on the device < TEST marker
+  [ok] TEST marker < TEST evaluation < write_test_detail < finish_test_evaluation
+  [ok] check_checkpoint_files and verify_checkpoint_hashes are statements of the function body (unconditional, outside the try whose finally closes the GPU clock)
+  [ok] cpu_base_model and TG.test_models are assignments of the function body (unconditional)
+  calls receiving the TEST rows `data`: [(1331, 'TG.begin_test_evaluation'), (1338, 'E.evaluate_model')]
+  [ok] the TEST rows flow only to begin_test_evaluation and evaluate_model (not to the CPU checks)
+  cpu_base_model calls: MD.check_model_dir, MD.model_dir, MD.smoke_config, MD.smoke_model, T.load_model
+  [ok] cpu_base_model: no commit / push / write / marker / TEST file / fetch
+  verify_checkpoint_hashes calls: ProtocolStop, T.reload_checkpoint, checkpoint_of, copy.deepcopy, gc.collect, models.items, r.log
+  [ok] verify_checkpoint_hashes: no commit / push / write / marker / TEST file / fetch
+  check_checkpoint_files calls: Path, ProtocolStop, checkpoint_of, models.items, p.is_file, p.stat
+  [ok] check_checkpoint_files: no commit / push / write / marker / TEST file / fetch
+  checkpoint_of calls: ProtocolStop, int, len, name.partition, next
+  [ok] checkpoint_of: no commit / push / write / marker / TEST file / fetch
+  every reference to MARKER_REL / the marker file name in the source of the review tree:
+    pipeline.py:refuse_if_test_evaluated
+    pipeline.py:run_test_evaluate
+    pipeline.py:smoke_refusals
+    testgate.py: literal 'MARKER_REL = RESULTS + "/test_evaluation_marker.json"'
+    testgate.py: literal 'TEST evaluated once, marker results/test_evaluation_marker.json: begin_test_evaluation ref'
+    testgate.py:begin_test_evaluation
+    testgate.py:finish_test_evaluation
+    testgate.py:refuse_if_marker
+    testgate.py:require_test_session
+  functions of the source that write to a path built from MARKER_REL: ['testgate.py:begin_test_evaluation']
+  [ok] the marker is written only by testgate.begin_test_evaluation
+  testgate.begin_test_evaluation (unchanged) statement lines: {'refuse_if_marker(': 475, 'verify(': 476, 'AP.require(': 477, 'st10_check(': 479, 'test_models(': 480, 'check_commit_preconditions(': 481, 'path.write_bytes(blob)': 492}
+  [ok] begin_test_evaluation: marker refusal, authorization, approval, ST10, models, preconditions before the marker is written
+  run_test_evaluate, first branch of the BaseException handler:
+    if not began:
+        if not isinstance(e, ProtocolStop):
+            raise
+        if code is None:
+            r.log('TEST evaluation refused before it began (nothing evaluated): %s' % e)
+            return (False, e.status)
+  [ok] run_test_evaluate: not begun and a ProtocolStop without a code -> return before final_record (no record)
+
+(c) test_data --stop-record
+  test_data.main:
+        a = ap.parse_args(argv)
+        if a.stop_record is not None:
+            if not _outside(a.stop_record, FZ.default_repo_root()):
+                raise ImplementationFail('--stop-record %s must lie outside the repository' % a.stop_record)
+            if Path(a.stop_record).exists():
+                raise ImplementationFail('--stop-record %s exists already' % a.stop_record)
+        try:
+            generate_test(a)
+        except ProtocolStop as e:
+            if a.stop_record is not None and e.stop is not None:
+                write_stop_record(a.stop_record, e)
+            raise
+  [ok] the stop file is written only in 'except ProtocolStop' with 'e.stop is not None', then re-raised
+  [ok] --stop-record must lie outside the repository and must not exist yet
+  write_stop_record fields: {"'kind'": 'STOP_RECORD_KIND', "'code'": 'e.stop', "'status'": 'e.status', "'message'": 'str(e)', "'utc'": "time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())"}
+  [ok] stop file fields: kind, code (e.stop), status (e.status), message (str(e)), utc
+  generate_test statements:
+     104 'The body of main (module docstring) for the parsed arguments `a`.'
+     105 fz = FZ.load()
+     106 root = fz.repo_root
+     107 TG.code_commit(root)
+     108 if not _outside(a.out, root):
+     110 out = Path(a.out)
+     111 present = [n for n in TG.TEST_FILES if (out / n).exists()]
+     112 if present:
+     114 TG.check_commit_preconditions(fz, root, 'the ST10 record')
+     115 TG.refuse_if_st10_record(fz, root)
+     116 auth = TG.authorize(fz, root)
+     117 D.verify(fz, a.inputs, a.data)
+     118 p, dp = (D.params(fz), DD.damage_params(fz))
+     119 paths = D.check_inputs(fz, p, dp, a.inputs)[0]
+     120 tok, ptok = (D.load_qwen_tokenizer(p, paths), D.load_parcae_tokenizer(paths))
+     121 data = LK.load_data(a.data)
+     122 strings = NM.strings_of(data['facts'])
+     123 test_qa = build_test_qa(fz, data['facts'], auth)
+     124 d1, d1_info = DD.build_d1_test(fz, dp, tok, ptok, paths['eval_sets'], data['general_dev'], data['anchor_text']
+     126 d2, d2_info = DD.build_d2_test(fz, dp, paths['d2_test_source'], data['d2_dev'], data['anchor_text'], strings, 
+     127 blobs = {'test_qa.jsonl': FZ.jsonl_bytes(test_qa), 'general_test.jsonl': FZ.jsonl_bytes(d1), 'd2_test.jsonl': 
+     129 out.mkdir(parents=True, exist_ok=True)
+     130 for n, b in blobs.items():
+     132 report = LK.run_test_part(fz, data, test_qa, d1, d2, auth)
+     133 exclusions = {'D1': d1_info['excluded'], 'D2': d2_info['excluded']}
+     134 TG.write_st10_record(fz, auth, report, blobs, exclusions, root)
+     135 TG.commit_paths(fz, root, [TG.ST10_RECORD_REL], 'metrix: E1-V1 ST10 record (section 10 step 10: TEST part coun
+     137 for c in LK.TEST_CHECKS:
+     139 print('RESULT: PASS')
+     140 sys.exit(0)
+  [ok] generate_test: code check < TEST authorization < the first TEST read (build_test_qa)
+  raises with a stop code in the functions generate_test reaches from the TEST authorization on (message format; arguments):
+    damage_data.py:build_d1_test ST10: ST10Error('D1 TEST: domain %s has %d windows, the protocol needs %d' % (d, len(kept), dp.d1_test_per_domain))
+    damage_data.py:build_d2_test ST10: ST10Error('D2 TEST: %d items, the protocol needs %d' % (len(out), dp.d2_test_items))
+    damage_data.py:_read_items ST12: ST12Error('D2 source %s has %d rows, the manifest says %d' % (path, len(rows), n_rows))
+    data.py:check_inputs ST12: ST12Error('D2 TEST source has %d rows (file footer), the manifest says %d' % (n, dp.d2_test_rows))
+    data.py:load_qwen_tokenizer ST12: ST12Error('tokenizer: <|endoftext|> has id %r, the protocol says %d' % (tok.convert_tokens_to_ids('<|endoftext|>'), p.endoftext_id))
+  [ok] no stop-coded raise formats TEST text (only domain names, counts, paths, hashes): none
+  run_test_generate's record: final_record(r, 'steps10-12', s['status'], {'stopped': s['message'], 'test_begun': False, 'test_files_present': present, 'records_written': []}, 'report to the Owner (stop %s at step 10; TEST is not evaluated)' % s['code'], stop)
+  [ok] run_test_generate's record is built from the stop file (s), the TEST file names (present) and constants
+  present = present = sorted((n for n in TG.TEST_FILES if (r.work / TEST_DIR / n).exists()))
+  [ok] only the names of TEST files are recorded (exists(), no read)
+
+(d) the D2 correct-option index on TEST
+    pipeline.py:test_details_rows line 1098: unit_rows(ev, split='test')
+    pipeline.py:write_test_detail line 1274: test_details_rows(ev)
+    pipeline.py:test_evaluate line 1344: write_test_detail(r, name, ev)
+    synthetic.py:test_stage line 305: P.write_test_detail(run, name, ev, synthetic=SYNTHETIC_NOTE)
+  [ok] write_test_detail is called only by pipeline.test_evaluate (after the marker and the evaluation) and synthetic.test_stage (smoke)
+  [ok] test_details_rows only in write_test_detail; unit_rows(split='test') only in test_details_rows
+  [ok] synthetic.test_stage raises unless the Run is in smoke mode (its first statement after the import)
+  D2_KEYS = {"dev": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap"),            "test": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap")}
+  [ok] TEST D2 rows carry item, answer_index, scores, correct, prediction, top2_gap (no prompt / letter text)
+  ST10 record fields: ['authorization', 'code_commit', 'counts', 'exclusions', 'files', 'frozen_commit', 'kind', 'label', 'mode']
+  [ok] the ST10 record (written before the TEST evaluation) holds no per-item answer
+  TEST marker fields: ['approval_test_evaluation_sha256', 'auditor_counts_sha256', 'authorization', 'branch', 'code_commit', 'frozen_commit', 'kind', 'mode', 'models', 'remote', 'session_id', 'st10_record_sha256', 'started_utc', 'test_files_sha256']
+  [ok] the TEST marker holds no per-item answer
+
+(e) the smoke log reports/impl/c2/t2_smoke.txt
+  find over --work for the three TEST names | wc -l -> 0
+  [ok] no TEST-named file under --work after the smoke (the smoke's own find)
+  git status of metrix/e1-v1/results before / after the smoke: ['', '']
+  [ok] the repository's results/ is unchanged by the smoke (status empty before and after)
+  lines naming test_qa.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  lines naming general_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  lines naming d2_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  lines on TEST generation / marker / evaluation: none
+
+(f) the smoke report's refusals (drill clone copy)
+  code_dirty True, code_commit 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e, label 'SMOKE — NOT A RESULT'
+  test_generator         refused True rc 1 exception 'ImplementationFail' (auditor: 'ImplementationFail') reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+      traceback frames: [('_cli.py:14', 'run_guarded'), ('test_data.py:96', 'main'), ('test_data.py:107', 'generate_test'), ('testgate.py:226', 'code_commit')]
+      stored stdout: 'RESULT: FAIL\n'
+      out_exists False
+      raised at test_data.py line 107 in generate_test: 'TG.code_commit(root)' (the authorization is at line 116, the first TEST read at line 123)
+  authorization          refused True reason 'IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)'
+  evaluate_test          refused True reason 'IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)'
+  test_evaluate_command  refused True rc 1 exception None (auditor: None) reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+      traceback frames: none (refusal printed, no traceback)
+      stored stdout: 'on refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e1-v1/src, metrix/e1-v1/run_v1.py):\nM  metrix/e1-v1/src/metrix_e1v1/interpretations.py\nM  metrix/e1-v1/src/metrix_e1v1/pipeline.py\nM  metrix/e1-v1/src/metrix_e1v1/termination.py\nM  metrix/e1-v1/src/metrix_e1v1/test_data.py\n\ntest-evaluate stopped or refused: IMPLEMENTATION_FAIL\nRESULT: FAIL\n'
+      results status before '' after ''
+      raised by TG.code_commit, the first check of test_evaluate (line 1298; the authorization at line 1301, the TEST reads at line 1306)
+  in-process TG.authorize (refused: 'IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ') calls: ['AP.require', 'INT.pending_problem', 'LK.TestAuthorization', 'Path', '_records', '_refuse', 'check_checkout']
+  [ok] testgate.authorize reads no TEST file (no TEST name, read_jsonl or parquet in it)
+  test_files_under_work: []
+  [ok] smoke report: no TEST file under --work
+  reasons of the two TEST commands: {'test_generator': 'IMPLEMENTATION_FAIL: uncommitted changes in the code (', 'test_evaluate_command': 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('} (no longer PENDING: pending() is empty since the ruling)
+
+(g) the clone's committed TEST-stage files (synthetic) carry no text / ids (V1-I30)
+  cb row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  d1 row keys: ['doc_id', 'domain', 'n_w', 'nll']
+  d2 row keys: ['answer_index', 'correct', 'item', 'prediction', 'scores', 'top2_gap']
+  em row keys: ['em', 'fact_id', 'template_id']
+  qa row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  [ok] no text / id / prompt / letter field in the TEST details: none
+  [ok] no file named like a TEST file in the clone: none
+
+RESULT TEST isolation (static, log, report, clone): 49 checks, 0 problems 
+exit=0

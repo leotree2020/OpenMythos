@@ -342,3 +342,78 @@ data-auditor 第 2 轮的 N3(`check_checkpoint_files` 不对文件内容求哈�
   - MAJOR 1 条:IC-50,交 Review Gate。
   - 交 Review Gate 的 MINOR:IC-6、IC-19、IC-34、IC-36、IC-42、IC-49、IC-52、IC-54、IC-63、IC-74、IC-78。
   - 其余按 Task Order 第 9 节只登记。
+
+## 8. Implementation 阶段 C 的补丁(指令 `tasks/IMPL_C2_OWNER_MESSAGE.md`;Review Gate 对阶段 C 的裁决)
+
+本节写于阶段 C 的补丁;本节之前的内容未改动。依据:Owner 本轮指令(工作提交送两份审查各最多 2 轮;只修 BLOCKER 与实质性 MAJOR,其余登记)。来源记法:`P-CR1 M<n>` / `P-CR1 m<n>` = `reviews/tree-536eec00ffc31b4893f67818be1824249325da5a/code-reviewer_round1.md` 的第 n 个 MAJOR / MINOR(按出现顺序);`P-DA1 <n>` = 同目录 `data-auditor_round1.md` 的第 n 个 MINOR;`P-CR2 …`、`P-DA2 …` = 第 2 轮(目录见 8.2)。
+
+### 8.0 裁决第 7 项(按现状登记)
+
+| # | 来源 | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|---|
+| IC-42 | Review Gate 对阶段 C 的裁决第 7 项 | MINOR | `pipeline.run_formal`、`run_test_evaluate` | 崩溃时第 1–9 步记录的状态为 NOT_TESTED,第 10–12 步为 BLOCKED | 按现状,登记(裁决第 7 项) |
+
+### 8.1 工作提交第 1 轮(暂存树 `536eec00ffc31b4893f67818be1824249325da5a`)
+
+code-reviewer 第 1 轮 PASS(无 BLOCKER;2 个属协议一致性的 MAJOR,有不确定之处;13 个 MINOR);data-auditor 第 1 轮 PASS(演练 27,375 / 0 / 0;4 个 MINOR)。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IP-1 | P-CR1 M1;P-DA1 2 | MAJOR(协议一致性) | `termination.early_stop` | 崩溃与不带停止码的停止也进入早停,(a)(b) 满足时得到 PASS_EARLY_STOP;裁决限定“因停止条件结束”,(c) 要求停止码 | 已处理(第 2 轮之前):不带停止码的停止使结论为 FAIL 并写明原因;V1-I33、RUNBOOK 第 6 节同步;`tests/test_termination.py::test_early_stop_without_a_stop_code_fails`(两种) |
+| IP-2 | P-CR1 M2 | MAJOR(协议一致性;读法不确定) | `termination._required`;V1-I33 | 停止所在的步骤(部分执行)中未写出的记录列为 NOT_PRODUCED,与“未执行的步骤”不分;核对依赖被核对命令自报的 `records_written` | 部分处理(第 2 轮之前):NOT_PRODUCED 的每一项写明是“停止所在步骤(部分执行),停止的命令没有写出这份记录”还是“第 k 步未执行”;RUNBOOK 第 5 节“一般规则”改为写明哪些步骤中的停止不写该步记录;是否把停止所在步骤的未写出项视为缺项(FAIL),交 Review Gate |
+| IP-3 | P-CR1 m1;P-DA1 4 | MINOR | `pipeline.test_evaluate`、`write_test_detail`、`run_test_evaluate` | 标记之后停止时已写出的 `test_details` 不在 `r.uncommitted` 中、不随实验记录提交((a) 必然 FAIL,偏严);test-evaluate 的 `records_written` 写死为 [],完成时的记录没有该项(同 IC-38) | 登记;交 Review Gate(与 IC-38 一并) |
+| IP-4 | P-CR1 m2 | MINOR(文字;裁决第 1 项要求文字与代码一致) | V1-I32;`run_test_generate` docstring | 只写“输入或数据目录的 ST12”,代码对冻结文件的 ST12 同样写停止文件 | 已处理(第 2 轮之前):三处统一为“冻结文件、输入或数据目录的 ST12” |
+| IP-5 | P-CR1 m3 | MINOR(文字;同上) | V1-I32 | 完成时(stop 为 None)提交失败会被抛出,不只是记日志 | 已处理(第 2 轮之前):V1-I32 写明两种情形 |
+| IP-6 | P-CR1 m4 | MINOR(裁决第 5 项要求的预计时长) | RUNBOOK 第 3.9、7 节 | 最坏情形 99 重复计了 F@d0,应为 96;L 的 checkpoint 多算一次底座哈希 | 已处理(第 2 轮之前):96 个、L 约 40–45 秒,合计约 25–30 分钟、最坏约 50 分钟;租用约 10.5 小时、约 22.5 美元 |
+| IP-7 | P-CR1 m5 | MINOR(死代码) | `pipeline.cpu_base_model`、`verify_checkpoint_hashes` | 冒烟分支在生产代码中不可达;返回值被丢弃 | 登记 |
+| IP-8 | P-CR1 m6 | MINOR | `pipeline.D2_KEYS`、`unit_rows` | dev 与 test 的键已相同,`split` 参数不再起作用 | 登记 |
+| IP-9 | P-CR1 m7 | MINOR | `termination.STEP_OF_*`、`pipeline.TEST_*_STEP` | 协议第 10 节的步骤号在两个模块中各写一份,没有相互核对 | 登记 |
+| IP-10 | P-CR1 m8 | MINOR(测试覆盖) | `tests/test_step11.py` | 集成测试替换了 `test_models` 与 `cpu_base_model` 并排除 L;D2 序号的测试未经 `evaluate_model` | 登记(data-auditor 第 1 轮第 4 项对 L 另行构造了 checkpoint 并核对) |
+| IP-11 | P-CR1 m9 | MINOR | `tests/test_termination.py` | 从另一个测试模块导入 fixture | 登记 |
+| IP-12 | P-CR1 m10;P-DA1 1 | MINOR(证据链) | `c2/t2_smoke.txt`、`c2/t3_tested_tree_vs_reviewed_tree.txt` | t2 的 `git write-tree` 因与 pytest 并发而失败(index.lock);t3 比较的是 `079938f5`,不是审查树 `536eec00` | 已处理(第 2 轮的证据):测试、冒烟依次运行;测试树与审查树的比较放在审查目录 `tested_vs_reviewed_round2.txt` |
+| IP-13 | P-CR1 m11 | MINOR(防范对象范围外) | `termination.check` | 早停清单的边缘情形:第二份实验记录以通配模式表示;第 10 步之前停止而已有第 10–12 步记录;Owner 决定重跑后旧的停止记录仍使结论为 PASS_EARLY_STOP | 登记 |
+| IP-14 | P-CR1 m12 | MINOR | RUNBOOK 开头 | 引用的 `reports/impl/IMPL_C2_REPORT.md` 要到报告提交才存在 | 登记(报告提交之后存在) |
+| IP-15 | P-CR1 m13 | MINOR | `pipeline.verify_checkpoint_hashes` | CPU 核对不等时只有日志与返回值,不写实验记录;之后 termination-check 为 FAIL | 登记(与裁决第 5 项、V1-I32 一致:不带停止码) |
+| IP-16 | P-DA1 3 | MINOR(文字) | V1-I33 | `records_written` 只列步骤与 run 记录,V1-I33 写“该命令写出的每份记录” | 已处理(第 2 轮之前):V1-I33 改为“步骤记录与 run 记录(records_written)” |
+| IP-17 | P-DA1 4(后半) | MINOR | `audit/termination_check_c2.py` | 演练脚本只覆盖全部步骤完成的情形;正式早停时需要只重算已执行步骤的版本 | 登记(正式核对时由 data-auditor 写) |
+
+### 8.2 工作提交第 2 轮(暂存树 `fa25b15c3ede26cd058fabe42ef5518d4ef0e964`;最后一轮)
+
+来源记法:`P-CR2 m<n>` = `reviews/tree-fa25b15c3ede26cd058fabe42ef5518d4ef0e964/code-reviewer_round2.md` 的第 n 个 MINOR;`P-DA2 <n>` = 同目录 `data-auditor_round2.md` 的第 n 个 MINOR。第 2 轮是本提交的最后一轮:第 2 轮之后没有任何改动,工作提交的树就是第 2 轮审查的暂存树。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| IP-18 | P-CR2 m1 | MINOR(文字;偏严) | `termination.py`、V1-I33、RUNBOOK 第 6 节、测试 | 代码把所有不带停止码的停止判 FAIL,四处文字的列举不全且不同(漏了无码的 IMPLEMENTATION_FAIL、Halted、防止 ST15 的拒绝);这类 FAIL 补写数值也不能通过,按 ST17 不得终止机器,文字写“由 Owner 决定” | 登记;交 Review Gate(确认范围与 ST17 下的处理;见报告“待 Review Gate 决定”) |
+| IP-19 | P-CR2 m2 | MINOR(协议一致性的读法,已上交) | V1-I33(ACCEPTED) | V1-I33 含裁决原文没有的两层读法(停止所在步骤的项标为“部分执行”并列为 NOT_PRODUCED;无码停止判 FAIL),RUNBOOK 写明前者待确认,V1-I33 没有写 | 登记;交 Review Gate(报告“待 Review Gate 决定”) |
+| IP-20 | P-CR2 m3 | MINOR | RUNBOOK 第 5 节“一般规则” | 两组列举不全(ST3;`step_start` 中的 ST12、ST13 与提交前提;防止 ST15 的拒绝;重载时的 ImplementationFail);提交失败一句没有写明命令完成时会抛出 | 登记 |
+| IP-21 | P-CR2 m4 | MINOR(标签) | `termination.check` 的 `reason` | test-evaluate 在标记之前带码停止时,第 11 步的项标为“the stop step (partially executed)”,可能被误读为 TEST 已部分评测(实验记录的 `test_begun` 可消除歧义) | 登记 |
+| IP-22 | P-CR2 m5 | MINOR | RUNBOOK 第 6 节第 2 项 | data-auditor 的 `not_produced` 字段没有“停止所在步骤 / 未执行步骤”的区分 | 登记;Review Gate 确认读法后同步 |
+| IP-23 | P-CR2 m6 | MINOR(测试) | `tests/test_termination.py` | docstring 没有写无码停止判 FAIL;第 10 步测试没有断言 reason;第二份实验记录一项的 reason 未断言 | 登记 |
+| IP-24 | P-CR2 m7 | MINOR(防范对象范围外) | `termination.early_stop` | Owner 决定重跑之后,旧的无码停止记录会使以后完整的运行得到 FAIL(与 IP-13 第 (3) 条合并) | 登记(并入 IP-13) |
+| IP-25 | P-CR2 m8 | MINOR | RUNBOOK 开头、第 6 节 | 引用的 `reports/impl/IMPL_C2_REPORT.md` 要到报告提交才存在(与 IP-14 同) | 登记(并入 IP-14;报告提交包含该文件与这一项) |
+
+data-auditor 第 2 轮 PASS,没有新的 MAJOR 或 MINOR;它第 1 轮的 MINOR 1、2、3 已解决(IP-12、IP-1、IP-16),MINOR 4 与实验记录中 42 项 `wall_seconds` 副本差(阶段 C 的 IC-44)保持登记(IP-3、IP-17、IC-44)。code-reviewer 第 2 轮确认第 1 轮的 MAJOR 1 已修好、MAJOR 2 已按所述处理,MINOR 2、3、4、10 已修,其余仍然成立。
+
+### 8.3 第 7 节交 Review Gate 的条目的去向(Review Gate 对阶段 C 的裁决)
+
+| 第 7 节条目 | 裁决 | 本轮的处理 |
+|---|---|---|
+| IC-6 | 第 1 项 | 已处理:V1-I1 补裁决原句 |
+| IC-19 | 第 1 项 | 已处理:V1-I23 补 IB-47 的相等核对 |
+| IC-52 | 第 1 项 | 已处理:V1-I32 按代码改写(另见 IP-4、IP-5) |
+| IC-36、IC-49 | 第 2 项 | 已处理:TEST details 的 D2 行记正确选项的序号;演练由字母分数与序号重算 D2 |
+| IC-50 | 第 3 项 | 已处理:test-generate 带停止码的停止写出并提交第 10–12 步的实验记录 |
+| IC-78 | 第 3 项 | 按现状:只留日志;RUNBOOK 第 3.8 节第 4 项写明由 Executor 报告 Owner |
+| IC-74 | 第 4 项 | 已处理:V1-I33(ACCEPTED)与 PASS_EARLY_STOP(另见 IP-2、IP-18、IP-19) |
+| IC-54 | 第 5 项 | 已处理:写标记之前在 CPU 上重算每个 checkpoint 的 `state_sha256` |
+| IC-63 | 第 6 项 | 已处理:RUNBOOK 统一为“formal 开始之前” |
+| IC-42 | 第 7 项 | 按现状,登记(8.0) |
+| IC-34 | 裁决没有提到 | 仍为登记(V1-I26 随第 1 项接受,文字未改) |
+
+### 8.4 合计
+
+本节编号 25 条(IP-1 至 IP-25),另有按裁决第 7 项登记的 IC-42。
+
+- **已处理 6 条**:IP-1、IP-4、IP-5、IP-6、IP-12、IP-16。
+- **并入他条 2 条**:IP-24 并入 IP-13,IP-25 并入 IP-14。
+- **登记未修 18 条**:IC-42,以及 IP-2(部分处理:标注已做,读法未定)、IP-3、IP-7、IP-8、IP-9、IP-10、IP-11、IP-13、IP-14、IP-15、IP-17、IP-18、IP-19、IP-20、IP-21、IP-22、IP-23。其中交 Review Gate:IP-2、IP-3、IP-18、IP-19(报告“待 Review Gate 决定”);MAJOR 0 条未修。

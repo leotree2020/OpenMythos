@@ -1,0 +1,92 @@
+$ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic_w2_2_synthetic.py /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2
+designed run: /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2/metrix/e1-v1/smoke/synthetic_gate_m.json
+label: SMOKE — NOT A RESULT | synthetic: SYNTHETIC — made-up per-unit values of the smoke test (Implementation Task Order section 7); no TEST data exists or was read; not a result
+cases stated by the record:
+   A-seed101 t=0.90: never crosses t: NOT_REACHED
+   A-seed202 t=0.70: the first dose point is already >= t: NOT_REACHED, so A is NOT_REACHED at 0.70
+   A-seed303 t=0.90: 0.86 -> 0.97 (a_hi - t = 0.07 <= tau) is bracketed, but A is NOT_REACHED at 0.90 by seed 101
+   F-seed202 t=0.70: a_4 = t exactly (w = 1)
+   F-seed303 t=0.70: non-monotone (0.71 then 0.69): the first crossing j = 3 is used; t=0.90 reached exactly
+   L t=0.90 TEST: L's TEST acquisition 0.08 above its DEV one at the 0.90 brackets: MATCH_FAILED
+
+DEV acquisitions per dose point (inputs):
+   F-seed101: 3/10 1/2 13/20 18/25 39/50 21/25 23/25 19/20 97/100 49/50
+   F-seed202: 7/25 12/25 33/50 7/10 77/100 83/100 91/100 47/50 24/25 97/100
+   F-seed303: 31/100 31/50 71/100 69/100 19/25 41/50 9/10 93/100 19/20 24/25
+   L-seed101: 2/5 31/50 71/100 19/25 79/100 17/20 89/100 93/100 19/20 24/25
+   L-seed202: 21/50 63/100 69/100 3/4 81/100 43/50 22/25 23/25 47/50 19/20
+   L-seed303: 41/100 61/100 7/10 77/100 4/5 21/25 87/100 91/100 93/100 47/50
+   A-seed101: 33/50 69/100 73/100 19/25 79/100 41/50 21/25 17/20 43/50 87/100
+   A-seed202: 71/100 18/25 37/50 77/100 39/50 81/100 83/100 21/25 17/20 43/50
+   A-seed303: 16/25 17/25 18/25 3/4 77/100 17/20 43/50 97/100 49/50 99/100
+
+TEST checkpoints: 38 (expected 38); synthetic hashes shared by more than one (run, dose index): 6 groups
+   6f6af7aa005c... -> F-seed303@5, A-seed303@5
+   7636a9e8ef7b... -> F-seed101@5, A-seed101@5
+   aab1ac64d884... -> F-seed303@6, A-seed303@6
+   b3de3418c21a... -> F-seed202@5, A-seed202@5
+   ea3c071296bc... -> F-seed202@6, A-seed202@6
+   fb2d2cd3ae40... -> F-seed101@6, A-seed101@6
+
+Acq_TEST and match (recomputed):
+   A:0.80: Acq_TEST 79/100 (0.7900), MATCHED
+   F:0.70: Acq_TEST 7/10 (0.7000), None
+   F:0.80: Acq_TEST 4/5 (0.8000), None
+   F:0.90: Acq_TEST 9/10 (0.9000), None
+   L:0.70: Acq_TEST 18/25 (0.7200), MATCHED
+   L:0.80: Acq_TEST 41/50 (0.8200), MATCHED
+   L:0.90: Acq_TEST 49/50 (0.9800), MATCH_FAILED
+
+comparisons by category (items / mismatches):
+   6.4 iso                             330 / 0
+   6.5 match                            15 / 0
+   6.7 completeness                     24 / 0
+   6.7 saved                           217 / 0
+   6.8 test_checkpoints                  2 / 0
+   9.3-9.4 DEV                        3606 / 0
+   9.3-9.4 TEST                       3606 / 0
+   9.3-9.4 TEST D2_NOT_QUALIFIED      3606 / 0
+   9.4 primary / final                 114 / 0
+   noise / margins                      25 / 0
+   words                                 9 / 0
+
+recorded leaves of outputs not compared:
+
+paths of protocol 6.4-6.8 and 9.3-9.4 walked by the designed run (recomputed, not taken from the record):
+   - MATCHED
+   - MATCH_FAILED
+   - bracket whose jump a_hi - a_lo exceeds tau_DEV with both ends within tau_DEV of t: BRACKETED (A-seed303 t=0.90: 43/50 -> 97/100)
+   - bracketed
+   - first dose point already >= t: NOT_REACHED
+   - method NOT_REACHED by one seed while others are bracketed (6.4 rule 4)
+   - never crossed t from below: NOT_REACHED
+   - no word: D2_NOT_QUALIFIED
+   - no word: per-domain metric
+   - non-monotone curve (F-seed303)
+   - non-monotone curve crossing t again later: the first crossing j* used
+   - primary comparison with 97.5% CI (per seed and seed-average)
+   - w = 1 (a_hi = t exactly)
+   - word inconclusive
+   - word inferior
+   - word non-inferior
+   - word superior
+checklist (protocol paths named in the request and in 6.4-6.5, 9.4):
+   [x] bracketed
+   [x] w = 1 (a_hi = t exactly)
+   [x] first dose point already >= t: NOT_REACHED
+   [x] never crossed t from below: NOT_REACHED
+   [ ] tau_DEV exceeded: NOT_REACHED
+   [x] MATCHED
+   [x] MATCH_FAILED
+   [x] word superior
+   [x] word non-inferior
+   [x] word inferior
+   [x] word inconclusive
+   [x] no word: D2_NOT_QUALIFIED
+   [x] no word: per-domain metric
+   [x] method NOT_REACHED by one seed while others are bracketed (6.4 rule 4)
+   [x] primary comparison with 97.5% CI (per seed and seed-average)
+   [x] non-monotone curve
+
+RESULT designed run: compared 11554 items, 0 mismatches
+exit=0

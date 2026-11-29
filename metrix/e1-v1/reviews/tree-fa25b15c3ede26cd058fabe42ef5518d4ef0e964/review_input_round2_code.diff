@@ -1,0 +1,1508 @@
+diff --git a/metrix/e1-v1/RUNBOOK_A100_V1.md b/metrix/e1-v1/RUNBOOK_A100_V1.md
+index 71418a8..95c1b6b 100644
+--- a/metrix/e1-v1/RUNBOOK_A100_V1.md
++++ b/metrix/e1-v1/RUNBOOK_A100_V1.md
+@@ -1,12 +1,12 @@
+ # METRIX · E1-V1 · A100 操作手册(RUNBOOK_A100_V1.md)
+ 
+-依据:`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 第 8 节;协议 v1(冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,`PROTOCOL_FROZEN`)第 0、10、12、13、14、16 节;Owner 的阶段 C 消息(`tasks/IMPL_C_OWNER_MESSAGE.md`)第 13 项(Runpod 的做法、批准的写法、时长与费用、终止机器的时机)与 Review Gate 对阶段 B 的裁决(2026-11-29,作用范围:E1-V1 直至结束)第 3 项(IB-24:标记提交到结果提交之间不推送)。底本:`metrix/e1-pilot/RUNBOOK_A100.md`(E1-PILOT 的手册;下称“Pilot 手册”)。
++依据:`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 第 8 节;协议 v1(冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,`PROTOCOL_FROZEN`)第 0、10、12、13、14、16 节;Owner 的阶段 C 消息(`tasks/IMPL_C_OWNER_MESSAGE.md`)第 13 项(Runpod 的做法、批准的写法、时长与费用、终止机器的时机)与 Review Gate 对阶段 B 的裁决(2026-11-29,作用范围:E1-V1 直至结束)第 3 项(IB-24:标记提交到结果提交之间不推送);Review Gate 对阶段 C 的裁决(2026-11-29,作用范围:E1-V1 直至结束;`tasks/IMPL_C2_OWNER_MESSAGE.md`)第 3 项(test-generate 的停止与结构性拒绝)、第 4 项(早停时的终止前核对)、第 5 项(写标记之前在 CPU 上核对 checkpoint)、第 6 项(`gpu_rental` 在 formal 开始之前入库)。底本:`metrix/e1-pilot/RUNBOOK_A100.md`(E1-PILOT 的手册;下称“Pilot 手册”)。
+ 
+ 本手册只写怎样执行。门槛、超参、种子、哈希一律由代码从冻结文件读取;手册中出现的哈希只用于人工核对,出现的数值都注明出处。
+ 
+-**开始之前必须有 Owner 的批准,并已入库**(协议第 16 节;第 4 节):租卡与 H(事件 `gpu_rental`)。TEST 生成(`test_generation`)与 TEST 评测(`test_evaluation`)各需一次批准;可以事先以有条件的批准入库(第 4 节)。
++**`formal` 开始之前必须有 Owner 的批准,并已入库并推送**(协议第 16 节;第 4 节;Review Gate 对阶段 C 的裁决第 6 项):租卡与 H(事件 `gpu_rental`)。TEST 生成(`test_generation`)与 TEST 评测(`test_evaluation`)各需一次批准;可以事先以有条件的批准入库(第 4 节)。
+ 
+-**开始之前还必须没有 PENDING 的解释**:`src/metrix_e1v1/interpretations.py` 中存在 PENDING 的解释时,一切 TEST 路径都拒绝(`testgate.authorize`);`formal` 不检查这一点。阶段 C 结束时 V1-I26–V1-I32 为 PENDING。Review Gate 裁决之后,改动解释状态的提交须经审查并推送;A100 上检出的就是该提交(或其后的提交)。这一条不满足就不租卡:否则 `formal` 跑完之后 `test-generate` 必然拒绝,而租用的机器上不改代码(上一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
++**开始之前还必须没有 PENDING 的解释**:`src/metrix_e1v1/interpretations.py` 中存在 PENDING 的解释时,一切 TEST 路径都拒绝(`testgate.authorize`);`formal` 不检查这一点。Review Gate 对阶段 C 的裁决(2026-11-29)第 1、4 项之后,V1-I1–V1-I33 全部 ACCEPTED,没有 PENDING 的解释(阶段 C 补丁的工作提交;`reports/impl/IMPL_C2_REPORT.md`);A100 上检出的须是该提交或其后的提交。这一条不满足就不租卡:否则 `formal` 跑完之后 `test-generate` 必然拒绝,而租用的机器上不改代码(下一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
+ 
+ **与 metrix/CLAUDE.md 的关系**:A100 上的依赖安装、输入与权重下载属于正式流程;“租卡后只跑正式流程”指不在租用的机器上开发、调试或试跑(Pilot 手册开头的读法,沿用)。依赖锁定、输入文件的哈希、数据生成与参考哈希、CPU 冒烟测试与终止前核对的演练都已在 CPU 环境完成(`reports/impl/IMPL_A_REPORT.md`、`IMPL_B_REPORT.md`、`IMPL_C_REPORT.md`)。在租用的机器上只执行本手册的命令:不改代码、不改冻结内容;出现问题时停下,报告 Owner(第 5 节总则)。`run_v1.py smoke` 只在 CPU 环境、正式运行之前运行,不在租用的机器上运行(冒烟会以子进程运行真实的 TEST 生成器来测它的拒绝)。
+ 
+@@ -35,7 +35,7 @@
+ - **只用 Container disk,大小 ≥ 600 GB;不加 Volume(不挂 Network Volume,也不用 Volume disk)**。`<work>`、`<inputs>`、venv 都放在 Container disk 上(第 3.0 节用 `df -h` 确认所选目录在该盘上)。
+ - **运行期间不得 Stop**:Stop 会丢弃 Container disk 上的全部内容(checkpoint、`device_ledger.json`、`gpu_clock.json`、TEST 文件),也可能换到另一张卡(ST9)。从开机到第 13 步的终止前核对通过并推送,机器一直运行;等待 Owner 批准的时间也计费(第 7 节)。
+ - **账户余额须足够支付全程**(第 7 节的租用时长 × 单价,另加磁盘费用,并留余量):余额耗尽时平台会停止机器,后果同 Stop。
+-- 终止(Terminate)只在第 13 步之后,由 Owner 执行(第 6 节)。
++- 终止(Terminate)只在第 13 步的核对(`PASS` 或早停时的 `PASS_EARLY_STOP`)推送之后、Owner 明确同意之后,由 Owner 执行(第 6 节)。
+ 
+ **GitHub 上的分支设置**:Owner 为 `metrix-e1-v1-protocol-v1` 设置禁止 force push、禁止删除、允许直接推送(与 Pilot 相同,C1 裁决第 6 项)。TEST 闸门的“只评一次”以远端分支不丢提交为前提;开始前 Owner 确认该设置。
+ 
+@@ -165,7 +165,7 @@ $PY metrix/e1-v1/run_v1.py test-generate --inputs "$INPUTS" --work "$WORK" 2>&1
+ ```
+ 
+ 3. 提交之前,Executor 逐行查看 audit 的完整 stdout、data-auditor 的原文与转录,确认不含 TEST 题目、答案或文本;有疑问不提交,报告 Owner。然后只 `git add` 计数文件、audit 脚本与完整 stdout(提交前 `git diff --cached --stat` 只含 `metrix/e1-v1/audit/` 下的路径)并推送;data-auditor 的原文、转录、调用文字与 frontmatter 核对存入 `metrix/e1-v1/reviews/<该提交>/`,作为下一个证据提交推送。两者都在第 3.9 节之前完成。
+-4. 两份计数是否相同、是否在上限内,由 `test-evaluate` 在写标记之前从这两个已提交的文件判定(`testgate.st10_check`;不同或超限即 ST10,BLOCKED,TEST 不评测)。ST10 是带停止码的停止,`test-evaluate` 为它写出并提交第 10–12 步的实验记录(解释 V1-I32)。`test-generate` 在计数超限时并不停止(打印计数后 `RESULT: PASS`)。
++4. 两份计数是否相同、是否在上限内,由 `test-evaluate` 在写标记之前从这两个已提交的文件判定(`testgate.st10_check`;不同或超限即 ST10,BLOCKED,TEST 不评测)。ST10 是带停止码的停止,`test-evaluate` 为它写出并提交第 10–12 步的实验记录(解释 V1-I32)。`test-generate` 在计数超限时并不停止(打印计数后 `RESULT: PASS`)。`st10_check` 在判定 ST10 之前还有几种不带停止码的结构性拒绝(计数文件的 `kind` 或 `frozen_commit` 不对、两份文件对应的 TEST 文件哈希不同、ST10 记录与授权不绑定等;IC-78):按 Review Gate 对阶段 C 的裁决第 3 项按现状处理,只留日志,不写实验记录;Executor 把命令输出(`<work>/command_output/` 中的文件)报告 Owner,由 Owner 决定。
+ 5. 第 3.8 节的提交推送之后,Executor 把 `test-generate` 输出中的计数与 data-auditor 的计数文件对照,写进给 Owner 的报告(超限、两份不同,或都在上限内且相同)。计数超限或两份不同时:
+    - 有条件的批准已入库(第 4 节),或 Owner 回复批准 TEST 评测:照常执行第 3.9 节。`test-evaluate` 在写标记之前以 ST10 停止,写出 BLOCKED 的实验记录,TEST 不评测。
+    - Owner 不批准 TEST 评测:`test-evaluate` 不运行,也就没有第 10–12 步的实验记录。是否改由 Executor 手写记录(Pilot 手册第 3.7 节第 5 项的做法),交 Review Gate。
+@@ -178,7 +178,9 @@ PYTHONPATH=metrix/e1-v1/src $PY -m metrix_e1v1.approvals check --event test_eval
+ $PY metrix/e1-v1/run_v1.py test-evaluate --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/test_evaluate_$(date -u +%Y%m%dT%H%M%SZ).txt"
+ ```
+ 
+-`test-evaluate` 的顺序(`pipeline.test_evaluate`):代码已提交;连续性检查;TEST 尚未评过(只看工作区与 HEAD,不 fetch);授权(fetch);ST12(输入文件与数据目录,`data.verify`);ST8;读 TEST 文件与已提交的记录;加载 N 并计算 `state_sha256`;要评的模型集合(`testgate.test_models`:N 的哈希必须等于已推送的 `results/n_dev_record.json` 中的 N,Review Gate 对阶段 B 的裁决第 8 项;F@d0、S、Y 与选择冻结记录中的括号 checkpoint);这些 checkpoint 的文件都在 run record 记下的路径、大小等于 run record 的 `bytes`(`check_checkpoint_files`;否则 BLOCKED,TEST 未开始);ST7 按整个 TEST 评测事前判断;`begin`(fetch;`test_evaluation` 批准;ST10 从已提交的两份计数判定;写入并推送标记 `results/test_evaluation_marker.json`);每个模型评测一次;第 11 步的计算(T1–T3、第 6.5 节匹配、第 9.3–9.4 节比较、第 9.7 节最终状态);`finish`(fetch 并要求 HEAD 仍是远端最新提交;提交并推送 `results/test_evaluation_result.json` 与 `results/test_details/` 的逐单位值);最后提交第 10–12 步的实验记录。
++`test-evaluate` 的顺序(`pipeline.test_evaluate`):代码已提交;连续性检查;TEST 尚未评过(只看工作区与 HEAD,不 fetch);授权(fetch);ST12(输入文件与数据目录,`data.verify`);ST8;读 TEST 文件与已提交的记录;**以下在 CPU 上、GPU 时钟未打开时进行**:在 CPU 上加载 N 并计算 `state_sha256`;要评的模型集合(`testgate.test_models`:N 的哈希必须等于已推送的 `results/n_dev_record.json` 中的 N,Review Gate 对阶段 B 的裁决第 8 项;F@d0、S、Y 与选择冻结记录中的括号 checkpoint);这些 checkpoint 的文件都在 run record 记下的路径、大小等于 run record 的 `bytes`(`check_checkpoint_files`);**逐个读入每个 checkpoint、重算 `state_sha256`**(完整 checkpoint 载入 N 的副本;L 的 checkpoint 按 V1-I11 重建:核对底座哈希、按训练时的做法加 LoRA、载入适配器),必须等于已推送的 run record 与标记中的值(`verify_checkpoint_hashes`;Review Gate 对阶段 C 的裁决第 5 项)——任一文件缺失、大小不符、读不出或哈希不等:停止,不写 TEST 标记,BLOCKED(无停止码,不写实验记录),TEST 不算已开始,报告 Owner;然后 ST7 按整个 TEST 评测事前判断(ST9;GPU 时钟由此打开);在 GPU 上加载 N,其 `state_sha256` 须等于 CPU 上的值;`begin`(fetch;`test_evaluation` 批准;ST10 从已提交的两份计数判定;写入并推送标记 `results/test_evaluation_marker.json`);每个模型评测一次;第 11 步的计算(T1–T3、第 6.5 节匹配、第 9.3–9.4 节比较、第 9.7 节最终状态);`finish`(fetch 并要求 HEAD 仍是远端最新提交;提交并推送 `results/test_evaluation_result.json` 与 `results/test_details/` 的逐单位值;每道 D2 题的逐单位值另含正确选项的序号 0–3,只在该模型的 TEST 评测之后写入,Review Gate 对阶段 C 的裁决第 2 项,解释 V1-I30);最后提交第 10–12 步的实验记录。
++
++**CPU 上的 checkpoint 核对的预计时长**(上一段;不计入 GPU 时间,计入租用时间;未实测):每个完整 checkpoint 约 25–30 秒(重载约 8.2 秒、`state_sha256` 约 15.2 秒,协议第 12 节的 Pilot 实测值;另加复制 N 与在 CPU 上载入的时间,按数秒计);L 的 checkpoint 另多算一次底座的 `state_sha256`(V1-I11 重建时核对底座哈希),约 40–45 秒;TEST 清单预计 54 个 checkpoint(括号 checkpoint 约 45 个,协议第 12 节;F@d0、S、Y 各 3 个,F@d0 若同为括号端点则只算一次),合计约 25–30 分钟;最坏情形(9 条曲线的 10 个剂量点都在清单中,F@d0 是 F 的剂量点之一,另加 S、Y 各 3 个:90 + 6 = 96 个,其中 L 30 个)约 50 分钟。另加在 CPU 上加载 N 一次(约 20 秒,协议第 12 节 base 加载 19.4 秒)。主机内存:N、N 的副本与一个读入的 checkpoint 各约 6.9 GB,峰值约 21 GB(第 1 节要求 ≥ 64 GB)。
+ 
+ **TEST 标记提交到结果提交之间任何人不得推送本分支**(本分支即 `metrix-e1-v1-protocol-v1`;Review Gate 对阶段 B 的裁决第 3 项,IB-24)。其间每个模型的评测只在本地核对“检出本分支且 HEAD 等于标记提交”,不 fetch;只有 begin 与 finish 会 fetch。期间若有推送,finish 判为 BLOCKED,TEST 视为已评。期间不提交命令输出或其它文件,不在本克隆中做任何 git 操作,不启动或重启 Claude Code。
+ 
+@@ -189,7 +191,7 @@ $PY metrix/e1-v1/run_v1.py test-evaluate --inputs "$INPUTS" --work "$WORK" 2>&1
+ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/termination_check_$(date -u +%Y%m%dT%H%M%SZ).txt"
+ ```
+ 
+-`termination-check` 是 Executor 的自检:`DATA_MANIFEST.json reported_values` 的每个文件与字段都在仓库中(`audit/termination_check.*` 由 data-auditor 写,自检中列为 pending)。然后按第 6 节由 data-auditor 做协议第 14 节的终止前核对。
++`termination-check` 是 Executor 的自检:`DATA_MANIFEST.json reported_values` 的每个文件与字段都在仓库中(`audit/termination_check.*` 由 data-auditor 写,自检中列为 pending);工作区干净且 HEAD 等于远端最新提交;TEST details 的每道 D2 题都有正确选项的序号。输出的倒数第二行 `termination-check result: <结论>`:全部步骤完成时为 `PASS` 或 `FAIL`;正式运行因停止在第 12 步之前结束时为 `PASS_EARLY_STOP` 或 `FAIL`,并逐条列出 `NOT_PRODUCED` 的项(第 6 节)。`RESULT: PASS` 表示结论为 `PASS` 或 `PASS_EARLY_STOP`。然后按第 6 节由 data-auditor 做协议第 14 节的终止前核对。
+ 
+ ## 4. 批准的写法(协议第 16 节;ST16)
+ 
+@@ -197,7 +199,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ 
+ | 事件 | 何时必须已入库 | 由谁核对 |
+ |---|---|---|
+-| `gpu_rental` | `formal` 开始之前(租卡与 H = 9 小时;协议第 12 节、C1) | `run_v1.py formal`(`pipeline.formal_approvals`) |
++| `gpu_rental` | `formal` 开始之前入库并推送(租卡与 H = 9 小时;协议第 12 节、C1;Review Gate 对阶段 C 的裁决第 6 项) | `run_v1.py formal`(`pipeline.formal_approvals`) |
+ | `test_generation` | `test-generate` 之前 | `testgate.authorize`(test_data 与每条 TEST 路径) |
+ | `test_evaluation` | `test-evaluate` 之前 | `testgate.begin_test_evaluation` |
+ | `plan_change` | 本代码不运行改动后的方案:已推送的 `plan_change` 批准使 `formal` 拒绝运行;方案或 H 的改动须开新的协议版本(协议第 12 节) | `pipeline.formal_approvals` |
+@@ -241,7 +243,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ 
+ **确定性模式下的 CUDA 算子报错**(沿用 Pilot 手册第 4 节):`run_v1.py` 在 CUDA 初始化之前设置协议第 0 节的确定性设置并写入记录。某个算子在确定性模式下报错时:**立即停下,报告 Owner。不得关闭确定性,不得修改 `CUBLAS_WORKSPACE_CONFIG`、TF32、cuDNN 设置或环境变量,不得改代码、换算子、换库版本,不得重跑。**
+ 
+-**一般规则**:任何停止都由 `run_v1.py` 写出实验记录(`results/experiment_record_<steps1-9|steps10-12>_<开始时间>.json`,状态为停止条件规定的状态),最后一行 `RESULT: FAIL`;一步之中的停止先写并提交该步的记录。例外:`formal` 在第 1 步开始之前停止(ST8、代码未提交、连续性检查、批准缺失)时记录只写在 `<work>/`,不写入仓库;`test-evaluate` 在本进程写出标记之前:没有停止码的拒绝(代码未提交、连续性检查、已评过、授权或批准、记录或 checkpoint 文件缺失、提交前提)不写记录(TEST 未评),带停止码的协议停止(ST7、ST8、ST9、ST10、ST12)写出并提交第 10–12 步的实验记录(状态为该停止的状态,TEST 未开始);写出标记之后的任何停止或崩溃都写记录并提交(停止的状态;崩溃为 BLOCKED;解释 V1-I32)。`test-generate` 由 `test_data` 写 ST10 记录;生成之前的拒绝不写记录。`test-generate` 中带停止码的停止(TEST 集合不足的 ST10、数据目录的 ST12)目前只留在命令输出中,不写第 10–12 步的实验记录(第二个工作提交第 2 轮 code-reviewer 的 MAJOR;登记为 `reports/DEFERRED_MINORS.md` 的 IC-50,在阶段 C 的报告提交中;交 Review Gate):出现时保留输出,报告 Owner,不运行 test-evaluate。
++**一般规则**:任何停止都由 `run_v1.py` 写出实验记录(`results/experiment_record_<steps1-9|steps10-12>_<开始时间>.json`,状态为停止条件规定的状态),最后一行 `RESULT: FAIL`;实验记录写明停止所在的步骤(解释 V1-I33)。一步之中由该步的判定引起的停止(ST1、ST11、ST2、ST14、ST4、ST5、ST19)先写并提交该步的记录;该步记录写出之前、在训练或重载评测中途发生的停止(例如训练或评测中的 ST6,训练或评测开始时的 ST7、ST9,保存 checkpoint 之前的 ST18)不写该步的记录,只留下已完成的训练的 run 记录(第 6 节早停核对中,该步的项列为 `NOT_PRODUCED`,注明“停止所在步骤,未写记录”)。例外:`formal` 在第 1 步开始之前停止(ST8、代码未提交、连续性检查、批准缺失)时记录只写在 `<work>/`,不写入仓库;`test-evaluate` 在本进程写出标记之前:没有停止码的拒绝(代码未提交、连续性检查、已评过、授权或批准、checkpoint 文件缺失或大小不符、checkpoint 在 CPU 上读不出或重算的 `state_sha256` 不等(第 3.9 节)、提交前提)不写记录(TEST 未评);已提交的记录缺失时抛出普通异常(按崩溃处理:不写记录,打印回溯);带停止码的协议停止(ST7、ST8、ST9、ST10、ST12)写出并提交第 10–12 步的实验记录(状态为该停止的状态,TEST 未开始);写出标记之后的任何停止或崩溃都写记录并提交(停止的状态;崩溃为 BLOCKED;解释 V1-I32)。记录的提交或推送本身失败时,记录留在工作区,日志写明,报告 Owner。`test-generate` 由 `test_data` 写 ST10 记录;生成之前不带停止码的拒绝不写记录(只留日志,Executor 报告 Owner)。`test-generate` 中带停止码的停止(TEST 集合不足的 ST10、冻结文件或输入或数据目录的 ST12):生成器把停止写入 `<work>/test_generate_stop_<开始时间>.json`,`test-generate` 据此写出并提交第 10–12 步的实验记录(状态为该停止的状态,停止的步骤为第 10 步,TEST 未评测;Review Gate 对阶段 C 的裁决第 3 项,IC-50,做法同 Pilot);之后报告 Owner,不运行 test-evaluate。每份实验记录的停止写明所在的步骤(第 6 节的早停核对读这一项;解释 V1-I33)。
+ 
+ **重跑与恢复**:一次 E1-V1 是同一台机器、同一个 `<work>` 上的一串命令。formal 已提交第 1 步记录之后再次运行 formal 被拒绝;`<work>` 中没有 `device_ledger.json` 的 test-generate 与 test-evaluate 被拒绝。崩溃或停止之后是否、从哪一步重新开始,由 Owner 决定(ST9 的“从第 10 节第 2 步重新开始”同样需要 Owner 指令)。
+ 
+@@ -255,7 +257,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ | ST7 | 累计 GPU 时间超过 H = 9 小时,或下一步会超过 | 停并报告进度。GPU 时间记在 `<work>/gpu_clock.json`(跨进程累计) |
+ | ST8 | 设备或库版本不满足第 0 节 | BLOCKED;`formal` 在第 1 步之前停下。检查第 1 节各项 |
+ | ST9 | 某次运行开始时设备全名与首次记录不同 | 整批作废,BLOCKED;由 Owner 决定在设备全名一致的机器上从第 10 节第 2 步重新开始 |
+-| ST10 | TEST 部分超限,TEST 集合不足,或 Executor 与 data-auditor 的 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED;报告 Owner。超限与计数不同由 `test-evaluate` 在写标记之前判定并写实验记录(第 3.8 节第 4、5 项);TEST 集合不足出现在 `test-generate` 中,只留命令输出(IC-50) |
++| ST10 | TEST 部分超限,TEST 集合不足,或 Executor 与 data-auditor 的 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED;报告 Owner。超限与计数不同由 `test-evaluate` 在写标记之前判定并写实验记录(第 3.8 节第 4、5 项);TEST 集合不足出现在 `test-generate` 中,由它写出并提交第 10–12 步的实验记录(上文“一般规则”;IC-50) |
+ | ST11 | 预检的 E > 7.875 小时 | 停止;BLOCKED;报告 Owner |
+ | ST12 | 数据、manifest、模板、候选、模型或分词器版本与冻结值不同 | 停止;BLOCKED;不得改动冻结文件来通过 |
+ | ST13 | 选择冻结记录提交并推送之前出现 TEST 文件 | IMPLEMENTATION_FAIL;本次 E1-V1 作废 |
+@@ -276,17 +278,19 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ 
+ ## 6. 终止前核对与终止机器(协议第 10 节第 13 步、第 14 节;ST17)
+ 
+-1. 第 12 步的两份实验记录与全部结果都已推送;`run_v1.py termination-check` 的自检为 `RESULT: PASS`(第 3.10 节)。
+-2. Executor 调用 data-auditor(固定的第一句;防范对象原文),要求它在一个**新的克隆**中核对:`git clone --branch metrix-e1-v1-protocol-v1 https://github.com/leotree2020/OpenMythos.git <新目录>`(只含已推送的分支,不访问 `<work>`),用自写脚本 (1) 确认 `DATA_MANIFEST.json reported_values` 的每个文件与字段都存在;(2) 从入库的逐单位值独立重算全部汇总值、CI、iso 插值、匹配状态、结论词与最终状态,与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);报告比对项数、不一致数与清单缺项数。
++**早停**(Review Gate 对阶段 C 的裁决第 4 项,IC-74;解释 V1-I33):正式运行在第 12 步之前因停止条件结束时(例如 ST1、ST2、ST3、ST11、ST14、ST19,`test-generate` 的 ST10 或 ST12,`test-evaluate` 在标记之前的 ST10),协议第 14 节“协议要求报告的每个数值”读作“已执行的各步所要求报告的数值”。终止前核对在这种情形下核对:(a) 工作区干净且全部记录已推送;(b) 已执行各步对应的 `reported_values` 项存在(停止所在步骤之前各步的全部项,以及停止的命令写出的步骤记录与 run 记录,即实验记录 `Actual.records_written` 所列),并可由 data-auditor 从入库的逐单位值重算;(c) 其余的项逐条列为 `NOT_PRODUCED`,写明停止的步骤与停止码,并注明该项的步骤是停止所在的步骤(部分执行:停止的命令没有写出这份记录)还是未执行的步骤。(a)(b) 满足时结论为 `PASS_EARLY_STOP`。停止所在步骤中未写出的项怎样看待(“已执行”还是“未执行”),交 Review Gate 确认(`reports/impl/IMPL_C2_REPORT.md`);在确认之前按本段执行。只有带停止码的停止才是“因停止条件结束”:实验记录中的停止没有停止码(崩溃,或不带停止码的拒绝、提交或推送失败)时,自检结论为 `FAIL`(写明原因),Executor 报告 Owner,由 Owner 决定。下面第 1–4 项照样执行,其中的 `PASS` 在早停时读作 `PASS_EARLY_STOP`。`formal` 在第 1 步开始之前停止时(ST8、批准缺失等),仓库中没有任何记录(实验记录只写在 `<work>`),自检为 `FAIL`;Executor 把 `<work>` 中的实验记录与命令输出报告 Owner,由 Owner 决定(本手册与解释都没有为这种情形规定核对)。
++
++1. 全部记录都已推送(全部步骤完成时:第 12 步的两份实验记录与全部结果;早停时:已写出的记录与实验记录);`run_v1.py termination-check` 的自检为 `RESULT: PASS`(结论 `PASS` 或 `PASS_EARLY_STOP`,第 3.10 节)。
++2. Executor 调用 data-auditor(固定的第一句;防范对象原文),要求它在一个**新的克隆**中核对:`git clone --branch metrix-e1-v1-protocol-v1 https://github.com/leotree2020/OpenMythos.git <新目录>`(只含已推送的分支,不访问 `<work>`),用自写脚本 (1) 确认 `DATA_MANIFEST.json reported_values` 的每个文件与字段都存在(早停时:已执行各步的项,未执行的项列为 `NOT_PRODUCED`,写明停止的步骤与停止码);(2) 从入库的逐单位值独立重算全部汇总值、CI、iso 插值、匹配状态、结论词与最终状态(早停时:已执行各步的),与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);D2 的对错由每题 4 个字母分数与正确选项的序号重算(第 3.9 节);报告比对项数、不一致数与清单缺项数。
+    - 正式核对的文件名(都匹配冻结的 reported_values 路径 `audit/termination_check.*`):
+      - 脚本 `metrix/e1-v1/audit/termination_check.formal.py`;
+      - 完整 stdout `metrix/e1-v1/audit/termination_check.formal.txt`;
+      - 结论 `metrix/e1-v1/audit/termination_check.formal.md`;
+-     - reported_values 要求的字段 `result` 所在的文件 `metrix/e1-v1/audit/termination_check.formal.json`,内容至少为 `{"result": "PASS" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>}`。
++     - reported_values 要求的字段 `result` 所在的文件 `metrix/e1-v1/audit/termination_check.formal.json`,内容至少为 `{"result": "PASS"、"PASS_EARLY_STOP" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>}`;早停时另有 `"not_produced": [<逐条:文件、数值、停止的步骤、停止码>]`。
+    - 不用 `.log` 等会被根目录 `.gitignore` 忽略的扩展名。
+    - 阶段 C 在 CPU 上用冒烟输出做过同样的演练(`reports/impl/IMPL_C_REPORT.md`,在阶段 C 的报告提交中写出)。演练的脚本 `audit/termination_check.py` 也匹配这个路径,但它不是正式核对:不得覆盖或修改它;`run_v1.py termination-check --include-auditor` 会把它算作已存在,所以正式核对是否通过只看 `termination_check.formal.json` 的 `result`。
+-3. 结论为 PASS(`termination_check.formal.json` 的 `result` 为 `PASS`,不一致数 0、缺项数 0):Executor 只 `git add` `audit/termination_check.formal.*` 与审查记录(提交前 `git check-ignore -v` 对这些路径应无输出),提交并推送(证据提交),报告 Owner。
+-4. **只有在第 3 项的提交推送之后,Owner 才可以终止(Terminate)机器。** 结论不是 PASS:ST17,不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件(由 Review Gate 决定做法),重新核对。
++3. 结论为 PASS 或 PASS_EARLY_STOP(`termination_check.formal.json` 的 `result` 为 `PASS` 或 `PASS_EARLY_STOP`,不一致数 0、缺项数 0):Executor 只 `git add` `audit/termination_check.formal.*` 与审查记录(提交前 `git check-ignore -v` 对这些路径应无输出),提交并推送(证据提交),报告 Owner。
++4. **只有在第 3 项的提交(结论 `PASS` 或 `PASS_EARLY_STOP`)推送之后,并且 Owner 明确同意之后,才可以终止(Terminate)机器**(Review Gate 对阶段 C 的裁决第 4 项)。结论不是 PASS 或 PASS_EARLY_STOP:ST17,不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件(由 Review Gate 决定做法),重新核对。
+ 
+ ## 7. 预计时长与费用
+ 
+@@ -295,9 +299,9 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
+ | 项 | 估计 | 出处 |
+ |---|---|---|
+ | GPU 累计时间(第一次加载模型到 TEST 评测结束;ST7 读这个量) | **6.66 小时**:Gate D 0.40、曲线 3.60、S/Y 0.40、G0.8 0.09、TEST 2.11、预检 0.06;乘安全系数 1.2 为 7.99 小时(H = 9 小时,ST11 界限 7.875 小时) | 协议第 12 节 |
+-| 租用时长 | **约 10 小时** = GPU × 1.2 + 2 小时(环境安装、下载、CPU 数据步骤、等待 Owner 两次批准与 data-auditor 的两次核对);逐次人工批准时等待更长,按实际计 | 协议第 12 节 |
+-| GPU 费用(每小时 2.14 美元,Owner 阶段 C 消息第 13(c) 项) | 按 GPU 时间约 6.66 × 2.14 ≈ 14.3 美元(乘 1.2 为 17.1 美元);按租用时长约 10 × 2.14 ≈ **21.4 美元** | 协议第 12 节 |
++| 租用时长 | **约 10 小时** = GPU × 1.2 + 2 小时(环境安装、下载、CPU 数据步骤、等待 Owner 两次批准与 data-auditor 的两次核对);另加写 TEST 标记之前在 CPU 上核对 checkpoint 的约 25–30 分钟(最坏约 50 分钟;第 3.9 节),合计约 10.5 小时;逐次人工批准时等待更长,按实际计 | 协议第 12 节;第 3.9 节 |
++| GPU 费用(每小时 2.14 美元,Owner 阶段 C 消息第 13(c) 项) | 按 GPU 时间约 6.66 × 2.14 ≈ 14.3 美元(乘 1.2 为 17.1 美元);按租用时长约 10.5 × 2.14 ≈ **22.5 美元**(checkpoint 核对的最坏情形约 10.85 小时,约 23.2 美元) | 协议第 12 节;第 3.9 节 |
+ | 磁盘费用 | 600 GB Container disk 按 Runpod 当时公布的 Container disk 单价计:费用 = 600 GB × 单价(美元 / GB / 小时;平台按月公布时 ÷ 730)× 租用小时数。本手册不写死单价;Owner 在租用页面确认单价,并据此确认余额(第 1 节) | — |
+-| 合计 | 约 21.4 美元 + 磁盘费用;余额按此另留余量(例如再加 50%,覆盖等待批准的时间与 ST 停止后的报告时间) | — |
++| 合计 | 约 22.5 美元 + 磁盘费用;余额按此另留余量(例如再加 50%,覆盖等待批准的时间与 ST 停止后的报告时间) | — |
+ 
+ 预检之后,以 `results/preflight_record.json` 的 `preflight.estimate_hours` 为准(E 不乘安全系数;E > 7.875 小时即 ST11);实际 GPU 时间记在 `<work>/gpu_clock.json`。
+diff --git a/metrix/e1-v1/reports/impl/PROVENANCE.md b/metrix/e1-v1/reports/impl/PROVENANCE.md
+index ab6f4e8..fff3d58 100644
+--- a/metrix/e1-v1/reports/impl/PROVENANCE.md
++++ b/metrix/e1-v1/reports/impl/PROVENANCE.md
+@@ -14,7 +14,9 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+   阶段名;差异写入 `reports/impl/b/provenance_diffs.txt`,输出 `reports/impl/b/provenance_check*.txt`)。
+ - 阶段 B 改动或新增的行在“改动摘要”中以“阶段 B:”标出;阶段 C 的以“阶段 C:”标出。阶段 C 用同一脚本的副本
+   `reports/impl/c/provenance_check.py`(只改输出路径与阶段名;差异写入 `reports/impl/c/provenance_diffs.txt`,输出
+-  `reports/impl/c/provenance_check*.txt`)。
++  `reports/impl/c/provenance_check*.txt`)。阶段 C 补丁(Review Gate 对阶段 C 的裁决)的改动以“阶段 C 补丁:”标出,用同一脚本的
++  副本 `reports/impl/c2/provenance_check.py`(只改输出路径与阶段名;差异写入 `reports/impl/c2/provenance_diffs.txt`,输出
++  `reports/impl/c2/provenance_check*.txt`)。
+ - 路径相对 `metrix/e1-v1/`(来源相对仓库根目录)。
+ 
+ | V1 文件 | 来源 | 来源 blob | 状态 | 改动摘要 |
+@@ -27,7 +29,7 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `src/metrix_e1v1/data.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 修改 | V1 的参数(Y/F 比的区间读自 `DATA_MANIFEST.json y_ratio.rule`);输入增加 D2 的两个 parquet(TEST 只求整文件哈希与读文件尾行数);生成顺序加入 Pilot fact 的重新生成与预置集合;每个文件一生成即与参考哈希比对;general DEV 移到 `damage_data.py`;`verify` 不再重新生成(九个文件都有参考哈希);辅助文件 `pilot_facts.jsonl`(V1-I3) |
+ | `src/metrix_e1v1/damage_data.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 部分移植 | 来源中 `build_general_dev` 与行前缀正则(D1 窗口的构造);D1 DEV 的 L8、L6 排除、D2(MMLU)DEV、D1 / D2 TEST 的构造(只能经 `leakage.verify_authorization`,阶段 A 一律拒绝)、字母 token 检查(HALTED)为新写。阶段 B 第二个工作提交:docstring 中阶段 A 的拒绝改为授权 |
+ | `src/metrix_e1v1/leakage.py` | `metrix/e1-pilot/src/metrix_e1/leakage.py` | `884b934253ab8f91d3d58b14a9c729183cbf1019` | 修改 | L1–L8(规则、上限、语料读自 V1 的 `SPLIT_MANIFEST.json`);L6、L8 按 D1、D2 分别计数(V1-I4);L7;`V1StringMatcher`(V1-I5);TEST 部分与 `TestAuthorization` 改为 V1 的输入,`verify_authorization` 在阶段 A 一律拒绝;命令增加 `--damage-manifest`,两个 manifest 与冻结提交逐字节比对。阶段 B 第二个工作提交:`verify_authorization` 去掉阶段 A 的无条件拒绝,改为经 `testgate.verify` 核对;`TestAuthorization` 增加 Gate 0、Gate D 记录的 sha256。阶段 C 第一个工作提交:`verify_authorization` 可带 TEST 会话,会话中不 fetch(裁决第 3 项,IB-24) |
+-| `src/metrix_e1v1/interpretations.py` | `metrix/e1-pilot/src/metrix_e1/interpretations.py` | `a0eeb882df9e6c888223e989e2b8f679de5b1108` | 修改 | 结构(`PENDING`、`pending`、`pending_problem`)保留;条目换为 V1-I1 至 V1-I6;B1–B25 不重复(按协议第 0 节作为协议条文适用)。阶段 B:V1-I1 至 V1-I6 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(裁决第 1 项);新增 V1-I7 起(PENDING);`as_records()`;第二个工作提交:V1-I18 至 V1-I23。阶段 C 第一个工作提交:V1-I7 至 V1-I24 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(对阶段 B 的裁决第 1 项);新增 V1-I25(IB-37,裁决第 4 项,ACCEPTED)。阶段 C 第二个工作提交:V1-I26 至 V1-I32(PENDING);第 1 轮审查后 V1-I32 的文字按第 10–12 步实验记录的写法改写 |
++| `src/metrix_e1v1/interpretations.py` | `metrix/e1-pilot/src/metrix_e1/interpretations.py` | `a0eeb882df9e6c888223e989e2b8f679de5b1108` | 修改 | 结构(`PENDING`、`pending`、`pending_problem`)保留;条目换为 V1-I1 至 V1-I6;B1–B25 不重复(按协议第 0 节作为协议条文适用)。阶段 B:V1-I1 至 V1-I6 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(裁决第 1 项);新增 V1-I7 起(PENDING);`as_records()`;第二个工作提交:V1-I18 至 V1-I23。阶段 C 第一个工作提交:V1-I7 至 V1-I24 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(对阶段 B 的裁决第 1 项);新增 V1-I25(IB-37,裁决第 4 项,ACCEPTED)。阶段 C 第二个工作提交:V1-I26 至 V1-I32(PENDING);第 1 轮审查后 V1-I32 的文字按第 10–12 步实验记录的写法改写。阶段 C 补丁(Review Gate 对阶段 C 的裁决第 1、2、4 项):V1-I26 至 V1-I32 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”;V1-I1(IC-6)、V1-I23(IC-19)、V1-I30(第 2 项)、V1-I32(IC-52、IC-50、第 5 项)的文字按代码改写;新增 V1-I33(IC-74,早停时的终止前核对,ACCEPTED) |
+ | `src/metrix_e1v1/approvals.py` | — | — | 新写 | 协议第 16 节、ST16:读取并校验 `approvals/<序号>_<事件>.md`,已推送才接受,有条件批准的条件由代码判定(V1-I1、V1-I2)。阶段 B:“条件”一行必需,“无”当且仅当没有条件代码块(裁决第 5 项;V1-I7)。阶段 C 第一个工作提交:`require` 可带 `at_commit`(TEST 会话中以标记提交为已推送的状态,不 fetch;裁决第 3 项,IB-24) |
+ | `src/metrix/e1_v1/__init__.py` | `metrix/e1-pilot/src/metrix/e1_pilot/__init__.py` | `3e5469f54da836a3efc2d48c05e3b6e6e5918c96` | 修改 | 只有 docstring |
+ | `src/metrix/e1_v1/check_leakage.py` | `metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py` | `8bb2c5dc888ab9fbab41f0ce62a4f9440a21d386` | 修改 | 模块名与命令行(`SPLIT_MANIFEST.json leakage_checks.command`) |
+@@ -37,7 +39,7 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `tests/test_st12.py` | `metrix/e1-pilot/tests/test_st12.py` | `7b599e2b2871778e8ecd27319197b4d9330f4bfb` | 修改 | 测试 15:五个冻结文件、工作区逐字节(含换行)、`PROTOCOL_FROZEN` 的文件哈希、数据行与出处列、九个输入文件、十个输出文件(三个位置)。阶段 B:两个 TEST 来源(D2 TEST parquet、`eval_sets.jsonl`)不再复制或改字节,改为符号链接(只求整文件哈希、读文件尾行数),篡改用例换成人造文件(DEV parquet 或冻结 manifest 的字节改一个字节;裁决第 4 项)。阶段 C 第一个工作提交:`frozen.load` 只有 `repo_root` 一个参数(IA-1) |
+ | `tests/test_leakage.py` | `metrix/e1-pilot/tests/test_leakage.py` | `548d43602937d5110af431e1d31939711b41ac04` | 修改 | L1–L8(L7 在测试 1);L6、L8 的 D1 与 D2;L8 匹配的边界;命令的失败退出改为进程内(数据文件都有参考哈希) |
+ | `tests/test_approvals.py` | — | — | 新写 | 测试 11。阶段 B:“条件”一行必需与“无”的规则 |
+-| `tests/test_damage_data.py` | — | — | 新写 | TEST 构造在当前状态下拒绝;在本进程内替换拒绝后,用人造的假 TEST 行核对规则;D2 题面与字母检查。阶段 B:PENDING 的解释从 V1-I7 起;第二个工作提交:替换 PENDING 后由授权拒绝。阶段 C 第一个工作提交:解释全部 ACCEPTED;PENDING 时拒绝改为在本进程内加入一个 PENDING 条目来测;当前状态下的拒绝原因。阶段 C 第二个工作提交:阶段 C 的解释为 PENDING |
++| `tests/test_damage_data.py` | — | — | 新写 | TEST 构造在当前状态下拒绝;在本进程内替换拒绝后,用人造的假 TEST 行核对规则;D2 题面与字母检查。阶段 B:PENDING 的解释从 V1-I7 起;第二个工作提交:替换 PENDING 后由授权拒绝。阶段 C 第一个工作提交:解释全部 ACCEPTED;PENDING 时拒绝改为在本进程内加入一个 PENDING 条目来测;当前状态下的拒绝原因。阶段 C 第二个工作提交:阶段 C 的解释为 PENDING。阶段 C 补丁:解释全部 ACCEPTED,`pending()` 为空;修改后的文字 |
+ | `requirements.lock` | `metrix/e1-pilot/requirements.lock` | `c6f0eb58c3817b6c4d9d6902a03a950a31f8af61` | 依赖行相同 | 注释头改为 V1(新增依赖:无) |
+ | `approvals/TEMPLATE.md` | — | — | 新写 | 批准文件的模板(第 16 节;不是批准)。阶段 B:“条件”一行必需(无条件写“无”) |
+ | `.gitignore` | — | — | 新写 | 阶段 C 第一个工作提交(data-auditor 第 1 轮 F-1):根目录 `.gitignore` 的 `runs` 一行忽略 `results/runs/<run>.json`(reported_values 的路径);本文件只把 `results/runs/` 重新纳入 |
+@@ -58,19 +60,19 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `src/metrix_e1v1/stops.py` | `metrix/e1-pilot/src/metrix_e1/stops.py` | `9c9e64bc7abb9417796c738f3b96f5b4bdce6e1e` | 修改 | 阶段 B 第二个工作提交:ST1–ST13 按协议第 13 节改写(动作文字:V1 条目写有“→”的取其后文字,否则取 Pilot 冻结提交该行的动作格,并附上 V1 条目对事件或界限的改动);ST14–ST19 新写;ST15 的事前拒绝 `require_margin_record`(V1-I18)。阶段 C 第一个工作提交:ST3 的动作取协议第 10 节第 6 步“停,不跑其余训练”(`st3_action`;裁决第 7 项,IB-55) |
+ | `src/metrix_e1v1/compute.py` | `metrix/e1-pilot/src/metrix_e1/compute.py` | `771cc28e1de02e78b0afddc133ee0a987741b968` | 修改 | 阶段 B 第二个工作提交:确定性、设备、设备名记录、GPU 时间保留;ST11 改为协议第 12 节的公式(常数读自冻结的公式行,替换 B17);ST18 磁盘检查;B17 的估算与评测单位删去 |
+ | `src/metrix_e1v1/testgate.py` | `metrix/e1-pilot/src/metrix_e1/testgate.py` | `14a03a16c3c83727a204e6dd5849b93980843776` | 修改 | 阶段 B 第二个工作提交:分支与仓库读自冻结文件;授权改为已推送的 Gate 0、Gate D、选择冻结记录与 test_generation 批准(V1-I22);ST10 记录与 data-auditor 文件按 L6、L8 的 D1、D2 计数;标记列出每个模型及其评测部分与 test_evaluation 批准;要评的模型集合与各模型的部分由已推送的记录推出(`test_models`:N、F@d0、S、Y 与选择冻结记录中的括号 checkpoint,同一 checkpoint 合并部分,重复的 state_sha256 拒绝;V1-I23)。阶段 C 第一个工作提交:`verify` 在 TEST 会话中只核对标记提交、不 fetch(裁决第 3 项,IB-24);`test_models` 要求 N 的哈希等于已推送的 `results/n_dev_record.json` 中 N 的 `state_sha256`(裁决第 8 项,IB-47)。阶段 C 第二个工作提交:`test_models` 与 `_pushed`、`_run_checkpoint` 可读冒烟仓库的记录(`mode_name`,只用于冒烟的合成 TEST 阶段;V1-I27);`finish_test_evaluation` 把 `results/test_details/` 的逐单位值与结果在同一提交中推送 |
+-| `src/metrix_e1v1/test_data.py` | `metrix/e1-pilot/src/metrix_e1/test_data.py` | `ce354d7444d5cfa86100ea4c7548e08f61ed2714` | 修改 | 阶段 B 第二个工作提交:第 10 步的驱动改为 V1 的三个 TEST 文件(test_qa、general_test、d2_test)与 testgate 的授权;当前状态下拒绝运行。阶段 C 第一个工作提交:docstring(当前状态下拒绝的原因)。阶段 C 第二个工作提交:docstring(当前状态下拒绝的原因) |
++| `src/metrix_e1v1/test_data.py` | `metrix/e1-pilot/src/metrix_e1/test_data.py` | `ce354d7444d5cfa86100ea4c7548e08f61ed2714` | 修改 | 阶段 B 第二个工作提交:第 10 步的驱动改为 V1 的三个 TEST 文件(test_qa、general_test、d2_test)与 testgate 的授权;当前状态下拒绝运行。阶段 C 第一个工作提交:docstring(当前状态下拒绝的原因)。阶段 C 第二个工作提交:docstring(当前状态下拒绝的原因)。阶段 C 补丁:`--stop-record`,带停止码的停止写入停止文件后再抛出;主体移入 `generate_test`(第 3 项,IC-50) |
+ | `src/metrix_e1v1/record.py` | `metrix/e1-pilot/src/metrix_e1/record.py` | `aa914ca8d3dafd420fab68cf42766ebe4dc7e216` | 修改 | 阶段 B 第二个工作提交:结果记录的必需字段读自 reported_values;实验记录模板读自 Pilot 冻结提交;已推送记录的读取(`pushed_record`);Pilot 的 Gate 0 / 冻结记录内容检查删去(由 testgate 承担) |
+-| `src/metrix_e1v1/termination.py` | — | — | 新写 | 阶段 B 第二个工作提交:协议第 14 节、第 10 节第 13 步的自检。阶段 C 第一个工作提交:有 ST10 记录时读取两份文件,data-auditor 的计数文件须有 L6、L8 并对应同一组 TEST 文件(V1-I24 的“reads both files”;IB-56) |
++| `src/metrix_e1v1/termination.py` | — | — | 新写 | 阶段 B 第二个工作提交:协议第 14 节、第 10 节第 13 步的自检。阶段 C 第一个工作提交:有 ST10 记录时读取两份文件,data-auditor 的计数文件须有 L6、L8 并对应同一组 TEST 文件(V1-I24 的“reads both files”;IB-56)。阶段 C 补丁:早停时的核对(PASS_EARLY_STOP、NOT_PRODUCED、(a) 工作区干净且已推送;第 4 项,V1-I33);TEST details 的 D2 行须有正确选项的序号(第 2 项);code-reviewer 第 1 轮 MAJOR 1、2:不带停止码的停止不进入早停(FAIL),停止所在步骤的 NOT_PRODUCED 项另行标注 |
+ | `tests/test_gate.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 9 与 Gate 0、T1–T3。阶段 C 第一个工作提交:主比较每个种子的 CI 也为 97.5%(V1-I25) |
+ | `tests/test_stops.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 8、13 与各停止条件。阶段 C 第一个工作提交:ST3 的动作(裁决第 7 项) |
+-| `tests/test_testgate.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 12(临时仓库中的人造 TEST 行)。阶段 C 第一个工作提交:当前状态下的拒绝原因;IB-24(标记到结果之间不 fetch)、IB-47(N 的哈希)的测试。阶段 C 第二个工作提交:经由 `evaluate.evaluate_model` 的 IB-24 测试(IC-1);当前状态的 docstring |
+-| `tests/test_termination.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 14 的阶段 B 形式与记录规则。阶段 C 第一个工作提交:data-auditor 计数文件的内容检查(V1-I24) |
++| `tests/test_testgate.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 12(临时仓库中的人造 TEST 行)。阶段 C 第一个工作提交:当前状态下的拒绝原因;IB-24(标记到结果之间不 fetch)、IB-47(N 的哈希)的测试。阶段 C 第二个工作提交:经由 `evaluate.evaluate_model` 的 IB-24 测试(IC-1);当前状态的 docstring。阶段 C 补丁:docstring(不再有 PENDING) |
++| `tests/test_termination.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 14 的阶段 B 形式与记录规则。阶段 C 第一个工作提交:data-auditor 计数文件的内容检查(V1-I24)。阶段 C 补丁:早停(PASS_EARLY_STOP、NOT_PRODUCED、缺文件、工作区不干净、未推送、停止不写步骤);D2 行的正确选项序号;第 2 轮之前:不带停止码的停止为 FAIL,停止所在步骤的项另行标注 |
+ | `run_v1.py` | `metrix/e1-pilot/run_pilot.py` | `3ee2e0b43e4d763e5758f7658a36109733ec3363` | 修改 | 阶段 C 第二个工作提交:唯一入口的五个命令(formal、smoke、test-generate、test-evaluate、termination-check;Task Order 第 4 节);formal 没有缩减选项;fetch-model 移到 `metrix_e1v1.models` |
+-| `src/metrix_e1v1/pipeline.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中的结构(命令对象、记录的写出与提交、停止检查、设备与 GPU 时间、冒烟的记录式停止、实验记录、TEST 评测的只评一次与拒绝)按 V1 改写;协议第 10 节第 1–13 步、冒烟仓库(V1-I18)、批准(V1-I28)、ST7 的事前判断(V1-I29)、TEST 的逐单位值(V1-I30)、Z0 的评测(V1-I31)、实验记录(V1-I32)为新写。第 1 轮审查后(code-reviewer 第 1 轮):第 11 步写标记之前做 ST12(`data.verify`)并核对 checkpoint 文件(`check_checkpoint_files`;对应来源中写标记之前的 checkpoint 核对);写标记之前带停止码的协议停止写入第 10–12 步的实验记录(对应来源的 `run_test_evaluate`);冒烟第 10–11 步的拒绝要有已知的拒绝原因(`refusal_reason`) |
++| `src/metrix_e1v1/pipeline.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中的结构(命令对象、记录的写出与提交、停止检查、设备与 GPU 时间、冒烟的记录式停止、实验记录、TEST 评测的只评一次与拒绝)按 V1 改写;协议第 10 节第 1–13 步、冒烟仓库(V1-I18)、批准(V1-I28)、ST7 的事前判断(V1-I29)、TEST 的逐单位值(V1-I30)、Z0 的评测(V1-I31)、实验记录(V1-I32)为新写。第 1 轮审查后(code-reviewer 第 1 轮):第 11 步写标记之前做 ST12(`data.verify`)并核对 checkpoint 文件(`check_checkpoint_files`;对应来源中写标记之前的 checkpoint 核对);写标记之前带停止码的协议停止写入第 10–12 步的实验记录(对应来源的 `run_test_evaluate`);冒烟第 10–11 步的拒绝要有已知的拒绝原因(`refusal_reason`)。阶段 C 补丁:TEST details 的 D2 行记正确选项的序号(第 2 项);`run_test_generate` 读生成器的停止文件,写出并提交第 10–12 步实验记录(第 3 项,IC-50);`Run.current_step`、停止记下步骤、`records_written`(第 4 项,V1-I33);`cpu_base_model`、`verify_checkpoint_hashes`,写标记之前在 CPU 上重算每个 checkpoint 的 `state_sha256`(第 5 项,IC-54) |
+ | `src/metrix_e1v1/models.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中 `smoke_config`、`check_model_dir`、`fetch_model`(以及 `metrix/e1-pilot/src/metrix_e1/train.py` 的 `fetch_model_config`);冒烟小模型的完整配置与其 sha256(Owner 阶段 C 消息第 14 项);命令行 |
+ | `src/metrix_e1v1/synthetic.py` | — | — | 新写 | 阶段 C 第二个工作提交:冒烟测试中人造的学习量与损伤序列(第 6.4–6.8、9.3–9.4 节的完整计算)与合成的 TEST 阶段记录(V1-I27) |
+ | `tests/test_run_v1.py` | — | — | 新写 | 阶段 C 第二个工作提交:五个命令与正式模式无缩减、冒烟第 2 步的模式、ST3 之后不再训练(裁决第 7 项,IC-13)、人造序列的完整计算、对真实冒烟输出的测试 14(裁决第 5 项;IC-7 的 N 哈希);第 1 轮审查后测试 14 也核对冒烟中两个命令的拒绝原因 |
+-| `tests/test_step11.py` | — | — | 新写 | 阶段 C 第二个工作提交(code-reviewer 第 1 轮后):第 11 步的计算(`points_from_freeze`、`test_result_content`,经选择冻结记录的 JSON 往返,含 MATCHED、MATCH_FAILED 与兼为括号端点的 F@d0)、TEST 的 ST7 事前判断、`model_of` 与写标记之前的 checkpoint 文件核对、写标记之前的 ST12、`run_test_evaluate` 的各分支(V1-I32)、`refuse_if_test_evaluated`、`formal_approvals`、`start_checks`、冒烟拒绝的判据 |
++| `tests/test_step11.py` | — | — | 新写 | 阶段 C 第二个工作提交(code-reviewer 第 1 轮后):第 11 步的计算(`points_from_freeze`、`test_result_content`,经选择冻结记录的 JSON 往返,含 MATCHED、MATCH_FAILED 与兼为括号端点的 F@d0)、TEST 的 ST7 事前判断、`model_of` 与写标记之前的 checkpoint 文件核对、写标记之前的 ST12、`run_test_evaluate` 的各分支(V1-I32)、`refuse_if_test_evaluated`、`formal_approvals`、`start_checks`、冒烟拒绝的判据。阶段 C 补丁:D2 行的正确选项序号;`verify_checkpoint_hashes`(改一个字节、截断、哈希不同);损坏 checkpoint 时 test-evaluate 在 GPU 时钟与标记之前停止;生成器的停止文件与 `run_test_generate` 的第 10–12 步实验记录 |
+ 
+ `metrix/` 以外的改动(Task Order 第 3 节第 8 条 (a);不是复制):`.claude/agents/code-reviewer.md`、`.claude/agents/data-auditor.md`,
+ 只改正文中指向 E1-PILOT 的路径与协议名,data-auditor 的可写目录增加 `metrix/e1-v1/audit/`;frontmatter 的 `name` 与 `tools`
+diff --git a/metrix/e1-v1/src/metrix_e1v1/interpretations.py b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+index 3382e03..1f39875 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/interpretations.py
++++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+@@ -5,9 +5,12 @@ not repeated here. New readings of the E1-V1 protocol are registered as V1-I<n>
+ V1-I1 to V1-I6 (stage A) were accepted by Review Gate on 2026-11-29 (ruling on stage A, item 1; scope E1-V1 until its
+ end; tasks/IMPL_B_OWNER_MESSAGE.md). V1-I7 to V1-I24 (stage B) were accepted by Review Gate on 2026-11-29 (ruling on
+ stage B, item 1; scope E1-V1 until its end; tasks/IMPL_C_OWNER_MESSAGE.md); V1-I25 is the reading IB-37 that the same
+-ruling (item 4) registered and accepted. Readings first registered in stage C (from V1-I26) are PENDING_REVIEW_GATE
+-and listed in reports/impl/IMPL_C_REPORT.md. None of them changes a threshold, an arm, a metric or a step.
+-While any entry is PENDING, every TEST path refuses (pending_problem(); leakage.verify_authorization), as in the Pilot.
++ruling (item 4) registered and accepted. V1-I26 to V1-I32 (stage C) were accepted by Review Gate on 2026-11-29 (ruling
++on stage C, item 1; scope E1-V1 until its end; tasks/IMPL_C2_OWNER_MESSAGE.md), with the texts of V1-I1, V1-I23, V1-I30
++and V1-I32 amended as the ruling prescribes (items 1 and 2); V1-I33 is the reading of the early stop that the same
++ruling (item 4, IC-74; not covered by the protocol) registered and accepted. None of them changes a threshold, an arm,
++a metric or a step. While any entry is PENDING, every TEST path refuses (pending_problem();
++leakage.verify_authorization), as in the Pilot.
+ """
+ PENDING = "PENDING_REVIEW_GATE"
+ # Review Gate ruling on stage A, 2026-11-29, item 1 (scope: E1-V1 until its end; tasks/IMPL_B_OWNER_MESSAGE.md).
+@@ -15,6 +18,9 @@ ACCEPTED_A = "ACCEPTED（Review Gate 2026-11-29）"
+ # Review Gate ruling on stage B, 2026-11-29, items 1 and 4 (scope: E1-V1 until its end; tasks/IMPL_C_OWNER_MESSAGE.md):
+ # the status text the ruling prescribes, which is the same text as ACCEPTED_A.
+ ACCEPTED_B = "ACCEPTED（Review Gate 2026-11-29）"
++# Review Gate ruling on stage C, 2026-11-29, items 1 and 4 (scope: E1-V1 until its end; tasks/IMPL_C2_OWNER_MESSAGE.md):
++# the status text the ruling prescribes, which is the same text as ACCEPTED_A and ACCEPTED_B.
++ACCEPTED_C = "ACCEPTED（Review Gate 2026-11-29）"
+ 
+ ENTRIES = (
+     {"id": "V1-I1", "status": ACCEPTED_A, "stage": "A", "where": "approvals.require, approvals.pushed_bytes, errors.ApprovalRefused",
+@@ -26,7 +32,12 @@ ENTRIES = (
+              "approval', IMPLEMENTATION_FAIL by protocol 9.6 and 13, which the refusal prevents, so the refusal is not "
+              "labelled ST16. When several pushed files approve the same event, all must be valid and the highest 序号 "
+              "is used. The layout of a file is approvals/TEMPLATE.md (rows 序号, 事件, 收到时间(UTC), 收到时间(JST) with "
+-             "JST = UTC + 9 h; the original text between two '=====' lines)."},
++             "JST = UTC + 9 h; the original text between two '=====' lines). TEST 评测会话中（TEST 标记提交到结果提交之间）不 fetch，"
++             "只在本地核对 (Review Gate ruling on stage C, 2026-11-29, item 1, IC-6): in the TEST evaluation session, "
++             "between the TEST marker commit and the result commit, the approval is read at the marker commit, which "
++             "begin_test_evaluation checked to be the remote branch's latest commit when it pushed the marker, and only "
++             "HEAD and the working tree are checked locally (approvals.require(at_commit=...); ruling on stage B, item "
++             "3, IB-24)."},
+     {"id": "V1-I2", "status": ACCEPTED_A, "stage": "A", "where": "approvals.parse, approvals.CONDITION_KINDS",
+      "protocol": "16 (有条件的批准须在执行之前入库,并写明条件如何判定)",
+      "text": "The conditions of a conditional approval are written as a JSON list in a fenced block 'approval-conditions' "
+@@ -154,7 +165,9 @@ ENTRIES = (
+      "protocol": "9.5 (标记写明要评的全部 checkpoint 的 state_sha256), 10 step 11",
+      "text": "The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts, derived "
+              "by testgate.test_models from the pushed records (not given by the caller): N (qa, em, cb, d1, d2; the "
+-             "hash of the loaded base model), F at d0 (named F-seed<s>@<dose index of d0>) and S, Y at their last pass "
++             "hash of the loaded base model, which must equal the state_sha256 of N in the pushed "
++             "results/n_dev_record.json, otherwise the TEST path is refused: Review Gate ruling on stage B, item 8, "
++             "IB-47; ruling on stage C, item 1, IC-19), F at d0 (named F-seed<s>@<dose index of d0>) and S, Y at their last pass "
+              "(S-seed<s>, Y-seed<s>), 3 seeds each, with the hashes of their pushed run records (qa, em), and every "
+              "checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2). A checkpoint that "
+              "is both F at d0 and a bracket end is one model with the union of the parts; two names with one "
+@@ -174,14 +187,14 @@ ENTRIES = (
+              "97.5% CIs (percentiles 1.25 and 98.75) like the seed-average CI; every other comparison uses 95% CIs for "
+              "both (deferred item IB-37 of stage B, registered and accepted by Review Gate on 2026-11-29, ruling on "
+              "stage B item 4)."},
+-    # ------------------------------------------------------------------- stage C (PENDING; IMPL_C_REPORT.md)
+-    {"id": "V1-I26", "status": PENDING, "stage": "C", "where": "mode.smoke_preflight_mode, pipeline.step2",
++    # ----------------------------------------------------- stage C (ACCEPTED, ruling on stage C, items 1, 2 and 4)
++    {"id": "V1-I26", "status": ACCEPTED_C, "stage": "C", "where": "mode.smoke_preflight_mode, pipeline.step2",
+      "protocol": "10 step 2 (预检); Implementation Task Order section 7 (冒烟跑通第 1–9 步)",
+      "text": "The smoke test's step 2 runs F, L and A in smoke mode (its reductions, the CPU, its label) stopped after "
+              "the protocol's preflight step count (mode.timing_only, as the preflight mode on the A100: no dose point, "
+              "no MARGIN_RECORD needed); its timings and its ST11 estimate are smoke values (ST11 is recorded as 'would "
+              "stop' in smoke mode, not judged)."},
+-    {"id": "V1-I27", "status": PENDING, "stage": "C", "where": "synthetic.test_stage, pipeline.run_smoke",
++    {"id": "V1-I27", "status": ACCEPTED_C, "stage": "C", "where": "synthetic.test_stage, pipeline.run_smoke",
+      "protocol": "Implementation Task Order sections 7 (第 10–11 步只测拒绝; 终止前核对的演练), 11 (reported_values 无缺项); "
+                  "protocol 14",
+      "text": "The smoke test's TEST paths only refuse, so the records of steps 10-11 that reported_values names "
+@@ -191,13 +204,13 @@ ENTRIES = (
+              "models that the smoke's selection freeze record and run records give (testgate.test_models, with the "
+              "IB-47 check), through the computation of the formal step 11 (pipeline.test_result_content); every such "
+              "record is labelled smoke and synthetic. The termination drill then checks the complete list."},
+-    {"id": "V1-I28", "status": PENDING, "stage": "C", "where": "pipeline.formal_approvals",
++    {"id": "V1-I28", "status": ACCEPTED_C, "stage": "C", "where": "pipeline.formal_approvals",
+      "protocol": "16 (租卡与 H、H 或方案的任何改动), 12 (缩减方案须开新的协议版本), 13 ST16",
+      "text": "The command formal is the action the approval gpu_rental ('租卡与 H') permits: it refuses to start "
+              "unless that approval is pushed and valid (approvals.require). A pushed approval of plan_change makes it "
+              "refuse too: this code runs only the frozen plan, and a changed plan or H needs a new protocol version "
+              "(protocol 12), so a plan change is not executed by this implementation."},
+-    {"id": "V1-I29", "status": PENDING, "stage": "C", "where": "pipeline.Run.run_seconds, eval_seconds, test_look_ahead",
++    {"id": "V1-I29", "status": ACCEPTED_C, "stage": "C", "where": "pipeline.Run.run_seconds, eval_seconds, test_look_ahead",
+      "protocol": "10 (任何一步若会使累计时间超过 H,按 ST7 停下), 12, 13 ST7",
+      "text": "ST7's 'would exceed H' is judged before each training run with the preflight timings: one base load, "
+              "the run's steps x its method's per-step time (S, Y, Z0, P+ at F's), its DEV evaluations x t_ev and the "
+@@ -206,34 +219,76 @@ ENTRIES = (
+              "TEST evaluation (t_load, a reload per checkpoint, each model at the two TEST ratios of the frozen ST11 "
+              "formula: the first for N and the bracket checkpoints, the second for F at d0, S and Y). Before the "
+              "preflight the look-ahead is 0."},
+-    {"id": "V1-I30", "status": PENDING, "stage": "C", "where": "pipeline.unit_rows, pipeline.test_details_rows",
+-     "protocol": "14 (逐单位值也写入入库的结果文件; TEST 文件只入库 sha256), 0 (读取 TEST 数据)",
++    {"id": "V1-I30", "status": ACCEPTED_C, "stage": "C", "where": "pipeline.unit_rows, pipeline.test_details_rows",
++     "protocol": "14 (逐单位值也写入入库的结果文件; 从逐单位值独立重算汇总值; TEST 文件只入库 sha256), 0 (读取 TEST 数据)",
+      "text": "The committed per-unit TEST values (results/test_details/<model>.json) are per question the 4 candidate "
+              "scores, the answer's index among the candidates (from candidates.json, not TEST), correctness, "
+              "prediction and top-2 gap; per fact Score, EM, AllCorrect (N also CB); per D1 window domain, doc_id, n_w "
+-             "and NLL; per D2 item its index, the 4 letter scores, correctness, prediction and top-2 gap. No question, "
+-             "window or item text, no token id, no generated text and no D2 answer letter is committed; the complete "
+-             "TEST evaluations stay in <work>/test_evaluations."},
+-    {"id": "V1-I31", "status": PENDING, "stage": "C", "where": "pipeline.step4",
++             "and NLL; per D2 item its index, the index (0-3) of the correct option, the 4 letter scores, "
++             "correctness, prediction and top-2 gap. The correct option's index is written to the result files only "
++             "after the TEST evaluation (each model's file after its evaluation, committed with the TEST result), so "
++             "that D2 correctness can be recomputed from the 4 letter scores and that index as protocol 14 requires "
++             "(the fact QA rows carry the answer's index the same way; Review Gate ruling on stage C, 2026-11-29, "
++             "item 2, IC-36, IC-49). No question, window or item text, no token id and no generated text is "
++             "committed; the complete TEST evaluations stay in <work>/test_evaluations."},
++    {"id": "V1-I31", "status": ACCEPTED_C, "stage": "C", "where": "pipeline.step4",
+      "protocol": "7.5 G-D1 (重载后的每个参数张量与 N … 相等; Z0 与 N 的 DEV 评测逐单位比较), 4 (Z0: F 的完整训练流程)",
+      "text": "Z0's DEV evaluation is the one F's code path makes in place at Z0's last pass (train.dose_point_handler, "
+              "which also saves the always-saved checkpoint); the tensor comparison with N is made on the checkpoint "
+              "reloaded from disk, whose state_sha256 must equal the saved one (otherwise IMPLEMENTATION_FAIL). G-D4 "
+              "evaluates P+ seed 101 in place and again after the reload."},
+-    {"id": "V1-I32", "status": PENDING, "stage": "C", "where": "pipeline.run_formal, run_test_evaluate, final_record",
++    {"id": "V1-I32", "status": ACCEPTED_C, "stage": "C",
++     "where": "pipeline.run_formal, run_test_generate, run_test_evaluate, final_record; test_data.main (--stop-record)",
+      "protocol": "14 (实验记录写两份: 第 1–9 步一份, 第 10–12 步一份), 9.6",
+      "text": "The experiment record of steps 1-9 has the status NOT_TESTED when the steps complete without a stop "
+              "(Gate 0 and Gate D are in Actual; the final status follows step 11), and the stop's status otherwise; "
+-             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate: TEST "
+-             "counts as begun by this process when the marker file was absent when the command started and is present "
+-             "in the working tree after the stop (begin_test_evaluation can raise after writing it). Before that, a "
+-             "refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker "
+-             "present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and "
+-             "commit preconditions) writes no record (TEST was not evaluated; the Owner reads the log), and a protocol "
+-             "stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the record of steps 10-12 "
+-             "with the stop's status (TEST not begun). Once TEST counts as begun, that record is always written and "
+-             "committed; its status is the final status of 9.7 on completion, otherwise the stop's status (BLOCKED "
+-             "for a crash or a stop without a status)."},
++             "a formal run that stops before step 1 began writes its record to <work> only. A stop of the frozen "
++             "files (ST12 of frozen.load) while a command builds its Run, before any of its steps, writes no record "
++             "at all: the command ends with the traceback, which is the log (ruling on stage C, item 1, IC-52 (b)). "
++             "test-generate (step 10; ruling on stage C, item 3, IC-50): a stop with a code raised by the TEST "
++             "generator (ST10: too few TEST units, protocol 7.2; ST12 of the frozen files, the inputs or the data "
++             "directory) is "
++             "written by the generator to a stop file in <work> and the command writes and commits the record of "
++             "steps 10-12 with the stop's status (TEST not evaluated), as the Pilot did; the generator's refusals "
++             "without a stop code write no record (the log only; the Executor reports them to the Owner). The "
++             "structural refusals of the ST10 gate without a stop code (testgate.st10_check before stops.st10, IC-78) "
++             "likewise leave the log only. test-evaluate: TEST counts as begun by this process when the marker file "
++             "was absent when the command started and is present in the working tree after the stop "
++             "(begin_test_evaluation can raise after writing it). Before that, a refusal without a stop code (the "
++             "code not committed, the continuity checks, a TEST result or marker present, the TEST authorization, a "
++             "checkpoint file missing or with another size, a checkpoint whose state_sha256 recomputed on the CPU "
++             "is not the pushed one or that cannot be read (ruling on stage C, item 5), the checkout and commit "
++             "preconditions) writes no record (TEST was not evaluated; the Owner reads the log); a committed record "
++             "that step 11 reads and that is missing raises record.NotCommitted, an ordinary exception, so it takes "
++             "the path of a crash, and a crash before the marker writes no record and is raised with its traceback "
++             "(IC-52 (a), (c)); a protocol stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12 of the inputs or "
++             "the data directory) writes and commits the record of steps 10-12 with the stop's status (TEST not "
++             "begun). Once TEST counts as begun, that record is always written; its status is the final status of "
++             "9.7 on completion, otherwise the stop's status (BLOCKED for a crash or a stop without a status). A "
++             "record is committed and pushed with the records of the command not yet committed; when that commit or "
++             "push itself fails, the record stays in the working tree: after a stop the failure is logged and the "
++             "Owner decides, and for a command that completed without a stop the failure is raised (BLOCKED) "
++             "(final_record; IC-52 (c)). The stop of each record names the step it stopped at (V1-I33)."},
++    # ------------------------------------------------- registered and accepted by the ruling on stage C, item 4 (IC-74)
++    {"id": "V1-I33", "status": ACCEPTED_C, "stage": "C",
++     "where": "termination.check (PASS_EARLY_STOP, NOT_PRODUCED), pipeline.actual_of (records_written), stop step",
++     "protocol": "14 (终止前核对: 协议要求报告的每个数值), 10 step 13, 13 ST17; not covered for an early stop",
++     "text": "When the formal run ends before step 12 because of a stop, '协议要求报告的每个数值' of protocol 14 is read "
++             "as '已执行的各步所要求报告的数值' (the values that the executed steps are required to report). The "
++             "experiment records name the step each stop happened in and the step and run records each command wrote "
++             "(records_written). "
++             "termination-check then checks: (a) the working tree is clean and every record is pushed (HEAD is the "
++             "remote branch's latest commit); (b) every reported_values item of an executed step exists -- the items "
++             "of the steps before the stop step and every record the stopped command wrote -- and its values are "
++             "recomputed from the committed per-unit values by the data-auditor (protocol 14 (2)); (c) every other "
++             "item is listed as NOT_PRODUCED with the step of the stop and its stop code, and whether its step is "
++             "the stop step (partially executed: the stopped command wrote no such record, e.g. a stop during a "
++             "training run or a reload of the step) or a step not executed. With (a) and (b) the conclusion is "
++             "PASS_EARLY_STOP. A stop without a stop code (a crash, or a refusal without a code) is not a stop "
++             "condition: the run did not end 'because of a stop condition', so the check fails (FAIL, the reason "
++             "named) and the Owner decides. The machine may be terminated only after PASS or PASS_EARLY_STOP "
++             "is pushed and the Owner has explicitly agreed (RUNBOOK_A100_V1.md section 6; Review Gate ruling on "
++             "stage C, 2026-11-29, item 4)."},
+ )
+ 
+ 
+diff --git a/metrix/e1-v1/src/metrix_e1v1/pipeline.py b/metrix/e1-v1/src/metrix_e1v1/pipeline.py
+index 4dfe3b8..f7ca64d 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/pipeline.py
++++ b/metrix/e1-v1/src/metrix_e1v1/pipeline.py
+@@ -32,12 +32,18 @@ Commands (run_v1.py; every command prints RESULT: PASS / RESULT: FAIL, exit 0 on
+                   recorded as "would stop" and the run continues.
+   test-generate   step 10, on the Owner's pushed approval: python -m metrix_e1v1.test_data as a subprocess (--out
+                   <work>/test), which commits the ST10 record; the data-auditor's TEST counts follow outside this
+-                  command (audit/st10_test_counts.json).
+-  test-evaluate   step 11: TEST evaluated once (testgate.begin_test_evaluation, every model of the marker through
++                  command (audit/st10_test_counts.json). A stop with a code of the generator (ST10: too few TEST
++                  units; ST12 of the frozen files, the inputs or the data directory) is written to a stop file in
++                  <work> and this command writes and commits the
++                  experiment record of steps 10-12 (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50).
++  test-evaluate   step 11: before the marker, every checkpoint of the marker read on the CPU with the GPU clock not
++                  open and its state_sha256 recomputed (verify_checkpoint_hashes; ruling on stage C, item 5); TEST
++                  evaluated once (testgate.begin_test_evaluation, every model of the marker through
+                   evaluate.evaluate_model(split="test"), the computations of step 11, testgate.finish_test_evaluation
+                   with the per-unit TEST details), then step 12's second experiment record.
+-  termination-check  step 13, the Executor's self-check (termination.check); the data-auditor's check in a fresh
+-                  clone follows (RUNBOOK_A100_V1.md).
++  termination-check  step 13, the Executor's self-check (termination.check: PASS, or PASS_EARLY_STOP when the run
++                  ended before step 12 because of a stop, V1-I33); the data-auditor's check in a fresh clone follows
++                  (RUNBOOK_A100_V1.md).
+ 
+ Directories. <work> (outside the repository; refused inside it) holds the data files, the checkpoints, the preflight
+ checkpoint, the device ledger and the GPU clock (formal), the TEST files and the complete TEST evaluations (formal;
+@@ -48,6 +54,7 @@ Continuity (start_checks). One formal E1-V1 is one sequence of commands on one m
+ step record is committed, formal refuses to run again (a restart is the Owner's decision, RUNBOOK_A100_V1.md), and
+ test-generate / test-evaluate refuse a --work without the device ledger (ST9 and ST7 read it).
+ """
++import copy
+ import dataclasses
+ import gc
+ import json
+@@ -98,11 +105,13 @@ GITIGNORES = (".gitignore", FZ.V1_REL + "/.gitignore")
+ SMOKE_GIT = ["-c", "user.name=metrix-smoke", "-c", "user.email=metrix-smoke@invalid", "-c", "commit.gpgsign=false"]
+ 
+ # Per-unit fields of the committed results (protocol 14: every per-unit value; no question, window or item text, no
+-# token ids). TEST D2 rows carry no answer letter (only its correctness): no TEST content is committed.
++# token ids). D2 rows carry the index (0-3) of the correct option on DEV and on TEST (Review Gate ruling on stage C,
++# 2026-11-29, item 2; V1-I30): D2 correctness is recomputed from the 4 letter scores and that index; on TEST it is
++# written to results/test_details/ only after the TEST evaluation (write_test_detail, after each model's evaluation).
+ QA_KEYS = ("fact_id", "template_id", "answer_index", "scores", "K", "correct", "prediction", "top2_gap")
+ D1_KEYS = ("domain", "doc_id", "n_w", "nll")
+ D2_KEYS = {"dev": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap"),
+-           "test": ("item", "scores", "correct", "prediction", "top2_gap")}
++           "test": ("item", "answer_index", "scores", "correct", "prediction", "top2_gap")}
+ EM_KEYS = ("fact_id", "template_id", "em")
+ 
+ 
+@@ -242,6 +251,7 @@ class Run:
+         self.written, self.uncommitted = [], []
+         self.code_commit = None
+         self.step1_started = False
++        self.current_step = None                        # the step in progress (the stop step of a stop; V1-I33)
+         self.approvals = {}
+ 
+     # -- output
+@@ -303,6 +313,7 @@ class Run:
+         """ST12 before every step: PROTOCOL_FROZEN and the five frozen files (frozen.load), from step 2 on also the
+         inputs and the whole data directory (data.verify); ST13: no TEST file in the data or TEST directory before
+         the selection freeze record is committed and pushed; the commit and push preconditions."""
++        self.current_step = k
+         self.fz = FZ.load(self.root)
+         if k > 1:
+             D.verify(self.fz, self.inputs, self.data_dir)
+@@ -954,8 +965,14 @@ def final_record(r, part, status, actual, nxt, stop=None):
+     return path
+ 
+ 
++def records_written(r):
++    """The records this command wrote into the repository's results (step and run records), as repository paths: the
++    termination check of an early stop requires each of them (V1-I33)."""
++    return sorted({r.rel(p) for p in r.written if not Path(p).name.startswith("experiment_record_")})
++
++
+ def actual_of(r):
+-    a = {"runs_completed": sorted(r.runs), "smoke_stops": r.smoke_stops}
++    a = {"runs_completed": sorted(r.runs), "smoke_stops": r.smoke_stops, "records_written": records_written(r)}
+     if getattr(r, "gate_d", None):
+         a["gate_d"] = r.gate_d
+         a["positive_control"] = {"G-D3": r.gate_d["d1_conditions"], "D2": r.gate_d["d2_conditions"]}
+@@ -1022,10 +1039,11 @@ def run_formal(r):
+                "RUNBOOK_A100_V1.md); run_v1.py test-generate")
+     except ProtocolStop as e:
+         status = e.status or "NOT_TESTED"
+-        stop, nxt = stop_dict(e), "report to the Owner (stop %s)" % (e.stop,)
++        stop, nxt = dict(stop_dict(e), step=r.current_step), "report to the Owner (stop %s)" % (e.stop,)
+         r.log("STOP: %s" % e)
+     except Exception as e:           # noqa: BLE001 -- a crash: the record is written, then the crash is raised
+-        crash, stop, nxt = e, {"code": None, "status": None, "message": "crash: %r" % (e,)}, "report to the Owner"
++        crash, nxt = e, "report to the Owner"
++        stop = {"code": None, "status": None, "message": "crash: %r" % (e,), "step": r.current_step}
+     finally:
+         r.close_clock()
+     final_record(r, "steps1-9", status, actual_of(r), nxt, stop)
+@@ -1034,9 +1052,10 @@ def run_formal(r):
+     return stop is None, status
+ 
+ 
+-def test_generate_command(r, out):
+-    return [sys.executable, "-m", "metrix_e1v1.test_data", "--inputs", str(r.inputs), "--data", str(r.data_dir),
+-            "--out", str(out)]
++def test_generate_command(r, out, stop_record=None):
++    cmd = [sys.executable, "-m", "metrix_e1v1.test_data", "--inputs", str(r.inputs), "--data", str(r.data_dir),
++           "--out", str(out)]
++    return cmd + (["--stop-record", str(stop_record)] if stop_record is not None else [])
+ 
+ 
+ def subprocess_env():
+@@ -1046,15 +1065,33 @@ def subprocess_env():
+     return env
+ 
+ 
++TEST_GENERATE_STEP, TEST_EVALUATE_STEP = 10, 11       # protocol section 10 steps 10 and 11 (the stop step, V1-I33)
++
++
+ def run_test_generate(r):
+     """Step 10 (formal, after the Owner's approval of test_generation is pushed): test_data.main as a subprocess
+-    with --out <work>/test; its output passes through. Returns its exit code."""
++    with --out <work>/test and --stop-record <work>/test_generate_stop_<start>.json; its output passes through.
++    When the generator stopped with a stop code (it wrote the stop file: ST10, too few TEST units; ST12 of the frozen
++    files, the inputs or the data directory), the experiment record of steps 10-12 is written and committed with the
++    stop's status (TEST not evaluated), as the Pilot did (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50;
++    V1-I32). A refusal without a stop code leaves the log only. Returns the generator's exit code."""
+     if not r.mode.formal:
+         raise ImplementationFail("TEST is generated in formal mode only")
++    r.code_commit = TG.code_commit(r.root)
+     start_checks(r, "test-generate")
+-    cmd = test_generate_command(r, r.work / TEST_DIR)
++    stop_file = r.work / ("test_generate_stop_%s.json" % r.started)
++    cmd = test_generate_command(r, r.work / TEST_DIR, stop_file)
+     r.log("running %s" % " ".join(cmd))
+-    return subprocess.run(cmd, cwd=str(r.root), check=False, env=subprocess_env()).returncode
++    rc = subprocess.run(cmd, cwd=str(r.root), check=False, env=subprocess_env()).returncode
++    if stop_file.exists():
++        s = json.loads(stop_file.read_text(encoding="utf-8"))
++        stop = {"code": s["code"], "status": s["status"], "message": s["message"], "step": TEST_GENERATE_STEP}
++        present = sorted(n for n in TG.TEST_FILES if (r.work / TEST_DIR / n).exists())
++        r.log("STOP at step 10 (stop %s; TEST not evaluated): %s" % (s["code"], s["message"]))
++        final_record(r, "steps10-12", s["status"], {"stopped": s["message"], "test_begun": False,
++                                                    "test_files_present": present, "records_written": []},
++                     "report to the Owner (stop %s at step 10; TEST is not evaluated)" % s["code"], stop)
++    return rc
+ 
+ 
+ def test_details_rows(ev):
+@@ -1163,12 +1200,10 @@ def checkpoint_of(r, name, run_records):
+ 
+ 
+ def check_checkpoint_files(r, models, run_records):
+-    """Before the TEST marker (the Pilot's step 11 did the same, metrix/e1-pilot/src/metrix_e1/pilot.py): every
+-    checkpoint the marker will name is a file at the committed run record's path with the run record's size (bytes),
+-    and the run record's state_sha256 is the one of testgate.test_models. A missing or truncated file stops TEST before
+-    it begins (BLOCKED, no stop code), not after the marker. The file is not hashed here (that would add an unbudgeted
+-    read of every checkpoint); the state_sha256 of each reloaded model is checked against the marker's before its
+-    evaluation (testgate.require_test_session)."""
++    """Before the TEST marker, first and cheaply: every checkpoint the marker will name is a file at the committed run
++    record's path with the run record's size (bytes), and the run record's state_sha256 is the one of
++    testgate.test_models. A missing or truncated file stops TEST before it begins (BLOCKED, no stop code), not after
++    the marker. The content of each file is checked next, on the CPU (verify_checkpoint_hashes)."""
+     for name, m in models.items():
+         if name == "N":
+             continue
+@@ -1181,6 +1216,50 @@ def check_checkpoint_files(r, models, run_records):
+                                    name, p, size, ck["bytes"], ck["state_sha256"], m["state_sha256"]))
+ 
+ 
++def cpu_base_model(r):
++    """A fresh base model (N) on the CPU, without opening the GPU clock (formal: the pinned model of
++    <inputs>/qwen_model, its files checked against the frozen revision once per command; smoke: the random small
++    model). For verify_checkpoint_hashes."""
++    mdir = MD.model_dir(r.inputs)
++    if r.mode.formal:
++        if r.model_files is None:
++            r.model_files = MD.check_model_dir(r.fz, mdir, weights=True)
++        return T.load_model(mdir, "cpu")
++    cfg, rec = MD.smoke_config(r.fz, r.inputs)
++    r.smoke_model_record = rec
++    return MD.smoke_model(cfg, "cpu")
++
++
++def verify_checkpoint_hashes(r, models, run_records, cpu_base):
++    """Review Gate ruling on stage C, 2026-11-29, item 5 (IC-54): before the TEST marker is written, on the CPU and
++    with the GPU clock not open, every checkpoint of the marker's models (all but N) is read from its file and its
++    state_sha256 recomputed: a full checkpoint loaded into a copy of `cpu_base` (N on the CPU), an L checkpoint
++    rebuilt as V1-I11 states (the base's state_sha256 checked, the LoRA modules applied as in training, the adapter
++    loaded; train.reload_checkpoint). It must equal the state_sha256 of the pushed run record and of the marker's
++    model. A file that cannot be read or rebuilt, or another hash: stop, the marker is not written, BLOCKED (no stop
++    code; TEST not begun; V1-I32), report to the Owner. Returns {model name: recomputed state_sha256}."""
++    out = {}
++    for name, m in models.items():
++        if name == "N":
++            continue
++        spec, ck = checkpoint_of(r, name, run_records)
++        try:
++            model, sha = T.reload_checkpoint(ck["path"], lambda: copy.deepcopy(cpu_base), r.contract, spec, r.mode)
++        except Exception as e:       # noqa: BLE001 -- unreadable or not rebuildable: TEST does not begin
++            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): checkpoint %s (%s) cannot be "
++                               "read and rebuilt on the CPU: %r; report to the Owner" % (name, ck["path"], e)) from e
++        del model
++        gc.collect()
++        if sha != ck["state_sha256"] or sha != m["state_sha256"]:
++            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): checkpoint %s (%s): "
++                               "state_sha256 %s recomputed on the CPU, %s in the pushed run record, %s for the "
++                               "marker; report to the Owner" % (name, ck["path"], sha, ck["state_sha256"],
++                                                                m["state_sha256"]))
++        out[name] = sha
++        r.log("checkpoint %s: state_sha256 recomputed on the CPU equals the pushed one" % name)
++    return out
++
++
+ def model_of(r, name, run_records, base):
+     """The model of a marker name: 'N' (the loaded base model), otherwise its checkpoint (checkpoint_of) reloaded
+     from the path of the committed run record."""
+@@ -1204,8 +1283,11 @@ def test_evaluate(r):
+     result or marker (read-only), the TEST authorization (testgate.authorize: fetched, the pushed records and the
+     approval of test_generation), ST12 (the inputs and the data directory, data.verify, as at the start of every
+     step; the frozen files were checked when this Run was built), ST8, the TEST rows, the committed records step 11
+-    reads, the base model's state_sha256, the checkpoint files of the marker's models (check_checkpoint_files), the
+-    ST7 look-ahead of the whole TEST evaluation. testgate.begin_test_evaluation (the approval of
++    reads; then on the CPU with the GPU clock not open: N loaded and its state_sha256, the marker's models
++    (testgate.test_models: N's hash against the pushed N DEV record, IB-47), the checkpoint files
++    (check_checkpoint_files) and every checkpoint read and its state_sha256 recomputed (verify_checkpoint_hashes;
++    ruling on stage C, item 5); then the ST7 look-ahead of the whole TEST evaluation (ST9; the GPU clock opens), N
++    loaded on the GPU with the CPU's state_sha256. testgate.begin_test_evaluation (the approval of
+     test_evaluation, ST10 from the committed records, N's hash against the pushed N DEV record, IB-47; the marker
+     committed and pushed). Then every model of the marker is loaded and evaluated once with
+     evaluate.evaluate_model(split="test") (none of these calls fetches: IB-24); its complete evaluation goes to
+@@ -1229,17 +1311,24 @@ def test_evaluate(r):
+         recs[kind], _ = R.committed_json(r.root, name)
+     runs = {s.name: R.committed_json(r.root, "%s/runs/%s.json" % (RES, s.name))[0] for s in r.plan}
+     r.pre = recs["preflight"]["preflight"]["measured_seconds"]
++    cpu_base = cpu_base_model(r)                    # the CPU, the GPU clock not open (ruling on stage C, item 5)
++    base_sha = T.state_sha256(cpu_base)
++    tip = TG.check_checkout(r.fz, r.root)
++    models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
++    check_checkpoint_files(r, models, runs)
++    verify_checkpoint_hashes(r, models, runs, cpu_base)
++    del cpu_base
++    gc.collect()
+     full_dir = r.work / TEST_FULL_DIR
+     full_dir.mkdir(parents=True, exist_ok=True)
+     session, head = None, None
+     try:
+-        r.before_run()
+-        base = r.base_model()
+-        base_sha = T.state_sha256(base)
+-        tip = TG.check_checkout(r.fz, r.root)
+-        models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
+-        check_checkpoint_files(r, models, runs)
+         r.before_run(test_look_ahead(r, models))
++        base = r.base_model()
++        gpu_sha = T.state_sha256(base)
++        if gpu_sha != base_sha:
++            raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): N loaded on the device has "
++                               "state_sha256 %s, on the CPU %s; report to the Owner" % (gpu_sha, base_sha))
+         session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root)
+         r.log("TEST marker committed and pushed (%s); %d models, each evaluated once" % (session.marker_commit,
+                                                                                          len(models)))
+@@ -1280,12 +1369,17 @@ def run_test_evaluate(r):
+     """The command test-evaluate (V1-I32). TEST counts as begun by this process when the marker file was absent when
+     the command started and is present in the working tree now (begin_test_evaluation may raise after writing it).
+     Before that: a refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker
+-    present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and commit
+-    preconditions) writes nothing (nothing was evaluated; the Owner reads the log); a crash writes nothing and is
+-    raised; a protocol stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the experiment record
+-    of steps 10-12 with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the
+-    stop's status; BLOCKED for a crash or a stop without a status) is written and committed whatever happens, and a
+-    crash is raised again. TestAlreadyEvaluated writes nothing. Returns (completed without a stop, status)."""
++    present, the TEST authorization, a checkpoint file missing or with another size or state_sha256 -- recomputed on
++    the CPU, ruling on stage C item 5 --, the checkout and commit preconditions) writes nothing (nothing was evaluated;
++    the Owner reads the log); a crash writes nothing and is raised -- this includes a committed record that step 11
++    reads and that is missing (record.NotCommitted is not a ProtocolStop; IC-52 (a)); a protocol stop with a code (ST7
++    look-ahead, ST8, ST9, ST10, ST12 of the inputs or the data directory) writes the experiment record of steps 10-12
++    with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the stop's status;
++    BLOCKED for a crash or a stop without a status) is written whatever happens, and a crash is raised again. A written
++    record is committed and pushed unless that commit or push fails (final_record: then it stays in the working tree
++    and the failure is logged). The stop names step 11 (V1-I33). The frozen files' ST12 is raised while the Run is
++    built, before this function (no record; IC-52 (b)). TestAlreadyEvaluated writes nothing. Returns (completed
++    without a stop, status)."""
+     status, stop, crash = None, None, None
+     marker_before = (r.root / TG.MARKER_REL).exists()
+     try:
+@@ -1305,12 +1399,14 @@ def run_test_evaluate(r):
+                 return False, e.status
+         crash = None if isinstance(e, ProtocolStop) else e
+         status = getattr(e, "status", None) or "BLOCKED"
+-        stop = {"code": code, "status": status, "message": str(e)}
++        stop = {"code": code, "status": status, "message": str(e), "step": TEST_EVALUATE_STEP}
+         if began:
+-            actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
++            actual, nxt = ({"stopped": str(e), "test_begun": True, "records_written": []},
++                           "report to the Owner (TEST counts as evaluated)")
+             r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
+         else:
+-            actual, nxt = {"stopped": str(e), "test_begun": False}, "report to the Owner (stop %s; TEST not begun)" % code
++            actual, nxt = ({"stopped": str(e), "test_begun": False, "records_written": []},
++                           "report to the Owner (stop %s; TEST not begun)" % code)
+             r.log("STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s" % (code, e))
+     final_record(r, "steps10-12", status, actual, nxt, stop)
+     if crash is not None:
+diff --git a/metrix/e1-v1/src/metrix_e1v1/termination.py b/metrix/e1-v1/src/metrix_e1v1/termination.py
+index 526f26b..bd44437 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/termination.py
++++ b/metrix/e1-v1/src/metrix_e1v1/termination.py
+@@ -6,25 +6,54 @@ field it names is a top-level key of that JSON file. Patterns: results/runs/<run
+ plan (train.run_plan); results/experiment_record_*.json are the two experiment records (protocol 14: "写两份");
+ "A and B" names two paths, a directory path must be a non-empty directory; audit/termination_check.* is the
+ data-auditor's file (written after this self-check: reported as pending unless include_auditor). The recomputation
+-of the values themselves is the data-auditor's (protocol 14 (2)); this module only checks presence.
++of the values themselves is the data-auditor's (protocol 14 (2)); this module only checks presence. With TEST
++details, every D2 row must carry the index (0-3) of the correct option and the 4 letter scores (Review Gate ruling on
++stage C, 2026-11-29, item 2; V1-I30), so that D2 correctness can be recomputed.
+ 
+-  python -m metrix_e1v1.termination check [--root DIR] [--include-auditor]   (RESULT: PASS / RESULT: FAIL)
++Early stop (Review Gate ruling on stage C, 2026-11-29, item 4, IC-74; V1-I33): when a committed experiment record
++names a stop (its "Stop Conditions" hold a stop with the step it happened in), the formal run ended before step 12
++and the values required are those of the executed steps: (a) the working tree is clean and HEAD is the remote branch's
++latest commit (testgate.check_checkout); (b) every reported_values file of a step before the stop step, and every
++record the stopped commands wrote ("records_written" of their "Actual"), exists with its fields; (c) every other file
++is listed as NOT_PRODUCED with the stop step, code and status, and whether its step is the stop step (partially
++executed: the stopped command wrote no such record) or a step not executed. The conclusion is PASS_EARLY_STOP when (a)
++and (b) hold, otherwise FAIL. The ruling covers a run that ended because of a stop condition: a recorded stop without
++a stop code (a crash, or a refusal without a code) is not one, so it fails the check (FAIL, the reason named; the Owner
++decides). A run without a stop is checked as before (PASS / FAIL); (a) is also checked then when `root` is a git
++working tree (a copy of the tree, as in the smoke drill, is not).
++
++  python -m metrix_e1v1.termination check [--root DIR] [--include-auditor]
++      prints "termination-check result: PASS / PASS_EARLY_STOP / FAIL", then RESULT: PASS (PASS or PASS_EARLY_STOP)
++      or RESULT: FAIL
+ `root` is the repository (or a copy of its metrix/e1-v1/ tree, as in the smoke drill) whose results are checked.
+ 
+ New module.
+ """
+ import argparse
+ import json
++import subprocess
+ import sys
+ from pathlib import Path
+ 
+ from . import contract as C
+ from . import frozen as FZ
+ from . import record as R
++from . import testgate as TG
+ from . import train as T
+ from ._cli import run_guarded
++from .errors import ProtocolStop
+ 
+ AUDITOR_PREFIX = FZ.V1_REL + "/audit/termination_check."
++PASS_EARLY_STOP, NOT_PRODUCED = "PASS_EARLY_STOP", "NOT_PRODUCED"
++RES = R.RESULTS_REL
++EXPERIMENT_PATTERN = RES + "/experiment_record_*.json"
++# Protocol section 10: the step that writes each reported results file (V1-I33). Run records by their method: Z0 and
++# P+ in step 4, F, S and Y in step 6, L and A in step 8. The two experiment records: steps 1-9 and steps 10-12.
++STEP_OF_FILE = {"step1_record.json": 1, "preflight_record.json": 2, "n_dev_record.json": 3, "gate_d_record.json": 4,
++                "margin_record.json": 5, "gate0_record.json": 7, "selection_freeze_record.json": 9,
++                "st10_record.json": 10, "test_evaluation_result.json": 11, "test_details/": 11}
++STEP_OF_METHOD = {"Z0": 4, "P+": 4, "F": 6, "S": 6, "Y": 6, "L": 8, "A": 8}
++SECOND_RECORD_STEP = 10       # the experiment record of steps 10-12 exists when a command of step 10 or later stopped
+ 
+ 
+ def _files(pattern, root, plan):
+@@ -80,11 +109,136 @@ def auditor_counts_problems(root, st10_path):
+     return out
+ 
+ 
++def test_details_problems(root, letters):
++    """Every D2 row of results/test_details/*.json carries the index of the correct option (an integer 0 .. letters-1)
++    and `letters` letter scores (Review Gate ruling on stage C, item 2; V1-I30)."""
++    out = []
++    d = Path(root) / RES / "test_details"
++    for p in sorted(d.glob("*.json")) if d.is_dir() else []:
++        try:
++            rec = json.loads(p.read_text(encoding="utf-8"))
++        except ValueError as err:
++            out.append({"value": "TEST per-unit values", "problem": "%s does not parse: %r" % (p.name, err)})
++            continue
++        units = rec.get("units") if isinstance(rec, dict) else None
++        rows = units.get("d2") if isinstance(units, dict) else None
++        if rows is None:
++            continue
++        bad = [i for i, x in enumerate(rows) if not (
++            isinstance(x, dict) and type(x.get("answer_index")) is int and 0 <= x["answer_index"] < letters
++            and isinstance(x.get("scores"), list) and len(x["scores"]) == letters)]
++        if bad:
++            out.append({"value": "TEST per-unit values", "problem": "%s: %d D2 rows without the correct option's index "
++                        "or the %d letter scores (first row %d)" % (p.name, len(bad), letters, bad[0])})
++    return out
++
++
++def git_state(fz, root):
++    """(a) of V1-I33: (checked, problems). Checked when `root` is the top level of a git working tree: the working tree
++    is clean (no change, no untracked file) and HEAD is the remote branch's latest commit (testgate.check_checkout,
++    which fetches)."""
++    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
++                         check=False)
++    if top.returncode != 0 or Path(top.stdout.strip()).resolve() != Path(root).resolve():
++        return False, []
++    out = []
++    st = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], capture_output=True,
++                        text=True, check=False)
++    if st.returncode != 0 or st.stdout.strip():
++        lines = st.stdout.splitlines()
++        out.append({"value": "(a) working tree", "problem": "the working tree is not clean (%d paths, first %r)" % (
++            len(lines), lines[:3]) if st.returncode == 0 else "git status failed: %s" % st.stderr.strip()})
++    try:
++        TG.check_checkout(fz, root)
++    except ProtocolStop as e:
++        out.append({"value": "(a) pushed", "problem": str(e)})
++    return True, out
++
++
++def experiment_stops(root):
++    """The committed experiment records of `root`: [{file, stop (a dict or None), actual (a dict)}] (V1-I33)."""
++    out = []
++    d = Path(root) / RES
++    for p in sorted(d.glob("experiment_record_*.json")) if d.is_dir() else []:
++        try:
++            rec = json.loads(p.read_text(encoding="utf-8"))
++        except ValueError:
++            continue                    # reported as a problem by the presence check
++        tpl = rec.get("template") if isinstance(rec, dict) else None
++        tpl = tpl if isinstance(tpl, dict) else {}
++        sc, act = tpl.get("Stop Conditions"), tpl.get("Actual")
++        stop = sc.get("stop") if isinstance(sc, dict) else None
++        out.append({"file": p.relative_to(root).as_posix(), "stop": stop if isinstance(stop, dict) else None,
++                    "actual": act if isinstance(act, dict) else {}})
++    return out
++
++
++def step_of(rel, plan):
++    """The protocol section 10 step that writes a reported results file (STEP_OF_FILE, STEP_OF_METHOD)."""
++    name = rel[len(RES) + 1:]
++    if name.startswith("runs/"):
++        run = name[len("runs/"):-len(".json")]
++        return STEP_OF_METHOD[next(s.method for s in plan if s.name == run)]
++    return STEP_OF_FILE[name]
++
++
++def early_stop(records):
++    """The early stop of V1-I33 from the experiment records: None when no record names a stop; otherwise {step, code,
++    status, message, file, written, problems}: the earliest stop step, the records the commands wrote."""
++    stops = [x for x in records if x["stop"] is not None]
++    if not stops:
++        return None
++    problems = [{"value": "early stop", "problem": "%s: the stop names no step" % x["file"]} for x in stops
++                if type(x["stop"].get("step")) is not int]
++    problems += [{"value": "early stop", "problem": "%s: the run ended with a stop without a stop code (%s), not a stop "
++                  "condition of protocol 13: the early-stop check of V1-I33 does not apply; report to the Owner" % (
++                      x["file"], x["stop"].get("message"))} for x in stops if not x["stop"].get("code")]
++    known = [x for x in stops if type(x["stop"].get("step")) is int]
++    first = min(known, key=lambda x: x["stop"]["step"]) if known else stops[0]
++    written = set()
++    for x in records:
++        w = x["actual"].get("records_written", [])
++        if not (isinstance(w, list) and all(isinstance(v, str) for v in w)):
++            problems.append({"value": "early stop", "problem": "%s: records_written is not a list of paths" % x["file"]})
++            continue
++        written |= set(w)
++    return {"step": first["stop"].get("step") if known else None, "code": first["stop"].get("code"),
++            "status": first["stop"].get("status"), "message": first["stop"].get("message"), "file": first["file"],
++            "written": written, "problems": problems}
++
++
++def _required(rel, kind, plan, stop):
++    """Whether an early stop requires a reported file: its step is before the stop step, or a command wrote it."""
++    if stop["step"] is None:
++        return True
++    if kind == "dir":
++        return step_of(rel, plan) < stop["step"] or any(w.startswith(rel) for w in stop["written"])
++    return step_of(rel, plan) < stop["step"] or rel in stop["written"]
++
++
+ def check(fz, root, include_auditor=False):
+-    """Returns {"result": PASS / FAIL, "problems": [...], "pending": [...], "checked": [[file, fields]]}."""
++    """Returns {"result": PASS / PASS_EARLY_STOP / FAIL, "problems": [...], "pending": [...], "checked": [[file,
++    fields]], "not_produced": [...], "early_stop": None or {step, code, status, message, file}, "git_checked": bool}."""
+     root = Path(root)
+-    plan = T.run_plan(C.load(fz))
+-    problems, pending, checked = [], [], []
++    contract = C.load(fz)
++    plan = T.run_plan(contract)
++    stop = early_stop(experiment_stops(root))
++    problems, pending, checked, not_produced = [], [], [], []
++    git_checked, git_problems = git_state(fz, root)
++    problems += git_problems
++    if stop is not None:
++        problems += stop["problems"]
++        if not git_checked:
++            problems.append({"value": "(a)", "problem": "%s is not the top level of a git working tree: (a) cannot be "
++                                                        "checked" % root})
++
++    def gone(value, rel, step):
++        at_stop = step == stop["step"]
++        not_produced.append({"value": value, "file": rel, "status": NOT_PRODUCED, "step": step,
++                             "stop_step": stop["step"], "stop_code": stop["code"], "stop_status": stop["status"],
++                             "reason": ("the stop step (partially executed): the stopped command wrote no such record"
++                                        if at_stop else "step %s not executed" % step)})
++
+     for e in R.reported_entries(fz):
+         is_auditor = any(f.startswith(AUDITOR_PREFIX) for f in e["files"])
+         if is_auditor and not include_auditor:
+@@ -93,9 +247,27 @@ def check(fz, root, include_auditor=False):
+             continue
+         targets = []
+         for pat in e["files"]:
++            if stop is not None and pat == EXPERIMENT_PATTERN:
++                files, _ = _files(pat, root, plan)
++                want = 2 if stop["step"] is None or stop["step"] >= SECOND_RECORD_STEP else 1
++                if len(files) < want:
++                    problems.append({"value": e["value"], "problem": "%d files %s, %d expected for a stop at step %s"
++                                     % (len(files), pat, want, stop["step"])})
++                if want == 1:
++                    gone(e["value"], "%s (the record of steps 10-12)" % pat, SECOND_RECORD_STEP)
++                targets += files
++                continue
+             files, problem = _files(pat, root, plan)
+             if problem:
+                 problems.append({"value": e["value"], "problem": problem})
++            if stop is not None and not is_auditor:
++                kept = []
++                for rel, kind in files:
++                    if _required(rel, kind, plan, stop) or (root / rel).exists():
++                        kept.append((rel, kind))
++                    else:
++                        gone(e["value"], rel, step_of(rel, plan))
++                files = kept
+             targets += files
+         for rel, kind in targets:
+             p = root / rel
+@@ -120,7 +292,11 @@ def check(fz, root, include_auditor=False):
+     st10 = root / R.RESULTS_REL / "st10_record.json"
+     if st10.is_file():
+         problems += auditor_counts_problems(root, st10)
+-    return {"result": "PASS" if not problems else "FAIL", "problems": problems, "pending": pending, "checked": checked}
++    problems += test_details_problems(root, len(contract.evaluation.d2_letters))
++    ok = PASS_EARLY_STOP if stop is not None else "PASS"
++    early = None if stop is None else {k: stop[k] for k in ("step", "code", "status", "message", "file")}
++    return {"result": ok if not problems else "FAIL", "problems": problems, "pending": pending, "checked": checked,
++            "not_produced": not_produced, "early_stop": early, "git_checked": git_checked}
+ 
+ 
+ def main(argv=None):
+@@ -136,10 +312,20 @@ def main(argv=None):
+         print("present: %s %s" % (rel, fields))
+     for p in out["pending"]:
+         print("pending: %s (%s)" % (p["files"], p["reason"]))
++    if out["early_stop"]:
++        s = out["early_stop"]
++        print("early stop: step %s, stop code %s, status %s (%s): %s" % (s["step"], s["code"], s["status"], s["file"],
++                                                                         s["message"]))
++    for p in out["not_produced"]:
++        print("%s: %s (%s): %s; stopped at step %s, stop code %s, status %s" % (
++            NOT_PRODUCED, p["file"], p["value"][:60], p["reason"], p["stop_step"], p["stop_code"], p["stop_status"]))
++    print("(a) working tree clean and pushed: %s" % ("checked" if out["git_checked"] else "not checked (not a git "
++                                                                                          "working tree)"))
+     for p in out["problems"]:
+         print("PROBLEM: %s: %s" % (p["value"][:60], p["problem"]))
+-    print("RESULT: %s" % out["result"])
+-    sys.exit(0 if out["result"] == "PASS" else 1)
++    print("termination-check result: %s" % out["result"])
++    print("RESULT: %s" % ("PASS" if out["result"] in ("PASS", PASS_EARLY_STOP) else "FAIL"))
++    sys.exit(0 if out["result"] in ("PASS", PASS_EARLY_STOP) else 1)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/metrix/e1-v1/src/metrix_e1v1/test_data.py b/metrix/e1-v1/src/metrix_e1v1/test_data.py
+index 8288ab1..0edd60c 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/test_data.py
++++ b/metrix/e1-v1/src/metrix_e1v1/test_data.py
+@@ -6,8 +6,8 @@ Before anything is generated (no TEST row is read or decoded before these hold):
+ the TestAuthorization (testgate.authorize: no PENDING interpretation, the Gate 0, Gate D and selection freeze records
+ committed and pushed, the Owner approval of test_generation pushed); --out outside the repository and without TEST
+ files; ST12 for the inputs and the data directory (data.verify). In the current state of the implementation the
+-authorization refuses (the stage C interpretations V1-I26 onwards are PENDING; no Gate 0, Gate D or selection freeze
+-record and no approval is committed and pushed).
++authorization refuses (no Gate 0, Gate D or selection freeze record and no approval is committed and pushed; nothing is
++PENDING since the Review Gate ruling on stage C, 2026-11-29, item 1).
+ 
+ Then: test_qa.jsonl (every fact x the TEST templates of its relation, fact order then template order; protocol 2.3),
+ general_test.jsonl and d2_test.jsonl (damage_data.build_d1_test, build_d2_test: 7.2 with the exclusions of 3; too few
+@@ -16,12 +16,21 @@ the ST10 record is written (testgate.write_st10_record) and committed and pushed
+ L6 / L8 TEST counts and the TEST evaluation follow outside this command. A push refused after generation: TEST counts
+ as generated (the record in the working tree refuses any further generation), BLOCKED, the Owner decides (C1 ruling 2).
+ 
+-  python -m metrix_e1v1.test_data --inputs DIR --data DIR --out DIR      (RESULT: PASS / RESULT: FAIL)
++Stops with a code (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50; V1-I32): when this command is given
++--stop-record FILE (a path outside the repository that does not exist yet; run_v1.py test-generate gives one under
++<work>), a protocol stop with a stop code raised by it -- ST10 (too few TEST units, protocol 7.2), ST12 (the frozen
++files, the inputs or the data directory) -- is written to FILE ({kind, code, status, message, utc}) and raised again;
++the caller (pipeline.run_test_generate) then writes and commits the experiment record of steps 10-12. A refusal or
++stop without a code is not written there (the log only).
++
++  python -m metrix_e1v1.test_data --inputs DIR --data DIR --out DIR [--stop-record FILE]   (RESULT: PASS / FAIL)
+ 
+ Ported from metrix/e1-pilot/src/metrix_e1/test_data.py (PROVENANCE.md).
+ """
+ import argparse
++import json
+ import sys
++import time
+ from pathlib import Path
+ 
+ from . import damage_data as DD
+@@ -31,7 +40,7 @@ from . import leakage as LK
+ from . import names as NM
+ from . import testgate as TG
+ from ._cli import run_guarded
+-from .errors import ImplementationFail
++from .errors import ImplementationFail, ProtocolStop
+ 
+ __test__ = False
+ 
+@@ -60,12 +69,39 @@ def _outside(path, root):
+     return p != r and r not in p.parents
+ 
+ 
++STOP_RECORD_KIND = "test_generate_stop"
++
++
++def write_stop_record(path, e):
++    """The stop file of --stop-record (module docstring): the stop's code, status and message."""
++    rec = {"kind": STOP_RECORD_KIND, "code": e.stop, "status": e.status, "message": str(e),
++           "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
++    Path(path).write_text(json.dumps(rec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
++
++
+ def main(argv=None):
+     ap = argparse.ArgumentParser(prog="python -m metrix_e1v1.test_data")
+     ap.add_argument("--inputs", required=True)
+     ap.add_argument("--data", required=True)
+     ap.add_argument("--out", required=True)
++    ap.add_argument("--stop-record", default=None,
++                    help="file outside the repository, not yet existing, for a stop with a code (IC-50)")
+     a = ap.parse_args(argv)
++    if a.stop_record is not None:
++        if not _outside(a.stop_record, FZ.default_repo_root()):
++            raise ImplementationFail("--stop-record %s must lie outside the repository" % a.stop_record)
++        if Path(a.stop_record).exists():
++            raise ImplementationFail("--stop-record %s exists already" % a.stop_record)
++    try:
++        generate_test(a)
++    except ProtocolStop as e:
++        if a.stop_record is not None and e.stop is not None:
++            write_stop_record(a.stop_record, e)
++        raise
++
++
++def generate_test(a):
++    """The body of main (module docstring) for the parsed arguments `a`."""
+     fz = FZ.load()
+     root = fz.repo_root
+     TG.code_commit(root)
+diff --git a/metrix/e1-v1/tests/test_damage_data.py b/metrix/e1-v1/tests/test_damage_data.py
+index c66dbe6..1bf67a5 100644
+--- a/metrix/e1-v1/tests/test_damage_data.py
++++ b/metrix/e1-v1/tests/test_damage_data.py
+@@ -55,15 +55,24 @@ def test_letter_tokens(fz, tok):
+ 
+ # ------------------------------------------------------------------------------------- TEST builders refuse
+ 
+-def test_interpretation_statuses_after_the_ruling_on_stage_b():
++def test_interpretation_statuses_after_the_ruling_on_stage_c():
+     """V1-I1 to V1-I6 are ACCEPTED (ruling on stage A, item 1); V1-I7 to V1-I24 are ACCEPTED (ruling on stage B, item
+-    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); the readings registered in stage C
+-    (V1-I26 onwards, second work commit) are PENDING for Review Gate, so every TEST path refuses until they are ruled."""
++    1) and V1-I25 (IB-37) was registered and accepted by the same ruling (item 4); V1-I26 to V1-I32 are ACCEPTED (ruling
++    on stage C, item 1) and V1-I33 (IC-74, the early stop) was registered and accepted by the same ruling (item 4):
++    nothing is PENDING (pending() is empty). The texts the ruling amends (items 1 and 2) say what the code does."""
+     ids = [e["id"] for e in INT.ENTRIES]
+-    assert ids == ["V1-I%d" % i for i in range(1, len(ids) + 1)] and len(ids) > 25
+-    assert [e["status"] for e in INT.ENTRIES[:25]] == ["ACCEPTED（Review Gate 2026-11-29）"] * 25
+-    assert INT.pending() == ids[25:] and all(e["stage"] == "C" for e in INT.ENTRIES[25:])
+-    assert INT.pending_problem().startswith("interpretations not yet ruled by Review Gate: V1-I26")
++    assert ids == ["V1-I%d" % i for i in range(1, 34)]
++    assert [e["status"] for e in INT.ENTRIES] == ["ACCEPTED（Review Gate 2026-11-29）"] * 33
++    assert [e["stage"] for e in INT.ENTRIES[25:]] == ["C"] * 8
++    assert INT.pending() == [] and INT.pending_problem() is None
++    text = {e["id"]: e["text"] for e in INT.ENTRIES}
++    assert "TEST 评测会话中（TEST 标记提交到结果提交之间）不 fetch，只在本地核对" in text["V1-I1"]       # IC-6
++    assert "results/n_dev_record.json" in text["V1-I23"] and "IB-47" in text["V1-I23"]              # IC-19
++    assert "the index (0-3) of the correct option" in text["V1-I30"] and "no D2 answer" not in text["V1-I30"]
++    for words in ("record.NotCommitted", "ST12 of frozen.load", "a crash before the marker writes no record",
++                  "when that commit or push itself fails", "test-generate"):                      # IC-52, IC-50
++        assert words in text["V1-I32"], words
++    assert "PASS_EARLY_STOP" in text["V1-I33"] and "NOT_PRODUCED" in text["V1-I33"]
+ 
+ 
+ def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):
+@@ -89,10 +98,10 @@ def test_test_builders_refuse_without_authorization(fz, tmp_path, auth):
+ 
+ 
+ def test_test_builders_refuse_in_the_current_state(fz, tmp_path):
+-    """A TestAuthorization for the freeze commit is refused (the stage C interpretations are PENDING; without them the
+-    records and the approval TEST needs are not committed and pushed: testgate.verify refuses, or BLOCKED when the
+-    checkout is not at the remote branch's latest commit); one for another commit is refused too. The (here
+-    non-existent) source is never opened."""
++    """A TestAuthorization for the freeze commit is refused (the records and the approval TEST needs are not committed
++    and pushed: testgate.verify refuses, or BLOCKED when the checkout is not at the remote branch's latest commit;
++    nothing is PENDING since the ruling on stage C); one for another commit is refused too. The (here non-existent)
++    source is never opened."""
+     dp = DD.damage_params(fz)
+     missing = tmp_path / "missing"
+     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
+diff --git a/metrix/e1-v1/tests/test_step11.py b/metrix/e1-v1/tests/test_step11.py
+index 590fe6c..b621f0f 100644
+--- a/metrix/e1-v1/tests/test_step11.py
++++ b/metrix/e1-v1/tests/test_step11.py
+@@ -404,3 +404,212 @@ def test_raised_class():
+     chained = (TB + "KeyError: 'a'\n\nDuring handling of the above exception, another exception occurred:\n\n" + TB
+                + "AttributeError: no\n")
+     assert P.raised_class(chained) == "AttributeError"                   # the last exception of a chain
++
++
++# ------------------------------------------------- Review Gate ruling on stage C (2026-11-29), items 2, 3 and 5
++
++def test_d2_rows_of_the_test_details_carry_the_correct_option_index(contract):
++    """Item 2 (V1-I30; IC-36, IC-49): every D2 row of results/test_details/<model>.json carries the index (0-3) of
++    the correct option, so that its correctness is recomputed from the 4 letter scores and that index."""
++    facts = _facts(contract)
++    ev = _evaluation(contract, facts, 50, "d2-index")
++    rows = P.test_details_rows(ev)["d2"]
++    assert [r["answer_index"] for r in rows] == [i % 4 for i in range(N_ITEMS)]
++    for r in rows:
++        assert set(r) == set(P.D2_KEYS["test"]) and len(r["scores"]) == len(contract.evaluation.d2_letters)
++        assert r["correct"] == E.judge(r["scores"], r["answer_index"])["correct"]
++    assert P.D2_KEYS["test"] == P.D2_KEYS["dev"]
++    syn = SY.synthetic_evaluation("N", ["d2"], [], {}, [], [], [{"item": 0, "answer_index": 2}], contract.evaluation)
++    assert P.test_details_rows(syn)["d2"][0]["answer_index"] == 2                     # the smoke's synthetic records
++
++
++# item 5 (IC-54): every checkpoint of the marker read on the CPU, its state_sha256 recomputed, before the marker
++
++def _saved(contract, tmp_path):
++    """Made-up checkpoints of the tiny model (no weights loaded): F-seed101 at the dose index 3 (full) and L-seed202 at
++    the dose index 4 (adapter only, its base N = tiny_model()), with their run records and marker models."""
++    from conftest import tiny_model
++    import torch
++    base = tiny_model()
++    n_sha = T.state_sha256(base)
++    f = tiny_model(seed=3)
++    f_spec, f_k = T.RunSpec("F", 101), contract.dose.passes[2]
++    f_ck = T.save_checkpoint(f, f_spec, f_k, tmp_path / "ck")
++    lm = tiny_model()
++    l_spec, l_k = T.RunSpec("L", 202), contract.dose.passes[3]
++    T.prepare(lm, l_spec, contract, M.smoke_mode(1))
++    with torch.no_grad():
++        for n, t in lm.named_parameters():
++            if n.endswith("lora_B"):
++                t.add_(0.01)
++    l_ck = T.save_checkpoint(lm, l_spec, l_k, tmp_path / "ck", base_state_sha256=n_sha)
++    runs = {"F-seed101": {"checkpoints": [f_ck]}, "L-seed202": {"checkpoints": [l_ck]}}
++    models = {"N": {"state_sha256": n_sha, "parts": list(TG.N_PARTS)},
++              "F-seed101@3": {"state_sha256": f_ck["state_sha256"], "parts": list(TG.BRACKET_PARTS)},
++              "L-seed202@4": {"state_sha256": l_ck["state_sha256"], "parts": list(TG.BRACKET_PARTS)}}
++    assert len({n_sha, f_ck["state_sha256"], l_ck["state_sha256"]}) == 3
++    return base, runs, models, {"F": f_ck, "L": l_ck}
++
++
++def _flip(path, at=0.5):
++    raw = bytearray(path.read_bytes())
++    i = int(len(raw) * at)
++    raw[i] ^= 0xFF
++    path.write_bytes(bytes(raw))
++    return i
++
++
++def test_verify_checkpoint_hashes_on_the_cpu(contract, tmp_path):
++    """A full checkpoint is loaded into a copy of N on the CPU and an L checkpoint rebuilt as V1-I11 states; the
++    recomputed state_sha256 must equal the pushed run record's and the marker's. One flipped byte (same size), a
++    truncated file or another recorded hash stops TEST before the marker: BLOCKED, no stop code."""
++    base, runs, models, ck = _saved(contract, tmp_path)
++    logs = []
++    r = SimpleNamespace(plan=T.run_plan(contract), contract=contract, mode=M.smoke_mode(1), log=logs.append)
++    got = P.verify_checkpoint_hashes(r, models, runs, base)
++    assert got == {"F-seed101@3": ck["F"]["state_sha256"], "L-seed202@4": ck["L"]["state_sha256"]}
++    assert T.state_sha256(base) == models["N"]["state_sha256"]                 # N itself is left unchanged
++    for which, name in (("F", "F-seed101@3"), ("L", "L-seed202@4")):
++        path = P.Path(ck[which]["path"])
++        good = path.read_bytes()
++        for at in (0.5, 0.9):
++            _flip(path, at)
++            assert path.stat().st_size == ck[which]["bytes"]
++            with pytest.raises(ProtocolStop, match="TEST not started \\(no marker written\\): checkpoint %s" % name) as e:
++                P.verify_checkpoint_hashes(r, models, runs, base)
++            assert e.value.stop is None and e.value.status == "BLOCKED"
++            path.write_bytes(good)
++        path.write_bytes(good[:len(good) // 2])                                  # truncated: cannot be read
++        with pytest.raises(ProtocolStop, match="cannot be read and rebuilt on the CPU") as e:
++            P.verify_checkpoint_hashes(r, models, runs, base)
++        assert e.value.status == "BLOCKED"
++        path.write_bytes(good)
++    other = dict(models, **{"F-seed101@3": {"state_sha256": "d" * 64}})               # the marker names another hash
++    with pytest.raises(ProtocolStop, match="checkpoint F-seed101@3"):
++        P.verify_checkpoint_hashes(r, other, runs, base)
++    assert P.verify_checkpoint_hashes(r, models, runs, base) == got
++
++
++def _marker_run(contract, fz, tmp_path, runs, calls, monkeypatch):
++    """A formal test-evaluate up to the TEST marker on made-up records (no TEST data: the three TEST files hold
++    made-up rows); everything before the checkpoint checks is replaced; the GPU clock (before_run), the device model
++    and the marker (begin_test_evaluation) record that they were reached."""
++    from conftest import tiny_model
++    work = tmp_path / "work"
++    (work / P.TEST_DIR).mkdir(parents=True)
++    for n in TG.TEST_FILES:
++        (work / P.TEST_DIR / n).write_text('{"made_up": 0}\n', encoding="utf-8")
++    recs = {P.RES + "/preflight_record.json": {"preflight": {"measured_seconds": {
++        "t_load": 1.0, "t_reload": 1.0, "t_ev": 1.0}}}}
++    for s in T.run_plan(contract):
++        recs["%s/runs/%s.json" % (P.RES, s.name)] = runs.get(s.name, {"checkpoints": []})
++    monkeypatch.setattr(TG, "code_commit", lambda root_: "c" * 40)
++    monkeypatch.setattr(TG, "authorize", lambda fz_, root_: "AUTH")
++    monkeypatch.setattr(TG, "check_checkout", lambda fz_, root_: "t" * 40)
++    monkeypatch.setattr(P.D, "verify", lambda *a: calls.append("ST12"))
++    monkeypatch.setattr(P.R, "committed_json", lambda root_, rel: (recs.get(rel, {}), "0" * 64))
++    monkeypatch.setattr(P, "cpu_base_model", lambda r_: calls.append("cpu_base") or tiny_model())
++    monkeypatch.setattr(TG, "begin_test_evaluation", lambda *a, **k: calls.append("marker") or pytest.fail("marker"))
++
++    def before_run(next_seconds=0.0):
++        calls.append("gpu_clock")
++        raise RuntimeError("reached the GPU clock")
++    return SimpleNamespace(mode=M.FORMAL_MODE, root=tmp_path / "repo", fz=fz, contract=contract,
++                           plan=T.run_plan(contract), inputs=tmp_path, data_dir=tmp_path / "data", work=work,
++                           ledger=SimpleNamespace(path=work / "ledger.json"), device_check=lambda: {}, rows={},
++                           load_data=lambda: None, log=lambda msg: calls.append(("log", msg)), before_run=before_run,
++                           base_model=lambda: pytest.fail("the device model must not be loaded"),
++                           close_clock=lambda: None, model_files=None, pre=None, code_commit=None)
++
++
++def test_a_corrupted_checkpoint_stops_test_evaluate_before_the_marker(contract, fz, tmp_path, monkeypatch):
++    """Item 5: test_evaluate reads every checkpoint of the marker on the CPU before the GPU clock opens; with one byte
++    of a checkpoint changed it stops BLOCKED, the GPU clock is not opened, the marker is not written, no experiment
++    record is written (TEST not begun, no stop code: V1-I32)."""
++    base, runs, models, ck = _saved(contract, tmp_path)
++    full = {k: v for k, v in models.items() if not k.startswith("L-")}      # formal mode rebuilds L for 28 layers only
++    runs = {"F-seed101": runs["F-seed101"]}
++    monkeypatch.setattr(TG, "test_models", lambda *a, **k: full)
++    calls = []
++    r = _marker_run(contract, fz, tmp_path, runs, calls, monkeypatch)
++    (tmp_path / "repo").mkdir()
++    with pytest.raises(RuntimeError, match="reached the GPU clock"):           # intact: verified, then the clock
++        P.test_evaluate(r)
++    assert [c for c in calls if isinstance(c, str)] == ["ST12", "cpu_base", "gpu_clock"]
++    assert any("F-seed101@3: state_sha256 recomputed on the CPU equals" in c[1] for c in calls if isinstance(c, tuple))
++    _flip(P.Path(ck["F"]["path"]))
++    calls.clear()
++    with pytest.raises(ProtocolStop, match="TEST not started \\(no marker written\\)") as e:
++        P.test_evaluate(r)
++    assert e.value.stop is None and e.value.status == "BLOCKED"
++    assert [c for c in calls if isinstance(c, str)] == ["ST12", "cpu_base"]     # no GPU clock, no marker
++    records = []
++    monkeypatch.setattr(P, "final_record", lambda *a, **k: records.append(a))
++    assert P.run_test_evaluate(r) == (False, "BLOCKED")
++    assert records == [] and not (r.root / TG.MARKER_REL).exists()
++
++
++# item 3 (IC-50): a stop with a code of the TEST generator writes the experiment record of steps 10-12
++
++def test_the_generator_writes_its_stop_with_a_code(fz, inputs_dir, generated, tmp_path, monkeypatch):
++    """test_data.main --stop-record: ST12 of the data directory (the real generator path up to data.verify, the
++    checks before it replaced) is written to the stop file and raised; a refusal without a code writes nothing; the
++    stop file must lie outside the repository and must not exist yet."""
++    from metrix_e1v1 import test_data as TD
++    for name in ("code_commit", "check_commit_preconditions", "refuse_if_st10_record"):
++        monkeypatch.setattr(TG, name, lambda *a, **k: "c" * 40)
++    monkeypatch.setattr(TG, "authorize", lambda fz_, root_: "AUTH")
++    data = tmp_path / "data"
++    shutil.copytree(generated["dir"], data)
++    raw = (data / "facts.jsonl").read_bytes()
++    i = raw.index(b'"fact_id"') + 12
++    (data / "facts.jsonl").write_bytes(raw[:i] + bytes([raw[i] ^ 1]) + raw[i + 1:])
++    stop = tmp_path / "stop.json"
++    args = ["--inputs", str(inputs_dir), "--data", str(data), "--out", str(tmp_path / "out")]
++    with pytest.raises(ST12Error):
++        TD.main(args + ["--stop-record", str(stop)])
++    s = json.loads(stop.read_text(encoding="utf-8"))
++    assert (s["kind"], s["code"], s["status"]) == ("test_generate_stop", "ST12", "BLOCKED")
++    assert not (tmp_path / "out").exists()
++    with pytest.raises(ImplementationFail, match="exists already"):                # one stop file per run
++        TD.main(args + ["--stop-record", str(stop)])
++    stop.unlink()
++    monkeypatch.setattr(TG, "authorize", lambda fz_, root_: (_ for _ in ()).throw(ImplementationFail("TEST path refused: x")))
++    with pytest.raises(ImplementationFail, match="TEST path refused"):
++        TD.main(args + ["--stop-record", str(stop)])
++    assert not stop.exists()                                                       # no code: the log only
++    with pytest.raises(ImplementationFail, match="outside the repository"):
++        TD.main(args + ["--stop-record", str(fz.repo_root / "stop.json")])
++
++
++@pytest.mark.parametrize("stop_file", [{"kind": "test_generate_stop", "code": "ST10", "status": "BLOCKED",
++                                        "message": "ST10 -> BLOCKED: D2 TEST: 799 items, the protocol needs 800"},
++                                       None])
++def test_run_test_generate_records_a_stop_with_a_code(tmp_path, monkeypatch, stop_file):
++    """run_test_generate: when the generator wrote the stop file, the experiment record of steps 10-12 is written
++    with the stop's status, the stop step 10 and TEST not begun; without it (a refusal without a code, or success)
++    nothing is written. The generator command carries --stop-record under <work>."""
++    records, cmds = [], []
++    monkeypatch.setattr(TG, "code_commit", lambda root_: "c" * 40)
++    monkeypatch.setattr(P, "start_checks", lambda r_, cmd: None)
++    monkeypatch.setattr(P, "final_record", lambda r_, part, status, actual, nxt, stop=None:
++                        records.append({"part": part, "status": status, "actual": actual, "stop": stop}))
++
++    def run(cmd, **kw):
++        cmds.append(cmd)
++        if stop_file is not None:
++            P.Path(cmd[cmd.index("--stop-record") + 1]).write_text(json.dumps(stop_file), encoding="utf-8")
++        return SimpleNamespace(returncode=1 if stop_file else 0)
++    monkeypatch.setattr(P.subprocess, "run", run)
++    r = SimpleNamespace(mode=M.FORMAL_MODE, root=tmp_path / "repo", work=tmp_path / "work", inputs=tmp_path,
++                        data_dir=tmp_path / "data", started="20261201T000000Z", log=lambda msg: None)
++    (tmp_path / "work").mkdir()
++    assert P.run_test_generate(r) == (1 if stop_file else 0)
++    sf = cmds[0][cmds[0].index("--stop-record") + 1]
++    assert sf == str(tmp_path / "work" / "test_generate_stop_20261201T000000Z.json") and r.code_commit == "c" * 40
++    if stop_file is None:
++        assert records == []
++        return
++    assert len(records) == 1 and records[0]["part"] == "steps10-12" and records[0]["status"] == "BLOCKED"
++    assert records[0]["stop"] == {"code": "ST10", "status": "BLOCKED", "message": stop_file["message"], "step": 10}
++    assert records[0]["actual"]["test_begun"] is False and records[0]["actual"]["records_written"] == []
+diff --git a/metrix/e1-v1/tests/test_termination.py b/metrix/e1-v1/tests/test_termination.py
+index 05d1c31..bd3d27b 100644
+--- a/metrix/e1-v1/tests/test_termination.py
++++ b/metrix/e1-v1/tests/test_termination.py
+@@ -7,6 +7,10 @@ that lacks a reported field), the 21 run records, two experiment records and tes
+ self-check finds every file and field of DATA_MANIFEST.json reported_values; a missing run file, a missing field or a
+ missing directory fails it. After the CPU smoke run of stage C the same check runs on the smoke output (Task Order
+ section 7). Stage C: the paths of the committed records are not ignored by this repository's .gitignore rules.
++Review Gate ruling on stage C, 2026-11-29: item 4 (IC-74, V1-I33), the early stop in a throw-away git repository:
++PASS_EARLY_STOP with the NOT_PRODUCED list, and FAIL when a required file is missing, the working tree is not clean,
++the records are not pushed or the stop names no step; item 2 (V1-I30), every D2 row of the TEST details carries the
++correct option's index.
+ """
+ import json
+ 
+@@ -17,6 +21,7 @@ from metrix_e1v1 import record as R
+ from metrix_e1v1 import termination as TM
+ from metrix_e1v1 import train as T
+ from metrix_e1v1.errors import ImplementationFail
++from test_testgate import box, git  # noqa: F401  (box: the throw-away repository fixture)
+ 
+ 
+ def _tree(fz, contract, root, mode=M.smoke_mode(2)):
+@@ -140,3 +145,163 @@ def test_committed_record_paths_are_not_ignored_by_the_repository(fz, contract):
+                        capture_output=True, text=True)
+     assert r.returncode == 1 and r.stdout == "", r.stdout
+     assert len(paths) == len(R.KIND_FILES) - 1 + 21 + 6
++
++
++# ------------------------------------------------------ Review Gate ruling on stage C, 2026-11-29, items 2 and 4
++
++def test_d2_rows_of_the_test_details_need_the_correct_option_index(fz, contract, tmp_path):
++    """Item 2 (V1-I30): a D2 row of results/test_details/ without the index (0-3) of the correct option, or without
++    the 4 letter scores, fails the self-check; rows of parts without D2 are not concerned."""
++    res = _tree(fz, contract, tmp_path)
++    row = {"item": 0, "answer_index": 3, "scores": [-1.0, -2.0, -3.0, -0.5], "correct": True, "prediction": 3,
++           "top2_gap": 0.5}
++    (res / "test_details" / "N.json").write_text(json.dumps({"units": {"d2": [row]}}), encoding="utf-8")
++    (res / "test_details" / "S-seed101.json").write_text(json.dumps({"units": {"qa": []}}), encoding="utf-8")
++    assert TM.check(fz, tmp_path)["result"] == "PASS"
++    for bad in ({k: v for k, v in row.items() if k != "answer_index"}, dict(row, answer_index=4),
++                dict(row, answer_index=True), dict(row, scores=[-1.0, -2.0, -3.0])):
++        (res / "test_details" / "N.json").write_text(json.dumps({"units": {"d2": [row, bad]}}), encoding="utf-8")
++        out = TM.check(fz, tmp_path)
++        assert out["result"] == "FAIL" and any("1 D2 rows without the correct option's index" in p["problem"]
++                                               for p in out["problems"]), out["problems"]
++
++
++def _formal_rec(fz, kind, extra=None):
++    fields = {f: {} for f in R.required_fields(fz, kind)}
++    return R.result_record(fz, M.FORMAL_MODE, kind, dict(fields, **(extra or {})))
++
++
++def _experiment(fz, contract, part, stop, written):
++    values = {f: "x" for f in R.template_fields(contract.pilot.protocol_text)}
++    values["Experiment ID"] = "METRIX-E1-V1-%s-20261201T000000Z" % part
++    values["Stop Conditions"] = {"protocol": "section 13", "stop": stop, "smoke_recorded": []}
++    values["Actual"] = {"records_written": written}
++    return R.experiment_record(fz, contract, M.FORMAL_MODE, values["Experiment ID"], values, {})
++
++
++def _early(box, contract, stop_step, runs_done, stop, extra_written=(), second=None):
++    """Commit and push to the box the formal records of the steps before `stop_step`, the run records of `runs_done`
++    and the experiment record of steps 1-9 (and of steps 10-12 if `second` is its stop). The check is called with the
++    session's Frozen (the contract reads the Pilot freeze commit, which only this repository holds) and the box as
++    root, as run_smoke calls it on the smoke repository."""
++    root, fzb = box
++    res = R.RESULTS_REL
++    kinds = {1: "step1", 2: "preflight", 3: "n_dev", 4: "gate_d", 5: "margin", 7: "gate0", 9: "selection_freeze",
++             10: "st10"}
++    written = []
++    for k, kind in kinds.items():
++        if k < stop_step:
++            rel = "%s/%s" % (res, R.KIND_FILES[kind])
++            (root / rel).parent.mkdir(parents=True, exist_ok=True)
++            (root / rel).write_text(json.dumps(_formal_rec(fzb, kind)), encoding="utf-8")
++            written.append(rel)
++    for run in runs_done:
++        rel = "%s/runs/%s.json" % (res, run)
++        (root / rel).parent.mkdir(parents=True, exist_ok=True)
++        (root / rel).write_text(json.dumps(_formal_rec(fzb, "run")), encoding="utf-8")
++        written.append(rel)
++    first_stop = stop if second is None else None
++    rec = _experiment(fzb, contract, "steps1-9", first_stop, sorted(set(written) | set(extra_written)))
++    (root / res / "experiment_record_steps1-9_20261201T000000Z.json").write_text(json.dumps(rec), encoding="utf-8")
++    if second is not None:
++        rec = _experiment(fzb, contract, "steps10-12", second, [])
++        (root / res / "experiment_record_steps10-12_20261202T000000Z.json").write_text(json.dumps(rec), encoding="utf-8")
++    git(root, "add", "-A")
++    git(root, "commit", "-q", "-m", "records")
++    git(root, "push", "-q", "origin", "HEAD")
++    return root, fzb
++
++
++ST3 = {"code": "ST3", "status": "PIPELINE_NOT_QUALIFIED", "message": "ST3 -> ...: Acc_CB(F@d0) < 0.90", "step": 6}
++
++
++def test_early_stop_at_step_6_passes_with_the_not_produced_list(box, fz, contract):
++    """ST3 at step 6 (V1-I33): the records of steps 1-5, the Z0 and P+ runs (step 4) and the F-seed101 run that the
++    stopped command wrote are required; everything else is NOT_PRODUCED with the stop step and code; (a) holds."""
++    root, fzb = _early(box, contract, 6, ["Z0-seed101", "Z0-seed202", "Z0-seed303", "P+-seed101", "P+-seed202",
++                                         "P+-seed303", "F-seed101"], ST3)
++    out = TM.check(fz, root)
++    assert out["result"] == TM.PASS_EARLY_STOP, out["problems"]
++    assert out["git_checked"] and out["early_stop"]["step"] == 6 and out["early_stop"]["code"] == "ST3"
++    gone = {p["file"] for p in out["not_produced"]}
++    res = R.RESULTS_REL
++    assert {"%s/runs/%s.json" % (res, n) for n in ("F-seed202", "F-seed303", "S-seed101", "Y-seed303", "L-seed101",
++                                                    "A-seed303")} <= gone
++    assert {"%s/gate0_record.json" % res, "%s/selection_freeze_record.json" % res, "%s/st10_record.json" % res,
++            "%s/test_evaluation_result.json" % res, "%s/test_details/" % res} <= gone
++    assert any("steps 10-12" in f for f in gone) and len(gone) == 14 + 5 + 1
++    assert all(p["stop_step"] == 6 and p["stop_code"] == "ST3" and p["status"] == TM.NOT_PRODUCED
++               for p in out["not_produced"])
++    assert "%s/runs/F-seed101.json" % res not in gone and "%s/margin_record.json" % res not in gone
++    # code-reviewer round 1, MAJOR 2: the items of the stop step (partially executed) are labelled apart
++    why = {p["file"]: p["reason"] for p in out["not_produced"]}
++    assert all(why["%s/runs/%s.json" % (res, n)].startswith("the stop step (partially executed)")
++               for n in ("F-seed202", "F-seed303", "S-seed101", "Y-seed303"))
++    assert why["%s/runs/L-seed101.json" % res] == "step 8 not executed"
++    assert why["%s/gate0_record.json" % res] == "step 7 not executed"
++    assert why["%s/test_details/" % res] == "step 11 not executed"
++    assert sum(1 for v in why.values() if v.startswith("the stop step")) == 8          # F 202, 303; S, Y x 3
++    # (b): a required file missing
++    git(root, "rm", "-q", "%s/margin_record.json" % res)
++    git(root, "commit", "-q", "-m", "drop")
++    git(root, "push", "-q", "origin", "HEAD")
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL" and any("margin_record.json missing" in p["problem"] for p in out["problems"])
++    git(root, "revert", "--no-edit", "HEAD")
++    git(root, "push", "-q", "origin", "HEAD")
++    assert TM.check(fz, root)["result"] == TM.PASS_EARLY_STOP
++    # (a): an untracked file, then an unpushed commit
++    (root / "stray.txt").write_text("x", encoding="utf-8")
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL" and any("not clean" in p["problem"] for p in out["problems"])
++    git(root, "add", "stray.txt")
++    git(root, "commit", "-q", "-m", "stray")
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL" and any("is not the latest commit" in p["problem"] for p in out["problems"])
++
++
++def test_early_stop_a_written_record_of_the_stop_step_is_required(box, fz, contract):
++    """A record that the stopped command lists as written must exist (here the Gate 0 record of an ST19 stop at
++    step 7); a stop that names no step fails."""
++    res = R.RESULTS_REL
++    st19 = {"code": "ST19", "status": "PIPELINE_NOT_QUALIFIED", "message": "Gate 0 not met", "step": 7}
++    runs = ["%s-seed%d" % (m, s) for m in ("Z0", "P+", "F", "S", "Y") for s in (101, 202, 303)]
++    root, fzb = _early(box, contract, 7, runs, st19, extra_written=["%s/gate0_record.json" % res])
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL" and any("gate0_record.json missing" in p["problem"] for p in out["problems"])
++    assert "%s/gate0_record.json" % res not in {p["file"] for p in out["not_produced"]}
++    no_step = dict(st19)
++    del no_step["step"]
++    root, fzb = _early(box, contract, 7, runs, no_step)
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL" and any("the stop names no step" in p["problem"] for p in out["problems"])
++
++
++def test_early_stop_at_step_10_needs_both_experiment_records(box, fz, contract):
++    """test-generate stopped with ST10 (too few TEST units, IC-50): steps 1-9 complete, the record of steps 10-12 names
++    the stop at step 10; the ST10 record, the TEST result and details are NOT_PRODUCED."""
++    st10 = {"code": "ST10", "status": "BLOCKED", "message": "D2 TEST: 799 items", "step": 10}
++    runs = [s.name for s in T.run_plan(contract)]
++    root, fzb = _early(box, contract, 10, runs, None, second=st10)
++    out = TM.check(fz, root)
++    assert out["result"] == TM.PASS_EARLY_STOP, out["problems"]
++    res = R.RESULTS_REL
++    assert {p["file"] for p in out["not_produced"]} == {"%s/st10_record.json" % res,
++                                                        "%s/test_evaluation_result.json" % res,
++                                                        "%s/test_details/" % res}
++    assert out["early_stop"]["file"].endswith("experiment_record_steps10-12_20261202T000000Z.json")
++
++
++@pytest.mark.parametrize("stop", [{"code": None, "status": None, "message": "crash: KeyError('x')", "step": 6},
++                                  {"code": None, "status": "BLOCKED", "message": "the run record was not pushed",
++                                   "step": 6}])
++def test_early_stop_without_a_stop_code_fails(box, fz, contract, stop):
++    """code-reviewer round 1, MAJOR 1: the ruling covers a run that ended because of a stop condition; a recorded
++    stop without a stop code (a crash, a refusal or a failed push) is not one, so the check fails and names why,
++    with (a) and (b) otherwise holding."""
++    runs = ["Z0-seed101", "Z0-seed202", "Z0-seed303", "P+-seed101", "P+-seed202", "P+-seed303", "F-seed101"]
++    root, _ = _early(box, contract, 6, runs, stop)
++    out = TM.check(fz, root)
++    assert out["result"] == "FAIL", out
++    assert [p for p in out["problems"] if "without a stop code" in p["problem"]] and len(out["problems"]) == 1
++    assert out["early_stop"]["code"] is None and out["early_stop"]["step"] == 6
+diff --git a/metrix/e1-v1/tests/test_testgate.py b/metrix/e1-v1/tests/test_testgate.py
+index 90222aa..153f071 100644
+--- a/metrix/e1-v1/tests/test_testgate.py
++++ b/metrix/e1-v1/tests/test_testgate.py
+@@ -1,10 +1,12 @@
+ """Implementation Task Order V1.0 section 6, test 12: the TEST gate (protocol v1 sections 9.5, 10 steps 10-11, 13 ST10,
+ ST13, 16; testgate.py, test_data.py, leakage.verify_authorization).
+ 
+-  - In the current state the TEST generator refuses (the stage C interpretations are PENDING; no record exists): the
+-    authorization, the TEST builders and the command.
++  - In the current state the TEST generator refuses (no Gate 0, Gate D or selection freeze record and no approval is
++    committed and pushed; since the ruling on stage C nothing is PENDING): the authorization, the TEST builders and the
++    command.
+   - With artificial TEST rows in a throw-away git repository (the five frozen files at a commit of their own, a bare
+-    remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only):
++    remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only, which
++    is a no-op since nothing is PENDING):
+     the authorization needs the pushed Gate 0, Gate D and selection freeze records and the pushed approval of
+     test_generation (ST13, ST16); ST10 from the committed ST10 record and the data-auditor's counts (over a limit or
+     different counts -> ST10); the marker, the approval of test_evaluation, every model claimed once; the result;
+@@ -43,9 +45,9 @@ def git(repo, *args):
+ # ------------------------------------------------------------------------------------------- current state
+ 
+ def test_current_state_refuses_test_generation(fz, data_rows):
+-    """The TEST paths refuse: the stage C interpretations are PENDING (second work commit), and no Gate 0, Gate D or
+-    selection freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the
+-    remote branch's latest commit)."""
++    """The TEST paths refuse: no Gate 0, Gate D or selection freeze record and no approval is committed and pushed
++    (refused, or BLOCKED when the checkout is not the remote branch's latest commit). Nothing is PENDING since the
++    ruling on stage C (2026-11-29, item 1); a PENDING entry refuses first (tests/test_damage_data.py)."""
+     with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
+         TG.authorize(fz, fz.repo_root)
+     with pytest.raises(ImplementationFail, match="no TestAuthorization"):

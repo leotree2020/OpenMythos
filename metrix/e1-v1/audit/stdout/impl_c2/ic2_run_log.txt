@@ -1,0 +1,60 @@
+# data-auditor run log (stage C patch, round 1), 2026-11-29 15:00:18 UTC; host vm (Claude Code cloud container, CPU only)
+# python: /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python (3.13.18)
+# review repository: HEAD 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e, git write-tree 536eec00ffc31b4893f67818be1824249325da5a
+# --work /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2; scratch /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2_run; inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs
+## phase 1 (before the clone): --work names, data files and checkpoints, the bare repository's run records, results/, stage C bundle
+ic2_1_precheck: exit=0 | RESULT precheck: 40 checks, 0 mismatches   (sha256 5ec2bdad191272bb)
+ic2_4_ckpt_hashes: exit=0 | RESULT item 4 (independent B25): 17 comparisons (16 checkpoint files), 0 mismatches   (sha256 4c4ffc00118d83aa)
+ic2_4b_verify_driver: exit=0 | RESULT item 4 (object under test pipeline.verify_checkpoint_hashes): 12 cases, 0 not as expected   (sha256 00bfe9416e9a2da0)
+## phase 2: the drill clone
+$ git clone --branch metrix-e1-v1-protocol-v1 /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2/smoke_remote/leotree2020/OpenMythos.git /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2
+Cloning into '/home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2'...
+done.
+exit=0
+clone HEAD 82cec02966a7ef386d0e517c9a11edf223e505c5; 34 commits
+## phase 3 (after the clone)
+ic2_0_object: exit=0 | RESULT: PASS  (sha256 667c50124f1d6681)
+termination_check_c2: exit=0 | RESULT termination check (protocol 14 (2): values recomputed from the committed per-unit values and the protocol rules): compared 27375 items, 0 mismatches; reported_values list (protocol 14 (1)): 3382 present, 0 missing TERMINATION CHECK: PASS  (sha256 51409f4834a530d6)
+termination_check_c2 repeat run (second process, same clone): stdout identical to the first: yes
+ic2_2_synthetic: exit=0 | RESULT designed run: compared 11554 items, 0 mismatches  (sha256 a836e07db9695fd7)
+ic2_2_compare: exit=0 | RESULT designed run stage C patch vs stage C: identical  (sha256 68e52678fde0c7a3)
+ic2_3_testiso: exit=0 | RESULT TEST isolation (static, log, report, clone): 49 checks, 0 problems   (sha256 64bb721a6a926dd3)
+ic2_5_earlystop: exit=0 | RESULT item 5 (object under test termination.check / run_v1.py termination-check): 19 comparisons, 0 not as expected   (sha256 59ff3ffa052db5ba)
+ic2_6_data: exit=0 | RESULT data hashes: 48 comparisons, 0 mismatches   (sha256 03cd6359dd762566)
+ic2_7_mutation: exit=0 | RESULT sensitivity of the new checks: PASS (every planted change reported)  (sha256 328dd7f0f1e42d6a)
+# git write-tree after the run: 536eec00ffc31b4893f67818be1824249325da5a
+# drill clone after the run: HEAD 82cec02966a7ef386d0e517c9a11edf223e505c5, status ''
+# git status --short after the run:
+M  metrix/e1-v1/RUNBOOK_A100_V1.md
+M  metrix/e1-v1/reports/impl/PROVENANCE.md
+A  metrix/e1-v1/reports/impl/c2/provenance_check.py
+A  metrix/e1-v1/reports/impl/c2/provenance_check.txt
+A  metrix/e1-v1/reports/impl/c2/provenance_diffs.txt
+A  metrix/e1-v1/reports/impl/c2/smoke/smoke_repo.bundle
+A  metrix/e1-v1/reports/impl/c2/smoke/smoke_report.json
+A  metrix/e1-v1/reports/impl/c2/t0_step0.txt
+A  metrix/e1-v1/reports/impl/c2/t1_pytest.txt
+A  metrix/e1-v1/reports/impl/c2/t2_smoke.txt
+A  metrix/e1-v1/reports/impl/c2/t3_tested_tree_vs_reviewed_tree.txt
+M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+M  metrix/e1-v1/src/metrix_e1v1/pipeline.py
+M  metrix/e1-v1/src/metrix_e1v1/termination.py
+M  metrix/e1-v1/src/metrix_e1v1/test_data.py
+M  metrix/e1-v1/tests/test_damage_data.py
+M  metrix/e1-v1/tests/test_step11.py
+M  metrix/e1-v1/tests/test_termination.py
+M  metrix/e1-v1/tests/test_testgate.py
+?? metrix/e1-v1/audit/ic2_0_object.py
+?? metrix/e1-v1/audit/ic2_1_precheck.py
+?? metrix/e1-v1/audit/ic2_2_compare.py
+?? metrix/e1-v1/audit/ic2_3_testiso.py
+?? metrix/e1-v1/audit/ic2_4_ckpt_hashes.py
+?? metrix/e1-v1/audit/ic2_4b_verify_driver.py
+?? metrix/e1-v1/audit/ic2_5_earlystop.py
+?? metrix/e1-v1/audit/ic2_7_mutation.py
+?? metrix/e1-v1/audit/ic2_run_all.sh
+?? metrix/e1-v1/audit/stdout/impl_c2/
+?? metrix/e1-v1/audit/termination_check_c2.py
+?? metrix/e1-v1/audit/tmp_drill_clone_c2/
+?? metrix/e1-v1/audit/tmp_early_c2/
+?? metrix/e1-v1/reviews/tree-536eec00ffc31b4893f67818be1824249325da5a/

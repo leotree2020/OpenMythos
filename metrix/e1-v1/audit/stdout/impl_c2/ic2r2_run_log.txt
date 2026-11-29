@@ -1,0 +1,93 @@
+# data-auditor run log (stage C patch, round 2), 2026-11-29 15:42:10 UTC; host vm (Claude Code cloud container, CPU only)
+# python: /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python (3.13.18); PYTHONDONTWRITEBYTECODE=1, -B with -I
+# review repository: HEAD 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e, git write-tree fa25b15c3ede26cd058fabe42ef5518d4ef0e964
+# --work /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2r2; scratch /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run; inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs
+# sha256 of the scripts run:
+#   a7bf3e54ab7ef5b32c93e9df0257fe67a6b6c82132e8f44bc5681db949ae738f  ic2r2_0_object.py
+#   75a65108e27e4e692b315484c4a44c013db690bb7bbf52369c4af5816f1a3ed5  ic2r2_1_precheck.py
+#   b6387c860deded3cbaf60b34b416fa1819b474140127fc6ad1faf6b8b86d0870  ic2r2_1b_vs_round1.py
+#   cd9d4f0320abb1cc451f543ad55728a6ec7934528eb2915a7f20a86ac26da604  ic2r2_2_compare.py
+#   5f42f16f30dc21239f96ba38a19c8c745af278e6a3185c6159337cace91cb629  ic2r2_3_testiso.py
+#   07fab5dea1cc775c7cd6b15fef3865bf36bf8fab07ba6ff47ccc3ddd9bebffd9  ic2r2_5_earlystop.py
+#   4454e763b972519cbc7289579dcb2d09c458043036ba855f19c860f190d4b2e1  ic2r2_7_mutation.py
+#   b983dd5633bd899b244aefd7b01e6c95b47ad7f4c5b9245182ea3217ce74a2dd  termination_check_c2r2.py
+#   594b3f0380d4d1c90293f4b911a9c9795cadbc9f2402087b0d0dc0c30979edf0  ic2_4_ckpt_hashes.py
+#   414a1ea6c4b4cdab99597a95375e179387ee9757c7295f478b1aeaa44728bd2f  ic2_4b_verify_driver.py
+#   3e85c1693a10cd9ddd237573e1f1c9b5e778a47e566d02a6caae262b4c703d5e  ic_w2_2_synthetic.py
+#   8623ca4d5508ae600fa26adf884ebf646f353c9185447d0e4e5810da7aff4a13  ic_w2r2_4_data.py
+#   0d5fc6458de6a21750b33ede8222eafd0c36b8324b18fbb1721437b599d6cd44  termination_check.py
+#   ae254a69c7aca7feacff3670affda5e9a9399133703b49d6e33826095d736680  ic2r2_run_all.sh
+## phase 1 (before the clone): --work names, data files and checkpoints, the bare repository's run records, results/, the committed bundles of the round-1 and stage C smokes
+ic2r2_1_precheck: exit=0 | RESULT precheck: 41 checks, 0 mismatches   (sha256 95195dfc5c1ea321)
+ic2r2_4_ckpt_hashes: exit=0 | RESULT item 4 (independent B25): 17 comparisons (16 checkpoint files), 0 mismatches   (sha256 6e458cd275d934af)
+ic2r2_4b_verify_driver: exit=0 | RESULT item 4 (object under test pipeline.verify_checkpoint_hashes): 12 cases, 0 not as expected   (sha256 6a1ef8f5f5e3dbdf)
+## phase 2: the drill clone
+$ git clone --branch metrix-e1-v1-protocol-v1 /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2r2/smoke_remote/leotree2020/OpenMythos.git /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2r2
+Cloning into '/home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2r2'...
+done.
+exit=0
+clone HEAD 3336f0f83751fd4cf7291eb79213ab2c586b5b00; 34 commits
+## phase 3 (after the clone)
+ic2r2_0_object: exit=0 | RESULT: PASS  (sha256 5327994fb4e617bf)
+ic2r2_termination_check: exit=0 | RESULT termination check (protocol 14 (2): values recomputed from the committed per-unit values and the protocol rules): compared 27375 items, 0 mismatches; reported_values list (protocol 14 (1)): 3382 present, 0 missing TERMINATION CHECK: PASS  (sha256 4e3a2f1371e3dc7c)
+ic2r2_termination_check repeat run (second process, same clone): stdout identical to the first: yes
+ic2r2_1b_vs_round1: exit=0 | RESULT round 2 vs round 1: the drill's numbers identical; 1295 of 120177 record leaves differ (see the groups above)  (sha256 c6bf16cab8c0c7fb)
+ic2r2_2_synthetic: exit=0 | RESULT designed run: compared 11554 items, 0 mismatches  (sha256 b3427d5748d553c9)
+ic2r2_2_compare: exit=0 | RESULT designed run round 2 vs round 1 and stage C: identical  (sha256 c411fa9b369609e5)
+ic2r2_3_testiso: exit=0 | RESULT TEST isolation (static, log, report, clone): 58 checks, 0 problems   (sha256 ed3951bc3be19335)
+ic2r2_5_earlystop: exit=0 | RESULT item 4 (object under test termination.check / run_v1.py termination-check): 39 comparisons, 0 not as expected   (sha256 e48016f308983510)
+ic2r2_6_data: exit=0 | RESULT data hashes: 48 comparisons, 0 mismatches   (sha256 ac58b1dd6bf62062)
+ic2r2_7_mutation: exit=0 | RESULT sensitivity of the new checks: PASS (every planted change reported)  (sha256 555a0b654a8b45eb)
+# git write-tree after the run: fa25b15c3ede26cd058fabe42ef5518d4ef0e964
+# drill clone after the run: HEAD 3336f0f83751fd4cf7291eb79213ab2c586b5b00, status ''
+# git status --short after the run:
+M  metrix/e1-v1/RUNBOOK_A100_V1.md
+M  metrix/e1-v1/reports/impl/PROVENANCE.md
+A  metrix/e1-v1/reports/impl/c2/provenance_check.py
+A  metrix/e1-v1/reports/impl/c2/provenance_check.txt
+A  metrix/e1-v1/reports/impl/c2/provenance_check_r2.txt
+A  metrix/e1-v1/reports/impl/c2/provenance_diffs.txt
+A  metrix/e1-v1/reports/impl/c2/provenance_diffs_r1.txt
+A  metrix/e1-v1/reports/impl/c2/smoke/smoke_repo.bundle
+A  metrix/e1-v1/reports/impl/c2/smoke/smoke_report.json
+A  metrix/e1-v1/reports/impl/c2/smoke_r2/smoke_repo.bundle
+A  metrix/e1-v1/reports/impl/c2/smoke_r2/smoke_report.json
+A  metrix/e1-v1/reports/impl/c2/t0_step0.txt
+A  metrix/e1-v1/reports/impl/c2/t1_pytest.txt
+A  metrix/e1-v1/reports/impl/c2/t2_smoke.txt
+A  metrix/e1-v1/reports/impl/c2/t3_tested_tree_vs_reviewed_tree.txt
+A  metrix/e1-v1/reports/impl/c2/t4_pytest_r2.txt
+A  metrix/e1-v1/reports/impl/c2/t5_smoke_r2.txt
+M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+M  metrix/e1-v1/src/metrix_e1v1/pipeline.py
+M  metrix/e1-v1/src/metrix_e1v1/termination.py
+M  metrix/e1-v1/src/metrix_e1v1/test_data.py
+M  metrix/e1-v1/tests/test_damage_data.py
+M  metrix/e1-v1/tests/test_step11.py
+M  metrix/e1-v1/tests/test_termination.py
+M  metrix/e1-v1/tests/test_testgate.py
+?? metrix/e1-v1/audit/ic2_0_object.py
+?? metrix/e1-v1/audit/ic2_1_precheck.py
+?? metrix/e1-v1/audit/ic2_2_compare.py
+?? metrix/e1-v1/audit/ic2_3_testiso.py
+?? metrix/e1-v1/audit/ic2_4_ckpt_hashes.py
+?? metrix/e1-v1/audit/ic2_4b_verify_driver.py
+?? metrix/e1-v1/audit/ic2_5_earlystop.py
+?? metrix/e1-v1/audit/ic2_7_mutation.py
+?? metrix/e1-v1/audit/ic2_run_all.sh
+?? metrix/e1-v1/audit/ic2r2_0_object.py
+?? metrix/e1-v1/audit/ic2r2_1_precheck.py
+?? metrix/e1-v1/audit/ic2r2_1b_vs_round1.py
+?? metrix/e1-v1/audit/ic2r2_2_compare.py
+?? metrix/e1-v1/audit/ic2r2_3_testiso.py
+?? metrix/e1-v1/audit/ic2r2_5_earlystop.py
+?? metrix/e1-v1/audit/ic2r2_7_mutation.py
+?? metrix/e1-v1/audit/ic2r2_run_all.sh
+?? metrix/e1-v1/audit/stdout/impl_c2/
+?? metrix/e1-v1/audit/termination_check_c2.py
+?? metrix/e1-v1/audit/termination_check_c2r2.py
+?? metrix/e1-v1/audit/termination_check_drill_c2.md
+?? metrix/e1-v1/audit/tmp_drill_clone_c2r2/
+?? metrix/e1-v1/audit/tmp_early_c2r2/
+?? metrix/e1-v1/reviews/tree-536eec00ffc31b4893f67818be1824249325da5a/
+?? metrix/e1-v1/reviews/tree-fa25b15c3ede26cd058fabe42ef5518d4ef0e964/

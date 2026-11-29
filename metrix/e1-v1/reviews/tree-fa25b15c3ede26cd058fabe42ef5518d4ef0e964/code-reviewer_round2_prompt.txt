@@ -1,0 +1,27 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e（阶段 C 补丁的证据提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C 的补丁。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/IMPL_C2_OWNER_MESSAGE.md（Review Gate 对阶段 C 的裁决第 1–7 项与本轮的修改次数上限）；metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 3、9、11 节）。
+
+审查对象：暂存树 fa25b15c3ede26cd058fabe42ef5518d4ef0e964（阶段 C 补丁的工作提交；第 2 轮，也是本提交的最后一轮）。第 1 轮的暂存树是 536eec00ffc31b4893f67818be1824249325da5a；第 1 轮的报告：metrix/e1-v1/reviews/tree-536eec00ffc31b4893f67818be1824249325da5a/code-reviewer_round1.md（你的，PASS：2 个 MAJOR、13 个 MINOR）与同目录 data-auditor_round1.md（PASS；演练 27,375 项比对、0 不一致、0 缺项；4 个 MINOR）。本轮相对第 1 轮的 diff：metrix/e1-v1/reviews/tree-fa25b15c3ede26cd058fabe42ef5518d4ef0e964/review_input_round2_vs_round1.diff；本提交的代码、测试与 RUNBOOK 的 diff（相对 HEAD）：同目录 review_input_round2_code.diff；完整 diff：同目录 review_input_round2.diff；文件清单 tree_round2.txt；测试与冒烟运行时的树与本审查树的比较：同目录 tested_vs_reviewed_round2.txt。工作区与暂存区相同。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮之后的处理（只修 BLOCKER 与实质性 MAJOR，其余登记；另修了裁决第 1、5 项本身要求准确的文字）：
+- 你的 MAJOR 1（崩溃与不带停止码的停止被当作早停）：修。termination.early_stop 对每个不带停止码的停止加一条问题（“the run ended with a stop without a stop code … the early-stop check of V1-I33 does not apply”），结论因此为 FAIL；V1-I33、termination 的 docstring、RUNBOOK 第 6 节同步。测试 tests/test_termination.py::test_early_stop_without_a_stop_code_fails（崩溃、无码的 BLOCKED 两种；(a)(b) 都满足，唯一的问题就是这一条）。
+- 你的 MAJOR 2（停止所在步骤被当作“未执行”）：部分处理，读法交 Review Gate。NOT_PRODUCED 的每一项另有 step 与 reason 字段：停止所在步骤的项写“the stop step (partially executed): the stopped command wrote no such record”，之后各步写“step k not executed”；命令行输出也打印 reason。V1-I33 与 RUNBOOK 第 6 节写明这一区分，并写明停止所在步骤中未写出的项怎样看待交 Review Gate 确认；RUNBOOK 第 5 节“一般规则”改为写明哪些停止先写该步记录（ST1、ST11、ST2、ST14、ST4、ST5、ST19），哪些不写（训练或评测中的 ST6，开始时的 ST7、ST9，保存之前的 ST18）。测试 test_early_stop_at_step_6_passes_with_the_not_produced_list 增加对 reason 的断言（第 6 步 8 项、第 7、8、11 步各一例）。没有改成“停止所在步骤的未写出项一律 FAIL”：那样，训练中途的停止会使终止前核对永远不能通过（IC-74 的问题），要由 Review Gate 决定。
+- 你的 MINOR 2、3（V1-I32 等三处“ST12”的范围；完成时提交失败会抛出）与 data-auditor 的 MINOR 3（records_written 的范围与 V1-I33 的措辞）：裁决第 1 项要求文字与代码一致，所以改了文字。
+- 你的 MINOR 4（RUNBOOK 预计时长：99 应为 96；L 多一次底座哈希）：裁决第 5 项要求写明预计时长，所以改正：96 个（其中 L 30 个）、L 每个约 40–45 秒，合计约 25–30 分钟、最坏约 50 分钟；第 7 节租用约 10.5 小时、约 22.5 美元。
+- 你的 MINOR 10 与 data-auditor 的 MINOR 1（证据链）：本轮的 PROVENANCE 核对、测试、冒烟依次运行（不再并发）；测试树与审查树的比较放在审查目录（tested_vs_reviewed_round2.txt），不放进被审查的树。
+- 其余 MINOR（你的 1、5–9、11–13；data-auditor 的 2 即你的 MAJOR 1、4 即你的 MINOR 1）不改，登记到 reports/DEFERRED_MINORS.md 第 8 节（报告提交）。
+- PROVENANCE.md 的两行补了说明。第 1 轮的 provenance_diffs.txt 另存为 provenance_diffs_r1.txt，本轮由核对脚本重写 provenance_diffs.txt。
+
+本轮的原始输出（都在测试树上依次运行；第 1 轮的 t1–t3、smoke/ 保留不动）：
+- metrix/e1-v1/reports/impl/c2/provenance_check_r2.txt：PROVENANCE 核对。
+- metrix/e1-v1/reports/impl/c2/t4_pytest_r2.txt：全部测试 310 项通过（第 1 轮 308 项，本轮新增 2 项）。
+- metrix/e1-v1/reports/impl/c2/t5_smoke_r2.txt：冒烟（新的 --work），bundle 与报告在 metrix/e1-v1/reports/impl/c2/smoke_r2/。
+
+请核对：(1) 两个 MAJOR 与文字修改是否正确、完整，文字（解释、docstring、RUNBOOK）是否与代码一致；(2) 第 2 轮的改动是否引入新问题；(3) 第 1 轮其余结论是否仍然成立。
+
+修改次数上限（Owner 本轮指令）：本轮是本提交两份审查的最后一轮；第 2 轮之后无论结论如何都停止修改本提交，提交现状与审查原文。只把 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR 标为须修复，其余写 MINOR，并在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

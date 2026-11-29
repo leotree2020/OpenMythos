@@ -1,0 +1,59 @@
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python -I -B /home/user/OpenMythos/metrix/e1-v1/audit/ic2_4b_verify_driver.py /home/user/OpenMythos /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2r2_run_checkpoints.json /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2r2_ckpt_mine.json /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run
+pipeline.Run (object under test): mode smoke, root /home/user/OpenMythos, --work /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_driver_work
+pipeline.cpu_base_model: the small model on the CPU; auditor B25 a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251; N in n_dev_record.json a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251; equal: True (informational: the smoke base is rebuilt identically)
+d0 = 11 passes = dose index 7 (DOSE_SPACE.json)
+
+(A) the 15 full checkpoints as they are: F-seed101@7, F-seed202@7, F-seed303@7, P+-seed101, P+-seed202, P+-seed303, S-seed101, S-seed202, S-seed303, Y-seed101, Y-seed202, Y-seed303, Z0-seed101, Z0-seed202, Z0-seed303
+  [OK] (A) verify_checkpoint_hashes returns the auditor's B25 for every checkpoint (15)
+      expected: 15 hashes equal to the auditor's
+      got:      15 returned, 15 equal; 15 log lines 'equals the pushed one'
+
+(B)-(G) one changed input each (the original files are not touched; copies in /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt)
+  (B) copy F-seed101-pass11.byte_mid.pt: byte at offset 19601153 of 39202307 xor 0x01
+  [OK] (B) one byte changed in the tensor data
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message='BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/F-seed101-pass11.byte_mid.pt): state_sha256 5715c94ed75120924beb734f7719f227fda2de3f355eecc05e7cca3e28f3cd6f recomputed on the CPU, 4301eb5103c40a5f601bb26e60af7f29'
+  (C) copy F-seed101-pass11.byte_first.pt: byte at offset 0 xor 0x01
+  [OK] (C) first byte (zip header) changed
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message="BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/F-seed101-pass11.byte_first.pt) cannot be read and rebuilt on the CPU: IndexError('pop from empty list'); report to the Owner"
+  (D) copy F-seed101-pass11.truncated.pt: truncated to 39202306 bytes
+  [OK] (D) truncated by one byte
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message="BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/F-seed101-pass11.truncated.pt) cannot be read and rebuilt on the CPU: RuntimeError('PytorchStreamReader failed reading zip archive: failed finding central directory"
+  [OK] (E) the file does not exist
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message="BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/does-not-exist.pt) cannot be read and rebuilt on the CPU: FileNotFoundError(2, 'No such file or directory'); report to the Owner"
+  [OK] (F) the run record's state_sha256 differs (file intact)
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message='BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2r2/checkpoints/F-seed101-pass11.pt): state_sha256 4301eb5103c40a5f601bb26e60af7f2990eda51f858808efd5f7a94ee221cab7 recomputed on the CPU, 0301eb5103c40a5f601bb26e60af7f2990eda51f'
+  [OK] (G) the marker's state_sha256 differs (file and run record intact)
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message='BLOCKED: TEST not started (no marker written): checkpoint F-seed101@7 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/smoke_c2r2/checkpoints/F-seed101-pass11.pt): state_sha256 4301eb5103c40a5f601bb26e60af7f2990eda51f858808efd5f7a94ee221cab7 recomputed on the CPU, 4301eb5103c40a5f601bb26e60af7f2990eda51f'
+
+(H) run_test_evaluate's handling of the CPU check's stop (test_evaluate replaced by a stand-in that runs the check of case (B); final_record replaced by a recorder, so nothing is written)
+  [OK] (H) run_test_evaluate: (False, 'BLOCKED'), no experiment record, no marker
+      expected: (False, 'BLOCKED'); final_record calls 0; metrix/e1-v1/results/test_evaluation_marker.json absent
+      got:      (False, 'BLOCKED'); final_record calls 0; marker exists False; log: ['TEST evaluation refused before it began (nothing evaluated): BLOCKED: TEST not started (no marker written): checkpoint F']
+
+(I) the L path, on an L checkpoint constructed by the auditor (no L checkpoint exists in this smoke)
+  constructed: L-seed101-pass01.pt (272103 bytes; kind 'lora_adapter'; 28 adapter tensors; base_state_sha256 a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251)
+  base for the independent rebuild: Z0-seed101 full checkpoint, auditor B25 a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251 (= N: True)
+  wrapped modules 14; rebuilt state dict 53 keys (base 25 + adapter 28)
+  [OK] (I0) auditor rebuild (V1-I11) = auditor B25 of the in-memory wrapped model = save_checkpoint's state_sha256
+      expected: b16a8392ef1483d39900e535fd3274b21c7ff0337dd1bb9de92b8e473a6cdc0d
+      got:      in-memory b16a8392ef1483d39900e535fd3274b21c7ff0337dd1bb9de92b8e473a6cdc0d; save_checkpoint b16a8392ef1483d39900e535fd3274b21c7ff0337dd1bb9de92b8e473a6cdc0d
+  [OK] (I1) verify_checkpoint_hashes on the constructed L checkpoint
+      expected: {'L-seed101@1': 'b16a8392ef1483d39900e535fd3274b21c7ff0337dd1bb9de92b8e473a6cdc0d'}
+      got:      {'L-seed101@1': 'b16a8392ef1483d39900e535fd3274b21c7ff0337dd1bb9de92b8e473a6cdc0d'}
+  (I2) copy L-seed101-pass01.byte.pt: byte at offset 78464 (inside L-seed101-pass01.pt/data/9, 16384 bytes) xor 0x01
+  [OK] (I2) L checkpoint with one byte changed in the adapter data
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message='BLOCKED: TEST not started (no marker written): checkpoint L-seed101@1 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/L-seed101-pass01.byte.pt): state_sha256 b517c3f8836219895efa5fd8c1b11cbfedcd1a5b5ba0e2107a8a11554025bc11 recomputed on the CPU, b16a8392ef1483d39900e535fd3274b21c7f'
+  [OK] (I3) the CPU base differs from the base the L checkpoint was trained on
+      expected: ProtocolStop, stop None, status BLOCKED, 'TEST not started' in the message
+      got:      ProtocolStop stop=None status='BLOCKED' message="BLOCKED: TEST not started (no marker written): checkpoint L-seed101@1 (/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2r2_run/ic2_corrupt/L/L-seed101-pass01.pt) cannot be read and rebuilt on the CPU: ImplementationFail('IMPLEMENTATION_FAIL: /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6"
+  (L checkpoint size 272103 bytes)
+
+RESULT item 4 (object under test pipeline.verify_checkpoint_hashes): 12 cases, 0 not as expected 
+exit=0
