@@ -30,10 +30,13 @@ audit/st10_test_counts.json {kind "st10_auditor_counts", frozen_commit, general_
 
 TEST evaluated once, marker results/test_evaluation_marker.json: begin_test_evaluation refuses while a marker or a
 result exists; checks the authorization, the approval of test_evaluation, the ST10 gate, the commit and push
-preconditions; writes the marker (every model TEST evaluates with its state_sha256 and its evaluation parts; the TEST
-file hashes; a session id), commits and pushes only that path. evaluate.evaluate_model(split="test") requires the
-session (require_test_session) and claims the model (claim_checkpoint) once. finish_test_evaluation commits and
-pushes results/test_evaluation_result.json. A marker without a result counts as evaluated: BLOCKED.
+preconditions; writes the marker (every model TEST evaluates with its state_sha256 and its evaluation parts, N's hash
+equal to the pushed N DEV record's; the TEST file hashes; a session id), commits and pushes only that path.
+evaluate.evaluate_model(split="test") verifies the authorization at the marker commit (verify with the session),
+requires the session (require_test_session) and claims the model (claim_checkpoint) once; none of these fetches
+(Review Gate ruling on stage B, 2026-11-29, item 3, IB-24: only begin and finish fetch and require HEAD to be the
+remote branch's latest commit). finish_test_evaluation commits and pushes results/test_evaluation_result.json. A
+marker without a result counts as evaluated: BLOCKED.
 
 Statuses of the refusals (C1 ruling 4): caused by the environment (checkout, fetch, staged changes, commit or push)
 BLOCKED; a missing or unbound record, a model whose state hash is not the marker's, a second TEST generation
@@ -66,6 +69,7 @@ RESULT_REL = RESULTS + "/test_evaluation_result.json"
 GATE0_REL = RESULTS + "/gate0_record.json"
 GATE_D_REL = RESULTS + "/gate_d_record.json"
 SELECTION_REL = RESULTS + "/selection_freeze_record.json"
+N_DEV_REL = RESULTS + "/n_dev_record.json"
 CODE_PATHS = (FZ.V1_REL + "/src", FZ.V1_REL + "/run_v1.py")
 TEST_FILES = ("test_qa.jsonl", "general_test.jsonl", "d2_test.jsonl")
 REMOTE = "origin"
@@ -261,16 +265,29 @@ def authorize(fz, repo_root):
                                 gate0_record_sha256=recs["gate0"][1], gate_d_record_sha256=recs["gate_d"][1])
 
 
-def verify(authorization, fz, repo_root=None):
+def verify(authorization, fz, repo_root=None, session=None):
     """Every TEST path (via leakage.verify_authorization): the authorization still matches the committed and pushed
-    records and approval, and no interpretation is PENDING. Returns the records."""
+    records and approval, and no interpretation is PENDING. Returns the records.
+    Without `session` the remote branch is fetched and HEAD must be its latest commit (check_checkout). With the
+    TestSession of this process (step 11, between the TEST marker and the result) nothing is fetched: the checkout
+    must be the branch at the session's marker commit (_check_session_checkout), and the records and the approval are
+    read at that commit, which begin_test_evaluation checked to be the remote branch's latest commit after pushing it
+    (Review Gate ruling on stage B, 2026-11-29, item 3, IB-24; as the Pilot after its C2 ruling). Nobody pushes to the
+    branch between the marker commit and the result commit (RUNBOOK_A100_V1.md); finish_test_evaluation fetches
+    again and refuses when somebody did."""
     root = Path(repo_root) if repo_root is not None else fz.repo_root
     problem = INT.pending_problem()
     if problem:
         raise _refuse(problem)
-    tip = check_checkout(fz, root)
+    if session is None:
+        tip, at = check_checkout(fz, root), None
+    else:
+        if not isinstance(session, TestSession) or _LIVE.get(session.session_id) is not session:
+            raise _refuse("no TEST session of this process (begin_test_evaluation)")
+        _check_session_checkout(fz, root, session)
+        tip = at = session.marker_commit
     recs = _records(fz, root, tip)
-    appr = AP.require(root, AP.EVENT_TEST_GENERATION, fz.branch, REMOTE)
+    appr = AP.require(root, AP.EVENT_TEST_GENERATION, fz.branch, REMOTE, at_commit=at)
     got = (recs["selection_freeze"][1], appr.sha256, recs["gate0"][1], recs["gate_d"][1])
     want = (authorization.selection_record_sha256, authorization.approval_sha256, authorization.gate0_record_sha256,
             authorization.gate_d_record_sha256)
@@ -408,12 +425,17 @@ def _run_checkpoint(fz, root, tip, run, k):
 
 def test_models(fz, contract, root, tip, selection, base_model_sha256):
     """Every model TEST evaluates with its state_sha256 and parts (protocol 9.5, 10 step 11; V1-I23), derived from the
-    pushed records: N (the loaded base model's hash), F at d0 for each seed (its run record), S and Y at their last
-    pass for each seed (their run records), and every checkpoint of the selection freeze record (named
-    '<run>@<dose index>'). A checkpoint that is both F at d0 and a bracket end is one model with the union of the
-    parts; two names with one state_sha256 are refused (a checkpoint is evaluated once)."""
+    pushed records: N (the loaded base model's hash, which must equal the state_sha256 of N in the pushed
+    results/n_dev_record.json: Review Gate ruling on stage B, 2026-11-29, item 8, IB-47), F at d0 for each seed (its
+    run record), S and Y at their last pass for each seed (their run records), and every checkpoint of the selection
+    freeze record (named '<run>@<dose index>'). A checkpoint that is both F at d0 and a bracket end is one model with
+    the union of the parts; two names with one state_sha256 are refused (a checkpoint is evaluated once)."""
     if not FZ.HEX64.fullmatch(str(base_model_sha256)):
         raise _refuse("base model hash %r" % (base_model_sha256,))
+    n_rec, _ = _pushed(fz, root, N_DEV_REL, "n_dev", tip)
+    if n_rec.get("state_sha256") != base_model_sha256:
+        raise _refuse("the loaded base model's state_sha256 %s is not N's %r in the pushed %s (IB-47)" % (
+            base_model_sha256, n_rec.get("state_sha256"), N_DEV_REL))
     d0_index = contract.dose.passes.index(contract.dose.d0) + 1
     models = {"N": {"state_sha256": base_model_sha256, "parts": list(N_PARTS)}}
     for s in contract.methods["F"].seeds:

@@ -38,11 +38,14 @@ class Stop(ProtocolStop):
 
 def action(fz, contract, code):
     """The action text of `code` (protocol 13: ST1-ST13 keep the event and action of Pilot section 11, with the E1-V1
-    changes): ST14-ST19 the E1-V1 table row; an E1-V1 bullet that restates the action ('事件 → 动作': ST1, ST9, ST12)
-    its action; otherwise the action cell of the Pilot row (Pilot freeze commit), with the E1-V1 change of the event
-    or bound appended when section 13 states one (ST3, ST7, ST10, ST11, ST13)."""
+    changes): ST14-ST19 the E1-V1 table row; ST3 the action of protocol section 10 step 6 (st3_action); an E1-V1
+    bullet that restates the action ('事件 → 动作': ST1, ST9, ST12) its action; otherwise the action cell of the Pilot
+    row (Pilot freeze commit), with the E1-V1 change of the event or bound appended when section 13 states one (ST7,
+    ST10, ST11, ST13)."""
     if code in V1_ROWS:
         return C.protocol_row(fz.protocol_text, code).split(" | ")[1]
+    if code == "ST3":
+        return st3_action(fz, contract)
     bullet = None
     if code in V1_BULLETS:
         bullet = C.protocol_line(fz.protocol_text, V1_BULLETS[code])[len(V1_BULLETS[code]):].strip()
@@ -52,6 +55,23 @@ def action(fz, contract, code):
     if len(cells) != 2:
         raise ValueError("Pilot protocol row %s does not have an event and an action cell" % code)
     return cells[1] if bullet is None else "%s (E1-V1 section 13: %s)" % (cells[1], bullet)
+
+
+ST3_STEP6 = (r"6\. F 的种子 101 曲线\(32 遍,10 个剂量点\);ST3:`Acc_CB\(F@d0\)` < [0-9.]+ 或 `Acq\(F@d0\)` < [0-9.]+ → "
+             r"(停,不跑其余训练)。然后 F 的种子 202、303;S、Y 各三个种子\(到 d0\)。.*")
+
+
+def st3_action(fz, contract):
+    """ST3's action (Review Gate ruling on stage B, 2026-11-29, item 7, IB-55: protocol section 10 step 6 governs):
+    '停,不跑其余训练' read from the step 6 line -- no further training at all, F seeds 202 and 303 and L, A, S, Y
+    included -- with the E1-V1 bullet of section 13 (the object) and, for reference, the action cell of the Pilot
+    row, whose '不跑 L、A、S、Y' the step 6 wording supersedes."""
+    act = C.fullmatch_frozen(ST3_STEP6, C.protocol_line(fz.protocol_text, "6. F 的种子 101 曲线"),
+                             "protocol 10 step 6 (ST3)").group(1)
+    bullet = C.protocol_line(fz.protocol_text, V1_BULLETS["ST3"])[len(V1_BULLETS["ST3"]):].strip()
+    pilot = C.protocol_row(contract.pilot.protocol_text, "ST3").split(" | ")[1]
+    return "%s (protocol section 10 step 6: no further training, F seeds 202 and 303 and L, A, S, Y included; " \
+           "E1-V1 section 13: %s; Pilot section 11 row: %s)" % (act, bullet, pilot)
 
 
 def st1(fz, contract, leakage_report):
@@ -69,8 +89,8 @@ def st2(fz, contract, g03_satisfied):
 
 def st3(fz, contract, acc_cb_f101_d0, acq_f101_d0):
     """Section 10 step 6: F seed 101 at d0 has Acc_CB below the bound or Acq below the bound -> stop; no other
-    training (B16: PIPELINE_NOT_QUALIFIED, reason OPTIMIZATION_FAIL for Acc_CB, otherwise
-    OPTIMIZATION_OR_CAPACITY_UNRESOLVED)."""
+    training, F seeds 202 and 303 included (st3_action; Review Gate ruling on stage B item 7) (B16:
+    PIPELINE_NOT_QUALIFIED, reason OPTIMIZATION_FAIL for Acc_CB, otherwise OPTIMIZATION_OR_CAPACITY_UNRESOLVED)."""
     g = contract.gate0
     if acc_cb_f101_d0 < g.st3_cb_min or acq_f101_d0 < g.st3_acc_min:
         reason = "OPTIMIZATION_FAIL" if acc_cb_f101_d0 < g.st3_cb_min else "OPTIMIZATION_OR_CAPACITY_UNRESOLVED"

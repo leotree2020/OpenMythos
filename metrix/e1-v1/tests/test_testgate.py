@@ -1,14 +1,17 @@
 """Implementation Task Order V1.0 section 6, test 12: the TEST gate (protocol v1 sections 9.5, 10 steps 10-11, 13 ST10,
 ST13, 16; testgate.py, test_data.py, leakage.verify_authorization).
 
-  - In the current state the TEST generator refuses (interpretations PENDING; no records): the authorization, the
-    TEST builders and the command.
+  - In the current state the TEST generator refuses (no interpretation is PENDING since the ruling on stage B, but
+    no record exists): the authorization, the TEST builders and the command.
   - With artificial TEST rows in a throw-away git repository (the five frozen files at a commit of their own, a bare
     remote named leotree2020/OpenMythos.git, the E1-V1 branch; the PENDING check replaced in this process only):
     the authorization needs the pushed Gate 0, Gate D and selection freeze records and the pushed approval of
     test_generation (ST13, ST16); ST10 from the committed ST10 record and the data-auditor's counts (over a limit or
     different counts -> ST10); the marker, the approval of test_evaluation, every model claimed once; the result;
     TEST evaluated once (a second begin is refused; a marker without a result is BLOCKED).
+  - Stage C (Review Gate ruling on stage B, 2026-11-29): between the marker and the result nothing fetches; the
+    per-model checks use the marker commit, and the result is refused when the branch moved (item 3, IB-24); N's
+    hash in the marker must be the one of the pushed N DEV record (item 8, IB-47).
 The real repository and its remote are never written. No TEST data of E1-V1 is generated or read.
 """
 import json
@@ -40,14 +43,17 @@ def git(repo, *args):
 # ------------------------------------------------------------------------------------------- current state
 
 def test_current_state_refuses_test_generation(fz, data_rows):
-    assert INT.pending()
-    with pytest.raises(ImplementationFail, match="interpretations not yet ruled"):
+    """No interpretation is PENDING (ruling on stage B); the TEST paths refuse because no Gate 0, Gate D or selection
+    freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the remote
+    branch's latest commit)."""
+    assert INT.pending() == []
+    with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         TG.authorize(fz, fz.repo_root)
     with pytest.raises(ImplementationFail, match="no TestAuthorization"):
         TD.build_test_qa(fz, data_rows["facts.jsonl"], None)
     a = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64, gate0_record_sha256="0" * 64,
                              gate_d_record_sha256="0" * 64)
-    with pytest.raises(ImplementationFail, match="interpretations not yet ruled"):
+    with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         LK.verify_authorization(a, fz)
 
 
@@ -112,11 +118,16 @@ def _h(i):
     return "%064x" % (i + 1)
 
 
-def records(fzb, bracket=("L-seed101", 3, "ab" * 32)):
-    """The pushed records TEST needs: Gate 0, Gate D, the selection freeze record (one bracket checkpoint) and the run
-    records of F, S, Y (one checkpoint each at pass 11, distinct hashes)."""
+N_SHA = T.state_sha256(tiny_model())           # the base model of these tests (tiny_model() with seed 0)
+
+
+def records(fzb, bracket=("L-seed101", 3, "ab" * 32), n_sha=N_SHA):
+    """The pushed records TEST needs: Gate 0, Gate D, the selection freeze record (one bracket checkpoint), the N DEV
+    record with N's state_sha256 (IB-47) and the run records of F, S, Y (one checkpoint each at pass 11, distinct
+    hashes)."""
     rec = lambda kind, **f: dict({"kind": kind, "mode": "formal", "label": None, "frozen_commit": fzb.record.commit}, **f)
     out = {TG.GATE0_REL: rec("gate0", gate0={"gate0_status": "PASS"}, values={}, comparisons={}, d0_damage={}),
+           TG.N_DEV_REL: rec("n_dev", state_sha256=n_sha, summary={}, units={}),
            TG.GATE_D_REL: rec("gate_d", gate_d={"gate_d_status": "PASS"}, z0={}, p_plus={}, reproducibility={}, noise={}),
            TG.SELECTION_REL: rec("selection_freeze", iso={}, dev_comparisons={}, g_d5={},
                                  test_checkpoints=[{"run": bracket[0], "dose_index": bracket[1], "state_sha256": bracket[2]}])}
@@ -126,9 +137,9 @@ def records(fzb, bracket=("L-seed101", 3, "ab" * 32)):
     return out
 
 
-def ready(root, fzb):
+def ready(root, fzb, n_sha=N_SHA):
     put(root, AP.APPROVALS_REL + "/02_test_generation.md", approval("02", "test_generation"))
-    for rel, r in records(fzb).items():
+    for rel, r in records(fzb, n_sha=n_sha).items():
         put(root, rel, r)
 
 
@@ -227,7 +238,7 @@ def test_12_test_models_union_and_duplicates(box, contract):
     names is refused; a missing run record is refused."""
     root, fzb = box
     d0 = contract.dose.passes.index(contract.dose.d0) + 1
-    for rel, r in records(fzb, bracket=("F-seed202", d0, _h(1))).items():
+    for rel, r in records(fzb, bracket=("F-seed202", d0, _h(1)), n_sha="cd" * 32).items():
         put(root, rel, r)
     tip = TG.check_checkout(fzb, root)
     sel = records(fzb, bracket=("F-seed202", d0, _h(1)))[TG.SELECTION_REL]
@@ -240,6 +251,91 @@ def test_12_test_models_union_and_duplicates(box, contract):
     other = dict(sel, test_checkpoints=[{"run": "F-seed202", "dose_index": d0, "state_sha256": "ef" * 32}])
     with pytest.raises(ImplementationFail, match="differs from the run record"):
         TG.test_models(fzb, contract, root, tip, other, "cd" * 32)
+
+
+def _st10_ready(root, fzb, contract):
+    """Records, the ST10 record and equal data-auditor counts committed and pushed; returns the authorization."""
+    ready(root, fzb)
+    a = TG.authorize(fzb, root)
+    blobs = {n: FZ.jsonl_bytes(r) for n, r in FAKE.items()}
+    TG.write_st10_record(fzb, a, st10_report(), blobs, {"D1": {}, "D2": {}}, root)
+    TG.commit_paths(fzb, root, [TG.ST10_RECORD_REL], "st10", "the ST10 record", sleep=lambda s: None)
+    h = TG.rows_hashes_of(FAKE)
+    put(root, TG.AUDITOR_COUNTS_REL, TG.auditor_counts_record(fzb, h["general_test.jsonl"], h["d2_test.jsonl"],
+                                                              {"D1": 0, "D2": 0}, {"D1": 0, "D2": 0}))
+    put(root, AP.APPROVALS_REL + "/03_test_evaluation.md", approval("03", "test_evaluation"))
+    return a
+
+
+def test_12_ib47_n_hash_must_be_the_pushed_n_dev_records(box, contract):
+    """Review Gate ruling on stage B item 8 (IB-47): the marker's N hash is the loaded base model's, and it must equal
+    the state_sha256 of N in the pushed results/n_dev_record.json; otherwise the TEST evaluation is refused before the
+    marker is written. A missing N DEV record is refused too."""
+    root, fzb = box
+    a = _st10_ready(root, fzb, contract)
+    with pytest.raises(ImplementationFail, match="IB-47"):
+        TG.begin_test_evaluation(fzb, contract, a, FAKE, T.state_sha256(tiny_model(seed=1)), root, sleep=lambda s: None)
+    assert not (root / TG.MARKER_REL).exists()
+    tip = TG.check_checkout(fzb, root)
+    sel = records(fzb)[TG.SELECTION_REL]
+    assert TG.test_models(fzb, contract, root, tip, sel, N_SHA)["N"]["state_sha256"] == N_SHA
+    (root / TG.N_DEV_REL).unlink()
+    git(root, "commit", "-q", "-am", "N DEV record removed")
+    git(root, "push", "-q", "origin", "HEAD")
+    with pytest.raises(ImplementationFail, match="n_dev_record.json is not committed"):
+        TG.test_models(fzb, contract, root, TG.check_checkout(fzb, root), sel, N_SHA)
+
+
+def test_12_ib24_nothing_fetches_between_the_marker_and_the_result(box, contract, monkeypatch, tmp_path):
+    """Review Gate ruling on stage B item 3 (IB-24): begin fetches and requires HEAD = the remote branch's latest
+    commit; then every per-model check (the authorization with the session, require_test_session) runs at the marker
+    commit without fetching -- here every git fetch raises -- and keeps working when the branch is moved on the remote
+    meanwhile; a local commit on top of the marker is refused (BLOCKED); finish fetches again and refuses while the
+    remote branch is not HEAD (nobody may push between the marker and the result: RUNBOOK_A100_V1.md)."""
+    root, fzb = box
+    a = _st10_ready(root, fzb, contract)
+    m = tiny_model()
+    s = TG.begin_test_evaluation(fzb, contract, a, FAKE, N_SHA, root, sleep=lambda s: None)
+    models = json.loads((root / TG.MARKER_REL).read_text(encoding="utf-8"))["models"]
+    # somebody else pushes to the branch after the marker (forbidden by the RUNBOOK; the per-model checks do not see it)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", fzb.branch, str(root.parent / "leotree2020" / "OpenMythos.git"),
+                    str(other)], check=True)
+    (other / "pushed_meanwhile.txt").write_text("x\n")
+    git(other, "add", "pushed_meanwhile.txt")
+    git(other, "commit", "-q", "-m", "a push during step 11")
+    git(other, "push", "-q", "origin", "HEAD")
+    real_tg, real_ap = TG._git, AP._git
+
+    def no_fetch_tg(r, *args):
+        assert args[0] != "fetch", "testgate fetched during the TEST session: %r" % (args,)
+        return real_tg(r, *args)
+
+    def no_fetch_ap(r, *args):
+        assert args[0] != "fetch", "approvals fetched during the TEST session: %r" % (args,)
+        return real_ap(r, *args)
+
+    monkeypatch.setattr(TG, "_git", no_fetch_tg)
+    monkeypatch.setattr(AP, "_git", no_fetch_ap)
+    LK.verify_authorization(a, fzb, session=s)
+    TG.require_test_session(fzb, contract, a, s, "N", models["N"]["parts"], FAKE, m, root)
+    for name in models:
+        TG.claim_checkpoint(s, name)
+    with pytest.raises(AssertionError, match="fetched"):
+        LK.verify_authorization(a, fzb)                    # without the session the check fetches
+    with pytest.raises(ImplementationFail, match="no TEST session"):
+        LK.verify_authorization(a, fzb, session=TG.TestSession("x" * 32, s.marker_commit))
+    (root / "local.txt").write_text("x\n")
+    git(root, "add", "local.txt")
+    git(root, "commit", "-q", "-m", "a local commit on top of the marker")
+    with pytest.raises(ProtocolStop, match="not 'metrix-e1-v1-protocol-v1' at the TEST marker commit"):
+        LK.verify_authorization(a, fzb, session=s)
+    git(root, "reset", "-q", "--hard", "HEAD~1")
+    monkeypatch.setattr(TG, "_git", real_tg)
+    monkeypatch.setattr(AP, "_git", real_ap)
+    with pytest.raises(ProtocolStop, match="is not the latest commit"):
+        TG.finish_test_evaluation(fzb, s, {"final": {}}, root, sleep=lambda s: None)
+    assert not (root / TG.RESULT_REL).exists()
 
 
 def test_12_a_marker_without_result_is_blocked(box, contract):

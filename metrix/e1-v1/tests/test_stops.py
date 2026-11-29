@@ -121,7 +121,11 @@ def test_preflight_step_seconds():
 def test_actions_come_from_the_frozen_protocols(fz, contract):
     assert STP.action(fz, contract, "ST14").startswith("停;不运行第 6 步起的任何训练")
     assert STP.action(fz, contract, "ST18").startswith("停;BLOCKED")
-    assert STP.action(fz, contract, "ST3").startswith("阳性对照未过:停;不跑 L、A、S、Y (E1-V1 section 13: 对象改为")
+    # Review Gate ruling on stage B item 7 (IB-55): ST3's action is protocol section 10 step 6, no further training
+    st3 = STP.action(fz, contract, "ST3")
+    assert st3.startswith("停,不跑其余训练 (protocol section 10 step 6: no further training, F seeds 202 and 303 and "
+                          "L, A, S, Y included; E1-V1 section 13: 对象改为 F 的种子 101 在 d0")
+    assert st3.endswith("Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)")
     assert STP.action(fz, contract, "ST10").startswith("停止;不评测 TEST;BLOCKED;报告 Owner (E1-V1 section 13: 范围扩大")
     assert STP.action(fz, contract, "ST7").startswith("停并报告进度") and "上限改为 H = 9 小时" in STP.action(fz, contract, "ST7")
     assert STP.action(fz, contract, "ST13").startswith("IMPLEMENTATION_FAIL;本次 Pilot 全部作废 (E1-V1")

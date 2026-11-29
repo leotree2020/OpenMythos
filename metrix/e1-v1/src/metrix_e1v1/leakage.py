@@ -318,12 +318,14 @@ class TestAuthorization:
         self.gate_d_record_sha256 = gate_d_record_sha256
 
 
-def verify_authorization(authorization, fz):
+def verify_authorization(authorization, fz, session=None):
     """Every TEST path (damage_data.build_d1_test, build_d2_test, run_test_part, test_data.build_test_qa,
     evaluate.evaluate_model on TEST) calls this first. Refuses (IMPLEMENTATION_FAIL) without a TestAuthorization for
     the freeze commit `fz` runs with, while an interpretation of interpretations.py is PENDING (Task Order section 2),
     and unless the authorization is still bound to the committed and pushed records and approval of the repository of
-    `fz` (testgate.verify: the checkout at the remote branch's latest commit, ST13, ST16)."""
+    `fz` (testgate.verify: the checkout at the remote branch's latest commit, ST13, ST16). With `session` (the TEST
+    evaluation of step 11, evaluate.evaluate_model) testgate.verify checks the checkout at the session's marker commit
+    without fetching (Review Gate ruling on stage B, 2026-11-29, item 3, IB-24)."""
     if not isinstance(authorization, TestAuthorization):
         raise ImplementationFail("TEST paths run only in section 10 step 10 (no TestAuthorization)")
     if authorization.frozen_commit != fz.record.commit:
@@ -333,7 +335,7 @@ def verify_authorization(authorization, fz):
     if problem:
         raise ImplementationFail("TEST path refused: %s" % problem)
     from . import testgate as TG
-    return TG.verify(authorization, fz, fz.repo_root)
+    return TG.verify(authorization, fz, fz.repo_root, session=session)
 
 
 TEST_CHECKS = ("L3a", "L3b", "L4", "L5", "L6", "L8")

@@ -222,9 +222,13 @@ def pushed_approvals(root, remote_commit):
     return out
 
 
-def require(root, event, branch, remote="origin"):
-    """The pushed, valid approval of `event` whose conditions hold, or ApprovalRefused (protocol 16; prevents ST16)."""
-    remote_commit = fetch_remote_head(root, branch, remote)
+def require(root, event, branch, remote="origin", at_commit=None):
+    """The pushed, valid approval of `event` whose conditions hold, or ApprovalRefused (protocol 16; prevents ST16).
+    The remote branch is fetched now, unless `at_commit` is given: then that commit is taken as the pushed state
+    without fetching. Only the TEST session uses at_commit, with its marker commit, which begin_test_evaluation
+    checked to be the remote branch's latest commit after pushing it (Review Gate ruling on stage B, 2026-11-29,
+    item 3, IB-24: between the TEST marker and the result nothing fetches; nobody pushes to the branch then)."""
+    remote_commit = at_commit if at_commit is not None else fetch_remote_head(root, branch, remote)
     found = pushed_approvals(root, remote_commit)
     seqs = [a.seq for a in found.values() if isinstance(a, Approval)]
     if len(seqs) != len(set(seqs)):

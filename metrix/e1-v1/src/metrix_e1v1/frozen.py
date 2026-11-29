@@ -442,11 +442,13 @@ def _data_hashes(record, manifests, d2_selected, d2_alternative):
     return hashes
 
 
-def load(repo_root=None, protocol_frozen_path=None, check_working_tree=True):
+def load(repo_root=None):
     """Read PROTOCOL_FROZEN, read the five frozen files from the freeze commit with git cat-file and run the ST12
-    checks that need no generated data. Returns Frozen; raises ST12Error on any difference."""
+    checks that need no generated data, the byte-for-byte comparison of the working-tree copies included (ST12 (2)).
+    Returns Frozen; raises ST12Error on any difference. (Stage C: the parameters protocol_frozen_path and
+    check_working_tree, which no caller used, were removed; Review Gate ruling on stage B, item 9, IA-1.)"""
     root = Path(repo_root) if repo_root is not None else default_repo_root()
-    pf_path = Path(protocol_frozen_path) if protocol_frozen_path is not None else root / PROTOCOL_FROZEN_REL
+    pf_path = root / PROTOCOL_FROZEN_REL
     try:
         pf_bytes = pf_path.read_bytes()
     except OSError as e:
@@ -484,15 +486,14 @@ def load(repo_root=None, protocol_frozen_path=None, check_working_tree=True):
     if sm["candidates"]["candidate_mapping_sha256"] != hashes["file:candidates.json"]:
         raise ST12Error("SPLIT_MANIFEST.json candidates.candidate_mapping_sha256 differs from the candidates.json "
                         "reference hash (PROTOCOL_FROZEN: the two values are the same)")
-    if check_working_tree:
-        for rel in FROZEN_FILES:
-            try:
-                wt = (root / rel).read_bytes()
-            except OSError as e:
-                raise ST12Error("cannot read working-tree %s: %r" % (rel, e)) from e
-            if wt != blobs[rel]:
-                raise ST12Error("working-tree %s differs from the freeze commit %s (byte-for-byte, ST12 (2))" % (
-                    rel, record.commit))
+    for rel in FROZEN_FILES:
+        try:
+            wt = (root / rel).read_bytes()
+        except OSError as e:
+            raise ST12Error("cannot read working-tree %s: %r" % (rel, e)) from e
+        if wt != blobs[rel]:
+            raise ST12Error("working-tree %s differs from the freeze commit %s (byte-for-byte, ST12 (2))" % (
+                rel, record.commit))
     return Frozen(repo_root=root, record=record, blobs=blobs, protocol_text=protocol_text,
                   data_manifest=dm, split_manifest=sm, dose_space=manifests["DOSE_SPACE.json"],
                   damage_manifest=manifests["DAMAGE_MANIFEST.json"], hashes=hashes)

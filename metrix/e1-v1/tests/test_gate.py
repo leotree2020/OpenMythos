@@ -101,9 +101,14 @@ def test_9_primary_uses_97_5_and_secondary_95(c):
     p = out["L-F:TEST:D1-diff:0.80"]
     assert p["primary"] and p["secondary"] is None and p["ci_percentiles"] == [1.25, 98.75]
     assert p["avg"]["ci_percentiles"] == [1.25, 98.75]
+    # V1-I25 (IB-37; Review Gate ruling on stage B item 4): the per-seed CIs of the primary family are 97.5% too
+    for k in ("L-F:TEST:D1-diff:0.80", "A-F:TEST:D1-diff:0.80"):
+        assert all(out[k][str(s)]["ci_percentiles"] == [1.25, 98.75] for s in c.training_seeds), k
     for k, v in out.items():
         if k not in ("L-F:TEST:D1-diff:0.80", "A-F:TEST:D1-diff:0.80"):
             assert v["secondary"] == G.SECONDARY and v["ci_percentiles"] == [2.5, 97.5], k
+            if v["status"] != ISO.NOT_REACHED:
+                assert all(v[str(s)]["ci_percentiles"] == [2.5, 97.5] for s in c.training_seeds), k
     dev = _gate_m(c, split="DEV")["comparisons"]
     assert all(v["ci_percentiles"] == [2.5, 97.5] and not v["primary"] for v in dev.values())
     assert out["A-F:TEST:D1-diff:0.80"]["word"] == "superior"                # A damages 0.4 less than F

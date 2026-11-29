@@ -1,0 +1,145 @@
+# Stage C (first work commit) raw output: the fix of data-auditor round 1 F-1 (root .gitignore 'runs' ignores results/runs/<run>.json). Host vm (CPU only). Sun Nov 29 09:01:58 UTC 2026
+# Part A: the new metrix/e1-v1/.gitignore and git check-ignore; Part B: the new test fails without that file (moved to the session scratch directory and back) and passes with it; Part C: the whole suite on the staged tree. METRIX_INPUTS_DIR=$S/inputs ($S = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh.
+## Part A
+$ cat metrix/e1-v1/.gitignore
+# METRIX E1-V1 (stage C, first work commit; data-auditor round 1, F-1): the repository's root .gitignore ignores every
+# directory named "runs" (its line "runs"), but the frozen reported_values path results/runs/<run>.json must be
+# committed and pushed (protocol section 14; DATA_MANIFEST.json reported_values; testgate reads the pushed run
+# records). The directory is re-included here; nothing else of the root .gitignore is changed.
+!results/runs/
+exit=0
+$ git check-ignore -v --no-index metrix/e1-v1/results/runs/F-seed101.json
+exit=1
+## Part B
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests/test_termination.py -q -p no:cacheprovider -k not_ignored
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_committed_record_paths_are_not_ignored_by_the_repository _________
+
+fz = Frozen(repo_root=PosixPath('/home/user/OpenMythos'), record=FrozenRecord(version='v1', commit='9a19e70e1bc16130368caa0...050431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'})
+contract = Contract(training=Training(betas=(0.9, 0.999), eps=1e-08, steps_per_pass=30, order_purpose='order:<k>', warmup_steps=3...UTC+9)。该节由提交 `8ce8c896` 加入,提交时间 2026-11-12 15:25:19 UTC,即 2026-11-13 00:25:19 JST。本表的时间都是 UTC。\n', too_hard_below=0.4))
+
+    def test_committed_record_paths_are_not_ignored_by_the_repository(fz, contract):
+        """Stage C (data-auditor round 1 of the first work commit, F-1): every path the records are committed under can
+        be staged in this repository -- `git check-ignore --no-index` finds no rule for any of them. The root .gitignore
+        ignores every directory named "runs"; metrix/e1-v1/.gitignore re-includes results/runs/ (the reported_values
+        path results/runs/<run>.json)."""
+        import subprocess
+        res = R.RESULTS_REL
+        paths = ["%s/%s" % (res, n) for n in R.KIND_FILES.values() if "<run>" not in n]
+        paths += ["%s/runs/%s.json" % (res, s.name) for s in T.run_plan(contract)]
+        paths += ["%s/test_details/N.json" % res, "%s/test_evaluation_marker.json" % res,
+                  "%s/experiment_record_steps1-9_20261201T000000Z.json" % res, "metrix/e1-v1/audit/st10_test_counts.json",
+                  "metrix/e1-v1/audit/termination_check.txt", "metrix/e1-v1/approvals/02_test_generation.md"]
+        r = subprocess.run(["git", "-C", str(fz.repo_root), "check-ignore", "--no-index", "-v", *paths],
+                           capture_output=True, text=True)
+>       assert r.returncode == 1 and r.stdout == "", r.stdout
+E       AssertionError: .gitignore:25:runs	metrix/e1-v1/results/runs/Z0-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/Z0-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/Z0-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/P+-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/P+-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/P+-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/F-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/F-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/F-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/S-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/S-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/S-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/Y-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/Y-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/Y-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/L-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/L-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/L-seed303.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/A-seed101.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/A-seed202.json
+E         .gitignore:25:runs	metrix/e1-v1/results/runs/A-seed303.json
+E         
+E       assert (0 == 1)
+E        +  where 0 = CompletedProcess(args=['git', '-C', '/home/user/OpenMythos', 'check-ignore', '--no-index', '-v', 'metrix/e1-v1/results...\tmetrix/e1-v1/results/runs/A-seed202.json\n.gitignore:25:runs\tmetrix/e1-v1/results/runs/A-seed303.json\n', stderr='').returncode
+
+metrix/e1-v1/tests/test_termination.py:141: AssertionError
+=========================== short test summary info ============================
+FAILED metrix/e1-v1/tests/test_termination.py::test_committed_record_paths_are_not_ignored_by_the_repository
+1 failed, 9 deselected in 1.26s
+exit=1
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests/test_termination.py -q -p no:cacheprovider -k not_ignored
+.                                                                        [100%]
+1 passed, 9 deselected in 1.28s
+exit=0
+## Part C
+$ git status --short
+A  metrix/e1-v1/.gitignore
+M  metrix/e1-v1/reports/impl/PROVENANCE.md
+A  metrix/e1-v1/reports/impl/c/provenance_check.py
+A  metrix/e1-v1/reports/impl/c/provenance_check.txt
+A  metrix/e1-v1/reports/impl/c/provenance_diffs.txt
+A  metrix/e1-v1/reports/impl/c/t0_step0.txt
+A  metrix/e1-v1/reports/impl/c/t1_env.txt
+A  metrix/e1-v1/reports/impl/c/t2_fetch.txt
+A  metrix/e1-v1/reports/impl/c/t3_wc1_pytest.txt
+M  metrix/e1-v1/src/metrix_e1v1/approvals.py
+M  metrix/e1-v1/src/metrix_e1v1/evaluate.py
+M  metrix/e1-v1/src/metrix_e1v1/frozen.py
+M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+M  metrix/e1-v1/src/metrix_e1v1/leakage.py
+M  metrix/e1-v1/src/metrix_e1v1/stops.py
+M  metrix/e1-v1/src/metrix_e1v1/termination.py
+M  metrix/e1-v1/src/metrix_e1v1/test_data.py
+M  metrix/e1-v1/src/metrix_e1v1/testgate.py
+M  metrix/e1-v1/tests/test_damage_data.py
+M  metrix/e1-v1/tests/test_gate.py
+M  metrix/e1-v1/tests/test_st12.py
+M  metrix/e1-v1/tests/test_stops.py
+M  metrix/e1-v1/tests/test_termination.py
+M  metrix/e1-v1/tests/test_testgate.py
+?? metrix/e1-v1/audit/ic_0_object.py
+?? metrix/e1-v1/audit/ic_1_interp_gate_m.py
+?? metrix/e1-v1/audit/ic_2_ib24.py
+?? metrix/e1-v1/audit/ic_3_ib47.py
+?? metrix/e1-v1/audit/ic_4_runner.py
+?? metrix/e1-v1/audit/ic_4_testpaths.py
+?? metrix/e1-v1/audit/ic_5_termination.py
+?? metrix/e1-v1/audit/ic_6_runs_ignored.py
+?? metrix/e1-v1/audit/ic_lib.py
+?? metrix/e1-v1/audit/ic_run_all.sh
+?? metrix/e1-v1/audit/ic_tg.py
+?? metrix/e1-v1/audit/stdout/impl_c/
+?? metrix/e1-v1/reports/impl/c/t4_wc1_round1_fix.txt
+?? metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/
+exit=0
+$ git diff --cached --stat
+ metrix/e1-v1/.gitignore                          |     5 +
+ metrix/e1-v1/reports/impl/PROVENANCE.md          |    37 +-
+ metrix/e1-v1/reports/impl/c/provenance_check.py  |   100 +
+ metrix/e1-v1/reports/impl/c/provenance_check.txt |   147 +
+ metrix/e1-v1/reports/impl/c/provenance_diffs.txt | 11408 +++++++++++++++++++++
+ metrix/e1-v1/reports/impl/c/t0_step0.txt         |   136 +
+ metrix/e1-v1/reports/impl/c/t1_env.txt           |   180 +
+ metrix/e1-v1/reports/impl/c/t2_fetch.txt         |    24 +
+ metrix/e1-v1/reports/impl/c/t3_wc1_pytest.txt    |    62 +
+ metrix/e1-v1/src/metrix_e1v1/approvals.py        |    10 +-
+ metrix/e1-v1/src/metrix_e1v1/evaluate.py         |     7 +-
+ metrix/e1-v1/src/metrix_e1v1/frozen.py           |    25 +-
+ metrix/e1-v1/src/metrix_e1v1/interpretations.py  |    54 +-
+ metrix/e1-v1/src/metrix_e1v1/leakage.py          |     8 +-
+ metrix/e1-v1/src/metrix_e1v1/stops.py            |    30 +-
+ metrix/e1-v1/src/metrix_e1v1/termination.py      |    41 +-
+ metrix/e1-v1/src/metrix_e1v1/test_data.py        |     3 +-
+ metrix/e1-v1/src/metrix_e1v1/testgate.py         |    46 +-
+ metrix/e1-v1/tests/test_damage_data.py           |    40 +-
+ metrix/e1-v1/tests/test_gate.py                  |     5 +
+ metrix/e1-v1/tests/test_st12.py                  |     7 +
+ metrix/e1-v1/tests/test_stops.py                 |     6 +-
+ metrix/e1-v1/tests/test_termination.py           |    39 +-
+ metrix/e1-v1/tests/test_testgate.py              |   118 +-
+ 24 files changed, 12427 insertions(+), 111 deletions(-)
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -q -p no:cacheprovider
+........................................................................ [ 26%]
+........................................................................ [ 53%]
+........................................................................ [ 80%]
+....................................................                     [100%]
+268 passed in 366.01s (0:06:06)
+exit=0

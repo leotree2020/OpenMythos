@@ -288,3 +288,10 @@ def test_resolve_field_references(fz):
     assert FZ.resolve(dmg, "d2.datasets.arc.dev_source.1.sha256") == dmg["d2"]["datasets"]["arc"]["dev_source"][1]["sha256"]
     with pytest.raises(KeyError):
         FZ.resolve(dm, "model.tokenizer.files_sha256.tokenizer")
+
+
+def test_load_takes_only_the_repository_root():
+    """Review Gate ruling on stage B item 9 (IA-1): frozen.load has no protocol_frozen_path / check_working_tree
+    parameters; the working-tree comparison of ST12 (2) always runs."""
+    import inspect
+    assert list(inspect.signature(FZ.load).parameters) == ["repo_root"]

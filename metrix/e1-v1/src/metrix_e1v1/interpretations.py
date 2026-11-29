@@ -3,13 +3,18 @@
 The Pilot interpretations B1-B25 apply as protocol text where protocol section 0 ("Pilot 解释的适用") says so; they are
 not repeated here. New readings of the E1-V1 protocol are registered as V1-I<n> and go to Review Gate once per stage.
 V1-I1 to V1-I6 (stage A) were accepted by Review Gate on 2026-11-29 (ruling on stage A, item 1; scope E1-V1 until its
-end; tasks/IMPL_B_OWNER_MESSAGE.md). V1-I7 onwards (stage B) are PENDING_REVIEW_GATE (Owner's stage B message, item
-8) and are listed in reports/impl/IMPL_B_REPORT.md. None of them changes a threshold, an arm, a metric or a step.
+end; tasks/IMPL_B_OWNER_MESSAGE.md). V1-I7 to V1-I24 (stage B) were accepted by Review Gate on 2026-11-29 (ruling on
+stage B, item 1; scope E1-V1 until its end; tasks/IMPL_C_OWNER_MESSAGE.md); V1-I25 is the reading IB-37 that the same
+ruling (item 4) registered and accepted. Readings first registered in stage C (from V1-I26) are PENDING_REVIEW_GATE
+and listed in reports/impl/IMPL_C_REPORT.md. None of them changes a threshold, an arm, a metric or a step.
 While any entry is PENDING, every TEST path refuses (pending_problem(); leakage.verify_authorization), as in the Pilot.
 """
 PENDING = "PENDING_REVIEW_GATE"
 # Review Gate ruling on stage A, 2026-11-29, item 1 (scope: E1-V1 until its end; tasks/IMPL_B_OWNER_MESSAGE.md).
 ACCEPTED_A = "ACCEPTED（Review Gate 2026-11-29）"
+# Review Gate ruling on stage B, 2026-11-29, items 1 and 4 (scope: E1-V1 until its end; tasks/IMPL_C_OWNER_MESSAGE.md):
+# the status text the ruling prescribes, which is the same text as ACCEPTED_A.
+ACCEPTED_B = "ACCEPTED（Review Gate 2026-11-29）"
 
 ENTRIES = (
     {"id": "V1-I1", "status": ACCEPTED_A, "stage": "A", "where": "approvals.require, approvals.pushed_bytes, errors.ApprovalRefused",
@@ -58,66 +63,66 @@ ENTRIES = (
              "versions the protocol adopts (metrix/e1-pilot/requirements.lock). Only torch and transformers are compared "
              "with the installed distributions (ST8); metrix/e1-v1/requirements.lock has exactly the requirement lines of "
              "the Pilot lock (tests/test_environment.py) and its own header."},
-    # ------------------------------------------------------------------------------------- stage B (PENDING)
-    {"id": "V1-I7", "status": PENDING, "stage": "B", "where": "approvals.parse, approvals.NO_CONDITION",
+    # ------------------------------------------------------------- stage B (ACCEPTED, ruling on stage B item 1)
+    {"id": "V1-I7", "status": ACCEPTED_B, "stage": "B", "where": "approvals.parse, approvals.NO_CONDITION",
      "protocol": "16; Review Gate ruling on stage A (2026-11-29) item 5",
      "text": "The row 条件 is required in every approval file and must agree with the conditions block: its value is "
              "exactly '无' if and only if the file has no approval-conditions block. A conditional approval whose row "
              "says 无, or an approval without a block whose row states a condition, is refused (a condition that code "
              "does not judge would otherwise be ignored)."},
-    {"id": "V1-I8", "status": PENDING, "stage": "B", "where": "contract._compute (device_prefix, device_min_gib)",
+    {"id": "V1-I8", "status": ACCEPTED_B, "stage": "B", "where": "contract._compute (device_prefix, device_min_gib)",
      "protocol": "0 (设备全名规则、GPU 检查沿用 Pilot 第 0、7 节), 13 (ST8 原样适用)",
      "text": "The GPU check of ST8 is the sentence of the E1-PILOT SEARCH_SPACE.json training_contract.hardware.check, "
              "read with git cat-file from the Pilot freeze commit named by DOSE_SPACE.json origin.pilot_protocol "
              "(device name starts with 'NVIDIA A100' and total memory >= 79 * 2**30 bytes), as the Pilot manifests of "
              "V1-I3 are read; the V1 DOSE_SPACE.json names the GPU (compared) and the device-name rule of Pilot "
              "section 7 (ST9)."},
-    {"id": "V1-I9", "status": PENDING, "stage": "B", "where": "iso.interpolate",
+    {"id": "V1-I9", "status": ACCEPTED_B, "stage": "B", "where": "iso.interpolate",
      "protocol": "6.4 rules 2a and 3",
      "text": "Per-unit floats (window d, item e) are interpolated as float(1 - w) * v_lo + float(w) * v_hi: both "
              "weights are the exact rationals 1 - w and w converted to IEEE doubles ('与 w 相乘时用 float(w)'); "
              "per-fact scores are interpolated exactly. The termination check compares floats within 1e-12, so the "
              "alternative 1.0 - float(w) gives the same verdicts."},
-    {"id": "V1-I10", "status": PENDING, "stage": "B", "where": "stats.spearman",
+    {"id": "V1-I10", "status": ACCEPTED_B, "stage": "B", "where": "stats.spearman",
      "protocol": "7.5 G-D5 (Spearman 秩相关)",
      "text": "Spearman's rank correlation is the Pearson correlation of the average ranks (tied values share the mean "
              "of their positions); it is reported as null when one rank vector is constant."},
-    {"id": "V1-I11", "status": PENDING, "stage": "B", "where": "train.save_checkpoint, train.reload_checkpoint",
+    {"id": "V1-I11", "status": ACCEPTED_B, "stage": "B", "where": "train.save_checkpoint, train.reload_checkpoint",
      "protocol": "6.7 (L 只保存适配器参数与所用 base 的 state_sha256), 6.8, 9.5 (B25)",
      "text": "The state_sha256 of an L checkpoint (freeze record, TEST marker) is B25 over the whole LoRA-wrapped "
              "model (base and adapter tensors); the file holds only the adapter tensors and the base state_sha256; "
              "the record also gives the adapter's own hash. Reloading rebuilds the base, checks its state_sha256 "
              "against the stored one, applies LoRA as in training and loads exactly the adapter keys."},
-    {"id": "V1-I12", "status": PENDING, "stage": "B", "where": "train.train_run, mode.RunMode",
+    {"id": "V1-I12", "status": ACCEPTED_B, "stage": "B", "where": "train.train_run, mode.RunMode",
      "protocol": "Implementation Task Order section 7 (缩减每遍的步数); protocol 11 (warmup = 第 1 遍)",
      "text": "Smoke mode with n steps per pass trains each pass on the first n x batch rows of the corpus (the B3 "
              "permutation of those rows) and warms up over the first pass (n steps), keeping 'warmup = pass 1' of "
              "protocol 11; formal and preflight modes use the contract's 30 steps and all rows."},
-    {"id": "V1-I13", "status": PENDING, "stage": "B", "where": "train.train_run, train.accounting",
+    {"id": "V1-I13", "status": ACCEPTED_B, "stage": "B", "where": "train.train_run, train.accounting",
      "protocol": "11 (每个剂量点记录累计的…wall-clock)",
      "text": "The cumulative training wall-clock of a dose point excludes the dose-point evaluations; the seconds of "
              "each evaluation are recorded with its dose point."},
-    {"id": "V1-I14", "status": PENDING, "stage": "B", "where": "gate_d.judge",
+    {"id": "V1-I14", "status": ACCEPTED_B, "stage": "B", "where": "gate_d.judge",
      "protocol": "7.5 (Gate D 通过 / 不通过; D2_NOT_QUALIFIED), 9.6",
      "text": "The Gate D record states gate_d_status PASS or PIPELINE_NOT_QUALIFIED (section 9.6 words; NOT_TESTED "
              "in smoke mode), the D2 status QUALIFIED or D2_NOT_QUALIFIED when Gate D passes, and the reasons: "
              "IMPLEMENTATION_FAIL when G-D1 or G-D4 fails, and the text of every failed D1 condition of G-D2 / G-D3."},
-    {"id": "V1-I15", "status": PENDING, "stage": "B", "where": "gate_d.parameter_equality",
+    {"id": "V1-I15", "status": ACCEPTED_B, "stage": "B", "where": "gate_d.parameter_equality",
      "protocol": "7.5 G-D1 (每个参数张量…torch.equal)",
      "text": "G-D1 compares every tensor of the state dict (the parameters and the persistent buffers), with equal "
              "names, dtypes and shapes and torch.equal values; this includes every parameter tensor."},
-    {"id": "V1-I16", "status": PENDING, "stage": "B", "where": "contract._compute (disk_min_bytes)",
+    {"id": "V1-I16", "status": ACCEPTED_B, "stage": "B", "where": "contract._compute (disk_min_bytes)",
      "protocol": "13 ST18 (2 × 6.88 GB)",
      "text": "GB in ST18 is 10^9 bytes: 6.88 GB is a float32 checkpoint of the 1.72e9-parameter model "
              "(1.72e9 x 4 bytes); the bound is 2 x 6.88e9 bytes of free disk."},
-    {"id": "V1-I17", "status": PENDING, "stage": "B", "where": "iso.freeze_content",
+    {"id": "V1-I17", "status": ACCEPTED_B, "stage": "B", "where": "iso.freeze_content",
      "protocol": "6.4 rule 4, 6.5 (对每个可比较的 (X, t)), 6.8 (TEST 要评测的全部 checkpoint 清单), 9.3",
      "text": "The TEST checkpoint list of the selection freeze record holds the two bracket checkpoints of every seed "
              "of every (method, t) that is comparable (all 3 seeds bracketed). When a method is NOT_REACHED at t, the "
              "checkpoints of its bracketed seeds are not evaluated on TEST: by rule 4 the method takes part in no "
              "comparison at t, and 6.5 matches only comparable (X, t). TEST is evaluated once, so this cannot be "
              "extended afterwards (code-reviewer round 1 of stage B, MAJOR 3)."},
-    {"id": "V1-I18", "status": PENDING, "stage": "B", "where": "stops.require_margin_record, train.train_run (margin)",
+    {"id": "V1-I18", "status": ACCEPTED_B, "stage": "B", "where": "stops.require_margin_record, train.train_run (margin)",
      "protocol": "7.6 (时机), 13 ST15",
      "text": "'提交并推送' of the MARGIN_RECORD is read as for the approvals (V1-I1): results/margin_record.json is in the "
              "latest commit of the remote branch (fetched now) with the same blob in HEAD and the working tree, and is "
@@ -125,27 +130,27 @@ ENTRIES = (
              "or later (F, S, Y, L, A; not the preflight) is refused before it trains without that proof: BLOCKED with "
              "no stop code, since ST15 is the event that such a run took place (IMPLEMENTATION_FAIL), which the refusal "
              "prevents. In the smoke test the record is a smoke record (mode smoke) in a throw-away repository."},
-    {"id": "V1-I19", "status": PENDING, "stage": "B", "where": "errors.ProtocolStop, stops.st17",
+    {"id": "V1-I19", "status": ACCEPTED_B, "stage": "B", "where": "errors.ProtocolStop, stops.st17",
      "protocol": "13 ST17, 9.6",
      "text": "ST17 (the termination check of step 13 did not pass) carries no section 9.6 status: its action is 'do not "
              "terminate the machine; write the missing values; check again', not a status of the run."},
-    {"id": "V1-I20", "status": PENDING, "stage": "B", "where": "gate_d.unit_compare (G-D1, G-D4, G0.8)",
+    {"id": "V1-I20", "status": ACCEPTED_B, "stage": "B", "where": "gate_d.unit_compare (G-D1, G-D4, G0.8)",
      "protocol": "7.5 G-D1 (预测(事实 QA、D2)须完全相同), 9.1 G0.8, B15",
      "text": "The prediction rule of G-D1 and G-D4 is applied to the TRAIN closed book as well as to the fact QA and D2 "
              "(B15: the candidate scores of an evaluation are those of DEV-QA and of the TRAIN closed book, Pilot "
              "G0.8). This is stricter than the words '事实 QA、D2' of G-D1 and the same as G0.8."},
-    {"id": "V1-I21", "status": PENDING, "stage": "B", "where": "gate.final_status, gate.gate_m",
+    {"id": "V1-I21", "status": ACCEPTED_B, "stage": "B", "where": "gate.final_status, gate.gate_m",
      "protocol": "9.4, 9.7 rule 3 (主比较族的两个比较都有结论词 → PASS)",
      "text": "A primary comparison 'has a conclusion word' when it is comparable on both sides and matched on TEST; "
              "'inconclusive' is one of the four words, so the final status is PASS also when a primary word is "
              "inconclusive. A comparison where one side is NOT_REACHED, or MATCH_FAILED, has no word."},
-    {"id": "V1-I22", "status": PENDING, "stage": "B", "where": "testgate.authorize, testgate.verify",
+    {"id": "V1-I22", "status": ACCEPTED_B, "stage": "B", "where": "testgate.authorize, testgate.verify",
      "protocol": "9.5 (选择冻结记录提交之后、Owner 批准入库之后), 10 steps 9-10, 13 ST13, ST14, ST19, 16",
      "text": "The TEST authorization requires, besides the committed and pushed selection freeze record and the pushed "
              "approval of test_generation, the committed and pushed Gate 0 record with status PASS and Gate D record with "
              "status PASS (the steps before step 9 stop otherwise, ST14, ST19). The TEST evaluation also requires the "
              "pushed approval of test_evaluation (protocol 16 lists TEST 生成 and TEST 评测 as two approvals)."},
-    {"id": "V1-I23", "status": PENDING, "stage": "B", "where": "testgate.begin_test_evaluation, require_test_session",
+    {"id": "V1-I23", "status": ACCEPTED_B, "stage": "B", "where": "testgate.begin_test_evaluation, require_test_session",
      "protocol": "9.5 (标记写明要评的全部 checkpoint 的 state_sha256), 10 step 11",
      "text": "The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts, derived "
              "by testgate.test_models from the pushed records (not given by the caller): N (qa, em, cb, d1, d2; the "
@@ -154,7 +159,7 @@ ENTRIES = (
              "checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2). A checkpoint that "
              "is both F at d0 and a bracket end is one model with the union of the parts; two names with one "
              "state_sha256 are refused. A model is evaluated on TEST only with exactly the parts of the marker, once."},
-    {"id": "V1-I24", "status": PENDING, "stage": "B", "where": "testgate.st10_record, testgate.AUDITOR_COUNTS_REL",
+    {"id": "V1-I24", "status": ACCEPTED_B, "stage": "B", "where": "testgate.st10_record, testgate.AUDITOR_COUNTS_REL",
      "protocol": "3 (时机: Executor 与 data-auditor 各自计算), 14; DATA_MANIFEST.json reported_values (st10_record.json counts: "
                  "'Executor and data-auditor')",
      "text": "results/st10_record.json is written by the step 10 driver before the data-auditor counts, so its field "
@@ -162,6 +167,13 @@ ENTRIES = (
              "committed file audit/st10_test_counts.json (as the Pilot's audit/st10_l6_test_count.json), which the ST10 "
              "gate reads and the TEST marker binds by sha256. The termination check reads both files (code-reviewer "
              "round 1 of the second work commit, MAJOR 3)."},
+    # ---------------------------------------------------- registered and accepted by the ruling on stage B, item 4
+    {"id": "V1-I25", "status": ACCEPTED_B, "stage": "B", "where": "gate.gate_m (ci of the primary comparisons)",
+     "protocol": "9.4 (主比较族的两个比较按 Bonferroni 处理,各用 97.5% CI), 9.3 (seed-average 与每个种子,含 95% CI)",
+     "text": "In the primary family (TEST, t = 0.80, D1-diff; Delta(L-F) and Delta(A-F)) the per-seed bootstrap CIs are "
+             "97.5% CIs (percentiles 1.25 and 98.75) like the seed-average CI; every other comparison uses 95% CIs for "
+             "both (deferred item IB-37 of stage B, registered and accepted by Review Gate on 2026-11-29, ruling on "
+             "stage B item 4)."},
 )
 
 

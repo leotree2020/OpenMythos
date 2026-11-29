@@ -45,6 +45,41 @@ def _files(pattern, root, plan):
     return [(pattern, "json")], None
 
 
+AUDITOR_COUNTS_VALUE = "TEST-part counts of the data-auditor (V1-I24)"
+
+
+def auditor_counts_problems(root, st10_path):
+    """V1-I24 (accepted by Review Gate, 2026-11-29, ruling on stage B item 1): with an ST10 record, the termination
+    check reads both files -- the ST10 record (Executor's counts) and the data-auditor's audit/st10_test_counts.json --
+    and requires the data-auditor's file to hold its L6 and L8 counts (D1, D2) for the TEST files the ST10 record
+    names. Whether the counts agree is ST10's judgement at step 10 (testgate.st10_check), not repeated here."""
+    rel = FZ.V1_REL + "/audit/st10_test_counts.json"
+    aud = Path(root) / rel
+    try:
+        rec = json.loads(st10_path.read_text(encoding="utf-8"))
+    except ValueError as err:
+        return [{"value": AUDITOR_COUNTS_VALUE, "problem": "%s does not parse: %r" % (st10_path.name, err)}]
+    if not aud.is_file():
+        return [{"value": AUDITOR_COUNTS_VALUE, "problem": "file %s missing" % rel}]
+    try:
+        a = json.loads(aud.read_text(encoding="utf-8"))
+    except ValueError as err:
+        return [{"value": AUDITOR_COUNTS_VALUE, "problem": "%s does not parse: %r" % (rel, err)}]
+    out = []
+    if not isinstance(a, dict) or a.get("kind") != "st10_auditor_counts":
+        return [{"value": AUDITOR_COUNTS_VALUE, "problem": "%s is not the data-auditor's counts file" % rel}]
+    for c in ("L6", "L8"):
+        v = a.get(c)
+        if not (isinstance(v, dict) and sorted(v) == ["D1", "D2"] and all(type(x) is int for x in v.values())):
+            out.append({"value": AUDITOR_COUNTS_VALUE, "problem": "%s: %s is not {D1, D2} integer counts" % (rel, c)})
+    files = rec.get("files") if isinstance(rec, dict) else None
+    if not isinstance(files, dict) or (a.get("general_test_sha256"), a.get("d2_test_sha256")) != (
+            files.get("general_test.jsonl"), files.get("d2_test.jsonl")):
+        out.append({"value": AUDITOR_COUNTS_VALUE, "problem": "%s counted other TEST files than the ST10 record names"
+                    % rel})
+    return out
+
+
 def check(fz, root, include_auditor=False):
     """Returns {"result": PASS / FAIL, "problems": [...], "pending": [...], "checked": [[file, fields]]}."""
     root = Path(root)
@@ -83,10 +118,8 @@ def check(fz, root, include_auditor=False):
                 problems.append({"value": e["value"], "problem": "%s lacks the fields %s" % (rel, missing)})
             checked.append([rel, e["fields"]])
     st10 = root / R.RESULTS_REL / "st10_record.json"
-    aud = root / FZ.V1_REL / "audit" / "st10_test_counts.json"
-    if st10.is_file() and not aud.is_file():          # V1-I24: the data-auditor's TEST counts are in its own file
-        problems.append({"value": "TEST-part counts of the data-auditor (V1-I24)",
-                         "problem": "file %s missing" % aud.relative_to(root).as_posix()})
+    if st10.is_file():
+        problems += auditor_counts_problems(root, st10)
     return {"result": "PASS" if not problems else "FAIL", "problems": problems, "pending": pending, "checked": checked}
 
 

@@ -15,8 +15,9 @@ The D2 letters: ' A', ' B', ' C', ' D' must each be one token with the ids of th
 to the context must add exactly that one token; otherwise HALTED (Implementation Task Order section 12;
 check_d2_letters, d2_context).
 
-TEST (split "test", formal mode only; protocol 9.5): evaluate_model first verifies the authorization
-(leakage.verify_authorization), then the TEST session of this process (testgate.require_test_session: the marker
+TEST (split "test", formal mode only; protocol 9.5): evaluate_model first verifies the authorization against the
+records at the session's marker commit, without fetching (leakage.verify_authorization with the session; Review Gate
+ruling on stage B item 3, IB-24), then the TEST session of this process (testgate.require_test_session: the marker
 commit, the TEST rows of the marker, ST10 from the committed records, the model and its parts in the marker, its
 state_sha256), then the GPU, and claims the model once (testgate.claim_checkpoint) right before it is evaluated.
 
@@ -385,7 +386,7 @@ def evaluate_model(model, tok, data, templates, ev, mode, device, split="dev", p
         t = test or {}
         if not t.get("fz"):
             raise ImplementationFail("TEST path refused: the frozen files and the TEST session are needed")
-        LK.verify_authorization(t.get("authorization"), t["fz"])
+        LK.verify_authorization(t.get("authorization"), t["fz"], session=t.get("session"))
         TG.require_test_session(t["fz"], t["contract"], t["authorization"], t.get("session"), t.get("name"), parts,
                                 data, model, t["repo_root"])
         require_gpu(mode, device)
