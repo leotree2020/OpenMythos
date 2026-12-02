@@ -1,0 +1,70 @@
+$ /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/venv/bin/python -I -B /home/user/OpenMythos/metrix/e1-v1/audit/id_3_testload.py /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/id_run/id_data /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/inputs
+DEV copy: facts.jsonl 320 rows, dev_qa.jsonl 640 rows, candidates.json 320 rows, general_dev.jsonl 400 rows, d2_dev.jsonl 800 rows
+
+(a) DEV, the auditor's values (sequences; longest; largest batch = batch size x longest sequence)
+  qa: 2560 sequences, longest 38, batch size 64, largest batch 2432
+  d1: 400 sequences, longest 256, batch size 16, largest batch 4096
+  d2: 800 sequences, longest 781, batch size 32, largest batch 24992
+  OK   Executor's part_sequences(dev, qa) = the auditor's sequences (2560)
+  OK   Executor's batch_token_load(qa, 64) = 2432 (auditor 2432)
+  OK   Executor's part_sequences(dev, d1) = the auditor's sequences (400)
+  OK   Executor's batch_token_load(d1, 16) = 4096 (auditor 4096)
+  OK   Executor's part_sequences(dev, d2) = the auditor's sequences (800)
+  OK   Executor's batch_token_load(d2, 32) = 24992 (auditor 24992)
+
+(b) the inputs evaluate_model passes to a model (forward pre-hook), small DEV subset, batch_size 8
+  OK   part_batch_sizes() = {'qa': 64, 'cb': 64, 'd1': 16, 'd2': 32, 'em': 32}, BATCH_SIZE 64
+  OK   qa: the 36 rows fed (unpadded by the attention mask) = the auditor's sequences in order; batch sizes [8, 8, 8, 8, 4] (expected [8, 8, 8, 8, 4])
+  OK   d1: the 5 rows fed (unpadded by the attention mask) = the auditor's sequences in order; batch sizes [2, 2, 1] (expected [2, 2, 1])
+  OK   d2: the 7 rows fed (unpadded by the attention mask) = the auditor's sequences in order; batch sizes [4, 3] (expected [4, 3])
+  evaluate_model calls in the source: 2
+    metrix/e1-v1/src/metrix_e1v1/pipeline.py:441 keywords [None]
+    metrix/e1-v1/src/metrix_e1v1/pipeline.py:1421 keywords ['split', 'parts', 'test']
+  OK   no evaluate_model call of the source passes batch_size (64 everywhere)
+
+(c) test_load_check with TEST = copies of every DEV row
+  OK   copies of DEV: Executor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 24992, False)} | auditor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 24992, False)} | over expected []
+
+(d) constructed copies
+  D2: DEV largest batch 24992; 1.5 x = 37488 = 16 x 2343
+  OK   1.5 x the DEV D2 value is 16 x an integer (2343)
+  D2 case: 16 DEV items, the first prompt + ' x' x 2210 -> context 2343 tokens; TEST value 16 x 2343 = 37488 (3/2 x DEV)
+  OK   D2 exactly 1.5 x DEV: Executor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 37488, False)} | auditor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 37488, False)} | over expected []
+  D2 case: 16 DEV items, the first prompt + ' x' x 2211 -> context 2344 tokens; TEST value 16 x 2344 = 37504 (1172/781 x DEV)
+  OK   D2 above 1.5 x DEV: Executor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 37504, True)} | auditor {'qa': (2432, 2432, False), 'd1': (4096, 4096, False), 'd2': (24992, 37504, True)} | over expected ['d2']
+  OK   QA: question 0 + ' x' x 50 (longest input 76 = 2 x DEV's longest): Executor {'qa': (2432, 4864, True), 'd1': (4096, 4096, False), 'd2': (24992, 24992, False)} | auditor {'qa': (2432, 4864, True), 'd1': (4096, 4096, False), 'd2': (24992, 24992, False)} | over expected ['qa']
+  OK   D1: window 0 with 512 ids (2 x DEV's longest): Executor {'qa': (2432, 2432, False), 'd1': (4096, 8192, True), 'd2': (24992, 24992, False)} | auditor {'qa': (2432, 2432, False), 'd1': (4096, 8192, True), 'd2': (24992, 24992, False)} | over expected ['d1']
+  OK   smaller TEST (first 10 questions, 3 windows, 5 items): Executor {'qa': (2432, 1120, False), 'd1': (4096, 768, False), 'd2': (24992, 1040, False)} | auditor {'qa': (2432, 1120, False), 'd1': (4096, 768, False), 'd2': (24992, 1040, False)} | over expected []
+
+(e) pipeline.test_load_precheck: messages hold counts only
+  log: ['TEST memory pre-check, largest batch as batch size x longest sequence (TEST must be <= 3/2 x DEV): qa DEV 2432, TEST 2944; d1 DEV 4096, TEST 4096; d2 DEV 24992, TEST 25248']
+  OK   within the bound: one log line of the count-only format, nothing over, returned
+  OK   the logged DEV counts are the auditor's [2432, 4096, 24992]
+  OK   the sentinel of the TEST copies is not in the log
+  log: ['TEST memory pre-check, largest batch as batch size x longest sequence (TEST must be <= 3/2 x DEV): qa DEV 2432, TEST 2944; d1 DEV 4096, TEST 4096; d2 DEV 24992, TEST 38288']
+  exception: BLOCKED: TEST not started (no marker written): the largest TEST batch of d2 is above 3/2 x DEV's (d2 DEV 24992, TEST 38288); report to the Owner (Review Gate ruling 2026-12-02 item 5)
+  OK   above the bound: ProtocolStop(stop None, status BLOCKED)
+  OK   the message names the part and two counts only
+  OK   neither the message nor the log holds the sentinel; the log line has the count-only format
+
+(f) the position of test_load_precheck (ast of the review tree's pipeline.py)
+  TG.authorize                             line 1383
+  D.verify (ST12)                          line 1384
+  TEST rows read (FZ.read_jsonl of tdir)   line 1388
+  test_load_precheck                       line 1389
+  cpu_base_model                           line 1396
+  r.before_run (GPU clock)                 line 1408
+  r.base_model                             line 1409
+  TG.begin_test_evaluation (marker)        line 1414
+  E.evaluate_model                         line 1421
+  OK   order: authorize < ST12 < TEST read < test_load_precheck < cpu_base_model < GPU clock < N on the device < marker < TEST evaluation
+  OK   test_load_precheck is an unconditional top-level statement of test_evaluate (statement 11)
+  callers: {'test_load_check': ['src/metrix_e1v1/pipeline.py:test_load_precheck'], 'test_load_precheck': ['src/metrix_e1v1/pipeline.py:test_evaluate'], 'batch_token_load': ['src/metrix_e1v1/evaluate.py:test_load_check', 'src/metrix_e1v1/evaluate.py:test_load_check'], 'part_sequences': ['src/metrix_e1v1/evaluate.py:test_load_check', 'src/metrix_e1v1/evaluate.py:test_load_check']}
+  OK   test_load_precheck only in test_evaluate; test_load_check only in test_load_precheck; part_sequences only in test_load_check
+  OK   run_test_evaluate: a stop without a code before the marker logs and returns (False, status) before final_record (nothing written)
+  top-level statements of test_evaluate added since HEAD: ['test_load_precheck(r, data)']; removed: []
+  OK   the only change of test_evaluate's statements is the added test_load_precheck(r, data); the TEST read and every other statement are those of HEAD
+  OK   statements up to the TEST read are identical to HEAD's (10)
+
+RESULT item 3: 30 checks, 0 failures 
+exit=0

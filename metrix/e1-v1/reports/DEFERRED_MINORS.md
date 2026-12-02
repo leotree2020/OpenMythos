@@ -417,3 +417,31 @@ data-auditor 第 2 轮 PASS,没有新的 MAJOR 或 MINOR;它第 1 轮的 MINOR 1
 - **已处理 6 条**:IP-1、IP-4、IP-5、IP-6、IP-12、IP-16。
 - **并入他条 2 条**:IP-24 并入 IP-13,IP-25 并入 IP-14。
 - **登记未修 18 条**:IC-42,以及 IP-2(部分处理:标注已做,读法未定)、IP-3、IP-7、IP-8、IP-9、IP-10、IP-11、IP-13、IP-14、IP-15、IP-17、IP-18、IP-19、IP-20、IP-21、IP-22、IP-23。其中交 Review Gate:IP-2、IP-3、IP-18、IP-19(报告“待 Review Gate 决定”);MAJOR 0 条未修。
+
+## 9. Implementation 阶段 D 的补丁(指令 `tasks/IMPL_D_OWNER_MESSAGE.md`;Review Gate 2026-12-02 的裁决)
+
+本节写于阶段 D 的补丁;本节之前的内容未改动。依据:Owner 本轮指令(工作提交送两份审查各最多 2 轮;只修 BLOCKER 与实质性 MAJOR,其余登记)。工作提交 `bca5744b1b3ba08f9430aee39fbd50aacdb79272` 的树就是第 1 轮审查的暂存树 `fcd54380d458c996694a2fe3fc44205e7bb73230`;两份审查第 1 轮都是 PASS,没有 BLOCKER、没有 MAJOR,所以没有第 2 轮。来源记法:`D-CR1 m<n>` = `reviews/tree-fcd54380d458c996694a2fe3fc44205e7bb73230/code-reviewer_round1.md` 的第 n 条 MINOR(按出现顺序);`D-DA1 <n>` = 同目录 `data-auditor_round1.md`“登记的 MINOR 条目”第 n 条。
+
+### 9.1 工作提交第 1 轮(暂存树 `fcd54380d458c996694a2fe3fc44205e7bb73230`;唯一一轮)
+
+code-reviewer 第 1 轮 PASS(无 BLOCKER、无 MAJOR;10 个 MINOR);data-auditor 第 1 轮 PASS(演练 27,395 / 0 / 0;3 个 MINOR,都与 code-reviewer 的条目重合)。
+
+| # | 来源 | 严重度 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|---|
+| ID-1 | D-CR1 m1 | MINOR(协议一致性的文字;训练逐位不变) | `train.release_gradients`;RUNBOOK 第 5 节“评测的显存” | 协议 6.3 写评测“不改变参数、梯度、优化器状态与任何随机流”;剂量点评测之前梯度被置为 None(裁决第 3b 项明文允许,下一步在 backward 之前本来就 `zero_grad(set_to_none=True)`,训练逐位不变);RUNBOOK 复述 6.3 时漏了“梯度”,也没写出与裁决的关系 | 登记;报告写明(6.3 的“梯度”按裁决 3b 处理) |
+| ID-2 | D-CR1 m2 | MINOR(显存余量;未验证) | `evaluate.next_token_logprobs`、`sequence_logprobs` 的 forward | 打分的 forward 没有传 `use_cache=False`,transformers 按 config 的 `use_cache=true` 建 KV cache;D2 最长一批 32 × 781 时约 5.34 GiB,与 14.15 GiB 的 logits 同时存在 | 登记(裁决未要求;改动须像 3d 一样逐位核对;预检的 0.80 实测会覆盖);报告“重跑时仍可能显存不足的地方” |
+| ID-3 | D-CR1 m3 | MINOR(文档) | RUNBOOK 第 5 节“评测的显存” | “修改后 D2 一批只需模型输出的 logits(约 14.15 GiB)与每样本一行的 log_softmax”低估:forward 期间另有 KV cache 约 5.34 GiB 与 hidden,约 19.7 GiB | 登记;报告给出更正的数 |
+| ID-4 | D-CR1 m4 | MINOR(停止的记录方式) | `pipeline.preflight_probe`、`step2` | 预检的训练中评测若真的 OOM,按崩溃处理(不写预检记录,实验记录 NOT_TESTED、停止码与状态为 None),而不是 BLOCKED 的记录;F 已超界时仍继续跑 L、A | 登记(两种路径都在第 2 步、任何正式训练之前停下) |
+| ID-5 | D-CR1 m5;D-DA1 1 | MINOR | `compute.preflight_memory_check` | CUDA 上若某个窗口缺失,`measured` 为 False,静默不判定;正式路径上走不到(没有调用 probe 时 step2 先抛 IndexError) | 登记 |
+| ID-6 | D-CR1 m6;D-DA1 2 | MINOR(TEST 隔离的边缘情况;防范对象之外;实际走不到) | `evaluate.d2_context`、`_sliced`;`pipeline.test_load_precheck` | 前置核对对 TEST 行做与评测相同的分词检查;若某道 TEST 题未通过边界检查,`Halted` / `ImplementationFail` 的消息含题面前 60 个字符,与“只打印计数”不符;上下文都以固定的 `</think>\n\nThe answer is` 结尾,DEV 800/800 通过 | 登记 |
+| ID-7 | D-CR1 m7 | MINOR(防范对象之外) | `pipeline.test_evaluate` | 前置核对(无停止码、不写记录)排在 ST7 事前判断、ST9、ST10(带停止码、写记录)之前;同时成立时只留下没有记录的 BLOCKED;与 checkpoint 核对同一模式 | 登记 |
+| ID-8 | D-CR1 m8 | MINOR(涉及 ST7 / ST11 的读法;无代码缺陷) | RUNBOOK 开头“作废的一次运行与重跑” | 重跑的 ST7、ST11 只计重跑自己的 `gpu_clock.json`(作废运行的 2,270 秒不计),由裁决第 6 项“新的 `<work>`”推出,裁决原文没写;若计入,E ≈ 7.70 + 0.63 = 8.33 小时 > 7.875 小时 | 登记;交 Review Gate 确认(报告“待 Review Gate 决定”第 1 项) |
+| ID-9 | D-CR1 m9 | MINOR(可读性) | `train.py` 两处 `torch.cuda.empty_cache()` | 与 `evaluate.release_device_cache` 重复(train 不能 import evaluate) | 登记 |
+| ID-10 | D-CR1 m10;D-DA1 3 | MINOR(附加核对;未验证) | `tests/test_evaluate.py` | 3d 的逐位相等只在 CPU 上验证(裁决的要求);GPU 上依赖 log_softmax 末维每行独立与行的对齐 | 登记;建议重跑后若设备同为 A100 80GB PCIe,把重跑 `n_dev_record.json` 的 D2 字母分数与作废运行的逐位对照,只作报告 |
+
+### 9.2 合计
+
+本节编号 10 条(ID-1 至 ID-10;data-auditor 的 3 条与 code-reviewer 的条目重合,已并入 ID-5、ID-6、ID-10)。
+
+- **已处理 0 条**(两份审查第 1 轮都是 PASS,没有 BLOCKER 与 MAJOR;工作提交即审查树,之后没有改动)。
+- **登记未修 10 条**:ID-1 至 ID-10;其中交 Review Gate:ID-8(报告“待 Review Gate 决定”);MAJOR 0 条未修。
