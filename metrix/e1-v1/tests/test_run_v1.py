@@ -14,8 +14,10 @@ import sys
 from fractions import Fraction
 
 import pytest
+import torch
 
 from conftest import SRC, V1, tiny_model
+from metrix_e1v1 import evaluate as E
 from metrix_e1v1 import iso as ISO
 from metrix_e1v1 import mode as M
 from metrix_e1v1 import pipeline as P
@@ -58,6 +60,97 @@ def test_smoke_preflight_mode(contract, tok, data_rows):
     assert res.steps_run == 20 and res.dose_points == [] and res.steps_per_pass == 2
     with pytest.raises(Exception, match="refused"):
         T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), contract, M.smoke_mode(2, 1), "cpu")
+
+
+# ------------------------------------------------------- the preflight memory check (ruling 2026-12-02, item 4)
+
+class _PreflightRun:
+    """The parts of pipeline.Run that step2 uses, on the CPU with the tiny model; evaluate() records how it was
+    called (training mode, gradient mode, whether every trainable parameter's gradient is None)."""
+    stop_check = P.Run.stop_check
+    reset_peaks = P.Run.reset_peaks
+    reload = P.Run.reload
+
+    def __init__(self, fz, contract, tok, rows, work):
+        self.fz, self.contract, self.tok, self.rows, self.work = fz, contract, tok, rows, work
+        self.mode, self.device, self.clock = M.smoke_mode(2, 1), "cpu", None
+        self.smoke_stops, self.steps, self.current_step, self.calls, self.logs = [], {}, None, [], []
+
+    def log(self, msg):
+        self.logs.append(msg)
+
+    def step_start(self, k):
+        self.current_step = k
+        self.steps[k] = {}
+
+    def before_run(self, next_seconds=0.0):
+        pass
+
+    def base_model(self):
+        return tiny_model()
+
+    def label_dir(self, d):
+        d.mkdir(parents=True, exist_ok=True)
+
+    def disk_check(self, path):
+        pass
+
+    def evaluate(self, model, **kw):
+        grads = [p.grad is None for p in model.parameters() if p.requires_grad]
+        self.calls.append((model.training, torch.is_grad_enabled(), all(grads)))
+        return E.evaluate_model(model, self.tok, self.rows, self.fz.templates, self.contract.evaluation, self.mode,
+                                self.device, **kw)
+
+
+def _peaks(values):
+    it = iter(values)
+    return lambda device: (lambda v: {"max_memory_allocated": v - 1, "max_memory_reserved": v})(next(it))
+
+
+@pytest.mark.parametrize("a_eval, blocked", [(80, False), (81, True)])
+def test_step2_measures_the_in_training_evaluation_and_stops_above_0_80(a_eval, blocked, fz, contract, tok,
+                                                                       data_rows, tmp_path, monkeypatch):
+    """Review Gate ruling 2026-12-02, item 4 (V1-I34): step 2 evaluates F, L and A once after their 20 steps on the
+    dose-point path (eval mode, no gradient mode, gradients released) and once N (t_ev); the two windows of each
+    method (model load and steps; evaluation) go to the preflight record; max_memory_reserved above 0.80 x the
+    device's total memory (exact; 80 of 100 is within) stops BLOCKED without a stop code after the record is
+    committed with the stop. The CUDA counters are replaced here (the CPU has none)."""
+    from metrix_e1v1 import compute as CP
+    records = []
+    monkeypatch.setattr(P, "finish_step", lambda r_, k, name, kind, rec, message, extra=(): records.append(
+        (k, name, rec, message)))
+    monkeypatch.setattr(P.CP, "memory_peaks", _peaks([50, 60, 30, 40, 70, a_eval]))   # F, L, A: steps, evaluation
+    monkeypatch.setattr(P.CP, "total_memory", lambda device: 100)
+    r = _PreflightRun(fz, contract, tok, data_rows, tmp_path)
+    if blocked:
+        with pytest.raises(P.ProtocolStop, match="max_memory_reserved of the in-training DEV evaluation of A") as e:
+            P.step2(r)
+        assert e.value.stop is None and e.value.status == "BLOCKED"
+    else:
+        P.step2(r)
+    # F, L, A inside the training loop (no_grad set by train_run, gradients released); then N for t_ev, outside it
+    assert r.calls == [(False, False, True)] * 3 + [(False, True, True)]
+    [(k, name, rec, message)] = records
+    pre = rec["preflight"]
+    assert (k, name) == (2, "preflight_record.json")
+    for m, (st, ev) in zip(("F", "L", "A"), ((50, 60), (30, 40), (70, a_eval))):
+        w = pre["runs"][m]["in_training_evaluation"]
+        assert (w["steps"]["max_memory_reserved"], w["evaluation"]["max_memory_reserved"]) == (st, ev)
+        assert w["after_step"] == contract.preflight_steps and w["seconds"] >= 0
+        assert pre["memory_check"]["methods"][m] == {"max_memory_allocated": max(st, ev) - 1,
+                                                     "max_memory_reserved": max(st, ev), "over": m == "A" and blocked}
+    assert pre["memory_check"]["fraction"] == "4/5" and pre["memory_check"]["bound_bytes"] == 80.0
+    assert pre["memory_check"]["over"] == (["A"] if blocked else [])
+    assert ("stopped" in pre) == blocked and (not blocked or pre["stopped"]["code"] is None)
+    assert pre["st11"] in ("within bound", "smoke: would stop")
+    assert CP.PREFLIGHT_MEMORY_FRACTION == Fraction(4, 5)
+
+
+def test_preflight_memory_check_not_measured_on_the_cpu():
+    from metrix_e1v1 import compute as CP
+    out = CP.preflight_memory_check({m: {"steps": None, "evaluation": None} for m in ("F", "L", "A")}, None)
+    assert out["measured"] is False and out["over"] == [] and out["methods"] == {} and out["bound_bytes"] is None
+    assert CP.memory_peaks("cpu") is None and CP.total_memory("cpu") is None
 
 
 # ------------------------------------------------------------------------- ST3 (ruling on stage B, item 7)

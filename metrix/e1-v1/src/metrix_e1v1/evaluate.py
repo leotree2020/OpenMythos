@@ -21,10 +21,17 @@ ruling on stage B item 3, IB-24), then the TEST session of this process (testgat
 commit, the TEST rows of the marker, ST10 from the committed records, the model and its parts in the marker, its
 state_sha256), then the GPU, and claims the model once (testgate.claim_checkpoint) right before it is evaluated.
 
+Device memory (Review Gate ruling 2026-12-02, items 3 and 5; stage D, after the first formal run ran out of CUDA memory
+in next_token_logprobs at a dose point): no batch's tensors are kept while the next batch is computed, the device cache
+is released between the parts (release_device_cache), D2 applies log_softmax to each sample's last-position logits only
+(bitwise the former values); the TEST pre-check test_load_check compares the largest batch of each TEST part with
+DEV's before the marker.
+
 Ported from metrix/e1-pilot/src/metrix_e1/evaluate.py (PROVENANCE.md); D2 and the E1-V1 evaluation contents are new.
 """
 import math
 import re
+from fractions import Fraction
 
 import torch
 
@@ -80,9 +87,22 @@ def require_gpu(mode, device):
         raise ImplementationFail("%s mode evaluates only on the GPU (protocol section 0)" % mode.name)
 
 
-def _batches(items, pad_id, device, batch_size):
+def release_device_cache(device):
+    """torch.cuda.empty_cache() on a CUDA device (cached blocks returned to the device); nothing on the CPU. Changes no
+    tensor, parameter, optimizer state or random stream (Review Gate ruling 2026-12-02, item 3b)."""
+    if torch.device(device).type == "cuda":
+        torch.cuda.empty_cache()
+
+
+def _chunks(items, batch_size):
+    """The batches of one evaluation part: consecutive slices of batch_size in the order of `items` (the last may be
+    shorter). _batches and batch_token_load both use it, so the TEST pre-check counts the batches that are evaluated."""
     for b in range(0, len(items), batch_size):
-        chunk = items[b:b + batch_size]
+        yield items[b:b + batch_size]
+
+
+def _batches(items, pad_id, device, batch_size):
+    for chunk in _chunks(items, batch_size):
         n = max(len(ids) for ids, _ in chunk)
         x = torch.full((len(chunk), n), pad_id, dtype=torch.long)
         m = torch.zeros((len(chunk), n), dtype=torch.long)
@@ -94,7 +114,8 @@ def _batches(items, pad_id, device, batch_size):
 
 def sequence_logprobs(model, items, pad_id, device, batch_size):
     """items: (ids, start). Returns [sum_{t >= start} log p(ids[t] | ids[<t])] (float32 log-probabilities, float64
-    sums); right padding; float32, no autocast."""
+    sums); right padding; float32, no autocast. D1, QA and CB: the computation is unchanged by the ruling of
+    2026-12-02 (item 3e); only the batch's tensors are released before the next batch (item 3b)."""
     out = []
     model.eval()
     with torch.no_grad(), _no_autocast(device):
@@ -104,20 +125,31 @@ def sequence_logprobs(model, items, pad_id, device, batch_size):
                 pos = torch.arange(start - 1, len(ids) - 1, device=logp.device)
                 tgt = torch.tensor(ids[start:], device=logp.device)
                 out.append(float(logp[i, pos, tgt].to(torch.float64).sum()))
+            del logp, x, m                  # no batch's log-probabilities kept while the next batch is computed (3b)
     return out
 
 
 def next_token_logprobs(model, contexts, token_ids, pad_id, device, batch_size):
     """For each context (id list) the float32 log-probabilities of the next token for every id in `token_ids`
-    (D2: the four letters). Right padding; float32, no autocast."""
+    (D2: the four letters). Right padding; float32, no autocast. Review Gate ruling 2026-12-02, item 3c: the logits of
+    each sample's last position are taken first (one row of the vocabulary per sample), then float() and log_softmax
+    over the vocabulary, instead of log_softmax over every position of the batch; the batch's full logits are
+    released before log_softmax and nothing of a batch is kept into the next one (3b). The values are bitwise those
+    of the former computation (tests/test_evaluate.py keeps the former function and compares with torch.equal)."""
     out = []
     model.eval()
     tid = torch.tensor(list(token_ids))
     with torch.no_grad(), _no_autocast(device):
         for chunk, x, m in _batches([(c, None) for c in contexts], pad_id, device, batch_size):
-            logp = torch.log_softmax(model(input_ids=x, attention_mask=m).logits.float(), dim=-1)
-            for i, (ids, _) in enumerate(chunk):
-                out.append([float(v) for v in logp[i, len(ids) - 1, tid.to(logp.device)].to(torch.float64)])
+            logits = model(input_ids=x, attention_mask=m).logits
+            rows = torch.arange(len(chunk), device=logits.device)
+            last = torch.tensor([len(ids) - 1 for ids, _ in chunk], device=logits.device)
+            z = logits[rows, last]          # (batch, vocabulary): a copy of each sample's last-position logits
+            del logits, x, m
+            logp = torch.log_softmax(z.float(), dim=-1)
+            for i in range(len(chunk)):
+                out.append([float(v) for v in logp[i, tid.to(logp.device)].to(torch.float64)])
+            del z, logp
     return out
 
 
@@ -299,6 +331,7 @@ def greedy_generate(model, contexts, ev, device, batch_size=32):
                           past_key_values=past, use_cache=True)
                 past, nxt = o.past_key_values, _finite_argmax(o.logits[:, -1].float())
             out += gen
+            del o, past, nxt, x, m, pos     # nothing of a batch (logits, key-value cache) kept into the next one (3b)
     return out
 
 
@@ -363,10 +396,65 @@ def smoke_subset(data, mode, ev):
 DEV_PARTS = ("qa", "cb", "d1", "d2")
 PART_FILES = {"dev": {"qa": "dev_qa.jsonl", "d1": "general_dev.jsonl", "d2": "d2_dev.jsonl"},
               "test": {"qa": "test_qa.jsonl", "d1": "general_test.jsonl", "d2": "d2_test.jsonl"}}
+BATCH_SIZE = 64             # evaluate_model's batch size; every DEV and TEST evaluation of the pipeline uses it
+
+
+def part_batch_sizes(batch_size=BATCH_SIZE):
+    """The batch size of each evaluation part of evaluate_model: QA and CB batch_size, D1 batch_size // 4, D2 and EM
+    batch_size // 2 (at least 1)."""
+    return {"qa": batch_size, "cb": batch_size, "d1": max(1, batch_size // 4), "d2": max(1, batch_size // 2),
+            "em": max(1, batch_size // 2)}
+
+
+def part_sequences(tok, data, split, part, ev):
+    """The id sequences one part of evaluate_model batches, in its order: "qa" the 4 candidate inputs of every
+    question (score_qa), "d1" the stored ids of every window (general_nll), "d2" the context of every item (score_d2).
+    For the TEST memory pre-check (Review Gate ruling 2026-12-02, item 5); reads the rows of `data` like the
+    evaluation does."""
+    files = PART_FILES[split]
+    if part == "qa":
+        answer = {f["fact_id"]: f["answer"] for f in data["facts.jsonl"]}
+        units = [_qa_unit(tok, q, data["candidates.json"][q["fact_id"]], answer[q["fact_id"]], ev)
+                 for q in data[files["qa"]]]
+        return [ids for u in units for ids, _ in u["inputs"]]
+    if part == "d1":
+        return [w["ids"] for w in data[files["d1"]]]
+    if part == "d2":
+        check_d2_letters(tok, ev)
+        return [d2_context(tok, it["prompt"], ev) for it in data[files["d2"]]]
+    raise ValueError("part %r" % (part,))
+
+
+def batch_token_load(seqs, batch_size):
+    """The largest batch of an evaluation part as batch size x longest sequence: over the batches of _chunks (the
+    batches the evaluation forms), the maximum of len(batch) x max(len(sequence)), i.e. the number of positions of the
+    padded input and of the logits of that batch (Review Gate ruling 2026-12-02, item 5). 0 for no sequence."""
+    return max((len(c) * max(len(s) for s in c) for c in _chunks(list(seqs), batch_size)), default=0)
+
+
+# Review Gate ruling 2026-12-02, item 5 (V1-I35): the TEST parts whose largest batch is compared with DEV's, and the
+# bound: a TEST value above 1.5 times the DEV value stops test-evaluate before the marker.
+TEST_LOAD_PARTS = ("qa", "d1", "d2")
+TEST_LOAD_RATIO = Fraction(3, 2)
+
+
+def test_load_check(tok, data, ev, batch_size=BATCH_SIZE):
+    """Review Gate ruling 2026-12-02, item 5 (V1-I35), on the CPU before the TEST marker: for QA, D1 and D2 the
+    largest batch (batch_token_load: batch size x longest sequence, with the batches and batch sizes of evaluate_model)
+    of TEST and of DEV, both computed here from `data` (the data directory's rows and the TEST rows) in the same way.
+    Returns {part: {"batch_size", "dev", "test", "over"}}; "over" is TEST > 1.5 x DEV (exact). Only counts; nothing
+    of a TEST row is returned."""
+    bs = part_batch_sizes(batch_size)
+    out = {}
+    for part in TEST_LOAD_PARTS:
+        dev = batch_token_load(part_sequences(tok, data, "dev", part, ev), bs[part])
+        test = batch_token_load(part_sequences(tok, data, "test", part, ev), bs[part])
+        out[part] = {"batch_size": bs[part], "dev": dev, "test": test, "over": test > TEST_LOAD_RATIO * dev}
+    return out
 
 
 def evaluate_model(model, tok, data, templates, ev, mode, device, split="dev", parts=DEV_PARTS, with_s_mapping=False,
-                   batch_size=64, test=None):
+                   batch_size=BATCH_SIZE, test=None):
     """One evaluation of protocol section 5 (DEV: DEV-QA, TRAIN closed book, D1 DEV, D2 DEV; no EM). `data`: the
     parsed files of the data directory (smoke mode: reduced by smoke_subset). Returns {"split", "parts", "qa",
     "cb", "d1", "d2"[, "em"][, "s_mapping_qa", "s_mapping_cb"]} with every per-unit row. Split "test": `test` =
@@ -395,19 +483,27 @@ def evaluate_model(model, tok, data, templates, ev, mode, device, split="dev", p
         require_gpu(mode, device)
     data = smoke_subset(data, mode, ev)
     facts, cands, files = data["facts.jsonl"], data["candidates.json"], PART_FILES[split]
+    bs = part_batch_sizes(batch_size)
     out = {"split": split, "parts": list(parts)}
+    release_device_cache(device)            # between the parts only Python values are kept (3b)
     if "qa" in parts:
-        out["qa"] = score_qa(model, tok, data[files["qa"]], cands, facts, ev, device, batch_size)
+        out["qa"] = score_qa(model, tok, data[files["qa"]], cands, facts, ev, device, bs["qa"])
+        release_device_cache(device)
     if "cb" in parts:
-        out["cb"] = score_cb(model, tok, facts, cands, templates, ev, device, batch_size)
+        out["cb"] = score_cb(model, tok, facts, cands, templates, ev, device, bs["cb"])
+        release_device_cache(device)
     if "d1" in parts:
-        out["d1"] = general_nll(model, data[files["d1"]], ev, device, max(1, batch_size // 4))
+        out["d1"] = general_nll(model, data[files["d1"]], ev, device, bs["d1"])
+        release_device_cache(device)
     if "d2" in parts:
-        out["d2"] = score_d2(model, tok, data[files["d2"]], ev, device, max(1, batch_size // 2))
+        out["d2"] = score_d2(model, tok, data[files["d2"]], ev, device, bs["d2"])
+        release_device_cache(device)
     if "em" in parts:
-        out["em"] = em(model, tok, data[files["qa"]], facts, ev, device, max(1, batch_size // 2))
+        out["em"] = em(model, tok, data[files["qa"]], facts, ev, device, bs["em"])
+        release_device_cache(device)
     if with_s_mapping:
         out["s_mapping_qa"], out["s_mapping_cb"] = score_s_mapping(model, tok, facts, cands, templates,
                                                                    data[files["qa"]], data["train_S.jsonl"], ev,
-                                                                   device, batch_size)
+                                                                   device, bs["qa"])
+        release_device_cache(device)
     return out

@@ -61,9 +61,9 @@ def test_interpretation_statuses_after_the_ruling_on_stage_c():
     on stage C, item 1) and V1-I33 (IC-74, the early stop) was registered and accepted by the same ruling (item 4):
     nothing is PENDING (pending() is empty). The texts the ruling amends (items 1 and 2) say what the code does."""
     ids = [e["id"] for e in INT.ENTRIES]
-    assert ids == ["V1-I%d" % i for i in range(1, 34)]
-    assert [e["status"] for e in INT.ENTRIES] == ["ACCEPTED（Review Gate 2026-11-29）"] * 33
-    assert [e["stage"] for e in INT.ENTRIES[25:]] == ["C"] * 8
+    assert ids == ["V1-I%d" % i for i in range(1, 36)]
+    assert [e["status"] for e in INT.ENTRIES[:33]] == ["ACCEPTED（Review Gate 2026-11-29）"] * 33
+    assert [e["stage"] for e in INT.ENTRIES[25:33]] == ["C"] * 8
     assert INT.pending() == [] and INT.pending_problem() is None
     text = {e["id"]: e["text"] for e in INT.ENTRIES}
     assert "TEST 评测会话中（TEST 标记提交到结果提交之间）不 fetch，只在本地核对" in text["V1-I1"]       # IC-6
@@ -73,6 +73,18 @@ def test_interpretation_statuses_after_the_ruling_on_stage_c():
                   "when that commit or push itself fails", "test-generate"):                      # IC-52, IC-50
         assert words in text["V1-I32"], words
     assert "PASS_EARLY_STOP" in text["V1-I33"] and "NOT_PRODUCED" in text["V1-I33"]
+
+
+def test_interpretation_statuses_after_the_ruling_of_2026_12_02():
+    """Stage D: V1-I34 (the preflight's in-training evaluation memory, ruling item 4) and V1-I35 (the TEST memory
+    pre-check, ruling item 5) are registered with the status the ruling prescribes; nothing is PENDING."""
+    new = {e["id"]: e for e in INT.ENTRIES[33:]}
+    assert sorted(new) == ["V1-I34", "V1-I35"]
+    assert {e["status"] for e in new.values()} == {"ACCEPTED（Review Gate 2026-12-02）"} == {INT.ACCEPTED_D}
+    assert {e["stage"] for e in new.values()} == {"D"}
+    assert INT.pending() == [] and INT.pending_problem() is None
+    assert "0.80" in new["V1-I34"]["text"] and "max_memory_reserved" in new["V1-I34"]["text"]
+    assert "1.5" in new["V1-I35"]["text"] and "no TEST content" in new["V1-I35"]["text"]
 
 
 def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):

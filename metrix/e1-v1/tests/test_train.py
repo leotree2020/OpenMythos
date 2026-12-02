@@ -179,6 +179,74 @@ def test_2_evaluation_runs_in_eval_mode_without_gradients(contract, tok, data_ro
     assert seen == [(False, False)] * 3
 
 
+@pytest.mark.parametrize("method", ["F", "L", "A"])
+def test_2_gradients_are_released_before_the_evaluation(method, contract, tok, data_rows):
+    """Review Gate ruling 2026-12-02, item 3b: at every dose point the evaluation sees no gradient of the last step
+    (released before it); the trainable parameters are unchanged by the release and the evaluation (same values and
+    the same in-place versions before and after the callback), and the training goes on with the same losses and
+    gradient norms as a run without evaluation (test_2_dose_point_evaluation_does_not_change_training)."""
+    c = small_contract(contract)
+    seen = []
+
+    def cb(event):
+        params = [p for p in event["model"].parameters() if p.requires_grad]
+        before = [(p._version, p.detach().clone()) for p in params]
+        seen.append([p.grad is None for p in params])
+        EV.evaluate_model(event["model"], tok, data_rows, None, contract.evaluation, M.smoke_mode(2, eval_units=1),
+                          "cpu", parts=("d1", "d2"))
+        assert all(v == p._version and torch.equal(t, p) for (v, t), p in zip(before, params))
+        return {}
+    T.train_run(tiny_model(), tok, data_rows, T.RunSpec(method, 101), c, M.smoke_mode(2), "cpu", margin=GUARD,
+                on_dose_point=cb)
+    assert len(seen) == 3 and all(seen) and all(all(x) for x in seen)
+
+
+@pytest.mark.parametrize("change", ["parameter", "optimizer state"])
+def test_2_a_parameter_or_optimizer_state_change_is_detected(change, contract, tok, data_rows, monkeypatch):
+    """The in-place version of every trainable parameter and optimizer state tensor is compared around every dose
+    point: an evaluation that changes one of them in place stops the run (protocol 6.3)."""
+    c = small_contract(contract)
+    opts = []
+    make = T.make_optimizer
+    monkeypatch.setattr(T, "make_optimizer", lambda *a, **k: opts.append(make(*a, **k)) or opts[-1])
+
+    def bad(event):
+        p = next(p for p in event["model"].parameters() if p.requires_grad)
+        with torch.no_grad():
+            if change == "parameter":
+                p.add_(0.0)
+            else:
+                opts[0].state[p]["exp_avg"].mul_(1.0)
+        return {}
+    with pytest.raises(ImplementationFail, match="changed a parameter or the optimizer state"):
+        T.train_run(tiny_model(), tok, data_rows, T.RunSpec("F", 101), c, M.smoke_mode(2), "cpu", margin=GUARD,
+                    on_dose_point=bad)
+
+
+@pytest.mark.parametrize("method", ["F", "L", "A"])
+def test_preflight_evaluates_once_after_its_last_step_on_the_dose_point_path(method, contract, tok, data_rows):
+    """Review Gate ruling 2026-12-02, item 4 (V1-I34): in preflight mode a callback is called exactly once, after the
+    last preflight step, with dose_index None, the model in eval mode, no gradient mode, the gradients released --
+    the code path of a dose point; without a callback the preflight evaluates nothing (unchanged). The steps run and
+    their losses are the same with and without the evaluation."""
+    sp = M.smoke_preflight_mode(M.smoke_mode(2, 1), contract)
+    seen = []
+
+    def cb(event):
+        params = [p for p in event["model"].parameters() if p.requires_grad]
+        seen.append((event["step"], event["pass"], event["dose_index"], event["model"].training,
+                     torch.is_grad_enabled(), all(p.grad is None for p in params)))
+        return {}
+    res = T.train_run(tiny_model(), tok, data_rows, T.RunSpec(method, 101), contract, sp, "cpu", on_dose_point=cb)
+    last = res.log[-1]          # smoke: 2 steps per pass, so step 20 ends pass 10 (formal preflight: pass 1)
+    assert (last["step"], last["pass"]) == (contract.preflight_steps, contract.preflight_steps // 2)
+    assert seen == [(contract.preflight_steps, last["pass"], None, False, False, True)]
+    assert res.steps_run == contract.preflight_steps and len(res.dose_points) == 1
+    assert res.dose_points[0]["evaluation_seconds"] >= 0
+    plain = T.train_run(tiny_model(), tok, data_rows, T.RunSpec(method, 101), contract, sp, "cpu")
+    assert plain.dose_points == [] and [e["loss"] for e in plain.log] == [e["loss"] for e in res.log]
+
+
 # --------------------------------------------------------------------------------------------- test 3
 
 def _sequences(rng, n_seq, length):

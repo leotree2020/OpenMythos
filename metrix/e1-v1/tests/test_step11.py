@@ -510,6 +510,7 @@ def _marker_run(contract, fz, tmp_path, runs, calls, monkeypatch):
     monkeypatch.setattr(P.R, "committed_json", lambda root_, rel: (recs.get(rel, {}), "0" * 64))
     monkeypatch.setattr(P, "cpu_base_model", lambda r_: calls.append("cpu_base") or tiny_model())
     monkeypatch.setattr(TG, "begin_test_evaluation", lambda *a, **k: calls.append("marker") or pytest.fail("marker"))
+    monkeypatch.setattr(P, "test_load_precheck", lambda r_, data: calls.append("test_load") or {})
 
     def before_run(next_seconds=0.0):
         calls.append("gpu_clock")
@@ -535,14 +536,57 @@ def test_a_corrupted_checkpoint_stops_test_evaluate_before_the_marker(contract, 
     (tmp_path / "repo").mkdir()
     with pytest.raises(RuntimeError, match="reached the GPU clock"):           # intact: verified, then the clock
         P.test_evaluate(r)
-    assert [c for c in calls if isinstance(c, str)] == ["ST12", "cpu_base", "gpu_clock"]
+    assert [c for c in calls if isinstance(c, str)] == ["ST12", "test_load", "cpu_base", "gpu_clock"]
     assert any("F-seed101@3: state_sha256 recomputed on the CPU equals" in c[1] for c in calls if isinstance(c, tuple))
     _flip(P.Path(ck["F"]["path"]))
     calls.clear()
     with pytest.raises(ProtocolStop, match="TEST not started \\(no marker written\\)") as e:
         P.test_evaluate(r)
     assert e.value.stop is None and e.value.status == "BLOCKED"
-    assert [c for c in calls if isinstance(c, str)] == ["ST12", "cpu_base"]     # no GPU clock, no marker
+    assert [c for c in calls if isinstance(c, str)] == ["ST12", "test_load", "cpu_base"]     # no GPU clock, no marker
+    records = []
+    monkeypatch.setattr(P, "final_record", lambda *a, **k: records.append(a))
+    assert P.run_test_evaluate(r) == (False, "BLOCKED")
+    assert records == [] and not (r.root / TG.MARKER_REL).exists()
+
+
+# Review Gate ruling 2026-12-02, item 5 (V1-I35): the TEST memory pre-check before the marker
+
+def test_test_load_precheck_prints_counts_and_stops_before_the_marker(tok, contract, data_rows):
+    """test_load_precheck: within the bound it returns the counts and logs only counts; a TEST part above 1.5 x DEV
+    stops BLOCKED without a stop code, naming the part and the two counts, and no TEST text is logged."""
+    from test_evaluate import _made_up_test_rows
+    small = dict(data_rows, **{"dev_qa.jsonl": data_rows["dev_qa.jsonl"][:9],
+                               "general_dev.jsonl": data_rows["general_dev.jsonl"][:5],
+                               "d2_dev.jsonl": data_rows["d2_dev.jsonl"][:6]})
+    logs = []
+    r = SimpleNamespace(tok=tok, contract=contract, log=logs.append)
+    load = P.test_load_precheck(r, dict(small, **_made_up_test_rows(data_rows)))
+    assert all(not x["over"] for x in load.values()) and len(logs) == 1
+    assert "qa DEV %d, TEST %d" % (load["qa"]["dev"], load["qa"]["test"]) in logs[0]
+    rows = _made_up_test_rows(data_rows, longer_d2=400)
+    with pytest.raises(ProtocolStop, match="TEST not started \\(no marker written\\): the largest TEST batch of d2 ") as e:
+        P.test_load_precheck(r, dict(small, **rows))
+    assert e.value.stop is None and e.value.status == "BLOCKED"
+    texts = [q["question"] for q in rows["test_qa.jsonl"]] + [it["prompt"][:40] for it in rows["d2_test.jsonl"]]
+    assert not [t for t in texts for msg in logs + [str(e.value)] if t in msg]
+
+
+def test_the_test_load_precheck_stops_test_evaluate_before_the_marker(contract, fz, tmp_path, monkeypatch):
+    """Item 5 in test_evaluate: the pre-check runs after ST12 and before N is loaded on the CPU, the GPU clock and the
+    marker; when it stops, nothing else runs, no marker and no experiment record are written (TEST not begun, no stop
+    code: V1-I32) and run_test_evaluate returns (False, BLOCKED)."""
+    calls = []
+    r = _marker_run(contract, fz, tmp_path, {}, calls, monkeypatch)
+    (tmp_path / "repo").mkdir()
+
+    def over(r_, data):
+        calls.append("test_load")
+        raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): the largest TEST batch of d2 ...")
+    monkeypatch.setattr(P, "test_load_precheck", over)
+    with pytest.raises(ProtocolStop, match="TEST not started"):
+        P.test_evaluate(r)
+    assert [c for c in calls if isinstance(c, str)] == ["ST12", "test_load"]
     records = []
     monkeypatch.setattr(P, "final_record", lambda *a, **k: records.append(a))
     assert P.run_test_evaluate(r) == (False, "BLOCKED")

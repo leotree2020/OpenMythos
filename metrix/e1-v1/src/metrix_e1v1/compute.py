@@ -3,7 +3,8 @@
 Protocol v1 section 0 (one NVIDIA A100 80GB; determinism settings and the device-name rule of Pilot sections 0, 7;
 ST8, ST9), section 10 step 2 (preflight: F, L, A each 20 steps; t_ev, t_load, t_save, t_reload), section 11 (compute
 accounting), section 12 (H = 9 hours; the ST11 formula E with its frozen constants; E > 0.875 x H -> ST11), section 13
-(ST7, ST11, ST18). Every number comes from metrix_e1v1.contract (the ST11 terms are parsed from the protocol line).
+(ST7, ST11, ST18). Every number comes from metrix_e1v1.contract (the ST11 terms are parsed from the protocol line),
+except the preflight memory bound of the Review Gate ruling of 2026-12-02, item 4 (PREFLIGHT_MEMORY_FRACTION; V1-I34).
 
 The device ledger and the GPU clock are JSON files kept with the run's records so that the recorded device name and
 the accumulated GPU time survive process restarts within one E1-V1.
@@ -15,6 +16,7 @@ import json
 import os
 import shutil
 import time
+from fractions import Fraction
 from pathlib import Path
 
 import torch
@@ -185,6 +187,55 @@ def peak_memory_bytes(device):
         return torch.cuda.max_memory_allocated(device)
     import resource
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+
+
+# ------------------------------------------------------------- preflight memory of the in-training evaluation
+
+# Review Gate ruling 2026-12-02, item 4 (V1-I34; not a frozen value): the preflight stops (BLOCKED, no stop code) when
+# for F, L or A the max_memory_reserved of its preflight run with the in-training DEV evaluation exceeds this fraction
+# of the device's total memory.
+PREFLIGHT_MEMORY_FRACTION = Fraction(4, 5)
+
+
+def memory_peaks(device):
+    """{"max_memory_allocated", "max_memory_reserved"} (bytes) of a CUDA device since the last reset of its peak
+    counters; None on the CPU (not measured)."""
+    if torch.device(device).type != "cuda":
+        return None
+    return {"max_memory_allocated": torch.cuda.max_memory_allocated(device),
+            "max_memory_reserved": torch.cuda.max_memory_reserved(device)}
+
+
+def reset_memory_peaks(device):
+    if torch.device(device).type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+
+
+def total_memory(device):
+    """The total memory of a CUDA device (bytes); None on the CPU."""
+    if torch.device(device).type != "cuda":
+        return None
+    return torch.cuda.get_device_properties(device).total_memory
+
+
+def preflight_memory_check(windows, total, fraction=PREFLIGHT_MEMORY_FRACTION):
+    """Review Gate ruling 2026-12-02, item 4 (V1-I34). `windows`: {method: {"steps": peaks, "evaluation": peaks}} --
+    the memory_peaks of a preflight run's model load and 20 steps, and of its in-training DEV evaluation (None on the
+    CPU). A method's max_memory_reserved is the larger of the two windows; it is over when it exceeds fraction x total
+    (exact). Returns {"total_memory", "fraction", "bound_bytes", "methods": {method: {"max_memory_allocated",
+    "max_memory_reserved", "over"}}, "over": [methods], "measured": bool}; not measured (CPU, smoke): nothing is over."""
+    measured = total is not None and all(w.get(k) is not None for w in windows.values() for k in ("steps", "evaluation"))
+    out = {"total_memory": total, "fraction": str(fraction), "measured": measured,
+           "bound_bytes": float(fraction * total) if total is not None else None, "methods": {}, "over": []}
+    if not measured:
+        return out
+    for m, w in windows.items():
+        peak = {k: max(w["steps"][k], w["evaluation"][k]) for k in ("max_memory_allocated", "max_memory_reserved")}
+        peak["over"] = peak["max_memory_reserved"] > fraction * total
+        out["methods"][m] = peak
+        if peak["over"]:
+            out["over"].append(m)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ disk (ST18)

@@ -36,8 +36,10 @@ Commands (run_v1.py; every command prints RESULT: PASS / RESULT: FAIL, exit 0 on
                   units; ST12 of the frozen files, the inputs or the data directory) is written to a stop file in
                   <work> and this command writes and commits the
                   experiment record of steps 10-12 (Review Gate ruling on stage C, 2026-11-29, item 3, IC-50).
-  test-evaluate   step 11: before the marker, every checkpoint of the marker read on the CPU with the GPU clock not
-                  open and its state_sha256 recomputed (verify_checkpoint_hashes; ruling on stage C, item 5); TEST
+  test-evaluate   step 11: before the marker, the largest batch of each TEST part (QA, D1, D2) against DEV's
+                  (test_load_precheck; Review Gate ruling 2026-12-02, item 5), every checkpoint of the marker read on
+                  the CPU with the GPU clock not open and its state_sha256 recomputed (verify_checkpoint_hashes;
+                  ruling on stage C, item 5); TEST
                   evaluated once (testgate.begin_test_evaluation, every model of the marker through
                   evaluate.evaluate_model(split="test"), the computations of step 11, testgate.finish_test_evaluation
                   with the per-unit TEST details), then step 12's second experiment record.
@@ -52,7 +54,10 @@ records to <work>/smoke_repo/metrix/e1-v1/results, which record.write_record ref
 
 Continuity (start_checks). One formal E1-V1 is one sequence of commands on one machine with one --work: once a formal
 step record is committed, formal refuses to run again (a restart is the Owner's decision, RUNBOOK_A100_V1.md), and
-test-generate / test-evaluate refuse a --work without the device ledger (ST9 and ST7 read it).
+test-generate / test-evaluate refuse a --work without the device ledger (ST9 and ST7 read it). The records of an
+aborted run are moved from results/ to aborted/<run>/ (Review Gate ruling 2026-12-02, item 1: the first formal run,
+aborted/run_20261202T062544Z/); a rerun then starts at step 1 with a new machine and a new --work. No code reads
+aborted/: every check reads results/ (and audit/, the data-auditor's termination check).
 """
 import copy
 import dataclasses
@@ -336,10 +341,17 @@ class Run:
     def step_info(self, k):
         st = self.steps[k]
         st["seconds"] = time.perf_counter() - st.pop("t0")
-        st["peak_memory_bytes"] = CP.peak_memory_bytes(self.device)
+        st["peak_memory_bytes"] = max(CP.peak_memory_bytes(self.device), st.pop("peak_before_reset", 0))
         st["peak_memory_kind"] = ("CUDA max_memory_allocated of the step" if torch.device(self.device).type == "cuda"
                                   else "peak resident set size of the process so far (CPU)")
         return dict(st)
+
+    def reset_peaks(self):
+        """Reset the CUDA peak memory counters within the current step (the preflight's per-method windows, Review
+        Gate ruling 2026-12-02 item 4); the step's peak so far is kept for step_info."""
+        st = self.steps[self.current_step]
+        st["peak_before_reset"] = max(st.get("peak_before_reset", 0), CP.peak_memory_bytes(self.device))
+        CP.reset_memory_peaks(self.device)
 
     # -- device and GPU time (ST7, ST8, ST9)
     def device_check(self):
@@ -532,12 +544,37 @@ def finish_step(r, k, name, kind, rec, message, extra=()):
     return path
 
 
+def preflight_probe(r):
+    """Review Gate ruling 2026-12-02, item 4 (V1-I34): the on_dose_point callback of a preflight run of F, L or A.
+    train.train_run calls it after the 20th step on the code path of a dose point (the last step's tensors and the
+    gradients released, the cache emptied, eval mode, no_grad, the random-stream and optimizer checks around it). It
+    reads the CUDA peaks of the run so far (model load and steps), resets the peak counters, runs one complete DEV
+    evaluation as a dose point of F, L or A does (Run.evaluate) and reads the peaks of the evaluation. The values go
+    to probe.result ({"steps", "evaluation"}: compute.memory_peaks, None on the CPU); the GPU clock is open."""
+    result = {}
+
+    def probe(event):
+        result["steps"] = CP.memory_peaks(r.device)
+        r.reset_peaks()
+        r.evaluate(event["model"])
+        sync(r.device)
+        result["evaluation"] = CP.memory_peaks(r.device)
+        result["step"] = event["step"]
+        return {}
+    probe.result = result
+    return probe
+
+
 def step2(r):
     """Section 10 step 2, preflight (ST11): F, L, A each the first 20 steps (formal: preflight mode on the A100;
     smoke: the smoke reductions with the preflight's step count, mode.smoke_preflight_mode), timed as protocol 12
-    states (steps 2-20, torch.cuda.synchronize before each reading); one base load, N's full DEV evaluation, one full
-    checkpoint saved with its state_sha256 and reloaded with its state_sha256; G = the GPU seconds so far. E by the
-    frozen formula (compute.st11_estimate)."""
+    states (steps 2-20, torch.cuda.synchronize before each reading), each followed by one complete DEV evaluation in
+    the training loop on the dose-point code path with its max_memory_allocated and max_memory_reserved (Review Gate
+    ruling 2026-12-02, item 4; preflight_probe); one base load, N's full DEV evaluation, one full checkpoint saved with
+    its state_sha256 and reloaded with its state_sha256; G = the GPU seconds so far (the three evaluations included).
+    E by the frozen formula (compute.st11_estimate). After ST11: if for F, L or A max_memory_reserved exceeds 0.80 of
+    the device's total memory (compute.preflight_memory_check), the record is committed with the stop and the run
+    stops, BLOCKED without a stop code, before any training (V1-I34)."""
     r.step_start(2)
     pmode = M.preflight_mode(r.contract) if r.mode.formal else M.smoke_preflight_mode(r.mode, r.contract)
     r.before_run()
@@ -550,12 +587,21 @@ def step2(r):
     d = r.work / PREFLIGHT_DIR
     r.label_dir(d)
     spec = T.RunSpec("F", r.contract.training_seeds[0])
+    windows = {}
     for method in T.CURVES:
+        gc.collect()
+        E.release_device_cache(r.device)        # as before every formal run (Run.train empties the cache after one)
+        r.reset_peaks()
         model = r.base_model()
-        res = T.train_run(model, r.tok, r.rows, T.RunSpec(method, spec.seed), r.contract, pmode, r.device)
+        probe = preflight_probe(r)
+        res = T.train_run(model, r.tok, r.rows, T.RunSpec(method, spec.seed), r.contract, pmode, r.device,
+                          on_dose_point=probe)
         per_step, mean = CP.step_seconds(res.log)
+        windows[method] = {"steps": probe.result.get("steps"), "evaluation": probe.result.get("evaluation")}
         runs[method] = {"steps": res.steps_run, "per_step_seconds": per_step, "mean_seconds_steps_2_on": mean,
-                        "fact_tokens": res.fact_tokens, "anchor_tokens": res.anchor_tokens}
+                        "fact_tokens": res.fact_tokens, "anchor_tokens": res.anchor_tokens,
+                        "in_training_evaluation": dict(windows[method], after_step=probe.result.get("step"),
+                                                       seconds=res.dose_points[0]["evaluation_seconds"])}
         if method == "F":               # t_save: the trained F model saved as a full float32 checkpoint with its hash
             ck = T.save_checkpoint(model, spec, 0, d, disk_check=r.disk_check)
         del model
@@ -583,9 +629,11 @@ def step2(r):
                 "t_ev": t_ev, "t_save": t_save, "t_reload": t_reload}
     hours, est = CP.st11_estimate(r.contract, measured)
     r.pre = dict(measured)
+    memory = CP.preflight_memory_check(windows, CP.total_memory(r.device))
     pre = {"label": pmode.label, "mode": pmode.name, "runs": runs, "measured_seconds": measured, "estimate": est,
            "estimate_hours": hours, "st11_bound_hours": est["bound_hours"], "checkpoint": ck,
-           "peak_memory_bytes": CP.peak_memory_bytes(r.device)}
+           "peak_memory_bytes": max(CP.peak_memory_bytes(r.device), r.steps[2].get("peak_before_reset", 0)),
+           "memory_check": memory}
     r.log("preflight (%s): t_F %.4f t_L %.4f t_A %.4f s/step, t_ev %.1f s, t_load %.1f s, t_save %.1f s, t_reload "
           "%.1f s, G %.0f s; E = %.3f h (ST11 bound %g h)" % (pmode.name, measured["t_F"], measured["t_L"],
                                                                measured["t_A"], t_ev, t_load, t_save, t_reload, g,
@@ -597,6 +645,19 @@ def step2(r):
                     "preflight record (stop ST11)")
         raise
     pre["st11"] = "within bound" if ok else "smoke: would stop"
+    r.log("preflight memory of the in-training evaluation (Review Gate ruling 2026-12-02 item 4): %s" % (
+        "; ".join("%s max_memory_reserved %d, max_memory_allocated %d bytes" % (m, x["max_memory_reserved"],
+                                                                              x["max_memory_allocated"])
+                  for m, x in memory["methods"].items()) + " (bound %.0f bytes)" % memory["bound_bytes"]
+        if memory["measured"] else "not measured on %s" % r.device))
+    if memory["over"]:
+        e = ProtocolStop(None, "BLOCKED", "preflight: max_memory_reserved of the in-training DEV evaluation of %s "
+                         "exceeds %s of the device's total memory (%d bytes); no training; report to the Owner (Review "
+                         "Gate ruling 2026-12-02 item 4)" % (", ".join(memory["over"]), memory["fraction"],
+                                                             memory["total_memory"]))
+        finish_step(r, 2, "preflight_record.json", "preflight", {"preflight": dict(pre, stopped=stop_dict(e))},
+                    "preflight record (stop: in-training evaluation memory, no stop code)")
+        raise e
     finish_step(r, 2, "preflight_record.json", "preflight", {"preflight": pre}, "preflight record (ST11)")
 
 
@@ -1270,6 +1331,25 @@ def model_of(r, name, run_records, base):
     return model
 
 
+def test_load_precheck(r, data):
+    """Review Gate ruling 2026-12-02, item 5 (V1-I35): before the TEST marker, on the CPU (the GPU clock not open),
+    for QA, D1 and D2 the largest TEST batch (batch size x longest sequence, with the batches of the evaluation;
+    evaluate.test_load_check) against DEV's, computed here in the same way from the data directory. Only the counts
+    are printed. A TEST value above 1.5 x DEV's: stop, the marker is not written, BLOCKED (no stop code; TEST not
+    begun; nothing is recorded, as for the other refusals before the marker, V1-I32), report to the Owner. Returns
+    the counts."""
+    load = E.test_load_check(r.tok, data, r.contract.evaluation)
+    r.log("TEST memory pre-check, largest batch as batch size x longest sequence (TEST must be <= %s x DEV): %s" % (
+        E.TEST_LOAD_RATIO, "; ".join("%s DEV %d, TEST %d" % (p, x["dev"], x["test"]) for p, x in load.items())))
+    over = [p for p, x in load.items() if x["over"]]
+    if over:
+        raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): the largest TEST batch of %s is "
+                           "above %s x DEV's (%s); report to the Owner (Review Gate ruling 2026-12-02 item 5)" % (
+                               ", ".join(over), E.TEST_LOAD_RATIO,
+                               "; ".join("%s DEV %d, TEST %d" % (p, load[p]["dev"], load[p]["test"]) for p in over)))
+    return load
+
+
 def write_test_detail(r, name, ev, synthetic=None):
     rec = {"kind": "test_details", "mode": r.mode.name, "label": r.mode.label, "frozen_commit": r.fz.record.commit,
            "model": name, "units": plain(test_details_rows(ev))}
@@ -1283,7 +1363,8 @@ def test_evaluate(r):
     result or marker (read-only), the TEST authorization (testgate.authorize: fetched, the pushed records and the
     approval of test_generation), ST12 (the inputs and the data directory, data.verify, as at the start of every
     step; the frozen files were checked when this Run was built), ST8, the TEST rows, the committed records step 11
-    reads; then on the CPU with the GPU clock not open: N loaded and its state_sha256, the marker's models
+    reads; the TEST memory pre-check (test_load_precheck; Review Gate ruling 2026-12-02, item 5); then on the CPU with
+    the GPU clock not open: N loaded and its state_sha256, the marker's models
     (testgate.test_models: N's hash against the pushed N DEV record, IB-47), the checkpoint files
     (check_checkpoint_files) and every checkpoint read and its state_sha256 recomputed (verify_checkpoint_hashes;
     ruling on stage C, item 5); then the ST7 look-ahead of the whole TEST evaluation (ST9; the GPU clock opens), N
@@ -1305,6 +1386,7 @@ def test_evaluate(r):
     r.load_data()
     tdir = r.work / TEST_DIR
     data = dict(r.rows, **{n: FZ.read_jsonl(tdir / n) for n in D.TEST_FILES})
+    test_load_precheck(r, data)
     recs = {}
     for name, kind in ((TG.SELECTION_REL, "selection_freeze"), (TG.GATE0_REL, "gate0"), (TG.GATE_D_REL, "gate_d"),
                        (MARGIN_REL, "margin"), (PREFLIGHT_REL, "preflight"), (TG.N_DEV_REL, "n_dev")):
@@ -1370,7 +1452,8 @@ def run_test_evaluate(r):
     the command started and is present in the working tree now (begin_test_evaluation may raise after writing it).
     Before that: a refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker
     present, the TEST authorization, a checkpoint file missing or with another size or state_sha256 -- recomputed on
-    the CPU, ruling on stage C item 5 --, the checkout and commit preconditions) writes nothing (nothing was evaluated;
+    the CPU, ruling on stage C item 5 --, the TEST memory pre-check -- ruling of 2026-12-02 item 5 --, the checkout
+    and commit preconditions) writes nothing (nothing was evaluated;
     the Owner reads the log); a crash writes nothing and is raised -- this includes a committed record that step 11
     reads and that is missing (record.NotCommitted is not a ProtocolStop; IC-52 (a)); a protocol stop with a code (ST7
     look-ahead, ST8, ST9, ST10, ST12 of the inputs or the data directory) writes the experiment record of steps 10-12

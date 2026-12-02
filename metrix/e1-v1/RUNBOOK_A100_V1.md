@@ -1,14 +1,23 @@
 # METRIX · E1-V1 · A100 操作手册(RUNBOOK_A100_V1.md)
 
-依据:`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 第 8 节;协议 v1(冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,`PROTOCOL_FROZEN`)第 0、10、12、13、14、16 节;Owner 的阶段 C 消息(`tasks/IMPL_C_OWNER_MESSAGE.md`)第 13 项(Runpod 的做法、批准的写法、时长与费用、终止机器的时机)与 Review Gate 对阶段 B 的裁决(2026-11-29,作用范围:E1-V1 直至结束)第 3 项(IB-24:标记提交到结果提交之间不推送);Review Gate 对阶段 C 的裁决(2026-11-29,作用范围:E1-V1 直至结束;`tasks/IMPL_C2_OWNER_MESSAGE.md`)第 3 项(test-generate 的停止与结构性拒绝)、第 4 项(早停时的终止前核对)、第 5 项(写标记之前在 CPU 上核对 checkpoint)、第 6 项(`gpu_rental` 在 formal 开始之前入库)。底本:`metrix/e1-pilot/RUNBOOK_A100.md`(E1-PILOT 的手册;下称“Pilot 手册”)。
+依据:`tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md` 第 8 节;协议 v1(冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,`PROTOCOL_FROZEN`)第 0、10、12、13、14、16 节;Owner 的阶段 C 消息(`tasks/IMPL_C_OWNER_MESSAGE.md`)第 13 项(Runpod 的做法、批准的写法、时长与费用、终止机器的时机)与 Review Gate 对阶段 B 的裁决(2026-11-29,作用范围:E1-V1 直至结束)第 3 项(IB-24:标记提交到结果提交之间不推送);Review Gate 对阶段 C 的裁决(2026-11-29,作用范围:E1-V1 直至结束;`tasks/IMPL_C2_OWNER_MESSAGE.md`)第 3 项(test-generate 的停止与结构性拒绝)、第 4 项(早停时的终止前核对)、第 5 项(写标记之前在 CPU 上核对 checkpoint)、第 6 项(`gpu_rental` 在 formal 开始之前入库);Review Gate 2026-12-02 的裁决(作用范围:E1-V1 直至结束;`tasks/IMPL_D_OWNER_MESSAGE.md`;阶段 D 补丁)第 1–7 项(作废的一次运行、评测的显存、预检的训练中评测显存测量、TEST 的显存前置核对、重跑的批准与报告)。底本:`metrix/e1-pilot/RUNBOOK_A100.md`(E1-PILOT 的手册;下称“Pilot 手册”)。
 
 本手册只写怎样执行。门槛、超参、种子、哈希一律由代码从冻结文件读取;手册中出现的哈希只用于人工核对,出现的数值都注明出处。
 
 **`formal` 开始之前必须有 Owner 的批准,并已入库并推送**(协议第 16 节;第 4 节;Review Gate 对阶段 C 的裁决第 6 项):租卡与 H(事件 `gpu_rental`)。TEST 生成(`test_generation`)与 TEST 评测(`test_evaluation`)各需一次批准;可以事先以有条件的批准入库(第 4 节)。
 
-**开始之前还必须没有 PENDING 的解释**:`src/metrix_e1v1/interpretations.py` 中存在 PENDING 的解释时,一切 TEST 路径都拒绝(`testgate.authorize`);`formal` 不检查这一点。Review Gate 对阶段 C 的裁决(2026-11-29)第 1、4 项之后,V1-I1–V1-I33 全部 ACCEPTED,没有 PENDING 的解释(阶段 C 补丁的工作提交;`reports/impl/IMPL_C2_REPORT.md`);A100 上检出的须是该提交或其后的提交。这一条不满足就不租卡:否则 `formal` 跑完之后 `test-generate` 必然拒绝,而租用的机器上不改代码(下一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
+**开始之前还必须没有 PENDING 的解释**:`src/metrix_e1v1/interpretations.py` 中存在 PENDING 的解释时,一切 TEST 路径都拒绝(`testgate.authorize`);`formal` 不检查这一点。Review Gate 对阶段 C 的裁决(2026-11-29)第 1、4 项之后,V1-I1–V1-I33 全部 ACCEPTED,没有 PENDING 的解释(阶段 C 补丁的工作提交;`reports/impl/IMPL_C2_REPORT.md`);阶段 D 补丁新增的 V1-I34、V1-I35 由 Review Gate 2026-12-02 的裁决设为 ACCEPTED(`reports/impl/IMPL_D_REPORT.md`)。作废运行之后的重跑,A100 上检出的须是阶段 D 补丁的工作提交或其后的提交(显存修复与两项新的核对在其中)。这一条不满足就不租卡:否则 `formal` 跑完之后 `test-generate` 必然拒绝,而租用的机器上不改代码(下一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
 
 **与 metrix/CLAUDE.md 的关系**:A100 上的依赖安装、输入与权重下载属于正式流程;“租卡后只跑正式流程”指不在租用的机器上开发、调试或试跑(Pilot 手册开头的读法,沿用)。依赖锁定、输入文件的哈希、数据生成与参考哈希、CPU 冒烟测试与终止前核对的演练都已在 CPU 环境完成(`reports/impl/IMPL_A_REPORT.md`、`IMPL_B_REPORT.md`、`IMPL_C_REPORT.md`)。在租用的机器上只执行本手册的命令:不改代码、不改冻结内容;出现问题时停下,报告 Owner(第 5 节总则)。`run_v1.py smoke` 只在 CPU 环境、正式运行之前运行,不在租用的机器上运行(冒烟会以子进程运行真实的 TEST 生成器来测它的拒绝)。
+
+**作废的一次运行与重跑**(Review Gate 2026-12-02 的裁决第 1、2、6、7 项):
+
+- E1-V1 的第一次正式运行(2026-12-02,`formal` 开始于 06:25:44 UTC,主机 `0e65e04ee5d3`)是**作废的一次运行**:实现缺陷,不带停止码的崩溃(第 6 步 F 种子 101 第 1 个剂量点的评测中,D2 的 `next_token_logprobs` 显存不足);没有任何方法比较的结果产生;TEST 未生成、未评测;累计 GPU 2,270 秒。它的全部记录原样移到 `metrix/e1-v1/aborted/run_20261202T062544Z/`(保持相对于 `results/` 的路径;`README.md` 写明原因、停止的步骤、最后的提交与移动前后每个文件的 sha256),不删除、不改内容;`approvals/02_gpu_rental.md` 与 `tasks/` 不动。
+- 代码不读 `aborted/`:`formal` 的连续性检查只看 HEAD 中有没有 `results/step1_record.json`(移动之后没有,所以重跑可以开始);`termination-check` 的 `reported_values` 只看 `results/` 与 `audit/`;其余核对都读 `results/` 下的固定路径或 `<work>`。
+- **重跑从第 1 步开始**,使用新的机器(新租)、新的克隆与新的 `<work>`(`<inputs>`、venv 在新机器上按第 3 节重新准备);作废运行的 `<work>` 不再使用。新的 `<work>` 有新的 `device_ledger.json` 与 `gpu_clock.json`:ST9 以重跑第一次加载模型时的设备全名为准,ST7 读重跑的 `gpu_clock.json`(作废运行的 2,270 秒记在 `aborted/run_20261202T062544Z/README.md`)。
+- **新的租卡须有新的 `gpu_rental` 批准文件,序号 03**(`approvals/03_gpu_rental.md`,写法见第 4 节),在重跑的 `formal` 开始之前入库并推送。`approvals.require` 对同一事件多个文件的现有规则不变:已推送的同一事件的文件都必须有效,用序号最大的一个(重跑时为 03;02 仍须有效,不改动)。
+- Gate D(第 4 步)与 MARGIN_RECORD(第 5 步)在重跑中按同一规则重新产生;作废运行的数值(`aborted/run_20261202T062544Z/gate_d_record.json` 的 `noise.<M>.sigma_N`、`margin_record.json` 的 `margin.m`)**只作对照报告,不作选择**,不进入重跑的任何判定。
+- **重跑的结果报告须写明**:E1-V1 有一次作废的运行(2026-12-02,上文),以及作废运行与重跑的 σ_N、margin 对照(`D1-all`、`D1-diff`、`D1-same`、`D2` 四个指标各两个值;重跑的数值读自重跑的 `results/gate_d_record.json` 与 `results/margin_record.json`)。formal 结束后给 Owner 的报告(Gate D 一项)也列出这张对照表。
 
 ---
 
@@ -70,7 +79,7 @@
 
 ## 3. 执行命令
 
-`<work>`、`<inputs>` 都在仓库之外(`run_v1.py` 拒绝仓库内的 `--work`)。**整个 E1-V1 只用这一个克隆、这一个 `<work>`**。每条命令的完整输出用 `tee` 保存在 `<work>/command_output/` 下(文件名带开始时间;`env.txt`、`fetch.txt` 只追加),在第 5.3 节的时机提交。
+`<work>`、`<inputs>` 都在仓库之外(`run_v1.py` 拒绝仓库内的 `--work`)。**一次正式运行(从 `formal` 到终止前核对)只用这一个克隆、这一个 `<work>`**;作废的运行之后的重跑用新的机器、新的克隆与新的 `<work>`(开头“作废的一次运行与重跑”)。每条命令的完整输出用 `tee` 保存在 `<work>/command_output/` 下(文件名带开始时间;`env.txt`、`fetch.txt` 只追加),在第 5.3 节的时机提交。
 
 ```bash
 # 3.0 机器(第 1 节):CUDA Version >= 13.0、一张 A100 80GB、Container disk >= 600 GB;否则停止、退租、报告 Owner
@@ -132,14 +141,14 @@ mkdir -p "$VENV.tmp" && { date -u; $PY -m pip install --no-cache-dir pip==26.3 &
 # 长命令 s3_4_model(权重;先做 ST8 设备检查,不是 A100 即拒绝)
 { date -u; PYTHONPATH=metrix/e1-v1/src $PY -m metrix_e1v1.models fetch-model --inputs "$INPUTS"; } 2>&1 | tee -a "$WORK/command_output/fetch.txt"
 
-# 3.5 批准 gpu_rental 已入库(第 4 节),只读核对
+# 3.5 批准 gpu_rental 已入库(第 4 节),只读核对。重跑时须看到 approvals/03_gpu_rental.md 被采用("approval of gpu_rental: metrix/e1-v1/approvals/03_gpu_rental.md")
 PYTHONPATH=metrix/e1-v1/src $PY -m metrix_e1v1.approvals check --event gpu_rental 2>&1 | tee -a "$E"
 
 # 3.6 第 1-9 步。长命令 formal
 $PY metrix/e1-v1/run_v1.py formal --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/formal_$(date -u +%Y%m%dT%H%M%SZ).txt"
 ```
 
-`formal` 依次执行(`pipeline.run_formal`):代码已提交;连续性检查(已有第 1 步记录即拒绝:formal 只跑一次);已推送的 `gpu_rental` 批准(没有即拒绝,ST16 的事前防止),已推送的 `plan_change` 批准即拒绝(本代码只运行冻结的主方案,协议第 12 节:改方案须开新的协议版本);设备检查(ST8)→ 第 1 步(数据与参考哈希 ST12,L1–L8 DEV,ST1)→ 第 2 步(预检,ST11,界限 7.875 小时)→ 第 3 步(N,G0.3,ST2;N 的 `state_sha256` 写入 `results/n_dev_record.json`)→ 第 4 步(Z0、P+、G-D4、σ_N,Gate D,ST14)→ 第 5 步(MARGIN_RECORD 提交并推送;之后每次训练都要求它已推送,ST15)→ 第 6 步(F 种子 101,ST3;F 202、303;S、Y)→ 第 7 步(G0.8,Gate 0,ST4、ST5、ST19)→ 第 8 步(L、A)→ 第 9 步(iso 点,选择冻结记录,DEV 上的全部比较与 G-D5)→ 第 1–9 步的实验记录。每一步开始时 ST12 与提交前提;每一步的记录在该步结束时提交并推送,每次训练的记录 `results/runs/<run>.json` 在该次训练结束时提交并推送。最后一行 `RESULT: PASS` 表示第 1–9 步完成、选择冻结记录与实验记录已推送;之后停下,把结果报告 Owner,等待 TEST 的批准(第 4 节)。
+`formal` 依次执行(`pipeline.run_formal`):代码已提交;连续性检查(已有第 1 步记录即拒绝:formal 只跑一次);已推送的 `gpu_rental` 批准(没有即拒绝,ST16 的事前防止),已推送的 `plan_change` 批准即拒绝(本代码只运行冻结的主方案,协议第 12 节:改方案须开新的协议版本);设备检查(ST8)→ 第 1 步(数据与参考哈希 ST12,L1–L8 DEV,ST1)→ 第 2 步(预检,ST11,界限 7.875 小时;F、L、A 各 20 步之后的训练中评测显存测量,任一方法 `max_memory_reserved` > 0.80 × 设备总显存即 BLOCKED,不带停止码,第 5 节)→ 第 3 步(N,G0.3,ST2;N 的 `state_sha256` 写入 `results/n_dev_record.json`)→ 第 4 步(Z0、P+、G-D4、σ_N,Gate D,ST14)→ 第 5 步(MARGIN_RECORD 提交并推送;之后每次训练都要求它已推送,ST15)→ 第 6 步(F 种子 101,ST3;F 202、303;S、Y)→ 第 7 步(G0.8,Gate 0,ST4、ST5、ST19)→ 第 8 步(L、A)→ 第 9 步(iso 点,选择冻结记录,DEV 上的全部比较与 G-D5)→ 第 1–9 步的实验记录。每一步开始时 ST12 与提交前提;每一步的记录在该步结束时提交并推送,每次训练的记录 `results/runs/<run>.json` 在该次训练结束时提交并推送。最后一行 `RESULT: PASS` 表示第 1–9 步完成、选择冻结记录与实验记录已推送;之后停下,把结果报告 Owner,等待 TEST 的批准(第 4 节)。
 
 ST3 触发时(第 6 步,F 种子 101 在 d0 的 `Acc_CB` < 0.90 或 `Acq` < 0.70):停止,不再运行任何训练——F 的种子 202、303 与 L、A、S、Y 都不运行(Review Gate 对阶段 B 的裁决第 7 项;协议第 10 节第 6 步“停,不跑其余训练”)。
 
@@ -178,7 +187,7 @@ PYTHONPATH=metrix/e1-v1/src $PY -m metrix_e1v1.approvals check --event test_eval
 $PY metrix/e1-v1/run_v1.py test-evaluate --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/test_evaluate_$(date -u +%Y%m%dT%H%M%SZ).txt"
 ```
 
-`test-evaluate` 的顺序(`pipeline.test_evaluate`):代码已提交;连续性检查;TEST 尚未评过(只看工作区与 HEAD,不 fetch);授权(fetch);ST12(输入文件与数据目录,`data.verify`);ST8;读 TEST 文件与已提交的记录;**以下在 CPU 上、GPU 时钟未打开时进行**:在 CPU 上加载 N 并计算 `state_sha256`;要评的模型集合(`testgate.test_models`:N 的哈希必须等于已推送的 `results/n_dev_record.json` 中的 N,Review Gate 对阶段 B 的裁决第 8 项;F@d0、S、Y 与选择冻结记录中的括号 checkpoint);这些 checkpoint 的文件都在 run record 记下的路径、大小等于 run record 的 `bytes`(`check_checkpoint_files`);**逐个读入每个 checkpoint、重算 `state_sha256`**(完整 checkpoint 载入 N 的副本;L 的 checkpoint 按 V1-I11 重建:核对底座哈希、按训练时的做法加 LoRA、载入适配器),必须等于已推送的 run record 与标记中的值(`verify_checkpoint_hashes`;Review Gate 对阶段 C 的裁决第 5 项)——任一文件缺失、大小不符、读不出或哈希不等:停止,不写 TEST 标记,BLOCKED(无停止码,不写实验记录),TEST 不算已开始,报告 Owner;然后 ST7 按整个 TEST 评测事前判断(ST9;GPU 时钟由此打开);在 GPU 上加载 N,其 `state_sha256` 须等于 CPU 上的值;`begin`(fetch;`test_evaluation` 批准;ST10 从已提交的两份计数判定;写入并推送标记 `results/test_evaluation_marker.json`);每个模型评测一次;第 11 步的计算(T1–T3、第 6.5 节匹配、第 9.3–9.4 节比较、第 9.7 节最终状态);`finish`(fetch 并要求 HEAD 仍是远端最新提交;提交并推送 `results/test_evaluation_result.json` 与 `results/test_details/` 的逐单位值;每道 D2 题的逐单位值另含正确选项的序号 0–3,只在该模型的 TEST 评测之后写入,Review Gate 对阶段 C 的裁决第 2 项,解释 V1-I30);最后提交第 10–12 步的实验记录。
+`test-evaluate` 的顺序(`pipeline.test_evaluate`):代码已提交;连续性检查;TEST 尚未评过(只看工作区与 HEAD,不 fetch);授权(fetch);ST12(输入文件与数据目录,`data.verify`);ST8;读 TEST 文件;**TEST 的显存前置核对**(`test_load_precheck`;Review Gate 2026-12-02 的裁决第 5 项,解释 V1-I35:在 CPU 上,按与评测相同的分批方式,算出 QA、D1、D2 各部分最大一批的“批大小 × 最长序列 token 数”,与 DEV 对应部分同样现算的值比较;只打印这些计数,不打印任何 TEST 内容;任一部分 TEST 值 > 1.5 × DEV 值:停止,不写 TEST 标记,BLOCKED,不带停止码,不写实验记录,TEST 不算已开始,报告 Owner);读已提交的记录;**以下在 CPU 上、GPU 时钟未打开时进行**:在 CPU 上加载 N 并计算 `state_sha256`;要评的模型集合(`testgate.test_models`:N 的哈希必须等于已推送的 `results/n_dev_record.json` 中的 N,Review Gate 对阶段 B 的裁决第 8 项;F@d0、S、Y 与选择冻结记录中的括号 checkpoint);这些 checkpoint 的文件都在 run record 记下的路径、大小等于 run record 的 `bytes`(`check_checkpoint_files`);**逐个读入每个 checkpoint、重算 `state_sha256`**(完整 checkpoint 载入 N 的副本;L 的 checkpoint 按 V1-I11 重建:核对底座哈希、按训练时的做法加 LoRA、载入适配器),必须等于已推送的 run record 与标记中的值(`verify_checkpoint_hashes`;Review Gate 对阶段 C 的裁决第 5 项)——任一文件缺失、大小不符、读不出或哈希不等:停止,不写 TEST 标记,BLOCKED(无停止码,不写实验记录),TEST 不算已开始,报告 Owner;然后 ST7 按整个 TEST 评测事前判断(ST9;GPU 时钟由此打开);在 GPU 上加载 N,其 `state_sha256` 须等于 CPU 上的值;`begin`(fetch;`test_evaluation` 批准;ST10 从已提交的两份计数判定;写入并推送标记 `results/test_evaluation_marker.json`);每个模型评测一次;第 11 步的计算(T1–T3、第 6.5 节匹配、第 9.3–9.4 节比较、第 9.7 节最终状态);`finish`(fetch 并要求 HEAD 仍是远端最新提交;提交并推送 `results/test_evaluation_result.json` 与 `results/test_details/` 的逐单位值;每道 D2 题的逐单位值另含正确选项的序号 0–3,只在该模型的 TEST 评测之后写入,Review Gate 对阶段 C 的裁决第 2 项,解释 V1-I30);最后提交第 10–12 步的实验记录。
 
 **CPU 上的 checkpoint 核对的预计时长**(上一段;不计入 GPU 时间,计入租用时间;未实测):每个完整 checkpoint 约 25–30 秒(重载约 8.2 秒、`state_sha256` 约 15.2 秒,协议第 12 节的 Pilot 实测值;另加复制 N 与在 CPU 上载入的时间,按数秒计);L 的 checkpoint 另多算一次底座的 `state_sha256`(V1-I11 重建时核对底座哈希),约 40–45 秒;TEST 清单预计 54 个 checkpoint(括号 checkpoint 约 45 个,协议第 12 节;F@d0、S、Y 各 3 个,F@d0 若同为括号端点则只算一次),合计约 25–30 分钟;最坏情形(9 条曲线的 10 个剂量点都在清单中,F@d0 是 F 的剂量点之一,另加 S、Y 各 3 个:90 + 6 = 96 个,其中 L 30 个)约 50 分钟。另加在 CPU 上加载 N 一次(约 20 秒,协议第 12 节 base 加载 19.4 秒)。主机内存:N、N 的副本与一个读入的 checkpoint 各约 6.9 GB,峰值约 21 GB(第 1 节要求 ≥ 64 GB)。
 
@@ -199,7 +208,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
 
 | 事件 | 何时必须已入库 | 由谁核对 |
 |---|---|---|
-| `gpu_rental` | `formal` 开始之前入库并推送(租卡与 H = 9 小时;协议第 12 节、C1;Review Gate 对阶段 C 的裁决第 6 项) | `run_v1.py formal`(`pipeline.formal_approvals`) |
+| `gpu_rental` | `formal` 开始之前入库并推送(租卡与 H = 9 小时;协议第 12 节、C1;Review Gate 对阶段 C 的裁决第 6 项)。作废运行之后的重跑:新的租卡须有新的批准文件,序号 03(Review Gate 2026-12-02 的裁决第 6 项;同一事件多个文件时用序号最大的一个,规则不变) | `run_v1.py formal`(`pipeline.formal_approvals`) |
 | `test_generation` | `test-generate` 之前 | `testgate.authorize`(test_data 与每条 TEST 路径) |
 | `test_evaluation` | `test-evaluate` 之前 | `testgate.begin_test_evaluation` |
 | `plan_change` | 本代码不运行改动后的方案:已推送的 `plan_change` 批准使 `formal` 拒绝运行;方案或 H 的改动须开新的协议版本(协议第 12 节) | `pipeline.formal_approvals` |
@@ -241,11 +250,15 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
 
 **预检**(第 10 节第 2 步;ST11):`formal` 的第 2 步在 A100 上跑 F、L、A 各前 20 步(第 2–20 步每步秒数的平均,每次计时前 `torch.cuda.synchronize()`),计时一次 base 加载、N 的一次完整 DEV 评测、一个完整 checkpoint 的保存并计算 `state_sha256`、重载并重算 `state_sha256`;按协议第 12 节的公式(常数读自冻结的公式行)估算 E。E > 0.875 × H = 7.875 小时即 ST11:停止,BLOCKED,报告 Owner(不得删减步骤或改配置来压缩时间;缩减方案 R1–R4 不属于冻结的协议)。预检的实测值写入 `results/preflight_record.json`,也用于 ST7 的事前判断(每次训练前按其步数、DEV 评测与总是保存的 checkpoint;TEST 评测开始之前按整个 TEST 评测)。
 
+**预检中的训练中评测显存测量**(Review Gate 2026-12-02 的裁决第 4 项;解释 V1-I34):F、L、A 各跑完前 20 步之后,在训练循环内、与正式剂量点完全相同的代码路径上(释放上一步的张量与梯度、`torch.cuda.empty_cache()`、`model.eval()`、`torch.no_grad()`、随机流与优化器状态的核对)做一次完整的 DEV 评测;每种方法记录两个窗口的 `torch.cuda.max_memory_allocated` 与 `torch.cuda.max_memory_reserved`(模型加载与 20 步;评测),写入 `preflight_record.json` 的 `preflight.runs.<方法>.in_training_evaluation` 与 `preflight.memory_check`。判定:三种方法中任一的 `max_memory_reserved`(两个窗口中较大的一个)大于设备总显存的 0.80 倍,即停止:预检记录连同停止一并提交,状态 BLOCKED,**不带停止码**,不训练,实验记录的停止写明第 2 步;Executor 按 R2(不带停止码的停止)处理并报告 Owner。日志一行 `preflight memory of the in-training evaluation …` 列出三种方法的两个数与界限。这三次评测的时间计入 GPU 时钟(在 G 中),ST11 的估算公式与常数不改。**预计多用的 GPU 时间**:三次完整的 DEV 评测,约 3 × t_ev;按作废运行的预检 t_ev = 122.6 秒(`aborted/run_20261202T062544Z/preflight_record.json`)约 368 秒 ≈ 0.10 小时,第 2 步由约 291 秒变为约 660 秒。由于 G 增加,E 相应增加约 0.10 小时:作废运行的 E = 7.595 小时在同样的实测值下约为 7.70 小时(界限 7.875 小时,余量约 0.17 小时)。
+
+**评测的显存**(Review Gate 2026-12-02 的裁决第 3 项;阶段 D 补丁):剂量点评测之前释放训练留下的、评测不需要的显存(上一步的张量与梯度)并清空缓存,评测之后再清一次;评测不改变参数、优化器状态与随机流(代码核对随机流,以及可训练参数与优化器状态张量的身份与原地版本号,不符即 IMPLEMENTATION_FAIL);各批之间不保留上一批的 logits,各部分之间清空缓存;D2 只对每个样本最后一个位置的 logits 做 log_softmax(数值与原实现逐位相同,CPU 测试核对)。作废运行在 F 种子 101 第 1 个剂量点的评测中,D2 一批的 log_softmax 请求 14.15 GiB 而显存不足;修改后 D2 一批只需模型输出的 logits(最长一批约 14.15 GiB)与每样本一行的 log_softmax。
+
 **确定性模式下的 CUDA 算子报错**(沿用 Pilot 手册第 4 节):`run_v1.py` 在 CUDA 初始化之前设置协议第 0 节的确定性设置并写入记录。某个算子在确定性模式下报错时:**立即停下,报告 Owner。不得关闭确定性,不得修改 `CUBLAS_WORKSPACE_CONFIG`、TF32、cuDNN 设置或环境变量,不得改代码、换算子、换库版本,不得重跑。**
 
-**一般规则**:任何停止都由 `run_v1.py` 写出实验记录(`results/experiment_record_<steps1-9|steps10-12>_<开始时间>.json`,状态为停止条件规定的状态),最后一行 `RESULT: FAIL`;实验记录写明停止所在的步骤(解释 V1-I33)。一步之中由该步的判定引起的停止(ST1、ST11、ST2、ST14、ST4、ST5、ST19)先写并提交该步的记录;该步记录写出之前、在训练或重载评测中途发生的停止(例如训练或评测中的 ST6,训练或评测开始时的 ST7、ST9,保存 checkpoint 之前的 ST18)不写该步的记录,只留下已完成的训练的 run 记录(第 6 节早停核对中,该步的项列为 `NOT_PRODUCED`,注明“停止所在步骤,未写记录”)。例外:`formal` 在第 1 步开始之前停止(ST8、代码未提交、连续性检查、批准缺失)时记录只写在 `<work>/`,不写入仓库;`test-evaluate` 在本进程写出标记之前:没有停止码的拒绝(代码未提交、连续性检查、已评过、授权或批准、checkpoint 文件缺失或大小不符、checkpoint 在 CPU 上读不出或重算的 `state_sha256` 不等(第 3.9 节)、提交前提)不写记录(TEST 未评);已提交的记录缺失时抛出普通异常(按崩溃处理:不写记录,打印回溯);带停止码的协议停止(ST7、ST8、ST9、ST10、ST12)写出并提交第 10–12 步的实验记录(状态为该停止的状态,TEST 未开始);写出标记之后的任何停止或崩溃都写记录并提交(停止的状态;崩溃为 BLOCKED;解释 V1-I32)。记录的提交或推送本身失败时,记录留在工作区,日志写明,报告 Owner。`test-generate` 由 `test_data` 写 ST10 记录;生成之前不带停止码的拒绝不写记录(只留日志,Executor 报告 Owner)。`test-generate` 中带停止码的停止(TEST 集合不足的 ST10、冻结文件或输入或数据目录的 ST12):生成器把停止写入 `<work>/test_generate_stop_<开始时间>.json`,`test-generate` 据此写出并提交第 10–12 步的实验记录(状态为该停止的状态,停止的步骤为第 10 步,TEST 未评测;Review Gate 对阶段 C 的裁决第 3 项,IC-50,做法同 Pilot);之后报告 Owner,不运行 test-evaluate。每份实验记录的停止写明所在的步骤(第 6 节的早停核对读这一项;解释 V1-I33)。
+**一般规则**:任何停止都由 `run_v1.py` 写出实验记录(`results/experiment_record_<steps1-9|steps10-12>_<开始时间>.json`,状态为停止条件规定的状态),最后一行 `RESULT: FAIL`;实验记录写明停止所在的步骤(解释 V1-I33)。一步之中由该步的判定引起的停止(ST1、ST11、ST2、ST14、ST4、ST5、ST19)先写并提交该步的记录;该步记录写出之前、在训练或重载评测中途发生的停止(例如训练或评测中的 ST6,训练或评测开始时的 ST7、ST9,保存 checkpoint 之前的 ST18)不写该步的记录,只留下已完成的训练的 run 记录(第 6 节早停核对中,该步的项列为 `NOT_PRODUCED`,注明“停止所在步骤,未写记录”)。例外:`formal` 在第 1 步开始之前停止(ST8、代码未提交、连续性检查、批准缺失)时记录只写在 `<work>/`,不写入仓库;`test-evaluate` 在本进程写出标记之前:没有停止码的拒绝(代码未提交、连续性检查、已评过、授权或批准、TEST 的显存前置核对(第 3.9 节)、checkpoint 文件缺失或大小不符、checkpoint 在 CPU 上读不出或重算的 `state_sha256` 不等(第 3.9 节)、提交前提)不写记录(TEST 未评);已提交的记录缺失时抛出普通异常(按崩溃处理:不写记录,打印回溯);带停止码的协议停止(ST7、ST8、ST9、ST10、ST12)写出并提交第 10–12 步的实验记录(状态为该停止的状态,TEST 未开始);写出标记之后的任何停止或崩溃都写记录并提交(停止的状态;崩溃为 BLOCKED;解释 V1-I32)。记录的提交或推送本身失败时,记录留在工作区,日志写明,报告 Owner。`test-generate` 由 `test_data` 写 ST10 记录;生成之前不带停止码的拒绝不写记录(只留日志,Executor 报告 Owner)。`test-generate` 中带停止码的停止(TEST 集合不足的 ST10、冻结文件或输入或数据目录的 ST12):生成器把停止写入 `<work>/test_generate_stop_<开始时间>.json`,`test-generate` 据此写出并提交第 10–12 步的实验记录(状态为该停止的状态,停止的步骤为第 10 步,TEST 未评测;Review Gate 对阶段 C 的裁决第 3 项,IC-50,做法同 Pilot);之后报告 Owner,不运行 test-evaluate。每份实验记录的停止写明所在的步骤(第 6 节的早停核对读这一项;解释 V1-I33)。
 
-**重跑与恢复**:一次 E1-V1 是同一台机器、同一个 `<work>` 上的一串命令。formal 已提交第 1 步记录之后再次运行 formal 被拒绝;`<work>` 中没有 `device_ledger.json` 的 test-generate 与 test-evaluate 被拒绝。崩溃或停止之后是否、从哪一步重新开始,由 Owner 决定(ST9 的“从第 10 节第 2 步重新开始”同样需要 Owner 指令)。
+**重跑与恢复**:一次正式运行是同一台机器、同一个 `<work>` 上的一串命令。formal 已提交第 1 步记录之后再次运行 formal 被拒绝;`<work>` 中没有 `device_ledger.json` 的 test-generate 与 test-evaluate 被拒绝。崩溃或停止之后是否、从哪一步重新开始,由 Owner 决定(ST9 的“从第 10 节第 2 步重新开始”同样需要 Owner 指令)。2026-12-02 的第一次正式运行已按 Review Gate 的裁决作废并移到 `aborted/`,重跑从第 1 步开始(开头“作废的一次运行与重跑”)。
 
 | 停止 | 何时出现 | 动作(协议第 13 节)与操作 |
 |---|---|---|
@@ -259,6 +272,8 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
 | ST9 | 某次运行开始时设备全名与首次记录不同 | 整批作废,BLOCKED;由 Owner 决定在设备全名一致的机器上从第 10 节第 2 步重新开始 |
 | ST10 | TEST 部分超限,TEST 集合不足,或 Executor 与 data-auditor 的 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED;报告 Owner。超限与计数不同由 `test-evaluate` 在写标记之前判定并写实验记录(第 3.8 节第 4、5 项);TEST 集合不足出现在 `test-generate` 中,由它写出并提交第 10–12 步的实验记录(上文“一般规则”;IC-50) |
 | ST11 | 预检的 E > 7.875 小时 | 停止;BLOCKED;报告 Owner |
+| (无停止码) | 预检中 F、L 或 A 的训练中评测 `max_memory_reserved` > 0.80 × 设备总显存(V1-I34) | 停止;预检记录连同停止提交;BLOCKED;不训练;报告 Owner(终止前自检为 FAIL,按 R2 处理) |
+| (无停止码) | `test-evaluate` 写标记之前,TEST 的 QA、D1 或 D2 最大一批 > 1.5 × DEV(V1-I35) | 停止;不写标记;BLOCKED;不写实验记录;TEST 不算已开始;报告 Owner |
 | ST12 | 数据、manifest、模板、候选、模型或分词器版本与冻结值不同 | 停止;BLOCKED;不得改动冻结文件来通过 |
 | ST13 | 选择冻结记录提交并推送之前出现 TEST 文件 | IMPLEMENTATION_FAIL;本次 E1-V1 作废 |
 | ST14 | Gate D 不通过 | 停;不运行第 6 步起的任何训练;PIPELINE_NOT_QUALIFIED |
@@ -298,7 +313,7 @@ $PY metrix/e1-v1/run_v1.py termination-check 2>&1 | tee "$WORK/command_output/te
 
 | 项 | 估计 | 出处 |
 |---|---|---|
-| GPU 累计时间(第一次加载模型到 TEST 评测结束;ST7 读这个量) | **6.66 小时**:Gate D 0.40、曲线 3.60、S/Y 0.40、G0.8 0.09、TEST 2.11、预检 0.06;乘安全系数 1.2 为 7.99 小时(H = 9 小时,ST11 界限 7.875 小时) | 协议第 12 节 |
+| GPU 累计时间(第一次加载模型到 TEST 评测结束;ST7 读这个量) | **6.66 小时**:Gate D 0.40、曲线 3.60、S/Y 0.40、G0.8 0.09、TEST 2.11、预检 0.06;乘安全系数 1.2 为 7.99 小时(H = 9 小时,ST11 界限 7.875 小时)。阶段 D 补丁另加预检的三次训练中评测约 0.10 小时(第 5 节;按作废运行的 t_ev 122.6 秒) | 协议第 12 节;第 5 节 |
 | 租用时长 | **约 10 小时** = GPU × 1.2 + 2 小时(环境安装、下载、CPU 数据步骤、等待 Owner 两次批准与 data-auditor 的两次核对);另加写 TEST 标记之前在 CPU 上核对 checkpoint 的约 25–30 分钟(最坏约 50 分钟;第 3.9 节),合计约 10.5 小时;逐次人工批准时等待更长,按实际计 | 协议第 12 节;第 3.9 节 |
 | GPU 费用(每小时 2.14 美元,Owner 阶段 C 消息第 13(c) 项) | 按 GPU 时间约 6.66 × 2.14 ≈ 14.3 美元(乘 1.2 为 17.1 美元);按租用时长约 10.5 × 2.14 ≈ **22.5 美元**(checkpoint 核对的最坏情形约 10.85 小时,约 23.2 美元) | 协议第 12 节;第 3.9 节 |
 | 磁盘费用 | 600 GB Container disk 按 Runpod 当时公布的 Container disk 单价计:费用 = 600 GB × 单价(美元 / GB / 小时;平台按月公布时 ÷ 730)× 租用小时数。本手册不写死单价;Owner 在租用页面确认单价,并据此确认余额(第 1 节) | — |

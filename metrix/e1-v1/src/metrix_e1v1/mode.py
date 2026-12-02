@@ -73,7 +73,9 @@ class RunMode:
     @property
     def timing_only(self):
         """The preflight of protocol 10 step 2: formal preflight mode, or the smoke test's step 2
-        (smoke_preflight_mode). train.train_run stops after preflight_steps steps and evaluates no dose point."""
+        (smoke_preflight_mode). train.train_run stops after preflight_steps steps and evaluates no dose point; with a
+        callback it evaluates once after the last step, for the memory measurement (Review Gate ruling 2026-12-02,
+        item 4)."""
         return self.preflight_steps is not None
 
     @property

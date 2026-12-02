@@ -22,8 +22,9 @@ float32 master weights. F, L, A are evaluated at the 10 dose points; the control
 
 Modes (mode.py): formal trains only on the GPU with the contract's steps; smoke takes fewer steps per pass (the first
 steps_per_pass x batch rows of the corpus form each pass; the warmup is the first pass, as in formal mode); preflight
-runs exactly the first contract.preflight_steps steps of F, L or A (timing only), and so does the smoke test's step 2
-(mode.smoke_preflight_mode; mode.timing_only covers both).
+runs exactly the first contract.preflight_steps steps of F, L or A (timing; with a callback, one DEV evaluation after
+them on the dose-point code path, for the memory measurement of Review Gate ruling 2026-12-02 item 4), and so does the
+smoke test's step 2 (mode.smoke_preflight_mode; mode.timing_only covers both).
 
 Ported from metrix/e1-pilot/src/metrix_e1/train.py (PROVENANCE.md): run plan, schedule, dose points, checkpoints are
 those of E1-V1.
@@ -455,6 +456,28 @@ def _same_rng(a, b):
     return a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
 
 
+def release_gradients(params, device):
+    """Review Gate ruling 2026-12-02, item 3b: before a dose-point evaluation, the gradients of the last step are set
+    to None (the next step sets them to None before its backward pass anyway, so they are never read again) and the
+    device cache is released (torch.cuda.empty_cache). The parameters, the optimizer state and the random streams are
+    not touched."""
+    for p in params:
+        p.grad = None
+    if torch.device(device).type == "cuda":
+        torch.cuda.empty_cache()
+
+
+def _versions(params, opt):
+    """The identity and in-place version counter of every trainable parameter and every optimizer state tensor: an
+    in-place change of any of them during the evaluation changes this (checked around every dose point)."""
+    out = [(id(p), p._version) for p in params]
+    for p in params:
+        for k, t in sorted(opt.state.get(p, {}).items()):
+            if torch.is_tensor(t):
+                out.append((id(p), k, id(t), t._version))
+    return out
+
+
 def accounting(contract, result, params_forward, step):
     """Protocol 11 (Pilot section 10, B18): cumulative fact and anchor tokens, steps, FLOPs and training wall-clock
     (the dose-point evaluations excluded; their seconds are recorded with each dose point)."""
@@ -475,8 +498,13 @@ def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None
     """Train `model` in place for one run. `data`: {file name: rows} of the data directory. At every dose point
     (after the last step of pass k) on_dose_point(event) is called with the model in eval mode inside
     torch.no_grad(); event = {"spec", "pass", "dose_index", "step", "model", "accounting"}; its return value (a dict)
-    is stored in RunResult.dose_points with the accounting. The call must not change any random stream (checked) and
-    returns the model to training mode. Raises NonFinite (ST6) on a non-finite loss, KL or gradient norm. A run of
+    is stored in RunResult.dose_points with the accounting. The call must not change any random stream, parameter or
+    optimizer state tensor (checked: the random states, and the identity and in-place version of every trainable
+    parameter and optimizer state tensor) and returns the model to training mode. Before the call the last step's
+    tensors and gradients are released and the device cache emptied, after it the cache is emptied again (Review Gate
+    ruling 2026-12-02, item 3b; release_gradients). In preflight mode (mode.timing_only) with a callback, it is called
+    once after the last preflight step, on the same code path, with dose_index None (ruling item 4, V1-I34). Raises
+    NonFinite (ST6) on a non-finite loss, KL or gradient norm. A run of
     section 10 step 6 or later (F, S, Y, L, A; not the preflight, mode.timing_only) needs `margin`, the stops.MarginGuard of the
     committed and pushed MARGIN_RECORD (stops.require_margin_record); without it the run is refused before anything is
     trained (prevents ST15; V1-I18)."""
@@ -516,7 +544,12 @@ def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None
     plan = schedule(len(seqs), m.batch, spec.seed, m.passes, tr.order_purpose)
     if mode.timing_only:
         plan = plan[:mode.preflight_steps]
-    points = {} if mode.timing_only else dose_points(spec.method, contract)
+    if not mode.timing_only:
+        points = dose_points(spec.method, contract)
+    else:
+        # Review Gate ruling 2026-12-02, item 4 (V1-I34): with a callback, the preflight evaluates once after its last
+        # step, on the code path of a dose point (index None: not a dose point of the curve)
+        points = {plan[-1][1]: None} if on_dose_point is not None else {}
     opt = make_optimizer(params, tr, m.learning_rate, m.weight_decay)
     model.train()
     dev_type = torch.device(device).type
@@ -566,14 +599,24 @@ def train_run(model, tok, data, spec, contract, mode, device, on_dose_point=None
             if on_dose_point is not None:
                 p0 = time.perf_counter()
                 before = _rng_state(device)
+                # Review Gate ruling 2026-12-02, item 3b: the last step's tensors and gradients are not kept during the
+                # evaluation (the next step recomputes all of them); the cache is released before and after it
+                logits = ce = loss = lb = lt = kl = None
+                release_gradients(params, device)
+                versions = _versions(params, opt)
                 model.eval()
                 with torch.no_grad():
                     out = on_dose_point({"spec": spec, "pass": k, "dose_index": points[k], "step": s, "model": model,
                                          "accounting": acct})
                 model.train()
+                if torch.device(device).type == "cuda":
+                    torch.cuda.empty_cache()
                 if not _same_rng(before, _rng_state(device)):
                     raise ImplementationFail("%s: the evaluation at pass %d changed a random stream (protocol 6.3)" % (
                         spec.name, k))
+                if _versions(params, opt) != versions:
+                    raise ImplementationFail("%s: the evaluation at pass %d changed a parameter or the optimizer state "
+                                             "(protocol 6.3)" % (spec.name, k))
                 record.update(out or {})
                 _sync(device)
                 paused += time.perf_counter() - p0

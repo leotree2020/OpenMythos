@@ -8,8 +8,10 @@ stage B, item 1; scope E1-V1 until its end; tasks/IMPL_C_OWNER_MESSAGE.md); V1-I
 ruling (item 4) registered and accepted. V1-I26 to V1-I32 (stage C) were accepted by Review Gate on 2026-11-29 (ruling
 on stage C, item 1; scope E1-V1 until its end; tasks/IMPL_C2_OWNER_MESSAGE.md), with the texts of V1-I1, V1-I23, V1-I30
 and V1-I32 amended as the ruling prescribes (items 1 and 2); V1-I33 is the reading of the early stop that the same
-ruling (item 4, IC-74; not covered by the protocol) registered and accepted. None of them changes a threshold, an arm,
-a metric or a step. While any entry is PENDING, every TEST path refuses (pending_problem();
+ruling (item 4, IC-74; not covered by the protocol) registered and accepted. V1-I34 and V1-I35 (stage D, after the
+first formal run was aborted by a CUDA out-of-memory crash) are the readings that the Review Gate ruling of 2026-12-02
+(items 4 and 5; scope E1-V1 until its end; tasks/IMPL_D_OWNER_MESSAGE.md) registered and accepted. None of them changes
+a threshold, an arm, a metric or a step. While any entry is PENDING, every TEST path refuses (pending_problem();
 leakage.verify_authorization), as in the Pilot.
 """
 PENDING = "PENDING_REVIEW_GATE"
@@ -21,6 +23,8 @@ ACCEPTED_B = "ACCEPTED（Review Gate 2026-11-29）"
 # Review Gate ruling on stage C, 2026-11-29, items 1 and 4 (scope: E1-V1 until its end; tasks/IMPL_C2_OWNER_MESSAGE.md):
 # the status text the ruling prescribes, which is the same text as ACCEPTED_A and ACCEPTED_B.
 ACCEPTED_C = "ACCEPTED（Review Gate 2026-11-29）"
+# Review Gate ruling of 2026-12-02, items 4 and 5 (scope: E1-V1 until its end; tasks/IMPL_D_OWNER_MESSAGE.md).
+ACCEPTED_D = "ACCEPTED（Review Gate 2026-12-02）"
 
 ENTRIES = (
     {"id": "V1-I1", "status": ACCEPTED_A, "stage": "A", "where": "approvals.require, approvals.pushed_bytes, errors.ApprovalRefused",
@@ -289,6 +293,36 @@ ENTRIES = (
              "named) and the Owner decides. The machine may be terminated only after PASS or PASS_EARLY_STOP "
              "is pushed and the Owner has explicitly agreed (RUNBOOK_A100_V1.md section 6; Review Gate ruling on "
              "stage C, 2026-11-29, item 4)."},
+    # ------------------------------------------- registered and accepted by the ruling of 2026-12-02, items 4 and 5
+    {"id": "V1-I34", "status": ACCEPTED_D, "stage": "D",
+     "where": "pipeline.step2, pipeline.preflight_probe, train.train_run (preflight evaluation point), "
+              "compute.preflight_memory_check, compute.PREFLIGHT_MEMORY_FRACTION",
+     "protocol": "10 step 2 (预检), 12 (ST11); not covered: the device memory of the in-training evaluation",
+     "text": "预检加入「训练中评测」的显存测量 (Review Gate ruling 2026-12-02, item 4): in step 2, after the first 20 steps "
+             "of each of F, L and A, one complete DEV evaluation is run inside the training loop on exactly the code "
+             "path of a formal dose point (the last step's tensors and the gradients released, the device cache "
+             "emptied, eval mode, no_grad, the random-stream and optimizer checks around it; the evaluation of a dose "
+             "point of F, L or A), and torch.cuda.max_memory_allocated and torch.cuda.max_memory_reserved are "
+             "recorded in results/preflight_record.json (preflight.runs.<method>.in_training_evaluation: the window "
+             "of the model load and the 20 steps, and the window of the evaluation, the peak counters reset between "
+             "them; preflight.memory_check). If for any of the three methods the max_memory_reserved (the larger of "
+             "the two windows) exceeds 0.80 x the device's total memory, the run stops with the status BLOCKED and no "
+             "stop code, before any training (the preflight record is committed with the stop); the Owner is "
+             "reported to. The time of the three evaluations counts on the GPU clock (it is in G); the ST11 formula "
+             "and its constants are unchanged. On the CPU (smoke) nothing is measured and nothing stops."},
+    {"id": "V1-I35", "status": ACCEPTED_D, "stage": "D",
+     "where": "pipeline.test_load_precheck, evaluate.test_load_check, evaluate.batch_token_load, "
+              "evaluate.part_sequences, evaluate.part_batch_sizes",
+     "protocol": "10 step 11, 9.5 (TEST once); not covered: the device memory of the TEST evaluation",
+     "text": "TEST 评测的显存前置核对 (Review Gate ruling 2026-12-02, item 5): test-evaluate, before it writes the TEST "
+             "marker and on the CPU (the GPU clock not open), computes for each TEST part QA, D1 and D2 the largest "
+             "batch as batch size x longest sequence token count, with the batches and batch sizes of the evaluation "
+             "(consecutive slices of the part's sequences in evaluation order: QA the 4 candidate inputs of every "
+             "question, D1 the stored window ids, D2 the contexts), and the same quantity of the corresponding DEV "
+             "part, computed at the same place in the same way. If any TEST value exceeds 1.5 x the DEV value "
+             "(exact), test-evaluate stops: the marker is not written, the status is BLOCKED without a stop code, "
+             "TEST does not count as begun (no record is written, as for the other refusals before the marker, "
+             "V1-I32), and the Owner is reported to. Only these counts are printed, no TEST content."},
 )
 
 
