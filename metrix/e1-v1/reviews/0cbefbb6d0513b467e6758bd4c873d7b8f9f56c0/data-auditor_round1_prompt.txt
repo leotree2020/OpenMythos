@@ -1,0 +1,29 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+任务:METRIX-E1-V1 重跑(第二次正式运行)的终止前核对,只针对第 1–9 步(RUNBOOK_A100_V1.md 第 6 节第 2 项;协议第 14 节;Owner 2026-12-04 的决定,原文见 metrix/e1-v1/tasks/E1V1_RERUN_STOP_OWNER_MESSAGE.md 第 4 项)。Owner 不批准 TEST 生成与 TEST 评测,本次正式运行到第 9 步为止。
+
+运行环境:Owner 租用的 Runpod 容器(主机名 9bdf7762e697,设备 NVIDIA A100-SXM4-80GB)。不要使用 GPU,不要加载任何模型权重。
+
+仓库(Executor 的工作克隆):/root/OpenMythos,分支 metrix-e1-v1-protocol-v1,HEAD 0cbefbb6d0513b467e6758bd4c873d7b8f9f56c0,已推送,工作区干净。
+
+做法:
+1. 在一个新的克隆中核对:git clone --branch metrix-e1-v1-protocol-v1 https://github.com/leotree2020/OpenMythos.git /root/metrix-run/auditor-clone-steps1-9 (只含已推送的分支)。记录克隆的 HEAD(应为 0cbefbb6d0513b467e6758bd4c873d7b8f9f56c0)。只读这个克隆中的文件。不要访问 /root/metrix-run/metrix-work(<work>)与 /root/metrix-run/metrix-inputs(<inputs>)。
+2. 用你自己写的脚本(不复用 Executor 的代码 metrix/e1-v1/src/ 与 run_v1.py,也不 import 它们;可以读协议、冻结的 JSON 与 RUNBOOK 来确定定义),从入库的逐单位值独立重算第 1–9 步要求报告的全部数值,与记录逐项比对。至少包括:
+   - Gate D(results/gate_d_record.json):Z0 三个种子的各项、P+ 三个种子与平均的 D1-all/D1-diff/D1-same/D2 点估计与区间、σ_N(四个指标)、G-D1 至 G-D4 的各项条件、gate_d_status、d2_status;margin(results/margin_record.json,m = 2σ_N)。
+   - Gate 0(results/gate0_record.json):G0.1–G0.9 各项数值、比较与 gate0_status。
+   - 九条曲线(results/runs/{F,L,A}-seed{101,202,303}.json):每个剂量点的 Acq,D1 各项(D1-all、D1-diff、D1-same 与各领域)、D2;以及 Z0、P+、S、Y 的 run 记录中同样的汇总值。
+   - 选择冻结记录(results/selection_freeze_record.json):每个 (方法, 种子, t) 的 iso 状态、j*、括号端点与 w;每个 (方法, t) 的方法级状态(comparable);DEV 上全部比较与损伤的状态与结论词;G-D5;test_checkpoints。
+   - n_dev_record.json、step1_record.json、preflight_record.json 中 DATA_MANIFEST.json 的 reported_values 列出的数值(能从入库数据重算的就重算;只能核对存在的写明)。
+   比对容差:浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等。区间(bootstrap)按协议第 8 节的定义与已记录的随机种子独立实现;若不复用 Executor 代码就无法逐位复现,如实写明哪些项未能复现及原因,不要为了通过而复用 Executor 代码,也不要修改任何记录。
+3. 清单:按 DATA_MANIFEST.json 的 reported_values 逐项确认文件与字段存在。第 10–12 步的项(st10_record.json、test_evaluation_marker.json、test_evaluation_result.json、test_details/、第 10–12 步的实验记录等)逐条列为 NOT_PRODUCED,原因写「Owner 未批准 TEST(metrix/e1-v1/tasks/E1V1_RERUN_STOP_OWNER_MESSAGE.md)」,不算缺项。audit/termination_check.* 的项按你自己这次写的文件判定。
+4. 输出文件(都写在 Executor 的工作克隆 /root/OpenMythos 中,只新写这三个文件,不改其他任何文件,不提交、不推送):
+   - 脚本:/root/OpenMythos/metrix/e1-v1/audit/termination_check_steps1-9.py(可以另有同前缀的辅助脚本,写明文件名);
+   - 完整 stdout:/root/OpenMythos/metrix/e1-v1/audit/stdout/termination_check_steps1-9.txt;
+   - 结论:/root/OpenMythos/metrix/e1-v1/audit/termination_check_steps1-9.md,写明:克隆的 HEAD、比对项数、不一致数、清单缺项数、NOT_PRODUCED 的逐条清单、未能复现的项(如有)、结论(PASS_EARLY_STOP / FAIL 及理由)。
+   不要用 .log 等会被 .gitignore 忽略的扩展名。不要覆盖或修改已有的 audit/termination_check.py 等文件。
+5. TEST 的纪律:不生成、不读取、不打开任何 TEST 文件。<work> 下没有 TEST 文件;MMLU 的 TEST parquet 在 <inputs> 中,不要访问。
+
+防范对象(Review Gate 2026-11-25 对 Pilot C1 的裁决原文;metrix/e1-pilot/tasks/IMPL_C1_RULING.md):
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+最后的回复请给出:比对项数、不一致数、清单缺项数、NOT_PRODUCED 项数、未能复现的项、结论,以及你写出的全部文件路径。
