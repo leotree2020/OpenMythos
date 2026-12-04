@@ -1,0 +1,76 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:26:32Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/audit/da_r2_d_interpretations.py
+# data-auditor round 2, item D: draft section 10 steps 2 and 11 vs V1-I34 and V1-I35 (original text)
+metrix/e1-v1/src/metrix_e1v1/interpretations.py: HEAD blob parsed with ast (working tree identical: True); entries found: 35
+
+== V1-I34  status <name ACCEPTED_D> = 'ACCEPTED（Review Gate 2026-12-02）'; stage D; protocol '10 step 2 (预检), 12 (ST11); not covered: the device memory of the in-training evaluation'
+   where: pipeline.step2, pipeline.preflight_probe, train.train_run (preflight evaluation point), compute.preflight_memory_check, compute.PREFLIGHT_MEMORY_FRACTION
+   text: 预检加入「训练中评测」的显存测量 (Review Gate ruling 2026-12-02, item 4): in step 2, after the first 20 steps of each of F, L and A, one complete DEV evaluation is run inside the training loop on exactly the code path of a formal dose point (the last step's tensors and the gradients released, the device cache emptied, eval mode, no_grad, the random-stream and optimizer checks around it; the evaluation of a dose point of F, L or A), and torch.cuda.max_memory_allocated and torch.cuda.max_memory_reserved are recorded in results/preflight_record.json (preflight.runs.<method>.in_training_evaluation: the window of the model load and the 20 steps, and the window of the evaluation, the peak counters reset between them; preflight.memory_check). If for any of the three methods the max_memory_reserved (the larger of the two windows) exceeds 0.80 x the device's total memory, the run stops with the status BLOCKED and no stop code, before any training (the preflight record is committed with the stop); the Owner is reported to. The time of the three evaluations counts on the GPU clock (it is in G); the ST11 formula and its constants are unchanged. On the CPU (smoke) nothing is measured and nothing stops.
+
+== V1-I35  status <name ACCEPTED_D> = 'ACCEPTED（Review Gate 2026-12-02）'; stage D; protocol '10 step 11, 9.5 (TEST once); not covered: the device memory of the TEST evaluation'
+   where: pipeline.test_load_precheck, evaluate.test_load_check, evaluate.batch_token_load, evaluate.part_sequences, evaluate.part_batch_sizes
+   text: TEST 评测的显存前置核对 (Review Gate ruling 2026-12-02, item 5): test-evaluate, before it writes the TEST marker and on the CPU (the GPU clock not open), computes for each TEST part QA, D1 and D2 the largest batch as batch size x longest sequence token count, with the batches and batch sizes of the evaluation (consecutive slices of the part's sequences in evaluation order: QA the 4 candidate inputs of every question, D1 the stored window ids, D2 the contexts), and the same quantity of the corresponding DEV part, computed at the same place in the same way. If any TEST value exceeds 1.5 x the DEV value (exact), test-evaluate stops: the marker is not written, the status is BLOCKED without a stop code, TEST does not count as begun (no record is written, as for the other refusals before the marker, V1-I32), and the Owner is reported to. Only these counts are printed, no TEST content.
+
+== draft step 2 (index blob), 1 line(s):
+   2. 预检(ST11):在 A100 上跑 F、L、A 各前 20 步并计时(L 用候选学习率 1e-4,计时与学习率无关),计时一次 base 加载、N 的一次 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);另在 F、L、A 各自第 20 步之后各做一次学习量检查并计时,t_chk 取三者的最大值;检查之后,在训练循环内按 s_t 的代码路径(第 6.3 节)做一次完整 DEV 评测并记录显存,任一方法的 `max_memory_reserved` > 0.80 × 总显存 → 在任何训练之前停止,BLOCKED,报告 Owner(与 v1 实现阶段经 Review Gate 接受的解释 V1-I34 相同,原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`;这三次评测的时间计入 G);按第 12 节的 ST11 公式估算总 GPU 时间。记录 `results/preflight_record.json`。
+== draft step 11 (index blob), 1 line(s):
+   11. TEST 评测的显存前置核对(与 v1 实现阶段经 Review Gate 接受的解释 V1-I35 相同,原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`:写 TEST 标记之前在 CPU 上比较 TEST 与 DEV 各部分的最大批 token 量,任一 TEST 值 > 1.5 × DEV 值 → 不写标记,BLOCKED,报告 Owner);然后提交 TEST 标记 `results/test_evaluation_marker.json`;对 N、F@d0、S、Y 与选择冻结记录 TEST 清单中的全部 checkpoint 做 TEST 评测,只评一次;计算 T1–T3、第 6.5 节的匹配、第 9.3–9.4 节的全部比较(含 TEST 上的 D2c)与最终状态。记录 `results/test_evaluation_result.json`。
+
+## V1-I34 vs draft section 10 step 2
+   OK   step                                           | interpretation: found '10 step 2' | draft: found '2. 预检(ST11)'
+   OK   when: after the first 20 steps of F, L, A      | interpretation: found 'after the first 20 steps of each of F, L and A' | draft: found 'F、L、A 各自第 20 步之后'
+   OK   what: one complete DEV evaluation in the loop  | interpretation: found 'one complete DEV evaluation is run inside the training loop' | draft: found '在训练循环内按 s_t 的代码路径(第 6.3 节)做一次完整 DEV 评测'
+   OK   code path: that of a formal evaluation point   | interpretation: found 'on exactly the code path of a formal dose point' | draft: found '按 s_t 的代码路径'  -- v1 dose point -> v1b s_t (the v1b formal in-training evaluation point, draft 6.3)
+   OK   measured: peak memory recorded                 | interpretation: found 'torch.cuda.max_memory_allocated and torch.cuda.max_memory_reserved are recorded' | draft: found '并记录显存'
+   OK   condition: any of the three methods            | interpretation: found 'If for any of the three methods' | draft: found '任一方法的'
+   OK   quantity: max_memory_reserved                  | interpretation: found 'the max_memory_reserved' | draft: found '`max_memory_reserved`'
+   OK   comparison: strictly greater                   | interpretation: found 'exceeds' | draft: found '> 0.80'
+   OK   bound: 0.80 x total device memory              | interpretation: found "0.80 x the device's total memory" | draft: found '> 0.80 × 总显存'
+   OK   action: stop before any training               | interpretation: found 'before any training' | draft: found '在任何训练之前停止'
+   OK   status: BLOCKED                                | interpretation: found 'the status BLOCKED' | draft: found 'BLOCKED'
+   OK   report: Owner                                  | interpretation: found 'the Owner is reported to' | draft: found '报告 Owner'
+   OK   time of the three evaluations is in G          | interpretation: found 'The time of the three evaluations counts on the GPU clock (it is in G)' | draft: found '这三次评测的时间计入 G'
+   OK   reference to the original text                 | interpretation: found 'V1-I34' | draft: found '原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`'
+   details of V1-I34 not restated in step 2 (the draft says 'the same as V1-I34', original text referenced):
+      in V1-I34: True  in step 2: False :: the larger of the two windows
+      in V1-I34: True  in step 2: False :: no stop code
+      in V1-I34: True  in step 2: False :: the preflight record is committed with the stop
+      in V1-I34: True  in step 2: False :: the last step's tensors and the gradients released, the device cache emptied
+      in V1-I34: True  in step 2: False :: On the CPU (smoke) nothing is measured and nothing stops
+      in V1-I34: True  in step 2: False :: the ST11 formula and its constants are unchanged
+   order in step 2: learning-quantity check at 150, then in-loop DEV evaluation at 177 -> True
+
+## V1-I35 vs draft section 10 step 11
+   OK   step                                           | interpretation: found '10 step 11' | draft: found '11. TEST 评测的显存前置核对'
+   OK   when: before the TEST marker is written        | interpretation: found 'before it writes the TEST' | draft: found '写 TEST 标记之前'
+   OK   where: on the CPU                              | interpretation: found 'on the CPU' | draft: found '在 CPU 上'
+   OK   what: largest batch token load per part        | interpretation: found 'the largest batch as batch size x longest sequence token count' | draft: found '各部分的最大批 token 量'
+   OK   against: the same quantity on DEV              | interpretation: found 'the same quantity of the corresponding DEV part' | draft: found '比较 TEST 与 DEV 各部分'
+   OK   condition: any TEST value                      | interpretation: found 'If any TEST value' | draft: found '任一 TEST 值'
+   OK   comparison: strictly greater                   | interpretation: found 'exceeds' | draft: found 'TEST 值 >'
+   OK   bound: 1.5 x the DEV value                     | interpretation: found '1.5 x the DEV value' | draft: found '> 1.5 × DEV 值'
+   OK   action: marker not written                     | interpretation: found 'the marker is not written' | draft: found '不写标记'
+   OK   status: BLOCKED                                | interpretation: found 'the status is BLOCKED' | draft: found 'BLOCKED'
+   OK   report: Owner                                  | interpretation: found 'the Owner is reported to' | draft: found '报告 Owner'
+   OK   reference to the original text                 | interpretation: found 'V1-I35' | draft: found '原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`'
+   details of V1-I35 not restated in step 11 (the draft says 'the same as V1-I35', original text referenced):
+      in V1-I35: True  in step 11: False :: (the GPU clock not open)
+      in V1-I35: True  in step 11: False :: for each TEST part QA, D1 and D2
+      in V1-I35: True  in step 11: False :: (exact)
+      in V1-I35: True  in step 11: False :: without a stop code
+      in V1-I35: True  in step 11: False :: TEST does not count as begun
+      in V1-I35: True  in step 11: False :: Only these counts are printed, no TEST content
+   order in step 11: pre-check at 170, then the TEST marker at 209 -> True
+
+## the constants in the v1 code (text search only) and in TARGET_SPACE.json
+   compute.py  PREFLIGHT_MEMORY_FRACTION = Fraction(4, 5)  (0.80 = 4/5: True)
+   evaluate.py TEST_LOAD_RATIO = Fraction(3, 2)  (1.5 = 3/2: True)
+   TARGET_SPACE.json (index) contains: True :: as interpretation V1-I34, one full DEV evaluation in the training loop with max_memory_reserved > 0.80 * total -> BLOCKED
+   TARGET_SPACE.json (index) contains: True :: TEST memory pre-check before the TEST marker as interpretation V1-I35 (protocol section 10 step 11)
+   TARGET_SPACE.json (index) contains: True :: peak memory of the in-training DEV evaluations and the 0.80 memory check (V1-I34)
+   TARGET_SPACE.json (index) contains: True :: TEST memory pre-check values (V1-I35: largest batch token load per part, TEST and DEV)
+   R table row for section 10: | 10 | 替换(新增第 T 步、第 7a 步;第 1、2、6、8、9、11 步改写;第 2 步写入 v1 的解释 V1-I34,第 11 步写入 V1-I35) | 2、3、6、7、9 |
+
+PROBLEMS: 0
+RESULT: OK
+exit=0

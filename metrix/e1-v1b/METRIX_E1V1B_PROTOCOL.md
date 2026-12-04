@@ -7,10 +7,10 @@
 | 本文件的性质 | **对 v1 协议的修订**。v1 协议 = `metrix/e1-v1/METRIX_E1V1_PROTOCOL.md`,冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,文件字节 SHA-256 `df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e`(`metrix/e1-v1/PROTOCOL_FROZEN`;该文件在 `a8de7a43` 与冻结提交之间没有改动,`reports/authoring/copied_json_sha256.txt`)。本文件按 v1 的节号逐节写明「沿用 v1 第 X 节,不变」,或给出替换后的完整条文,或引出被替换的 v1 原句(「v1 原句:「…」」)并给出替换后的句子(「替换为:「…」」)。本文件没有写到的 v1 文字一律不变 |
 | 执行所需 | 本文件;v1 协议(冻结提交下的字节);同目录四个 JSON:`DATA_MANIFEST.json`、`SPLIT_MANIFEST.json`、`DAMAGE_MANIFEST.json`(从 v1 原样复制,第 0 节“三个复制的 JSON 与 TARGET_SPACE.json”)与 `TARGET_SPACE.json`(取代 v1 的 `DOSE_SPACE.json`);第 0 节固定的外部来源 |
 | 本文件不包含 | 任何训练、评测结果或结论;任何 TEST 数据。v1 的 DEV 结果只用于设计,用在哪里见第 V 节 |
-| 记号 | “v1 第 x 节” = v1 协议第 x 节;v1 条文中的“沿用 Pilot 第 x 节”“解释 Bn”照 v1 的记号读。本文件的节号、步号与 v1 相同;新增的内容编为第 R 节、第 V 节、第 6.9 节、第 10 节第 T 步与第 7a 步、ST20。沿用的 v1 条文中的节号与步号指本文件的同号节与步。沿用的 v1 条文中“本次 E1-V1”(第 13 节 ST9、ST15)指本次实验 METRIX-E1-V1B;其余“E1-V1”“V1”指 v1 定义、本版原样沿用的数据、种子与设计(例如 fact_id 前缀 `E1V1-`、`DATA_SEED`),不变。沿用的 v1 条文中作为**理由**引用 v1 第 6.3 节的换算或估计、或使用“夹逼”“剂量点”等 v1 术语的句子(v1 第 7.5 节“阈值的理由”中“第 6.3 节的换算”、第 9.4 节主比较族理由中“按第 6.3 节的估计三种方法都最可能被夹逼”)指 v1 第 6.3、6.4 节的原文,作为理由的记录保留,不是本版的规则 |
+| 记号 | “v1 第 x 节” = v1 协议第 x 节;v1 条文中的“沿用 Pilot 第 x 节”“解释 Bn”照 v1 的记号读。本文件的节号、步号与 v1 相同;新增的内容编为第 R 节、第 V 节、第 6.9 节、第 10 节第 T 步与第 7a 步、ST20。沿用的 v1 条文中的节号与步号指本文件的同号节与步,只有一个例外:沿用的 v1 条文中引用 v1 第 15、17 节的(例如 v1 第 7.2 节 D2 一段的“第 15 节第 2 项”,即 D2 数据集为 MMLU 的冻结决定),指 v1 的第 15、17 节(本版这两节的内容不同)。沿用的 v1 条文中“本次 E1-V1”(第 13 节 ST9、ST15)指本次实验 METRIX-E1-V1B;其余“E1-V1”“V1”指 v1 定义、本版原样沿用的数据、种子与设计(例如 fact_id 前缀 `E1V1-`、`DATA_SEED`),不变。沿用的 v1 条文中作为**理由**引用 v1 第 6.3 节的换算或估计、或使用“夹逼”“剂量点”等 v1 术语的句子(v1 第 7.5 节“阈值的理由”中“第 6.3 节的换算”、第 9.4 节主比较族理由中“按第 6.3 节的估计三种方法都最可能被夹逼”)指 v1 第 6.3、6.4 节的原文,作为理由的记录保留,不是本版的规则 |
 | 待决字段 | 两项,见第 15 节:GPU 累计时间上限 H;学习量检查耗时 t_chk 的规划值。草案给出估算值与建议值;其余数值都已给出 |
 
-**路径约定**(替换 v1 文件头之后的一句;第 1 项)。v1 原句:「路径约定:本文件中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…` 均相对于 `metrix/e1-v1/`。」替换为:「路径约定:本文件与本文件沿用的 v1 条文中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…`、`gpu_trial/…`、`reports/…`、`tasks/…` 均相对于 `metrix/e1-v1b/`;写明 `metrix/e1-v1/` 或 `metrix/e1-pilot/` 的路径指 v1 或 Pilot 的文件。」
+**路径约定**(替换 v1 文件头之后的一句;第 1 项)。v1 原句:「路径约定:本文件中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…` 均相对于 `metrix/e1-v1/`。」替换为:「路径约定:本文件新写的条文中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…`、`gpu_trial/…`、`reports/…`、`tasks/…` 均相对于 `metrix/e1-v1b/`。沿用的 v1 条文中的相对路径:指本版执行时产生的记录的(`results/…`、`approvals/…`、`reviews/…`、`audit/termination_check.*`)相对于 `metrix/e1-v1b/`;指 v1 冻结提交 `9a19e70e` 中已存在的文件的(例如 `reports/authoring/v1_data_check.py`、`reports/authoring/d2_dataset_metadata.txt`、`tasks/E1V1_FREEZE_OWNER_MESSAGE.md`、`audit/stdout/a5_damage.txt`)相对于 `metrix/e1-v1/`。写明 `metrix/e1-v1/` 或 `metrix/e1-pilot/` 的路径指 v1 或 Pilot 的文件。」
 
 ## R. 修订总表(相对 v1 的全部改动;“项”指 Task Order 第三部分的编号)
 
@@ -38,10 +38,11 @@
 | 9.3 | 末段一句替换;追加 D2c 的报告 | 2、4 |
 | 9.6 | NOT_REACHED 的定义替换;新增 EXCLUDED;BLOCKED 加 ST20 | 2、3、7 |
 | 9.7 | 第 3 条替换 | 5 |
-| 10 | 替换(新增第 T 步、第 7a 步;第 2、6、8、9 步改写) | 2、3、6、7、9 |
+| 10 | 替换(新增第 T 步、第 7a 步;第 1、2、6、8、9、11 步改写;第 2 步写入 v1 的解释 V1-I34,第 11 步写入 V1-I35) | 2、3、6、7、9 |
+| 6.3、10、11、12(派生) | **F@d0 的 3 次单独训练**(330 步,不做学习量检查;第 10 节第 6 步改写;训练次数 21 → 26):第 1 项(Gate 0 沿用 v1,含 F@d0 = 11 遍)与第 2d 项(主实验到 0.90 即停)同时成立的结果,不是 9 项中单列的一项;请 Review Gate 确认 | 1、2d(派生) |
 | 11 | 替换(训练长度、顺序、学习量检查、停止、训练次数) | 2、3 |
 | 12 | 替换(硬件、H、估算、ST11 公式、试跑耗时) | 6、7 |
-| 13 | ST7、ST11、ST12(2)、ST17、ST19 改写;新增 ST20;其余沿用 | 1、3、6、7、8 |
+| 13 | ST7、ST9、ST11、ST12(2)、ST17、ST19 改写;新增 ST20;其余沿用 | 1、3、6、7、8 |
 | 14 | 替换(入库文件、报告清单、提前结束时的终止前核对) | 8(报告清单的位置:二.2) |
 | 15 | 替换(待决字段) | 6 |
 | 16 | 末句替换;其余沿用 | 1、9 |
@@ -286,10 +287,10 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H �
    - 训练:种子 909(`TRIAL_SEED`);F(3e-5)、L(1e-4)、L(3e-4)、A(1e-4,λ 1)各训练 12 步(训练契约同第 11 节;这 12 步都在 warmup 之内);在第 3、6、9、12 步之后各做一次学习量检查;第 6 步的检查之后,在训练循环内强制做一次“保存 checkpoint(含 `state_sha256`)+ 完整 DEV 评测”,然后继续训练到第 12 步。
    - TEST 评测的代码路径:重载 F 的试跑 checkpoint(重算 `state_sha256`,必须与保存时相同),对它运行第 5 节 TEST 评测的打分、EM 与汇总代码(含 D1、D2 与 N 也做的 TRAIN 闭卷一项),输入用 DEV 文件代替(`dev_qa.jsonl` 代替 `test_qa.jsonl`,`general_dev.jsonl` 代替 `general_test.jsonl`,`d2_dev.jsonl` 代替 `d2_test.jsonl`);不写 TEST 标记,不经 TEST 闸门。
    - 记录:每一部分(base 加载;每个训练步;每次学习量检查;强制保存;完整 DEV 评测;重载;TEST 代码路径的评测)开始前 `torch.cuda.reset_peak_memory_stats()`,结束时记录 `torch.cuda.max_memory_allocated()`、`torch.cuda.max_memory_reserved()` 与秒数(计时前后 `torch.cuda.synchronize()`);另记设备全名、`torch.cuda.get_device_properties(0).total_memory`、主机名与试跑的累计 GPU 秒数。
-   - 判定:任一部分的 `max_memory_reserved` > 0.80 × `total_memory`,任何异常或非有限值,重载后 `state_sha256` 不同,或试跑的累计 GPU 时间将超过 0.5 小时 → ST20:不开始正式运行,BLOCKED,报告 Owner。
-   - 输出写入 `gpu_trial/`(试跑记录 `gpu_trial/trial_record.json` 与试跑的 GPU 时间 `gpu_trial/gpu_clock.json`,作为证据提交入库;checkpoint 与数据留在 `<work>/gpu_trial/`),不进 `results/`,不作任何结论的证据。试跑的 GPU 时间单独计,不计入 H,上限 0.5 小时。
-1. 记录环境与出处;GPU 检查(沿用 Pilot 第 8 节第 1 步),另核对设备全名与主机名等于 GPU 试跑的记录(不等 → ST20);在 CPU 上生成第 2.8 节的非 TEST 文件,核对第 2 节与三个 manifest 的参考哈希(ST12);运行 L1–L8 的 DEV 部分(ST1)。记录 `results/step1_record.json`。
-2. 预检(ST11):在 A100 上跑 F、L、A 各前 20 步并计时(L 用候选学习率 1e-4,计时与学习率无关),计时一次 base 加载、N 的一次 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);另在 F、L、A 各自第 20 步之后、当场 DEV 评测之前各做一次学习量检查并计时,t_chk 取三者的最大值;按第 12 节的 ST11 公式估算总 GPU 时间。记录 `results/preflight_record.json`。
+   - 判定:任一部分的 `max_memory_reserved` > 0.80 × `total_memory`,任何异常或非有限值,重载后 `state_sha256` 不同,或本次试跑的 GPU 时间将超过 0.5 小时 → ST20:不开始正式运行,BLOCKED,报告 Owner。
+   - 输出写入 `gpu_trial/`(试跑记录 `gpu_trial/trial_record.json` 与试跑的 GPU 时间 `gpu_trial/gpu_clock.json`,作为证据提交入库;checkpoint 与数据留在 `<work>/gpu_trial/`),不进 `results/`,不作任何结论的证据。试跑的 GPU 时间单独计,不计入 H,每次试跑的上限 0.5 小时(重做的试跑各自计)。
+1. 记录环境与出处;GPU 检查(沿用 Pilot 第 8 节第 1 步),另核对设备全名与主机名等于 GPU 试跑的记录(“同一台机器”的判定:两者都相同;不同 → 先在当前机器上重做第 T 步,通过之后再执行本步;设备全名的首次记录为本步写入 `results/step1_record.json` 的值,ST9);在 CPU 上生成第 2.8 节的非 TEST 文件,核对第 2 节与三个 manifest 的参考哈希(ST12);运行 L1–L8 的 DEV 部分(ST1)。记录 `results/step1_record.json`。
+2. 预检(ST11):在 A100 上跑 F、L、A 各前 20 步并计时(L 用候选学习率 1e-4,计时与学习率无关),计时一次 base 加载、N 的一次 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);另在 F、L、A 各自第 20 步之后各做一次学习量检查并计时,t_chk 取三者的最大值;检查之后,在训练循环内按 s_t 的代码路径(第 6.3 节)做一次完整 DEV 评测并记录显存,任一方法的 `max_memory_reserved` > 0.80 × 总显存 → 在任何训练之前停止,BLOCKED,报告 Owner(与 v1 实现阶段经 Review Gate 接受的解释 V1-I34 相同,原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`;这三次评测的时间计入 G);按第 12 节的 ST11 公式估算总 GPU 时间。记录 `results/preflight_record.json`。
 3. 评测 N(DEV);G0.3(ST2)。记录 `results/n_dev_record.json`(含逐单位值)。
 4. Gate D:Z0 三个种子、P+ 三个种子、G-D4、G-D2 的 `σ_N`;判定 Gate D(ST14)。记录 `results/gate_d_record.json`。
 5. 计算 margin,提交并推送 `results/margin_record.json`(MARGIN_RECORD)。
@@ -299,11 +300,11 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H �
 8. 主实验(第 6.3 节):F、A 与(L 不是 EXCLUDED 时)L 各三个种子;每 3 步一次学习量检查,在每个 s_t 保存 checkpoint 并当场做完整 DEV 评测,到 Acq ≥ 0.90 或第 480 步停止。每次训练一条记录 `results/runs/<run>.json`。
 9. 按第 6.4 节确定全部 iso 点;计算 DEV 上第 9.3 节的全部比较、G-D5 与 D2c;提交并推送 `results/selection_freeze_record.json`。**之后停下,等待 Owner 对 TEST 生成与评测的批准入库**(第 16 节;第 9 项)。Owner 不批准时,运行在本步结束,按第 14 节做终止前核对(第 8 项)。
 10. 生成 `test_qa.jsonl`、`general_test.jsonl`、`d2_test.jsonl`;对 TEST 运行 L3a–L5、L6、L8(L6、L8 由 Executor 与 data-auditor 各自计算,ST10)。记录 `results/st10_record.json`。
-11. 提交 TEST 标记 `results/test_evaluation_marker.json`;对 N、F@d0、S、Y 与选择冻结记录 TEST 清单中的全部 checkpoint 做 TEST 评测,只评一次;计算 T1–T3、第 6.5 节的匹配、第 9.3–9.4 节的全部比较(含 TEST 上的 D2c)与最终状态。记录 `results/test_evaluation_result.json`。
+11. TEST 评测的显存前置核对(与 v1 实现阶段经 Review Gate 接受的解释 V1-I35 相同,原文见 `metrix/e1-v1/src/metrix_e1v1/interpretations.py`:写 TEST 标记之前在 CPU 上比较 TEST 与 DEV 各部分的最大批 token 量,任一 TEST 值 > 1.5 × DEV 值 → 不写标记,BLOCKED,报告 Owner);然后提交 TEST 标记 `results/test_evaluation_marker.json`;对 N、F@d0、S、Y 与选择冻结记录 TEST 清单中的全部 checkpoint 做 TEST 评测,只评一次;计算 T1–T3、第 6.5 节的匹配、第 9.3–9.4 节的全部比较(含 TEST 上的 D2c)与最终状态。记录 `results/test_evaluation_result.json`。
 12. 写两份实验记录(第 14 节);把全部记录推送。
 13. **终止前核对**(第 14 节):data-auditor 核对“协议要求报告的每个数值都能只从仓库得到”,通过之后才可终止机器(ST17)。
 
-**算力边界**:第 2–11 步全部在设备全名与首次记录逐字相同的一张 A100 80GB 上执行,累计 GPU 时间 ≤ H(第 12 节;Owner 待决);第 T 步的 GPU 时间不计入 H,单独以 0.5 小时为上限(ST20)。任何一步若会使累计时间超过 H,按 ST7 停下,不得为节省时间删减本节的任何一步。
+**算力边界**:第 2–11 步全部在设备全名与首次记录逐字相同的一张 A100 80GB 上执行,累计 GPU 时间 ≤ H(第 12 节;Owner 待决);第 T 步的 GPU 时间不计入 H,每次试跑单独以 0.5 小时为上限(ST20)。任何一步若会使累计时间超过 H,按 ST7 停下,不得为节省时间删减本节的任何一步。
 
 ## 11. 训练契约(替换 v1 第 11 节;第 2、3 项;`TARGET_SPACE.json: training_contract`)
 
@@ -334,7 +335,7 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H �
 
 ## 12. 算力与硬件(替换 v1 第 12 节;第 6、7 项)
 
-- **硬件**:单张 NVIDIA A100 80GB,**PCIe 或 SXM4**;设备全名在一次运行内不得改变(ST9);GPU 试跑与正式运行在同一台机器上(第 10 节第 T 步、ST20)。下面的耗时常数取自 v1 重跑(设备 `NVIDIA A100-SXM4-80GB`,`metrix/e1-v1/results/command_output/device_ledger.json`);PCIe 版的显存带宽与功耗上限较低,耗时可能更长,正式运行一律用本版预检的实测值代入 ST11。显存:v1 预检中当场 DEV 评测时最大的 `max_memory_reserved` 为 A 的 56,939,773,952 字节,为总显存 85,094,825,984 字节的 0.67(`metrix/e1-v1/results/preflight_record.json: preflight.memory_check`);学习量检查的打分是完整 DEV 评测中 DEV-QA 部分的子集。
+- **硬件**:单张 NVIDIA A100 80GB,**PCIe 或 SXM4**;设备全名在一次运行内不得改变(ST9);GPU 试跑与正式运行在同一台机器上(第 10 节第 T 步与第 1 步、ST9)。下面的耗时常数取自 v1 重跑(设备 `NVIDIA A100-SXM4-80GB`,`metrix/e1-v1/results/command_output/device_ledger.json`);PCIe 版的显存带宽与功耗上限较低,耗时可能更长,正式运行一律用本版预检的实测值代入 ST11。显存:v1 预检中当场 DEV 评测时最大的 `max_memory_reserved` 为 A 的 56,939,773,952 字节,为总显存 85,094,825,984 字节的 0.67(`metrix/e1-v1/results/preflight_record.json: preflight.memory_check`);学习量检查的打分是完整 DEV 评测中 DEV-QA 部分的子集。
 - **GPU 累计时间上限 H**:**Owner 待决**(第 15 节第 1 项)。ST7 = H;ST11 的界限 = 0.875 × H。不沿用 v1 的 9 小时。
 - **估算**(`reports/authoring/compute_estimate_v1b.py` 及其完整输出 `reports/authoring/compute_estimate_v1b.txt`)。耗时常数(秒;v1 重跑的实测值,`metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds`;与 `metrix/e1-v1/results/runs/*.json` 的每步 wall-clock、102 次当场 DEV 评测(平均 122.3 秒)、37 次保存(平均 16.5 秒)一致):t_F 0.2609、t_L 0.2423、t_A 0.4596、t_ev 113.69、t_load 6.33、t_save 21.04、t_reload 23.46、G 630.28。v1 撰写时估计每次 DEV 评测约 101 秒(v1 第 7.2、12 节),v1 重跑实测 t_ev = 113.69 秒。
 - **学习量检查的耗时 t_chk 没有实测值**。估算依据:检查的打分是 v1 DEV 评测工作量中的 DEV-QA learned 部分。按 v1 撰写时的 token 模型(`metrix/e1-v1/reports/authoring/compute_estimate.txt`:DEV-QA 78,032、TRAIN 闭卷 13,288、D1 99,557、D2 107,377 × 补齐系数 1.3 个 token),learned 部分约 78,032 × 480/640 = 58,524 个 token,占 0.1771,t_chk ≈ 0.1771 × 113.69 = **20.13 秒**;不计 D2 补齐系数时占 0.1962,**22.31 秒**;按 Pilot 的 DEV 评测(21.47 秒、70,549 token 中 QA 39,016 token)换算为 **17.81 秒**。三者都没有计入每次检查的固定开销(模式切换、同步、短批次),所以草案建议的规划值为 **25 秒**(第 15 节第 2 项)。正式运行的 t_chk 由预检实测(第 10 节第 2 步),代入 ST11。
@@ -369,6 +370,7 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H �
 
 沿用 v1 第 13 节,按本版改写如下;未列出的原样适用(ST3 的对象“F 的种子 101 在 d0(第 10 节第 6 步)”在本版即 F@d0 的种子 101)。
 
+- ST9(第 7 项)。v1 原句:「- ST9:某次运行开始时读到的设备全名与首次记录不同 → 整批作废(本次 E1-V1 的全部结果不得用于任何判断);BLOCKED;在设备全名一致的机器上从第 10 节第 2 步重新开始。」替换为:「- ST9:某次运行开始时读到的设备全名与首次记录(第 10 节第 1 步写入 `results/step1_record.json` 的设备全名)不同 → 整批作废(本次 E1-V1 的全部结果不得用于任何判断);BLOCKED;在设备全名一致的机器上重新开始:该机器的主机名与最近一次通过的 GPU 试跑记录相同时从第 10 节第 2 步重新开始,不同时先在该机器上重做第 T 步,再从第 1 步开始。」
 - ST7(第 6 项)。v1 原句:「- ST7:上限改为 H = 9 小时(C1)。」替换为:「- ST7:上限为 H(第 12 节;Owner 待决,第 15 节第 1 项)。」
 - ST11(第 6 项)。v1 原句:「- ST11:界限改为 0.875 × H = 7.875 小时(C1),估算按第 12 节的公式。」替换为:「- ST11:界限为 0.875 × H,估算按本版第 12 节的公式(含 t_chk)。」
 - ST12 (2)(第 1 项)。v1 原句:「(2)冻结提交下本协议文件与四个 JSON 的原始字节哈希,用 `git cat-file` 从冻结提交读取,与执行时工作区中的文件逐字节比对。」替换为:「(2)本版冻结提交下本协议文件与同目录四个 JSON(三个复制的 JSON 与 `TARGET_SPACE.json`)的原始字节哈希,以及 v1 冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c` 下 v1 协议文件(本版沿用其条文)的原始字节哈希,用 `git cat-file` 从各自的冻结提交读取,与执行时工作区中的文件逐字节比对。」
@@ -378,7 +380,7 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H �
 
 | 编号 | 事件(可立即判断) | 动作 |
 |---|---|---|
-| ST20 | 第 10 节第 T 步 GPU 试跑的判定不通过:某一部分的 `max_memory_reserved` > 0.80 × 总显存;任何异常或非有限值;重载后 `state_sha256` 不同;试跑数据的哈希不等于参考哈希;试跑的 GPU 时间将超过 0.5 小时;或第 1 步读到的设备全名、主机名与试跑的记录不同 | 不开始(或不继续)正式运行;BLOCKED;报告 Owner |
+| ST20 | 第 10 节第 T 步 GPU 试跑的判定不通过:某一部分的 `max_memory_reserved` > 0.80 × 总显存;任何异常或非有限值;重载后 `state_sha256` 不同;试跑数据的哈希不等于参考哈希;或本次试跑的 GPU 时间将超过 0.5 小时 | 不开始(或不继续)正式运行;BLOCKED;报告 Owner |
 
 ## 14. 实验记录、入库的结果与终止前核对(替换 v1 第 14 节;第 8 项)
 

@@ -1,0 +1,274 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:26:32Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/audit/da_r2_c_reported.py
+# data-auditor round 2, item C: v1 reported_values vs revised TARGET_SPACE.json reported_values
+v1 list: 9a19e70e:metrix/e1-v1/DATA_MANIFEST.json (13 items); copy in metrix/e1-v1b/ identical bytes: True
+v1b list: index blob of metrix/e1-v1b/TARGET_SPACE.json (16 items)
+
+## pairing (v1 index -> v1b index) by file and field overlap
+   v1[ 0] metrix/e1-v1/results/step1_record.json                  -> v1b[1]
+   v1[ 1] metrix/e1-v1/results/preflight_record.json              -> v1b[2]
+   v1[ 2] metrix/e1-v1/results/n_dev_record.json                  -> v1b[3]
+   v1[ 3] metrix/e1-v1/results/gate_d_record.json                 -> v1b[4]
+   v1[ 4] metrix/e1-v1/results/margin_record.json                 -> v1b[5]
+   v1[ 5] metrix/e1-v1/results/runs/<run>.json                    -> v1b[6]
+   v1[ 6] metrix/e1-v1/results/gate0_record.json                  -> v1b[7]
+   v1[ 7] metrix/e1-v1/results/gate0_record.json                  -> v1b[8]
+   v1[ 8] metrix/e1-v1/results/selection_freeze_record.json       -> v1b[10]
+   v1[ 9] metrix/e1-v1/results/st10_record.json                   -> v1b[11]
+   v1[10] metrix/e1-v1/results/test_evaluation_result.json and metrix/e1-v1/results/test_details/ -> v1b[12]
+   v1[11] metrix/e1-v1/results/experiment_record_*.json           -> v1b[14]
+   v1[12] metrix/e1-v1/audit/termination_check.*                  -> v1b[15]
+   v1b items new in v1b (no v1 counterpart): ['v1b[0] metrix/e1-v1b/gpu_trial/trial_record.json and metrix/e1-v1b/gpu_trial/gpu_clock.json', 'v1b[9] metrix/e1-v1b/results/l_selection_record.json', 'v1b[13] metrix/e1-v1b/results/gpu_clock.json and metrix/e1-v1b/results/device_ledger.json']
+
+## per item: fields and phrases
+
+-- v1[0] -> v1b[1]  file metrix/e1-v1b/results/step1_record.json
+   v1  value: data hashes of the 9 non-TEST files; L1-L8 DEV counts
+   v1b value: data hashes of the 9 non-TEST files; L1-L8 DEV counts; device full name and host name compared with the GPU trial
+   v1  field: files, leakage | v1b field: files, leakage, device
+     field files              present
+     field leakage            present
+     FOUND        data hashes of the 9 non-TEST files
+     FOUND        L1-L8 DEV counts
+
+-- v1[1] -> v1b[2]  file metrix/e1-v1b/results/preflight_record.json
+   v1  value: preflight step seconds (F, L, A), DEV evaluation seconds, peak memory, estimate, ST11 bound
+   v1b value: preflight step seconds (F, L, A), t_chk (F, L, A and the maximum), DEV evaluation, load, save and reload seconds, peak memory of the in-training DEV evaluations and the 0.80 memory check (V1-I34), estimate E, ST11 bound 0.875 H
+   v1  field: preflight | v1b field: preflight
+     field preflight          present
+     FOUND        preflight step seconds (F, L, A)
+     NOT VERBATIM DEV evaluation seconds
+        -> REWORDED (covered); v1b counterpart 'DEV evaluation, load, save and reload seconds' present: True; draft evidence None present: -
+     FOUND        peak memory
+     FOUND        estimate
+     FOUND        ST11 bound
+
+-- v1[2] -> v1b[3]  file metrix/e1-v1b/results/n_dev_record.json
+   v1  value: N on DEV: Acc learned / unread / per stratum, Acc_CB, per-fact Score and CB, per-window NLL, D1-all / D1-diff / D1-same levels, per-item D2 letter scores, Acc_D2
+   v1b value: N on DEV: Acc learned / unread / per stratum, Acc_CB, per-fact Score and CB, per-window NLL, D1 levels, per-item D2 letter scores, Acc_D2, Acc_c
+   v1  field: summary, units | v1b field: summary, units
+     field summary            present
+     field units              present
+     FOUND        N on DEV
+     FOUND        Acc learned / unread / per stratum
+     FOUND        Acc_CB
+     FOUND        per-fact Score and CB
+     FOUND        per-window NLL
+     NOT VERBATIM D1-all / D1-diff / D1-same levels
+        -> GENERALIZED (covered in meaning; the three level names are not listed); v1b counterpart 'D1 levels' present: True; draft evidence None present: -
+     FOUND        per-item D2 letter scores
+     FOUND        Acc_D2
+
+-- v1[3] -> v1b[4]  file metrix/e1-v1b/results/gate_d_record.json
+   v1  value: Gate D: Z0 per-tensor numerical equality to N (torch.equal; -0.0 equals +0.0), state hashes (report only) and maximal differences per seed; P+ D1-all / D1-diff / D1-same / D2 per seed and seed-average with 95% CI, per-unit values; G-D4 differences; sigma_N for the four metrics; G-D5 pairs; G-D1..G-D4 decisions; Gate D decision and the D2 qualification status (D2_NOT_QUALIFIED or not)
+   v1b value: Gate D: Z0 per-tensor numerical equality to N (torch.equal; -0.0 equals +0.0), state hashes (report only) and maximal differences per seed; P+ D1-all / D1-diff / D1-same / D2 per seed and seed-average with 95% CI, per-unit values; G-D4 differences; sigma_N for the four metrics; G-D5 pairs; G-D1..G-D4 decisions; Gate D decision and the D2 qualification status (D2_NOT_QUALIFIED or not)
+   v1  field: z0, p_plus, reproducibility, noise, gate_d | v1b field: z0, p_plus, reproducibility, noise, gate_d
+     field z0                 present
+     field p_plus             present
+     field reproducibility    present
+     field noise              present
+     field gate_d             present
+     FOUND        Gate D
+     FOUND        Z0 per-tensor numerical equality to N (torch.equal; -0.0 equals +0.0)
+     FOUND        state hashes (report only) and maximal differences per seed
+     FOUND        P+ D1-all / D1-diff / D1-same / D2 per seed and seed-average with 95% CI
+     FOUND        per-unit values
+     FOUND        G-D4 differences
+     FOUND        sigma_N for the four metrics
+     FOUND        G-D5 pairs
+     FOUND        G-D1..G-D4 decisions
+     FOUND        Gate D decision and the D2 qualification status (D2_NOT_QUALIFIED or not)
+
+-- v1[4] -> v1b[5]  file metrix/e1-v1b/results/margin_record.json
+   v1  value: MARGIN_RECORD: formula, sigma_N inputs, input record sha256 and commit, m(D1-all), m(D1-diff), m(D1-same), m(D2)
+   v1b value: MARGIN_RECORD: formula, sigma_N inputs, input record sha256 and commit, m(D1-all), m(D1-diff), m(D1-same), m(D2)
+   v1  field: margin | v1b field: margin
+     field margin             present
+     FOUND        MARGIN_RECORD
+     FOUND        formula
+     FOUND        sigma_N inputs
+     FOUND        input record sha256 and commit
+     FOUND        m(D1-all)
+     FOUND        m(D1-diff)
+     FOUND        m(D1-same)
+     FOUND        m(D2)
+
+-- v1[5] -> v1b[6]  file metrix/e1-v1b/results/runs/<run>.json
+   v1  value: every training run: per dose point Acq (learned, per stratum), Acc unread, Spill, FPR, Acc_CB, D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%, Acc_D2, D2; per-unit Score, CB, window NLL, D2 letter scores; compute accounting; saved checkpoint state_sha256; finite flags
+   v1b value: every training run: configuration and seed; per check a_q and the 240 learned-fact Scores (main runs); per s_t and at the end of F@d0, S, Y, Z0, P+ the full DEV evaluation (Acq learned and per stratum, Acc unread, Spill, FPR, Acc_CB, D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%, Acc_D2, D2, Acc_c, D2c; per-unit Score, CB, window NLL, D2 letter scores); compute accounting at every check and s_t; checkpoint state_sha256; finite flags
+   v1  field: dose_points, accounting, checkpoints | v1b field: checks, evaluations, accounting, checkpoints
+     field dose_points        not present -> NOT APPLICABLE BY PROTOCOL: dose points; v1b fields 'checks, evaluations' present: True
+     field accounting         present
+     field checkpoints        present
+     FOUND        every training run
+     NOT VERBATIM per dose point Acq (learned, per stratum)
+        -> NOT APPLICABLE BY PROTOCOL: dose points (replaced by checks and s_t); v1b counterpart 'per s_t and at the end of F@d0, S, Y, Z0, P+ the full DEV evaluation (Acq learned and per stratum' present: True; draft evidence '### 6.3 训练与学习量检查(替换 v1 第 6.3 节' present: True
+     FOUND        Acc unread
+     FOUND        Spill
+     FOUND        FPR
+     FOUND        Acc_CB
+     FOUND        D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%
+     FOUND        Acc_D2
+     FOUND        D2
+     FOUND        per-unit Score
+     FOUND        CB
+     FOUND        window NLL
+     FOUND        D2 letter scores
+     FOUND        compute accounting
+     NOT VERBATIM saved checkpoint state_sha256
+        -> REWORDED (covered); v1b counterpart 'checkpoint state_sha256' present: True; draft evidence '每个出现了的 s_t 保存一个 checkpoint 并计算 `state_sha256`' present: True
+     FOUND        finite flags
+
+-- v1[6] -> v1b[7]  file metrix/e1-v1b/results/gate0_record.json
+   v1  value: S own-mapping accuracy at d0; G0.1-G0.9 values (G0.9 report only); fact comparisons F-N, S-N, Y-N per seed and seed-average; Spill per arm; AllCorrect on DEV
+   v1b value: S own-mapping accuracy at d0; G0.1-G0.8 values (G0.9 not applicable, protocol 9.1); fact comparisons F@d0-N, S-N, Y-N per seed and seed-average; Spill per arm; AllCorrect on DEV
+   v1  field: values, comparisons | v1b field: values, comparisons
+     field values             present
+     field comparisons        present
+     FOUND        S own-mapping accuracy at d0
+     NOT VERBATIM G0.1-G0.9 values (G0.9 report only)
+        -> NOT APPLICABLE BY PROTOCOL: G0.9 (G0.1-G0.8 kept); v1b counterpart 'G0.1-G0.8 values (G0.9 not applicable, protocol 9.1)' present: True; draft evidence '| G0.9 | **不适用**:本版没有训练到 32 遍的 F' present: True
+     NOT VERBATIM fact comparisons F-N
+        -> REWORDED (covered): F at d0 = F@d0; v1b counterpart 'fact comparisons F@d0-N' present: True; draft evidence 'F@d0 是 F 的 3 次单独训练' present: True
+     FOUND        S-N
+     FOUND        Y-N per seed and seed-average
+     FOUND        Spill per arm
+     FOUND        AllCorrect on DEV
+
+-- v1[7] -> v1b[8]  file metrix/e1-v1b/results/gate0_record.json
+   v1  value: S, Y and F at d0 side by side (protocol section 1 Non-claims; Review Gate ruling 2026-11-28 A4): D1-all, D1-diff, D1-same, D1-books, D1-c4, D1-fineweb, D1-wikitext and D2 (with Acc_D2) on DEV, per seed and seed-average
+   v1b value: S, Y and F@d0 side by side (v1 section 1 Non-claims): D1-all, D1-diff, D1-same, D1-books, D1-c4, D1-fineweb, D1-wikitext and D2 (with Acc_D2) on DEV, per seed and seed-average
+   v1  field: d0_damage | v1b field: d0_damage
+     field d0_damage          present
+     FOUND        S
+     NOT VERBATIM Y and F at d0 side by side (protocol section 1 Non-claims; Review Gate ruling 2026-11-28 A4)
+        -> REWORDED (covered): F at d0 = F@d0; v1b counterpart 'S, Y and F@d0 side by side (v1 section 1 Non-claims)' present: True; draft evidence None present: -
+     FOUND        D1-all
+     FOUND        D1-diff
+     FOUND        D1-same
+     FOUND        D1-books
+     FOUND        D1-c4
+     FOUND        D1-fineweb
+     FOUND        D1-wikitext and D2 (with Acc_D2) on DEV
+     FOUND        per seed and seed-average
+
+-- v1[8] -> v1b[10]  file metrix/e1-v1b/results/selection_freeze_record.json
+   v1  value: iso brackets, weights and checkpoint hashes per (method, seed, t); NOT_REACHED flags; DEV per-method iso damage and DEV Gate M comparisons for all metrics and points (seed-average and per seed, CI, conclusion words marked secondary); G-D5 Spearman correlation; list of TEST checkpoints
+   v1b value: per (method, seed, t): status, reason, s_t, a_{s_t}, full-evaluation Acc(DEV-QA, learned), state_sha256; per (method, t) comparability; L selection result; DEV per-method iso damage and DEV Gate M comparisons for all metrics and points (seed-average and per seed, CI, conclusion words marked secondary); D2c at t (seed-average and per seed) and Delta D2c point estimates; G-D5; TEST checkpoint list
+   v1  field: iso, dev_comparisons, g_d5, test_checkpoints | v1b field: l_selection, iso, comparable, dev_comparisons, d2c, g_d5, test_checkpoints
+     field iso                present
+     field dev_comparisons    present
+     field g_d5               present
+     field test_checkpoints   present
+     NOT VERBATIM iso brackets
+        -> NOT APPLICABLE BY PROTOCOL: brackets (replaced by s_t); v1b counterpart 'per (method, seed, t): status, reason, s_t, a_{s_t}' present: True; draft evidence '### 6.4 iso 点的确定规则(替换 v1 第 6.4 节' present: True
+     NOT VERBATIM weights and checkpoint hashes per (method, seed, t)
+        -> weights: NOT APPLICABLE BY PROTOCOL (no interpolation weight w); checkpoint hashes: REWORDED (covered); v1b counterpart 'state_sha256' present: True; draft evidence '没有插值权重 w' present: True
+     NOT VERBATIM NOT_REACHED flags
+        -> REWORDED (covered); v1b counterpart 'status, reason' present: True; draft evidence None present: -
+     FOUND        DEV per-method iso damage and DEV Gate M comparisons for all metrics and points (seed-average and per seed, CI, conclusion words marked secondary)
+     NOT VERBATIM G-D5 Spearman correlation
+        -> GENERALIZED (covered in meaning: G-D5 is the Spearman correlation, draft 7.5); v1b counterpart 'G-D5' present: True; draft evidence '上 `D1-diff` 与 `D2` 的 Spearman 秩相关' present: True
+     NOT VERBATIM list of TEST checkpoints
+        -> REWORDED (covered); v1b counterpart 'TEST checkpoint list' present: True; draft evidence None present: -
+
+-- v1[9] -> v1b[11]  file metrix/e1-v1b/results/st10_record.json
+   v1  value: TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data-auditor); TEST file sha256; exclusion counts of D1 / D2 TEST
+   v1b value: TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data-auditor); TEST file sha256; exclusion counts of D1 / D2 TEST; TEST memory pre-check values (V1-I35: largest batch token load per part, TEST and DEV)
+   v1  field: counts, files, exclusions | v1b field: counts, files, exclusions
+     field counts             present
+     field files              present
+     field exclusions         present
+     FOUND        TEST-part counts L3a
+     FOUND        L3b
+     FOUND        L4
+     FOUND        L5
+     FOUND        L6
+     FOUND        L8 (Executor and data-auditor)
+     FOUND        TEST file sha256
+     FOUND        exclusion counts of D1 / D2 TEST
+
+-- v1[10] -> v1b[12]  file metrix/e1-v1b/results/test_evaluation_result.json and metrix/e1-v1b/results/test_details/
+   v1  value: TEST: per model per-fact Score, EM, AllCorrect (N also CB), per-window NLL and per-item D2 letter scores of N and every bracket checkpoint; Acc, EM, FPR, Spill on TEST; T1-T3; Acq_TEST(X, t) and match status; all Gate M TEST comparisons (seed-average and per seed, CI, conclusion words); per-method iso damage on TEST; final status
+   v1b value: TEST: per model per-fact Score, EM, AllCorrect (N also CB), per-window NLL and per-item D2 letter scores of N and every listed checkpoint; Acc, EM, FPR, Spill on TEST; T1-T3; Acq_TEST(X, t) and match status; all Gate M TEST comparisons (seed-average and per seed, CI, conclusion words); per-method iso damage on TEST; Acc_c and D2c on TEST; final status with each main-family comparison's word or status
+   v1  field: summaries, units, values, iso_test, comparisons, final | v1b field: summaries, units, values, iso_test, comparisons, d2c, final
+     field summaries          present
+     field units              present
+     field values             present
+     field iso_test           present
+     field comparisons        present
+     field final              present
+     FOUND        TEST
+     FOUND        per model per-fact Score
+     FOUND        EM
+     FOUND        AllCorrect (N also CB)
+     NOT VERBATIM per-window NLL and per-item D2 letter scores of N and every bracket checkpoint
+        -> REWORDED (covered): bracket checkpoint -> listed checkpoint (brackets not applicable); v1b counterpart 'per-window NLL and per-item D2 letter scores of N and every listed checkpoint' present: True; draft evidence None present: -
+     FOUND        Acc
+     FOUND        EM
+     FOUND        FPR
+     FOUND        Spill on TEST
+     FOUND        T1-T3
+     FOUND        Acq_TEST(X, t) and match status
+     FOUND        all Gate M TEST comparisons (seed-average and per seed, CI, conclusion words)
+     FOUND        per-method iso damage on TEST
+     FOUND        final status
+
+-- v1[11] -> v1b[14]  file metrix/e1-v1b/results/experiment_record_*.json
+   v1  value: experiment records (Pilot section 10 template), two
+   v1b value: experiment records (Pilot section 10 template), two
+   v1  field: template | v1b field: template
+     field template           present
+     FOUND        experiment records (Pilot section 10 template)
+     FOUND        two
+
+-- v1[12] -> v1b[15]  file metrix/e1-v1b/audit/termination_check.*
+   v1  value: termination check (data-auditor, protocol section 14)
+   v1b value: termination check (data-auditor, protocol section 14; PASS or PASS_EARLY_STOP with NOT_PRODUCED items)
+   v1  field: result | v1b field: result
+     field result             present
+     NOT VERBATIM termination check (data-auditor, protocol section 14)
+        -> REWORDED (covered, extended); v1b counterpart 'termination check (data-auditor, protocol section 14; PASS or PASS_EARLY_STOP with NOT_PRODUCED items)' present: True; draft evidence None present: -
+
+phrases: {'found': 83, 'classified': 14, 'unclassified': 0}
+
+## NARROWED: found verbatim, restricted by a qualifier in v1b
+   [NOT COVERED] v1[5] 'compute accounting' -> v1b[6] 'compute accounting at every check and s_t' (qualifier present: True)
+      evidence draft section 11 present in the draft: True :: 每次学习量检查、每个 s_t,以及 F@d0、S、Y、Z0、P+ 的训练结束时,记录累计的事实 token、锚文本 token、步数、FLOPs 与 wall-clock
+      evidence draft section 6.3 present in the draft: True :: 每次学习量检查与每个 s_t 记录累计的事实 token
+      reading: v1 'every training run: ... compute accounting' covers all runs (v1 S/Y/Z0/P+ records carry it); v1b limits it to 'at every check and s_t'; F@d0, S, Y, Z0 and P+ have no check and no s_t, so their end-of-training accounting (required by draft section 11) is not in the list. Not declared not applicable by the draft.
+   [COVERED THROUGH A REFERENCE (narrowed wording)] v1[1] 'peak memory' -> v1b[2] 'peak memory of the in-training DEV evaluations and the 0.80 memory check (V1-I34)' (qualifier present: True)
+      evidence draft section 10 step 2 present in the draft: True :: 在训练循环内按 s_t 的代码路径(第 6.3 节)做一次完整 DEV 评测并记录显存
+      reading: v1 'peak memory' is unqualified (v1 preflight record: preflight.peak_memory_bytes and, per method, the window of load + 20 steps and the window of the evaluation); v1b names the in-training evaluations and the 0.80 check; the steps window enters only through the reference to V1-I34 ('the larger of the two windows').
+   context: TARGET_SPACE.json compute_matching.recorded = 'cumulative fact tokens, anchor tokens, steps, FLOPs and wall-clock at every check and every s_t (Pilot section 10, interpretation B18)'
+   v1 record metrix/e1-v1/results/runs/S-seed101.json top-level accounting: {"fact_tokens": 41822, "params_forward": 1720574976, "steps": 330, "train_flops": 431747319877632, "wall_seconds": 84.2267343760468}
+   v1 record Y-seed101 accounting steps: 330
+   v1 record Z0-seed101 accounting steps: 60
+   v1 record P+-seed101 accounting steps: 330
+   v1 preflight_record.json preflight.peak_memory_bytes: 48727889408
+   v1 preflight runs.F.in_training_evaluation: steps window reserved 36716937216; evaluation window reserved 49364860928
+   v1 preflight runs.L.in_training_evaluation: steps window reserved 12624855040; evaluation window reserved 36203134976
+   v1 preflight runs.A.in_training_evaluation: steps window reserved 47901048832; evaluation window reserved 56939773952
+   v1b runs item names compute accounting at the end of F@d0, S, Y, Z0, P+: False
+
+## the example terms of the call
+   PPL_degradation%           v1 items [5] ; v1b items [6]
+   G-D5 pairs                 v1 items [3] ; v1b items [4]
+   per-unit values            v1 items [3] ; v1b items [4]
+   per seed and seed-average  v1 items [3, 6, 7] ; v1b items [4, 7, 8]
+   no longer applicable per the draft: G0.9                               evidence present: True :: | G0.9 | **不适用**
+   no longer applicable per the draft: weights (interpolation weight w)   evidence present: True :: 没有插值权重 w
+   no longer applicable per the draft: iso brackets                       evidence present: True :: ### 6.4 iso 点的确定规则(替换 v1 第 6.4 节
+   no longer applicable per the draft: dose points                        evidence present: True :: ### 6.3 训练与学习量检查(替换 v1 第 6.3 节
+   draft section 14 makes TARGET_SPACE.json: reported_values the binding list: True
+
+SUMMARY
+   phrases of the 13 v1 items: found verbatim 83, classified 14, unclassified 0
+   v1 values not covered by v1b and not declared not applicable by the draft: 1
+      v1[5] 'compute accounting' (every training run) -> v1b[6] 'compute accounting at every check and s_t': F@d0, S, Y, Z0, P+ end-of-training accounting not listed; draft section 11 requires it
+   covered through a reference (narrowed wording): v1[1] 'peak memory' -> 'peak memory of the in-training DEV evaluations and the 0.80 memory check (V1-I34)'
+   generalized wording (covered in meaning): v1[2] 'D1-all / D1-diff / D1-same levels' -> 'D1 levels'; v1[8] 'G-D5 Spearman correlation' -> 'G-D5'
+   not applicable per the draft: G0.9; iso brackets; interpolation weights w; dose points
+PROBLEMS (unclassified or unverifiable): 0
+RESULT: DIFFERENCE: 1 v1 value(s) not covered by the revised list (see SUMMARY)
+exit=1

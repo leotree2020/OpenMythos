@@ -1,0 +1,83 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:26:32Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/audit/da_r2_e_section_v.py
+# data-auditor round 2, item E: section V items 1-2 and the self-check rows 1-2 after the revision
+
+## E1. section V text: round-1 tree / ef10465 / index
+   section V chars: r1 tree 3411, ef10465 3411, index 3411
+   OK    draft in round-1 tree 15a3ed20 == draft in ef10465 (whole file)
+   OK    section V (from '## V. ' to '## 0. ') identical in the round-1 tree and the staged index
+   OK    self-check row 1 identical (r1 tree vs index)
+      row 1: | 1. 相邻剂量点之间 Acq 的最大上升量、步数间隔、折合每 3 步的平均上升量 | F:0.3167(19/60),30 步,0.0317;L:0.5229(251/480),210 步,0.0075(L 每 3 步平均上升量的最大值 0.0093,在 60 步的区间上);A:0.2771(133/480),30 步,0.0277。三种方法每 3 步平均上升量的最大值 0.0317(F),超调容差 0.05 的余量 0.0183(1.58 倍)。局限:v1 剂量点最少相隔 30 步,没有 3 步间隔的数据,局部最大上升量无法由 v1 数据确定;曲线不单调(下降区间 F 9/27、L 8/27、A 5/27) | 输出第 B 部分;90 个 Acq 与 `summary.acq`、learned Score 的均值逐一相符(第 A 部分,不一致 0) |
+   OK    self-check row 2 identical (r1 tree vs index)
+      row 2: | 2. A 三个种子第一次 Acq ≥ 0.90 的遍数 | 种子 101:32;种子 202:6;种子 303:16。种子 101 在 16 遍(480 步)内没有达到,A 在 t = 0.90 可能为 NOT_REACHED;不为此调整 S_max | 输出第 C 部分 |
+
+## E2. fresh recomputation from the v1 curves
+   F-seed101 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['19/80', '37/120', '223/480', '11/15', '41/48', '29/32', '233/240', '457/480', '449/480', '151/160']
+   F-seed202 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['29/120', '19/60', '69/160', '359/480', '9/10', '127/160', '371/480', '133/160', '33/40', '23/32']
+   F-seed303 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['43/160', '163/480', '71/160', '167/240', '14/15', '433/480', '153/160', '457/480', '367/480', '71/80']
+   L-seed101 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['11/40', '9/32', '5/16', '149/480', '119/240', '97/480', '37/160', '7/30', '113/480', '139/480']
+   L-seed202 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['121/480', '11/40', '51/160', '77/240', '73/160', '23/80', '119/480', '3/16', '341/480', '67/120']
+   L-seed303 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['61/240', '39/160', '29/96', '73/240', '127/480', '49/160', '53/160', '59/120', '83/160', '19/32']
+   A-seed101 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['7/24', '37/120', '55/96', '23/30', '391/480', '137/160', '139/160', '209/240', '7/8', '29/32']
+   A-seed202 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['11/40', '217/480', '97/160', '53/60', '11/12', '451/480', '29/32', '457/480', '101/120', '421/480']
+   A-seed303 passes [1, 2, 3, 4, 6, 8, 11, 16, 23, 32] Acq ['43/160', '67/240', '89/160', '377/480', '407/480', '199/240', '63/80', '29/32', '389/480', '89/96']
+   OK    90 dose points; recomputed Acq == acq == summary.acq at every point (mismatches 0)
+   F MAX RISE 0.3167 (19/60) seed 202 pass 3->4 gap 30; per3 0.0317 (19/600)
+   F MAX PER3 0.0317 (19/600) seed 202 pass 3->4 gap 30; rise 0.3167
+   F DROPS 9 of 27; largest drop -0.1875 (-3/16)
+   L MAX RISE 0.5229 (251/480) seed 202 pass 16->23 gap 210; per3 0.0075 (251/33600)
+   L MAX PER3 0.0093 (89/9600) seed 101 pass 4->6 gap 60; rise 0.1854
+   L DROPS 8 of 27; largest drop -0.2938 (-47/160)
+   A MAX RISE 0.2771 (133/480) seed 202 pass 3->4 gap 30; per3 0.0277 (133/4800)
+   A MAX RISE 0.2771 (133/480) seed 303 pass 2->3 gap 30; per3 0.0277 (133/4800)
+   A MAX PER3 0.0277 (133/4800) seed 202 pass 3->4 gap 30; rise 0.2771
+   A MAX PER3 0.0277 (133/4800) seed 303 pass 2->3 gap 30; rise 0.2771
+   A DROPS 5 of 27; largest drop -0.1104 (-53/480)
+   OVERALL max per3 0.0317 (19/600) method ['F']; 0.05 - max = 0.0183 (11/600); 0.05 / max = 1.58; smallest gap 30
+   F first pass with Acq >= 0.90: {101: 8, 202: 6, 303: 6}; >= 0.80: {101: 6, 202: 6, 303: 6}; >= 0.70: {101: 4, 202: 4, 303: 6}
+   L first pass with Acq >= 0.90: {101: None, 202: None, 303: None}; >= 0.80: {101: None, 202: None, 303: None}; >= 0.70: {101: None, 202: 23, 303: None}
+   A first pass with Acq >= 0.90: {101: 32, 202: 6, 303: 16}; >= 0.80: {101: 6, 202: 4, 303: 6}; >= 0.70: {101: 4, 202: 4, 303: 4}
+   A seeds not reaching 0.90 within 16 passes: [101]
+
+## E3. fresh values vs my round-1 stdout (metrix/e1-v1b/audit/da_r1_curves_stdout.txt)
+   round-1 stdout: committed blob == working tree: True
+   OK    F MAX RISE lines: r1 [('19/60', '202', '3', '4', '30', '19/600')] == fresh [('19/60', '202', '3', '4', '30', '19/600')]
+   OK    F MAX PER3 lines: r1 [('19/600', '202', '3', '4', '30')] == fresh [('19/600', '202', '3', '4', '30')]
+   OK    F DROPS: r1 ('9', '27', '-3/16') == fresh ('9', '27', '-3/16')
+   OK    L MAX RISE lines: r1 [('251/480', '202', '16', '23', '210', '251/33600')] == fresh [('251/480', '202', '16', '23', '210', '251/33600')]
+   OK    L MAX PER3 lines: r1 [('89/9600', '101', '4', '6', '60')] == fresh [('89/9600', '101', '4', '6', '60')]
+   OK    L DROPS: r1 ('8', '27', '-47/160') == fresh ('8', '27', '-47/160')
+   OK    A MAX RISE lines: r1 [('133/480', '202', '3', '4', '30', '133/4800'), ('133/480', '303', '2', '3', '30', '133/4800')] == fresh [('133/480', '202', '3', '4', '30', '133/4800'), ('133/480', '303', '2', '3', '30', '133/4800')]
+   OK    A MAX PER3 lines: r1 [('133/4800', '202', '3', '4', '30'), ('133/4800', '303', '2', '3', '30')] == fresh [('133/4800', '202', '3', '4', '30'), ('133/4800', '303', '2', '3', '30')]
+   OK    A DROPS: r1 ('5', '27', '-53/480') == fresh ('5', '27', '-53/480')
+   OK    OVERALL max per3: r1 ('19/600', 'F') == fresh ('19/600', 'F')
+   OK    margin: r1 11/600 == fresh 11/600
+   OK    F first pass >= 0.90: r1 {101: 8, 202: 6, 303: 6} == fresh {101: 8, 202: 6, 303: 6}
+   OK    L first pass >= 0.90: r1 {101: None, 202: None, 303: None} == fresh {101: None, 202: None, 303: None}
+   OK    A first pass >= 0.90: r1 {101: 32, 202: 6, 303: 16} == fresh {101: 32, 202: 6, 303: 16}
+   first-pass values (27 = 9 runs x 3 t) compared with the round-1 per-run lines; differences: 0
+   comparisons with round 1: 41
+
+## E4. draft wording rebuilt from the fresh values, searched in the staged draft (section V)
+   OK   V.1 F max rise                 :: F 0.3167(19/60;种子 202,第 3→4 遍,30 步,折合每 3 步 0.0317)
+   OK   V.1 A max rise                 :: A 0.2771(133/480;种子 202,第 3→4 遍,30 步,每 3 步 0.0277)
+   OK   V.1 L max rise and L max per3  :: L 0.5229(251/480;种子 202,第 16→23 遍,210 步,每 3 步 0.0075;L 每 3 步的平均上升量最大为 0.0093,种子 101,第 4→6 遍,60 步)
+   OK   V.1 fastest rate               :: 按 v1 最快的平均速率(0.0317 / 3 步)
+   OK   V.1 margin and ratio           :: 余量 0.0183(0.05 是该速率的 1.58 倍)
+   OK   V.1 smallest gap               :: v1 的剂量点最少相隔 30 步
+   OK   V.1 drops                      :: F 的 27 个区间中 9 个下降,最大降幅 0.1875;L 8 个,0.2938;A 5 个,0.1104
+   OK   V.2 F first passes             :: F 三个种子为 8、6、6
+   OK   V.2 A first passes             :: A 三个种子为 32、6、16
+   OK   V.2 A seed outside 16 passes   :: 种子 101 在 16 遍内没有达到
+   OK   V.2 L none within 32 passes    :: L(学习率 1e-3)三个种子在 32 遍内都没有达到
+   OK   V.2 A may be NOT_REACHED       :: A 在 t = 0.90 可能为 NOT_REACHED(种子 101)
+   OK   self-check row 1               :: F:0.3167(19/60),30 步,0.0317;L:0.5229(251/480),210 步,0.0075(L 每 3 步平均上升量的最大值 0.0093,在 60 步的区间上);A:0.2771(133/480),30 步,0.0277。三种方法每 3 步平均上升量的最大值 0.0317(F),超调容差 0.05 的余量 0.0183(1.58 倍)
+   OK   self-check row 1 drops         :: 下降区间 F 9/27、L 8/27、A 5/27
+   OK   self-check row 1 gap           :: v1 剂量点最少相隔 30 步
+   OK   self-check row 2               :: 种子 101:32;种子 202:6;种子 303:16。种子 101 在 16 遍(480 步)内没有达到
+   note: A's maximal rise 133/480 occurs in 2 intervals: ['seed 202 pass 3->4', 'seed 303 pass 2->3']; the draft cites seed 202 pass 3->4 (one of them)
+   claims 16; not found 0
+
+PROBLEMS: 0
+RESULT: OK
+exit=0

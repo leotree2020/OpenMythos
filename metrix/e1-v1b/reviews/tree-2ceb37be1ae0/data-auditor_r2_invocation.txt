@@ -1,0 +1,14 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审计对象：METRIX-E1-V1B 协议草案的第 2 轮数据审计（也是最后一轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（草案，未冻结，没有 PROTOCOL_FROZEN）。本阶段你的 audit 目录与第 1 轮相同，指定为 metrix/e1-v1b/audit/（按 v1 撰写阶段经 Review Gate 接受的做法 V1-22，由调用文字指明；已登记给 Review Gate）。只在 metrix/e1-v1b/audit/ 下新建文件，文件名以 da_r2_ 开头；不修改、不删除任何已有文件（含你第 1 轮的 da_r1_* 与 Executor 的 v1_curves_selfcheck.*；禁止 import、调用或复制 Executor 的检查代码）；不执行 git add / commit / push。仓库根目录 /home/user/OpenMythos。只用 CPU；不加载模型权重；不生成、不读取任何 TEST。
+
+背景：第 1 轮审计的是暂存树 15a3ed20a498a3a086315547a836dc5bff70beb2（已作为草案提交 ef10465 推送；你第 1 轮的原始输出在 metrix/e1-v1b/reviews/tree-15a3ed20a498/data-auditor_r1.md，结论 PASS）。本轮的对象是暂存树 2ceb37be1ae0b31dcc114ec708ecc6c6bc551956（git write-tree），即 ef10465 之上的修订：协议与 TARGET_SPACE.json 按第 1 轮 code-reviewer 的 5 个 MAJOR 做了修正（路径约定与节号引用；预检中的训练中 DEV 评测与 TEST 显存前置核对，写明与 v1 的解释 V1-I34、V1-I35 相同；同一台机器与 ST9、ST20；R 表新增 F@d0 一行；报告清单 reported_values 按 v1 清单补齐），并新增 reports/DEFERRED_MINORS.md。完整 diff：metrix/e1-v1b/reviews/tree-2ceb37be1ae0/input_diff_ef10465_to_tree-2ceb37be.patch。
+
+请用你自己新写的脚本独立完成：
+A. 确认暂存区中三个复制的 JSON（metrix/e1-v1b/{DATA_MANIFEST,SPLIT_MANIFEST,DAMAGE_MANIFEST}.json）的字节仍与 v1 冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c 下 metrix/e1-v1/ 中的同名文件相同、sha256 与 metrix/e1-v1/PROTOCOL_FROZEN 记录的值相同；v1 协议与 v1 的四个 JSON 在冻结提交与当前 HEAD 之间没有改动；暂存区的改动只在 metrix/e1-v1b/ 下。
+B. 草案中以「v1 原句:「…」」引出的每一句（含本轮新增的第 13 节 ST9）在 v1 冻结提交的 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 中逐字出现且只出现一次。
+C. 报告清单对照：把 metrix/e1-v1/DATA_MANIFEST.json: reported_values 的每一项与修订后的 metrix/e1-v1b/TARGET_SPACE.json: reported_values 逐项对照，列出 v1 有、本版没有覆盖的数值（逐词核对，例如 PPL_degradation%、G-D5 pairs、per-unit values、per seed and seed-average），并标出哪些是协议明文不再适用的（例如 G0.9、插值权重 w）。
+D. 草案中写明与 V1-I34、V1-I35 相同的两处（第 10 节第 2 步与第 11 步）的数值与条件（0.80 × 总显存、1.5 × DEV 值、BLOCKED 等）与 metrix/e1-v1/src/metrix_e1v1/interpretations.py 中 V1-I34、V1-I35 的原文是否一致。
+E. 第四部分第 1、2 项在草案中的数字（第 V 节与「自查」表）在修订后是否未变，仍与你第 1 轮的复算一致（可以读你第 1 轮的 stdout）。
+
+输出：每个项目给出执行的命令、原始输出、与 Executor 结果或草案是否一致、不一致时的差异。脚本的完整 stdout 写入 metrix/e1-v1b/audit/ 下（文件名以 da_r2_ 开头）。最后附运行后的 `git status --short` 原始输出与运行后的 `git write-tree`，以及你写入的全部文件路径。最后一行为结论：PASS 或 BLOCK。

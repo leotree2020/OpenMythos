@@ -1,0 +1,45 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:26:33Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/audit/da_r2_selftest.py
+# data-auditor round 2: self-test of the round-2 scripts (in-memory alterations; no file written)
+
+== da_r2_a_hashes.py
+   control (no alteration): exit 0; RESULT: OK; failure lines 0
+   altered (frozen DATA_MANIFEST sha256 replaced by zeros): exit 1; RESULT: NOT OK; failure lines 2
+      FAIL  DATA_MANIFEST.json: sha256 == PROTOCOL_FROZEN value == draft section 0 table value
+      FAIL  metrix/e1-v1/DATA_MANIFEST.json: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   alteration detected: True
+
+== da_r2_b_quotes.py
+   control (no alteration): exit 0; RESULT: OK; failure lines 0
+   altered (one character changed inside the ST9 quote of the draft): exit 1; RESULT: NOT OK; failure lines 1
+      draft line  373 (draft section 13    ) -> v1 occurrences 0 (worktree 0) at v1 line(s) [] (v1 section ) BAD [section differs]; replacement marker follows: True :: - ST9:某次运行开始时读到的设备全名和首次记录不同 → 整批作废(本次 
+   alteration detected: True
+
+== da_r2_c_reported.py
+   control (no alteration): exit 1; RESULT: DIFFERENCE: 1 v1 value(s) not covered by the revised list (see SUMMARY); failure lines 0
+   altered ('PPL_degradation%' and 'G-D5 pairs' removed from the v1b list): exit 1; RESULT: NOT OK (unverifiable entries); failure lines 4
+      MISSING      G-D5 pairs   (unclassified)
+      MISSING      D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%   (unclassified)
+      example term 'PPL_degradation%' missing in v1b
+      example term 'G-D5 pairs' missing in v1b
+   alteration detected: True
+
+== da_r2_d_interpretations.py
+   control (no alteration): exit 0; RESULT: OK; failure lines 0
+   altered (draft step 11 '> 1.5 ×' changed to '≥ 1.5 ×'; step 2 '0.80' changed to '0.85'): exit 1; RESULT: NOT OK; failure lines 4
+      FAIL comparison: strictly greater                   | interpretation: found 'exceeds' | draft: MISSING '> 0.80'
+      FAIL bound: 0.80 x total device memory              | interpretation: found "0.80 x the device's total memory" | draft: MISSING '> 0.80 × 总显存'
+      FAIL comparison: strictly greater                   | interpretation: found 'exceeds' | draft: MISSING 'TEST 值 >'
+      FAIL bound: 1.5 x the DEV value                     | interpretation: found '1.5 x the DEV value' | draft: MISSING '> 1.5 × DEV 值'
+   alteration detected: True
+
+== da_r2_e_section_v.py
+   control (no alteration): exit 0; RESULT: OK; failure lines 0
+   altered (section V margin 0.0183 changed to 0.0184 in the staged draft): exit 1; RESULT: NOT OK; failure lines 3
+      FAIL  section V (from '## V. ' to '## 0. ') identical in the round-1 tree and the staged index
+      FAIL V.1 margin and ratio           :: 余量 0.0183(0.05 是该速率的 1.58 倍)
+      draft claim not found: V.1 margin and ratio
+   alteration detected: True
+
+RESULT: OK (every alteration detected)
+exit=0
