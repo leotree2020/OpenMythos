@@ -1,6 +1,6 @@
-# host vm (Claude Code cloud container, CPU only); 2026-12-04T13:39:40Z; Python 3.13.18
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T15:33:52Z; Python 3.13.18
 $ python3 -I metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
-# METRIX-E1-V1B GPU-time estimate, revision 1 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h)
+# METRIX-E1-V1B GPU-time estimate, revisions 1 and 2 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h; revision 2 item 2)
 MEASURED (v1 rerun, metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds; NVIDIA A100-SXM4-80GB)
   G          630.2778 s
   t_F          0.2609 s
@@ -69,7 +69,13 @@ ESTIMATE E (upper bound; the formula of protocol section 12)
        34.00 x t_reload     23.463 s =     797.7 s (  2.4%)
        19.00 x 1.26 t_ev   143.253 s =    2721.8 s (  8.3%)
         9.00 x 0.53 t_ev    60.257 s =     542.3 s (  1.7%)
-  suggested H = smallest H with E(25 s) = 9.102 h <= 0.875 H, rounded up to 0.5 h: 10.5 h (E / 0.875 = 10.402 h); ST11 bound 0.875 H = 9.1875 h; with this H, ST11 holds off for a measured t_chk <= 25.37 s (other constants as in v1)
+  suggested H = smallest H with E(25 s) = 9.102 h <= 0.875 H, rounded up to 0.5 h: 10.5 h (E / 0.875 = 10.402 h); ST11 bound 0.875 H = 9.1875 h; with this H, E equals the bound at t_chk = 25.3667 s (exact, other constants as in v1; rounded down to 0.01 s: 25.36 s), a margin of 0.3667 s over the planning value 25 s
+OWNER H (revision 2 item 2): H = 12 h; ST7 = 12 h; ST11 bound = 0.875 x 12 = 10.5 h = 37800 s
+  t_chk = 25 s: E = 9.1020... h; E <= bound: True (margin 1.3979... h) (digits truncated)
+  t_chk = 30 s: E = 10.2673... h; E <= bound: True (margin 0.2326... h) (digits truncated)
+  t_chk at which E equals the bound (exact; other constants as in v1): 41612264124221673/1342400000000000 s = 30.998408912... s (digits truncated)
+  rounded down to 0.01 s: 30.99 s; E(30.99 s) = 10.498040... h <= 10.5 h: True; E(31.00 s) = 10.500370... h > 10.5 h: True (digits truncated)
+  t_chk at which E equals the bound for H = 10.5 h (revision 1 suggestion): 25.366704... s (truncated), margin over 25 s: 0.3667... s (truncated)
 EXPECTED (reference only, in no threshold; t_chk = 25.0 s): F and A stop at the upper end of the item-6 interval of s_0.80 and switch to fine checks at the earliest step the v1 records allow (the most checks within the intervals); L selection and main L train to S_max; s_t, saves, reloads and the TEST list as in the upper bound
   F-seed101: stop at 180, checks 32
   F-seed202: stop at 180, checks 32

@@ -1,0 +1,40 @@
+2026-12-04T15:38:00Z
+host: vm (claude.ai cloud container, CPU only)
+$ git rev-parse HEAD
+1c8f42f7ad5eadb225a5460674dfce86c203b54c
+$ git write-tree (staged tree under review)
+939580450907214d3410f4102ea0b4aedae53ab2
+$ diff ~/.claude/agents/code-reviewer.md .claude/agents/code-reviewer.md
+9c9
+< - 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
+---
+> - 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+exit=1
+$ diff ~/.claude/agents/data-auditor.md .claude/agents/data-auditor.md
+9,10c9,10
+< - 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+< - 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+---
+> - 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+> - 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+12c12
+< - PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+---
+> - PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+16c16
+< 2. 独立实现 L1–L6 泄漏检查。
+---
+> 2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+exit=1
+$ grep -n "^tools:" (repo and ~/.claude)
+.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+/root/.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+/root/.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+$ sha256sum
+e38d091494059227d8d95896aa50858adc32f4750a5512b45bec97dd368932c6  /root/.claude/agents/code-reviewer.md
+fd556e751947058c10a80b77a669615a62078251d7e36055f111d33cb838eae9  /root/.claude/agents/data-auditor.md
+d86e55157e17b96e4ef4a3831a6f47ef6e68a916729335578826f41c71458d42  .claude/agents/code-reviewer.md
+5a38f86a095a8abb0a333212a42a5003ac77ad1b5984019b8338ce00ba05d421  .claude/agents/data-auditor.md
+loaded definitions (Agent tool listing in this session): code-reviewer Tools: Read, Grep, Glob ; data-auditor Tools: Read, Grep, Glob, Write, Bash
+conclusion: the tools lines of the repository files equal those of the loaded definitions (code-reviewer: Read, Grep, Glob; data-auditor: Read, Grep, Glob, Write, Bash); the invocation's first sentence follows metrix/CLAUDE.md section 5 item 6

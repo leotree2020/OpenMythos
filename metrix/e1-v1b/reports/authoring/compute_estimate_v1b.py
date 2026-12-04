@@ -1,8 +1,10 @@
-"""METRIX-E1-V1B protocol draft, revision 1: GPU-time estimate and the v1 numbers behind the revised design.
+"""METRIX-E1-V1B protocol, revisions 1 and 2: GPU-time estimate and the v1 numbers behind the revised design.
 
 Revision 1 (Review Gate, tasks/E1V1B_REVIEW_GATE_REVISION_1.md part 1): comparison points t in {0.70, 0.80};
 stop at the first check with a_q >= 0.80, else after the check at S_max = 240 steps; two-stage checks (every 15
 steps until the first a_q >= 0.50 at step q0, then every 3 steps); at most 2 s_t per run.
+Revision 2 (tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2): the Owner set H = 12 h (ST7 = 12 h,
+ST11 bound = 0.875 x 12 = 10.5 h); the t_chk bounds below are computed exactly (fractions) and rounded down to 0.01 s.
 
 Printed sections:
   MEASURED / CROSS-CHECK   v1 rerun timing constants (item 7: unchanged constants)
@@ -12,6 +14,8 @@ Printed sections:
                            and the stop step implied by the v1 records (item 6)
   COUNTS / ESTIMATE        upper-bound constants of the ST11 formula and E for t_chk = 15, 20.13, 25, 30 s; the
                            suggested H (smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h) (item 7)
+  OWNER H                  revision 2 item 2: H = 12 h; E(25 s) and E(30 s) against the bound 10.5 h; the exact t_chk
+                           at which E equals the bound, rounded down to 0.01 s (other constants as in v1)
   EXPECTED                 reference value from the v1 records, per segment of protocol section 10 (items 7, 11h)
   GPU TRIAL / DISK         trial time (cap 0.5 h per trial, not in H); disk upper bound and suggestion
 
@@ -43,6 +47,7 @@ TEST_FULL_RATIO, TEST_FACT_RATIO = 1.26, 0.53   # v1 protocol section 12 (fixed 
 ST11_FRACTION = 0.875           # ST11 bound = 0.875 H
 T_CHK_PLAN = 25.0               # planning value of t_chk (pending field, unchanged by revision 1)
 T_CHK_TABLE = (15.0, None, 25.0, 30.0)   # None = the token-share estimate (20.13 s); revision 1 item 7
+H_OWNER = 12                    # GPU-hours limit H set by the Owner, revision 2 item 2 (ST7 = H, ST11 bound = 0.875 H)
 GB_FULL, GB_ADAPTER = 6.88, 0.14
 
 
@@ -55,6 +60,17 @@ def ceil_half(h):
     return math.ceil(h * 2) / 2
 
 
+def floor_cent(x):
+    """Largest multiple of 1/100 not above the Fraction x (rounding down to 0.01)."""
+    return Fraction(math.floor(x * 100), 100)
+
+
+def trunc_digits(x, n):
+    """Decimal text of the non-negative Fraction x with n digits after the point, truncated (never rounded up)."""
+    k = math.floor(x * 10 ** n)
+    return "%d.%0*d" % (k // 10 ** n, n, k % 10 ** n)
+
+
 def checks_in_run(q0, stop):
     """Checks of one run: coarse at 15, 30, ..., q0 (q0 = first coarse check with a_q >= 0.50), then fine at
     q0 + 3, q0 + 6, ..., stop. If the run never switches, q0 = None and the coarse checks run to stop."""
@@ -65,7 +81,8 @@ def checks_in_run(q0, stop):
 
 def main():
     pf = load(V1 + "/results/preflight_record.json")["preflight"]["measured_seconds"]
-    print("# METRIX-E1-V1B GPU-time estimate, revision 1 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h)")
+    print("# METRIX-E1-V1B GPU-time estimate, revisions 1 and 2 (protocol sections V, 12; revision 1 items 3, 4, 6, 7,"
+          " 11h; revision 2 item 2)")
     print("MEASURED (v1 rerun, metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds; NVIDIA A100-SXM4-80GB)")
     for k in ("G", "t_F", "t_L", "t_A", "t_ev", "t_load", "t_save", "t_reload"):
         print("  %-8s %10.4f s" % (k, pf[k]))
@@ -232,11 +249,49 @@ def main():
         print("    %8.2f x %-9s %9.3f s = %9.1f s (%5.1f%%)" % (n, name, v, n * v, 100 * n * v / sec))
     E25 = sec / 3600
     H = min_h(E25)
-    base = sec - (counts["t_chk"] + 3) * T_CHK_PLAN
-    tc_max = (ST11_FRACTION * H * 3600 - base) / (counts["t_chk"] + 3)
+
+    # exact arithmetic for the t_chk bounds (revision 2 item 2): every constant as the Fraction of its decimal text
+    def exact_terms_without_t_chk(cnt):
+        q = lambda v: Fraction(repr(v))
+        return (q(pf["G"]) + cnt["t_load"] * q(pf["t_load"]) + cnt["t_F"] * q(pf["t_F"]) + cnt["t_L"] * q(pf["t_L"])
+                + cnt["t_A"] * q(pf["t_A"]) + cnt["t_ev"] * q(pf["t_ev"]) + cnt["t_save"] * q(pf["t_save"])
+                + cnt["t_reload"] * q(pf["t_reload"]) + cnt["test_full"] * Fraction("1.26") * q(pf["t_ev"])
+                + cnt["test_fact"] * Fraction("0.53") * q(pf["t_ev"]))
+    base_exact = exact_terms_without_t_chk(counts)
+    n_chk = counts["t_chk"] + 3     # checks in the formula plus the three preflight checks inside G
+
+    def t_chk_at_bound(h):
+        """Exact t_chk (seconds) at which E equals the ST11 bound 0.875 h; E grows with t_chk."""
+        return (Fraction(ST11_FRACTION).limit_denominator(1000) * h * 3600 - base_exact) / n_chk
+
+    tc_105 = t_chk_at_bound(Fraction(H).limit_denominator(2))
     print("  suggested H = smallest H with E(25 s) = %.3f h <= 0.875 H, rounded up to 0.5 h: %.1f h (E / 0.875 = %.3f h);"
-          " ST11 bound 0.875 H = %.4f h; with this H, ST11 holds off for a measured t_chk <= %.2f s (other constants as in v1)"
-          % (E25, H, E25 / ST11_FRACTION, ST11_FRACTION * H, tc_max))
+          " ST11 bound 0.875 H = %.4f h; with this H, E equals the bound at t_chk = %.4f s (exact, other constants as in"
+          " v1; rounded down to 0.01 s: %.2f s), a margin of %.4f s over the planning value %.0f s"
+          % (E25, H, E25 / ST11_FRACTION, ST11_FRACTION * H, float(tc_105), float(floor_cent(tc_105)),
+             float(tc_105 - Fraction(repr(T_CHK_PLAN))), T_CHK_PLAN))
+
+    # ---- OWNER H: revision 2 item 2 ----------------------------------------------------------------------------
+    bound_h = Fraction("0.875") * H_OWNER
+    print("OWNER H (revision 2 item 2): H = %d h; ST7 = %d h; ST11 bound = 0.875 x %d = %s h = %d s"
+          % (H_OWNER, H_OWNER, H_OWNER, float(bound_h), int(bound_h * 3600)))
+    for tc in (T_CHK_PLAN, 30.0):
+        e = (base_exact + n_chk * Fraction(repr(tc))) / 3600
+        print("  t_chk = %.0f s: E = %s... h; E <= bound: %s (margin %s... h) (digits truncated)"
+              % (tc, trunc_digits(e, 4), e <= bound_h, trunc_digits(bound_h - e, 4)))
+    tc12 = t_chk_at_bound(Fraction(H_OWNER))
+    tc12_dn = floor_cent(tc12)
+    e_dn = (base_exact + n_chk * tc12_dn) / 3600
+    e_up = (base_exact + n_chk * (tc12_dn + Fraction(1, 100))) / 3600
+    print("  t_chk at which E equals the bound (exact; other constants as in v1): %s s = %s... s (digits truncated)"
+          % (tc12, trunc_digits(tc12, 9)))
+    print("  rounded down to 0.01 s: %.2f s; E(%.2f s) = %s... h <= %s h: %s; E(%.2f s) = %s... h > %s h: %s"
+          " (digits truncated)" % (float(tc12_dn), float(tc12_dn), trunc_digits(e_dn, 6), float(bound_h), e_dn <= bound_h,
+                                   float(tc12_dn + Fraction(1, 100)), trunc_digits(e_up, 6), float(bound_h), e_up > bound_h))
+    print("  t_chk at which E equals the bound for H = %.1f h (revision 1 suggestion): %s... s (truncated), margin over"
+          " %.0f s: %s... s (truncated)" % (H, trunc_digits(tc_105, 6), T_CHK_PLAN,
+                                           trunc_digits(tc_105 - Fraction(repr(T_CHK_PLAN)), 4)))
+    assert abs(float(base_exact + n_chk * Fraction(repr(T_CHK_PLAN))) - sec) < 1e-6   # exact and float sums agree
 
     # ---- EXPECTED: items 7 and 11h ---------------------------------------------------------------------------
     # F and A: stop at the upper end of the item-6 interval of s_0.80 (first v1 dose point with Acq >= 0.80), switch to

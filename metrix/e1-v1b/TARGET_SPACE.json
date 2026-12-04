@@ -1,8 +1,17 @@
 {
   "protocol": "METRIX-E1-V1B",
-  "version": "v1b-draft",
-  "status": "AWAITING_REVIEW_GATE",
-  "frozen": null,
+  "version": "v1b",
+  "status": "PROTOCOL_FROZEN",
+  "frozen": {
+    "approved_by": "Owner",
+    "approval_date_jst": "2026-12-05",
+    "received_utc": "2026-12-04T15:26:53Z",
+    "approval_record": "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (issuing the message is the approval)",
+    "review_gate": "revision 2, items 1-5 of part 1 of the same record (protocol section 17); revision 1 accepted by the Review Gate on 2026-12-05 (same record)",
+    "condition": "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in its review (part 3 of the same record)",
+    "freeze_record": "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
+    "tag": "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Owner"
+  },
   "replaces": "metrix/e1-v1/DOSE_SPACE.json (protocol V1B section 0, 'three copied JSON files and TARGET_SPACE.json')",
   "precedence": "where this file and metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md differ, the protocol governs",
   "origin": {
@@ -123,7 +132,7 @@
     "never_rule": "no check with a_q >= t up to and including the check at step 240 -> NOT_REACHED for that seed, reason NEVER",
     "stop_rule": "stop after the first check with a_q >= 0.80 (and its save and full DEV evaluation), otherwise after the check at step 240 (revision 1 items 2, 3)",
     "reasons": ["NEVER", "OVERSHOOT", "EXCLUDED"],
-    "method_rule": "a method is comparable at t only if all 3 seeds are REACHED; otherwise NOT_REACHED; no extrapolation; no substitute seeds; a seed of a main-experiment method NOT_REACHED at 0.80 ends that method early (segments.method_early_end): its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80 and 0.70",
+    "method_rule": "a method is comparable at t only if all 3 seeds are REACHED; otherwise NOT_REACHED; no extrapolation; no substitute seeds; a seed of a main-experiment method NOT_REACHED at 0.80 ends that method early (segments.method_early_end): its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80; after the early end its status at 0.70 is still decided by this rule, a seed NOT_RUN counting as not REACHED at every t: comparable at 0.70 if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, not comparable if any seed is NOT_RUN (revision 2 item 1)",
     "damage_at_t": "per unit, the value on the s_t checkpoint of each seed; the method damage at t is the mean over the 3 seeds (per unit first, then bootstrap); no interpolation weight w",
     "dev_only": true,
     "arithmetic": "exact (fractions.Fraction) for a_q, Acq, TEST acquisition, t, the tolerances, the switch threshold 0.50 and every comparison of protocol 6.3 (switch and stop), 6.4 and 6.5",
@@ -174,18 +183,20 @@
   },
   "gpu": {
     "hardware": {"gpu": "NVIDIA A100 80GB, PCIe or SXM4", "count": 1, "device_name_rule": "Pilot section 7 (ST9; first record = the device full name in results/step1_record.json); the GPU trial and the formal run on the same machine: device full name and host name equal to the last passed trial record, otherwise the trial is redone on the current machine first, with an Owner approval committed under approvals/ (event gpu_trial_redo) (protocol section 10 steps T and 1, ST9)"},
-    "gpu_hours_limit": null,
-    "gpu_hours_limit_status": "PENDING_OWNER (protocol section 15 item 1)",
+    "gpu_hours_limit": 12,
+    "gpu_hours_limit_status": "DECIDED by the Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2; protocol sections 12, 13, 15 item 1)",
+    "gpu_hours_limit_reason": "the t_chk planning value 25 s has no measurement; with H = 10.5 h the t_chk margin is only about 0.37 s; with H = 12 h, E at t_chk = 30 s (10.267 h) is still within the ST11 bound (protocol section 12)",
     "gpu_hours_limit_suggested": 10.5,
-    "gpu_hours_limit_rule": "smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 the ST11 bound 9.1875 h holds for a measured t_chk <= 25.37 s",
-    "gpu_hours_limit_alternative": "9.5 (if the planning value t_chk = 20.13 s is adopted)",
-    "st7": "H",
+    "gpu_hours_limit_rule": "revision-1 suggestion (record): smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 h, E equals the ST11 bound 9.1875 h at t_chk = 25.3667 s (other constants as in v1), a margin of about 0.37 s",
+    "gpu_hours_limit_alternative": "9.5 (record: by the same rule, had the planning value t_chk = 20.13 s been adopted)",
+    "st7": "H = 12 hours",
     "preflight": "protocol section 10 step 2: v1 step 2 plus one learning-quantity check per method after step 20 (t_chk = the maximum of the three) and, as interpretation V1-I34, one full DEV evaluation in the training loop with max_memory_reserved > 0.80 * total -> BLOCKED; TEST memory pre-check before the TEST marker as interpretation V1-I35 (protocol section 10 step 11)",
-    "st11_bound": "0.875 * H",
+    "st11_bound": "0.875 * H = 0.875 * 12 = 10.5 hours",
+    "st11_t_chk_at_bound": "with the other constants as in v1, E equals 10.5 h at t_chk = 41612264124221673/1342400000000000 s = 30.998408912... s (exact), 30.99 s rounded down to 0.01 s; E = 9.102 h at t_chk = 25 s and 10.267 h at 30 s (reports/authoring/compute_estimate_v1b.txt, OWNER H); planning only: the formal run puts the preflight measurements into ST11",
     "st11_estimate": "E = [G + 31 t_load + 4860 t_F + 1200 t_L + 720 t_A + 836 t_chk + 38 t_ev + 33 t_save + 34 t_reload + 19 * 1.26 t_ev + 9 * 0.53 t_ev] / 3600 hours, with the preflight measurements (protocol section 12)",
     "st11_counts": "upper bounds: every main and L-selection run switches to fine checks at the coarse check of step 15 and trains to 240 steps (76 checks per run, 11 runs); at most 2 s_t per main run (18); at most 18 checkpoints in the TEST list; not reduced by early stops (revision 1 items 7, 11h)",
-    "t_chk_planning_value_suggested_seconds": 25.0,
-    "t_chk_status": "PENDING_OWNER (planning value only; protocol section 15 item 2); the formal run uses the preflight measurement",
+    "t_chk_planning_value_seconds": 25.0,
+    "t_chk_status": "DECIDED (revision 2 item 2; protocol section 15 item 2): planning value 25 s, used only to set H; the formal run uses the preflight measurement in ST11",
     "estimate_hours": {"t_chk_15.0": 6.771, "t_chk_20.13": 7.968, "t_chk_25.0": 9.102, "t_chk_30.0": 10.267},
     "expected_hours_reference": {
       "status": "reference only; in no threshold; not used by ST11 (revision 1 items 7, 11h)",
@@ -236,7 +247,7 @@
   "segments": {
     "source": "protocol section 10, segments and early stop (revision 1 item 11, Owner 2026-12-04)",
     "order": [
-      {"segment": "T", "content": "GPU trial (step T)"},
+      {"segment": "T", "content": "GPU trial (step T); before the formal run, not part of it (revision 2 item 4d)"},
       {"segment": "1", "content": "steps 1-5, to Gate D and MARGIN_RECORD"},
       {"segment": "2", "content": "steps 6-7: F@d0, S, Y and Gate 0"},
       {"segment": "3", "content": "step 7a: L selection"},
@@ -245,10 +256,11 @@
       {"segment": "6", "content": "main L, seeds 101, 202, 303; skipped if L is EXCLUDED"},
       {"segment": "7", "content": "step 9: selection freeze record"}
     ],
+    "formal_run": "segments 1 to 7; segment T is not part of the formal run (protocol section 10 a; revision 2 item 4d)",
     "commit_rule": "at the end of each segment all its records, with the full sequence of check steps q and values a_q, are committed and pushed before the next segment",
     "decisions": "the early-stop conditions (method_early_end, ST21, ST22) are fixed numeric decisions executed by the program on DEV only (a_q), never on damage values; the Review Gate's look at pushed records between segments is a second check, not a gate; the program does not wait",
-    "method_early_end": "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or OVERSHOOT) -> the method is not comparable at 0.80; its seeds not yet run are not run (NOT_RUN, reason recorded); go to the next segment; the method is also NOT_REACHED at t = 0.70",
-    "ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run; selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
+    "method_early_end": "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or OVERSHOOT) -> the method is not comparable at 0.80; its seeds not yet run are not run (NOT_RUN, reason recorded); go to the next segment. After the early end the method's status at t = 0.70 is still decided by protocol 6.4 rule 5, a seed NOT_RUN counting as not REACHED at every t: if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, the method is comparable at 0.70; if any seed is NOT_RUN, it is not comparable at 0.70 (revision 2 item 1)",
+    "ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run (the seeds of A, and of L unless L is EXCLUDED, are NOT_RUN; protocol 6.8 item 2, 9.6; revision 2 item 4c); selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
     "ST22": "after segments 5 and 6, A and L both not comparable at t = 0.80 (L EXCLUDED included) -> stop; selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
     "not_a_stop": "L EXCLUDED does not stop the run (A-F remains comparable); ST3, ST19, ST20 and Gate D unchanged",
     "termination_check": "after ST21, ST22 or a method_early_end: PASS_EARLY_STOP handling (protocol section 14); segments not executed listed as NOT_PRODUCED, seeds not run as NOT_RUN",
@@ -274,9 +286,10 @@
     "test_list_checkpoints_upper_bound": 18,
     "test_evaluations": "N, F@d0 x3, S x3, Y x3 and the checkpoints of the TEST list of the selection freeze record"
   },
-  "pending": [
-    {"field": "gpu.gpu_hours_limit (H)", "status": "PENDING_OWNER", "suggested": 10.5, "basis": "smallest H with E (9.102 h at t_chk 25 s) <= 0.875 H: 10.402 h rounded up to 0.5 h (revision 1 item 7); protocol section 15 item 1"},
-    {"field": "gpu.t_chk_planning_value_suggested_seconds", "status": "PENDING_OWNER", "suggested": 25.0, "basis": "largest of the three estimates (22.31 s) rounded up with an allowance for per-check fixed costs; protocol section 15 item 2"}
+  "pending": [],
+  "owner_decisions": [
+    {"field": "gpu.gpu_hours_limit (H)", "value": 12, "unit": "hours", "st7": "12 hours", "st11_bound": "10.5 hours", "decided": "Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2)", "suggested_at_authoring": 10.5, "protocol": "sections 12, 13 (ST7, ST11), 15 item 1"},
+    {"field": "gpu.t_chk_planning_value_seconds", "value": 25.0, "unit": "seconds", "use": "planning value used only to set H; the formal run uses the preflight measurement in ST11", "decided": "Owner, 2026-12-05 (same record, part 1 item 2)", "suggested_at_authoring": 25.0, "protocol": "sections 12, 15 item 2"}
   ],
   "reported_values": [
     {"value": "GPU trial: per part max_memory_allocated, max_memory_reserved and seconds; device full name; total memory; host name; trial GPU seconds; ST20 decision (not evidence)", "file": "metrix/e1-v1b/gpu_trial/trial_record.json and metrix/e1-v1b/gpu_trial/gpu_clock.json", "field": "parts, device, decision"},

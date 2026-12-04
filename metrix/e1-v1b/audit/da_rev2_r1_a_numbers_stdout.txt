@@ -1,0 +1,144 @@
+$ cd /home/user/OpenMythos && python3 -I metrix/e1-v1b/audit/da_rev2_r1_a_numbers.py   (host vm, Claude Code cloud container, CPU only, no model weights, no TEST)
+# data-auditor da_rev2_r1_a_numbers.py; host vm; 2026-12-04T15:54:34Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU); audited tree 939580450907214d3410f4102ea0b4aedae53ab2; base c7ef183d459115f63b9abfd068cd7cb4e3d5ef33
+
+=== A1. inputs ===
+  preflight_record.json identical in tree / c7ef183 / working tree: True / True
+  G         JSON literal 630.2777845859528      (repr of the binary64 value equal to the literal: True)
+  t_F       JSON literal 0.26087932095029637    (repr of the binary64 value equal to the literal: True)
+  t_L       JSON literal 0.24230303774636827    (repr of the binary64 value equal to the literal: True)
+  t_A       JSON literal 0.4595520872696254     (repr of the binary64 value equal to the literal: True)
+  t_ev      JSON literal 113.69252410298213     (repr of the binary64 value equal to the literal: True)
+  t_load    JSON literal 6.3275599321350455     (repr of the binary64 value equal to the literal: True)
+  t_save    JSON literal 21.036936952965334     (repr of the binary64 value equal to the literal: True)
+  t_reload  JSON literal 23.46296851686202      (repr of the binary64 value equal to the literal: True)
+  section 12 formula lines found: 1
+    E = [ G + 31·t_load + 4860·t_F + 1200·t_L + 720·t_A + 836·t_chk + 38·t_ev + 33·t_save + 34·t_reload + 19 × 1.26·t_ev + 9 × 0.53·t_ev ] / 3600
+  constants: {'t_load': 31, 't_F': 4860, 't_L': 1200, 't_A': 720, 't_chk': 836, 't_ev': 38, 't_save': 33, 't_reload': 34}; 19 x 63/50 t_ev; 9 x 53/100 t_ev
+  CHECK TARGET_SPACE gpu.st11_estimate constants = section 12 constants                              claimed=[31, 4860, 1200, 720, 836, 38, 33, 34, 19, '1.26', 9, '0.53'] auditor=[31, 4860, 1200, 720, 836, 38, 33, 34, 19, '1.26', 9, '0.53'] OK
+  section 12 'estimate values': '(v1 的耗时常数;G 取 v1 的 G 加预检中 3 次检查;...)' present: True
+  -> planning G = v1 G + 3 t_chk (preflight: one check per method after step 20, protocol section 10 step 2); t_chk coefficient 836 + 3 = 839
+  constant part (seconds, exact from the JSON literals): 18867735875778327/1600000000000 = 11792.334922361454
+
+=== A2. H and the ST11 bound in the audited tree ===
+  H = 12 h (Owner); ST7 = 12 h; ST11 bound = 0.875 x 12 = 10.5000 h = 37800 s
+  revision-1 suggestion H = 10.5 h; its ST11 bound 0.875 x 10.5 = 9.1875 h = 33075 s
+
+=== A3. exact values ===
+  E(25 s) = 9.102037478433 h  (exact 52427735875778327/5760000000000000)
+  E(30 s) = 10.267315256211 h  (exact 19713245291926109/1920000000000000)
+  E(25 s) <= 10.5 h: True (margin 1.3979625215 h); E(30 s) <= 10.5 h: True (margin 0.2326847437 h)
+  H = 12 h  : t_chk with E = bound exactly = 41612264124221673/1342400000000000 s = 30.998408912560841... s
+              numerator 41612264124221673, denominator 1342400000000000 (lowest terms), denominator / 839 = 1600000000000
+              rounded down to 0.01 s: 30.99 s; E(30.99) = 10.498040256 h <= bound 10.5000: True; E(31.00) = 10.500370811 h > bound: True
+              E(exact value) == bound: True; margin over the planning value 25 s: 5.998408 s
+  H = 10.5 h: t_chk with E = bound exactly = 34052264124221673/1342400000000000 s = 25.366704502548922... s
+              numerator 34052264124221673, denominator 1342400000000000 (lowest terms), denominator / 839 = 1600000000000
+              rounded down to 0.01 s: 25.36 s; E(25.36) = 9.185937478 h <= bound 9.1875: True; E(25.37) = 9.188268033 h > bound: True
+              E(exact value) == bound: True; margin over the planning value 25 s: 0.366704 s
+  sensitivity: reading the measurements as exact binary64 values instead of the decimal literals gives
+    t_chk(H = 12 h) = 30.998408912560840... s (difference -2.039e-16 s); rounded down to 0.01 s: 30.99
+  revision-1 rule (record): E(25)/0.875 = 10.4023 h -> rounded up to 0.5 h: 10.5 h
+
+=== A4. comparison with the protocol (sections header, 10, 12, 13, 15) ===
+  CHECK section 12 'H 的确定': exact t_chk (H = 12 h) as a fraction (value)                             claimed=41612264124221673/1342400000000000 auditor=41612264124221673/1342400000000000 OK
+  CHECK section 12 'H 的确定': stated numerator and denominator are the lowest-terms pair               claimed=(41612264124221673, 1342400000000000) auditor=(41612264124221673, 1342400000000000) OK
+  CHECK section 12 'H 的确定': decimal '30.998408912…' is a truncation of the exact value               claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': rounded down to 0.01 s                                                   claimed=30.99                      auditor=30.99                      OK
+  CHECK section 12 'H 的确定': E(30.99) argument                                                        claimed=30.99                      auditor=30.99                      OK
+  CHECK section 12 'H 的确定': E(30.99) digits are a truncation                                         claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': E(31.00) argument                                                        claimed=31.00                      auditor=31.00                      OK
+  CHECK section 12 'H 的确定': E(31.00) digits are a truncation                                         claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': H = 10.5 h t_chk '25.3667' is a truncation of the exact value            claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': H = 10.5 h rounded down to 0.01 s                                        claimed=25.36                      auditor=25.36                      OK
+  CHECK section 12 'H 的确定': margin 'about 0.37 s' = margin rounded to 2 decimals                     claimed=0.37                       auditor=0.37                       OK
+  CHECK section 12 'H 的确定': revision-1 E(25) (3 decimals, rounded)                                   claimed=9.102                      auditor=9.102                      OK
+  CHECK section 12 'H 的确定': revision-1 E/0.875 (2 decimals)                                          claimed=10.40                      auditor=10.40                      OK
+  CHECK section 12 'H 的确定': revision-1 bound 9.1875 h                                                claimed=147/16                     auditor=147/16                     OK
+  CHECK section 12 'H 的确定': revision-1 rule gives 10.5 h                                             claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': E(25) = 9.102 (3 decimals)                                               claimed=9.102                      auditor=9.102                      OK
+  CHECK section 12 'H 的确定': E(30) = 10.267 (3 decimals)                                              claimed=10.267                     auditor=10.267                     OK
+  CHECK section 12 'H 的确定': both within the bound                                                    claimed=True                       auditor=True                       OK
+  CHECK section 12 'H 的确定': Owner H = 12 h, bound 10.5 h                                             claimed=True                       auditor=True                       OK
+  CHECK section 12 'GPU 累计时间上限 H = 12 小时': ST7 12 h, bound 0.875 x 12 = 10.5 h, margin ~0.37 s, E(30) 10.267 claimed=('0.37', '10.267')         auditor=('0.37', '10.267')         OK
+  CHECK section 12 'GPU 累计时间上限 H': 10.5 = 0.875 x 12                                                 claimed=21/2                       auditor=21/2                       OK
+  section 12 estimate table rows found: ['**25 秒(规划值)**', '15 秒', '20.13 秒(token 模型)', '30 秒']
+  CHECK section 12 table 15 秒: E (2 decimals)                                                        claimed=6.77 小时                    auditor=6.77 小时                    OK
+  CHECK section 12 table 15 秒: min H (rounded up to 0.5 h)                                           claimed=8.0 小时                     auditor=8.0 小时                     OK
+  CHECK section 12 table 25 秒(规划值): E (2 decimals)                                                   claimed=9.10 小时                    auditor=9.10 小时                    OK
+  CHECK section 12 table 25 秒(规划值): min H (rounded up to 0.5 h)                                      claimed=10.5 小时                    auditor=10.5 小时                    OK
+  CHECK section 12 table 30 秒: E (2 decimals)                                                        claimed=10.27 小时                   auditor=10.27 小时                   OK
+  CHECK section 12 table 30 秒: min H (rounded up to 0.5 h)                                           claimed=12.0 小时                    auditor=12.0 小时                    OK
+  CHECK section 13 ST7 replacement                                                                   claimed=True                       auditor=True                       OK
+  CHECK section 13 ST11 replacement                                                                  claimed=True                       auditor=True                       OK
+  CHECK section 10 compute boundary: H = 12 h                                                        claimed=True                       auditor=True                       OK
+  CHECK file header 'pending fields': none; H = 12 h, ST7 12 h, bound 10.5 h, t_chk 25 s             claimed=True                       auditor=True                       OK
+  CHECK section 15 row 1 decided value                                                               claimed=True                       auditor=True                       OK
+  CHECK section 15 row 2 decided value                                                               claimed=True                       auditor=True                       OK
+  CHECK section 15 heading and 'pending' words                                                       claimed=(True, False, False)       auditor=(True, False, False)       OK
+
+=== A5. comparison with TARGET_SPACE.json (gpu, pending, owner_decisions) ===
+  CHECK gpu.gpu_hours_limit                                                                          claimed=12                         auditor=12                         OK
+  CHECK gpu.gpu_hours_limit_status starts with DECIDED                                               claimed=True                       auditor=True                       OK
+  CHECK gpu.st7                                                                                      claimed=H = 12 hours               auditor=H = 12 hours               OK
+  CHECK gpu.st11_bound                                                                               claimed=0.875 * H = 0.875 * 12 = 10.5 hours auditor=0.875 * H = 0.875 * 12 = 10.5 hours OK
+  CHECK gpu.st11_t_chk_at_bound exact fraction                                                       claimed=41612264124221673/1342400000000000 auditor=41612264124221673/1342400000000000 OK
+  CHECK gpu.st11_t_chk_at_bound decimal is a truncation                                              claimed=True                       auditor=True                       OK
+  CHECK gpu.st11_t_chk_at_bound rounded down                                                         claimed=30.99                      auditor=30.99                      OK
+  CHECK gpu.st11_t_chk_at_bound E(25), E(30) (3 decimals)                                            claimed=('9.102', '10.267')        auditor=('9.102', '10.267')        OK
+  CHECK gpu.estimate_hours t_chk_25.0 / t_chk_30.0                                                   claimed=(9.102, 10.267)            auditor=(9.102, 10.267)            OK
+  CHECK gpu.gpu_hours_limit_rule (record): bound 9.1875 and t_chk 25.3667 truncation                 claimed=(Fraction(147, 16), True)  auditor=(Fraction(147, 16), True)  OK
+  CHECK gpu.gpu_hours_limit_suggested (record)                                                       claimed=10.5                       auditor=10.5                       OK
+  CHECK gpu.t_chk_planning_value_seconds                                                             claimed=25.0                       auditor=25.0                       OK
+  CHECK gpu.t_chk_status starts with DECIDED                                                         claimed=True                       auditor=True                       OK
+  CHECK gpu keys no longer contain *_suggested_seconds / PENDING                                     claimed=(False, False)             auditor=(False, False)             OK
+  CHECK pending == []                                                                                claimed=[]                         auditor=[]                         OK
+  CHECK owner_decisions fields                                                                       claimed=['gpu.gpu_hours_limit (H)', 'gpu.t_chk_planning_value_seconds'] auditor=['gpu.gpu_hours_limit (H)', 'gpu.t_chk_planning_value_seconds'] OK
+  CHECK owner_decisions H: value, unit, st7, st11_bound                                              claimed=(12, 'hours', '12 hours', '10.5 hours') auditor=(12, 'hours', '12 hours', '10.5 hours') OK
+  CHECK owner_decisions t_chk: value, unit                                                           claimed=(25.0, 'seconds')          auditor=(25.0, 'seconds')          OK
+  CHECK owner_decisions dated 2026-12-05 by the Owner                                                claimed=(True, True)               auditor=(True, True)               OK
+  CHECK gpu.gpu_hours_limit_reason numbers                                                           claimed=('0.37', '10.267')         auditor=('0.37', '10.267')         OK
+
+=== A6. comparison with the Executor output compute_estimate_v1b.txt (OWNER H part) ===
+    | OWNER H (revision 2 item 2): H = 12 h; ST7 = 12 h; ST11 bound = 0.875 x 12 = 10.5 h = 37800 s
+    |   t_chk = 25 s: E = 9.1020... h; E <= bound: True (margin 1.3979... h) (digits truncated)
+    |   t_chk = 30 s: E = 10.2673... h; E <= bound: True (margin 0.2326... h) (digits truncated)
+    |   t_chk at which E equals the bound (exact; other constants as in v1): 41612264124221673/1342400000000000 s = 30.998408912... s (digits truncated)
+    |   rounded down to 0.01 s: 30.99 s; E(30.99 s) = 10.498040... h <= 10.5 h: True; E(31.00 s) = 10.500370... h > 10.5 h: True (digits truncated)
+    |   t_chk at which E equals the bound for H = 10.5 h (revision 1 suggestion): 25.366704... s (truncated), margin over 25 s: 0.3667... s (truncated)
+  CHECK Executor bound in seconds                                                                    claimed=37800                      auditor=37800                      OK
+  CHECK Executor E(25) digits truncation; within; margin truncation                                  claimed=(True, 'True', True)       auditor=(True, 'True', True)       OK
+  CHECK Executor E(30) digits truncation; within; margin truncation                                  claimed=(True, 'True', True)       auditor=(True, 'True', True)       OK
+  CHECK Executor exact t_chk (value)                                                                 claimed=41612264124221673/1342400000000000 auditor=41612264124221673/1342400000000000 OK
+  CHECK Executor exact t_chk decimal truncation                                                      claimed=True                       auditor=True                       OK
+  CHECK Executor rounded-down value                                                                  claimed=30.99                      auditor=30.99                      OK
+  CHECK Executor E(30.99) truncation and <= bound                                                    claimed=('30.99', True, 'True')    auditor=('30.99', True, 'True')    OK
+  CHECK Executor E(31.00) truncation and > bound                                                     claimed=('31.00', True, 'True')    auditor=('31.00', True, 'True')    OK
+  CHECK Executor H = 10.5 h t_chk truncation; margin truncation                                      claimed=(True, True)               auditor=(True, True)               OK
+  CHECK Executor 'suggested H' line: 25.3667 truncation, 25.36 floor, 0.3667 truncation              claimed=(True, '25.36', True)      auditor=(True, '25.36', True)      OK
+
+=== A7. scan for upward-rounded (direction-unsafe) t_chk bounds in the protocol and TARGET_SPACE.json ===
+  hit protocol     line  476  '25.37'                   section 17 about t_chk/ST11
+  hit protocol     line  476  't_chk ≤ 25.37'           section 17 about t_chk/ST11
+  hit protocol     line  476  '≤ 25.37 秒'               section 17 about t_chk/ST11
+  hit protocol     line  313  '不触发'                     body       not about t_chk/ST11: 节)。 f. L 为 EXCLUDED 不触发停止(A−F 仍可比较)。ST3、ST19、ST20 与 Gate D 的既有停止条件不变。 
+  hit protocol     line  440  '不触发'                     body       not about t_chk/ST11: 任何损伤数值。L 为 EXCLUDED 不触发停止(A−F 仍可比较)。ST3、ST19、ST20 与 Gate D 的既有停止条件不变。S
+  hit protocol     line  476  '不触发'                     section 17 about t_chk/ST11
+  hits outside the section-17 change log: 0
+  protocol     25.3667        vs exact 25.366704 (H = 10.5 h): t_chk at/below the bound   [...40 小时;ST11 界限 9.1875 小时);在该 H 下,其它常数如 v1 时使 E 等于界限的 t_chk 为 25.3667 秒(向下舍入到 0.0]
+  protocol     25.36          vs exact 25.366704 (H = 10.5 h): t_chk at/below the bound   [...;在该 H 下,其它常数如 v1 时使 E 等于界限的 t_chk 为 25.3667 秒(向下舍入到 0.01 秒为 25.36 秒),只比规划值 25]
+  protocol     30.998408912   vs exact 30.998408 (H = 12 h): t_chk at/below the bound   [... 等于界限的 t_chk 的精确值为 41612264124221673 / 1342400000000000 秒 = 30.998408912…秒,向下舍入到 0.0]
+  protocol     30.99          vs exact 30.998408 (H = 12 h): t_chk at/below the bound   [...21673 / 1342400000000000 秒 = 30.998408912…秒,向下舍入到 0.01 秒为 **30.99 秒**(E(30.99]
+  protocol     30.99          vs exact 30.998408 (H = 12 h): t_chk at/below the bound   [...400000000000 秒 = 30.998408912…秒,向下舍入到 0.01 秒为 **30.99 秒**(E(30.99 秒) = 10.498]
+  protocol     31.00          vs exact 30.998408 (H = 12 h): the first 0.01 s step above the bound (E(31.00) > bound stated)   [...到 0.01 秒为 **30.99 秒**(E(30.99 秒) = 10.49804… 小时 ≤ 10.5 小时;E(31.00 秒) = 10.500]
+  TARGET_SPACE 25.3667        vs exact 25.366704 (H = 10.5 h): t_chk at/below the bound   [...ith H = 10.5 h, E equals the ST11 bound 9.1875 h at t_chk = 25.3667 s (other co]
+  TARGET_SPACE 30.998408912   vs exact 30.998408 (H = 12 h): t_chk at/below the bound   [...ls 10.5 h at t_chk = 41612264124221673/1342400000000000 s = 30.998408912... s (exact), ]
+  TARGET_SPACE 30.99          vs exact 30.998408 (H = 12 h): t_chk at/below the bound   [...64124221673/1342400000000000 s = 30.998408912... s (exact), 30.99 s rounded d]
+  section 17 lines containing '25.37': 1 (they quote the deleted sentence: True)
+
+notes: 
+  - '约 0.37 秒' is the margin (0.366704... s) rounded half-up to 2 decimals, written as 'about' and taken from the Owner's text (part 1 item 2); it is not a t_chk bound and states no direction; the bound itself is given as 25.3667 / 25.36 (truncated)
+  - Executor output 'suggested H' line calls 25.3667 s '(exact, ...)'; the exact value is 25.366704502...; the 4-decimal figure is a truncation (safe direction); wording only, in a report file, not in the protocol
+problems (mismatches): 0
+RESULT: PASS (every number of revision-2 item 2 recomputed and equal; no upward-rounded bound outside section 17)
+exit=0

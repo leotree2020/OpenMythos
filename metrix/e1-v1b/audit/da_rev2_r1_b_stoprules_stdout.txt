@@ -1,0 +1,733 @@
+$ cd /home/user/OpenMythos && python3 -I metrix/e1-v1b/audit/da_rev2_r1_b_stoprules.py   (host vm, Claude Code cloud container, CPU only, no model weights, no TEST)
+# data-auditor da_rev2_r1_b_stoprules.py; host vm; 2026-12-04T15:54:35Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU); audited tree 939580450907214d3410f4102ea0b4aedae53ab2; base c7ef183d459115f63b9abfd068cd7cb4e3d5ef33
+
+=== B0. the corrected text in the audited tree (items 1 and 4) ===
+  instruction item 1, the replacement text (normalized punctuation):
+    方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较
+  6.4 item 5 contains the item-1 text (with '(本条)')                                                                      True
+  10 c contains the item-1 text                                                                                          True
+  6.4 item 5: 0.80 still NOT_REACHED after the early end                                                                 True
+  6.4 item 5: old '在 t = 0.80 与 t = 0.70 都记为 NOT_REACHED' gone                                                           True
+  10 c: old '该方法在 t = 0.70 也记为 NOT_REACHED' gone outside section 17                                                      True
+  9.6 NOT_REACHED: seed NOT_REACHED or NOT_RUN; NOT_RUN counts as not REACHED at every t                                 True
+  9.6 NOT_REACHED: old 'or the method ended early' reason gone                                                           True
+  9.6: 0.70 after early end decided by 6.4 item 5 (303 trigger + all REACHED -> comparable)                              True
+  9.6 / 6.8 item 2: ST21 -> A, L seeds NOT_RUN (L EXCLUDED: only A)                                                      True
+  6.8 item 2: NOT_RUN reason records stop code ST21                                                                      True
+  14 case (c): '有种子为 NOT_REACHED 或 NOT_RUN'                                                                              True
+  14: old '有种子记为 NOT_RUN' gone                                                                                           True
+  14 last sentence: '以上三种情形'                                                                                             True
+  '以上两种情形' gone outside section 17                                                                                       True
+  14 termination check: PASS only with steps 1-12 and no method early end; three cases -> PASS_EARLY_STOP                True
+  ST21 row unchanged from c7ef183                                                                                        True
+  ST22 row unchanged from c7ef183                                                                                        True
+  10 d, e, f, g unchanged from c7ef183                                                                                   True
+  10 a: segment T before the formal run; segments 1-7 formal                                                             True
+  10 a: seeds 101, 202, 303 in every method (item 3, text unchanged)                                                     True
+  TARGET_SPACE iso.method_rule: 0.80 NOT_REACHED; 0.70 by this rule; NOT_RUN not REACHED; 303 + all REACHED -> comparable; any NOT_RUN -> not True
+  TARGET_SPACE iso.method_rule: old 'NOT_REACHED at 0.80 and 0.70' gone                                                  True
+  TARGET_SPACE segments.method_early_end: same rule                                                                      True
+  TARGET_SPACE segments.method_early_end: old 'also NOT_REACHED at t = 0.70' gone                                        True
+  TARGET_SPACE segments.ST21: A seeds, and L unless EXCLUDED, NOT_RUN                                                    True
+  TARGET_SPACE segments.ST22 unchanged                                                                                   True
+  TARGET_SPACE whole file: no 'also NOT_REACHED at t = 0.70' / '0.80 and 0.70'                                           True
+
+=== B1. the curves and their recorded sequences (two-stage schedule; revision-1 curves plus two new ones) ===
+  curve normal           checks 32, q0 105, stop 180, schedule ok; 0.70 -> REACHED s_t=150 a=169/240=0.7042; 0.80 -> REACHED s_t=180 a=97/120=0.8083
+  curve normal_fast      checks 16, q0 90, stop 120, schedule ok; 0.70 -> REACHED s_t=105 a=17/24=0.7083; 0.80 -> REACHED s_t=120 a=131/160=0.8187
+  curve coarse_over_070  checks 17, q0 105, stop 135, schedule ok; 0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=187/240=0.7792; 0.80 -> REACHED s_t=135 a=4/5=0.8000
+  curve coarse_jump_082  checks  7, q0 105, stop 105, schedule ok; 0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=131/160=0.8187; 0.80 -> REACHED s_t=105 a=131/160=0.8187
+  curve coarse_jump_086  checks  7, q0 105, stop 105, schedule ok; 0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583; 0.80 -> NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583
+  curve fine_over_080    checks 23, q0 105, stop 153, schedule ok; 0.70 -> REACHED s_t=135 a=17/24=0.7083; 0.80 -> NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  curve never_080        checks 52, q0 105, stop 240, schedule ok; 0.70 -> REACHED s_t=195 a=337/480=0.7021; 0.80 -> NOT_REACHED(NEVER)
+  curve never_050        checks 16, q0 None, stop 240, schedule ok; 0.70 -> NOT_REACHED(NEVER); 0.80 -> NOT_REACHED(NEVER)
+  curve fall_below_050   checks 39, q0 105, stop 201, schedule ok; 0.70 -> REACHED s_t=180 a=113/160=0.7063; 0.80 -> REACHED s_t=201 a=389/480=0.8104
+  curve never_070        checks 52, q0 105, stop 240, schedule ok; 0.70 -> NOT_REACHED(NEVER); 0.80 -> NOT_REACHED(NEVER)
+  curve fine_over_070    checks 32, q0 105, stop 180, schedule ok; 0.70 -> NOT_REACHED(OVERSHOOT) s_t=153 a=91/120=0.7583; 0.80 -> REACHED s_t=180 a=77/96=0.8021
+
+=== B2. scenarios (the 14 revision-1 scenarios, then new variants) ===
+--- scenario: S0 baseline: every run REACHED at 0.70 and 0.80; both L candidates REACHED
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal_fast'}; main all 'normal'
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1 coarse check passes 0.70 with overshoot (F-101: 0.45 -> 0.78 at step 105), later 0.80 REACHED
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-101': 'coarse_over_070'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=187/240=0.7792, 0.80 REACHED s_t=135 a=4/5=0.8000 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 NOT_REACHED(F-101 OVERSHOOT) | 0.80 COMPARABLE   (revision-1 program: 0.70 NOT_REACHED | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@4/5', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@135', 'F-202@180', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1b coarse check jumps from < 0.50 to 0.82 (A-202): 0.70 OVERSHOOT, 0.80 REACHED, stop = q0
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'coarse_jump_082'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=131/160=0.8187, 0.80 REACHED s_t=105 a=131/160=0.8187 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-202 OVERSHOOT) | 0.80 COMPARABLE   (revision-1 program: 0.70 NOT_REACHED | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@4/5', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@180', 'A-202@105', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1c coarse check jumps from < 0.50 to 0.86 (A-101): 0.80 OVERSHOOT -> A ends early
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-101': 'coarse_jump_086'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583, 0.80 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583 | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  NOT_RUN A-202 [10 c: method early end, trigger A-101 at 0.80 OVERSHOOT]
+  NOT_RUN A-303 [10 c: method early end, trigger A-101 at 0.80 OVERSHOOT]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-101 OVERSHOOT, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 OVERSHOOT, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S2 OVERSHOOT at a fine check (A-202: 0.79 -> 0.86 in 3 steps)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'fine_over_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583 | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  NOT_RUN A-303 [10 c: method early end, trigger A-202 at 0.80 OVERSHOOT]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 NOT_RUN) | 0.80 NOT_REACHED(A-202 OVERSHOOT, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S3 NEVER (A-101 stays below 0.80 to step 240)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-101': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER) | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  NOT_RUN A-202 [10 c: method early end, trigger A-101 at 0.80 NEVER]
+  NOT_RUN A-303 [10 c: method early end, trigger A-101 at 0.80 NEVER]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NEVER, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S4 F seed 202 NEVER at 0.80 -> F ends early (F-303 NOT_RUN) -> ST21
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-202': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER) | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN F-303 [10 c: method early end, trigger F-202 at 0.80 NEVER]
+  NOT_RUN L-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN L-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN L-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  method state F: 0.70 NOT_REACHED(F-303 NOT_RUN) | 0.80 NOT_REACHED(F-202 NEVER, F-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S5 A and L both not comparable (A-202 fine OVERSHOOT, L-101 NEVER) -> ST22
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'fine_over_080', 'L-101': 'never_050'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583 | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_REACHED(NEVER), 0.80 NOT_REACHED(NEVER) | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN A-303 [10 c: method early end, trigger A-202 at 0.80 OVERSHOOT]
+  NOT_RUN L-202 [10 c: method early end, trigger L-101 at 0.80 NEVER]
+  NOT_RUN L-303 [10 c: method early end, trigger L-101 at 0.80 NEVER]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 NOT_RUN) | 0.80 NOT_REACHED(A-202 OVERSHOOT, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 NEVER, L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NEVER, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST22; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S5b A not comparable and L EXCLUDED (both candidates NOT_REACHED) -> ST22 after segment 5
+  input: L selection {'1e-4': 'never_050', '3e-4': 'coarse_jump_086'}; main {'A-303': 'never_080'}
+  L selection: choice EXCLUDED; segments: ['3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER)
+  L: 101: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 202: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 303: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 NOT_REACHED(A-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED) | 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST22; DEV comparisons (6.8 item 5): ['A-F@7/10']
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state A@7/10: NOT_REACHED -> COMPARABLE [K1]']
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S6 L EXCLUDED (1e-4 NEVER, 3e-4 OVERSHOOT), A comparable -> no stop
+  input: L selection {'1e-4': 'never_080', '3e-4': 'fine_over_080'}; main all 'normal'
+  L selection: choice EXCLUDED; segments: ['3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 202: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 303: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED) | 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'NOT_REACHED'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S6b L selection: only 1e-4 REACHED (3e-4 OVERSHOOT) -> 1e-4
+  input: L selection {'1e-4': 'normal', '3e-4': 'coarse_jump_086'}; main all 'normal'
+  L selection: choice 1e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7 seed 303 triggers (A-303 fine OVERSHOOT at 0.80) while A-101, A-202 (and A-303) are REACHED at 0.70
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'fine_over_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 NOT_REACHED(A-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-202@150', 'A-303@135', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state A@7/10: NOT_REACHED -> COMPARABLE [K1]', "TEST list : [] -> [('A', 101, 150), ('A', 202, 150), ('A', 303, 135)] [K2]"]
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7b seed 303 of F triggers (F-303 NEVER at 0.80, REACHED at 0.70) -> ST21 with no NOT_RUN by c
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-303': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER)
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  NOT_RUN L-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  NOT_RUN L-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  NOT_RUN L-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 NEVER)]
+  method state F: 0.70 COMPARABLE | 0.80 NOT_REACHED(F-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state F@7/10: NOT_REACHED -> COMPARABLE [K1]']
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S8 a_q falls back below 0.50 after the switch (F-101): fine checks continue
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-101': 'fall_below_050'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=180 a=113/160=0.7063, 0.80 REACHED s_t=201 a=389/480=0.8104 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@180', 'F-101@201', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS'] [cases: steps 1-12, no early end]; unique: True; revision-1 text read literally: ['PASS']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: False)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7n (i) A-303 NEVER at 0.80 but REACHED at 0.70 (A-101, A-202 REACHED)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER)
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 NOT_REACHED(A-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'L-F@7/10', 'L-F@4/5']
+  TEST list: ['A-101@150', 'A-202@150', 'A-303@195', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state A@7/10: NOT_REACHED -> COMPARABLE [K1]', "TEST list : [] -> [('A', 101, 150), ('A', 202, 150), ('A', 303, 195)] [K2]"]
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7o (i) A-303 OVERSHOOT at 0.70 and at 0.80 (coarse jump to 0.86)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'coarse_jump_086'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583, 0.80 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 OVERSHOOT) | 0.80 NOT_REACHED(A-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7z (i) A-303 NEVER at 0.70 and 0.80 (stays below 0.50)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'never_050'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 NOT_REACHED(NEVER), 0.80 NOT_REACHED(NEVER)
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 NEVER) | 0.80 NOT_REACHED(A-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7y (i) A-303 NEVER at 0.70 and 0.80 after fine checks (max 0.68)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'never_070'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 NOT_REACHED(NEVER), 0.80 NOT_REACHED(NEVER)
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 NEVER) | 0.80 NOT_REACHED(A-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7x (i) A-303 triggers (fine OVERSHOOT at 0.80); A-101 OVERSHOOT at 0.70 (REACHED at 0.80)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'fine_over_080', 'A-101': 'coarse_over_070'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=187/240=0.7792, 0.80 REACHED s_t=135 a=4/5=0.8000 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-101 OVERSHOOT) | 0.80 NOT_REACHED(A-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7w (i) A-303 triggers (NEVER at 0.80); A-202 OVERSHOOT at 0.70 at a fine check
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'never_080', 'A-202': 'fine_over_070'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 NOT_REACHED(OVERSHOOT) s_t=153 a=91/120=0.7583, 0.80 REACHED s_t=180 a=77/96=0.8021 | 303: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER)
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-202 OVERSHOOT) | 0.80 NOT_REACHED(A-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7L (i) L-303 triggers (fine OVERSHOOT at 0.80), A comparable
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'L-303': 'fine_over_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 COMPARABLE | 0.80 NOT_REACHED(L-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5', 'L-F@7/10']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-202@150', 'L-303@135']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'NOT_REACHED'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: NONE (finding G2 of revision 1)
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state L@7/10: NOT_REACHED -> COMPARABLE [K1]', "TEST list : [] -> [('L', 101, 150), ('L', 202, 150), ('L', 303, 135)] [K2]"]
+  revision-1 program's termination-check line: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7AL (i) A-303 and L-303 both trigger -> ST22 although A and L are comparable at 0.70
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'fine_over_080', 'L-303': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 NOT_REACHED(A-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 NOT_REACHED(L-303 NEVER)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST22; DEV comparisons (6.8 item 5): ['A-F@7/10', 'L-F@7/10']
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state A@7/10: NOT_REACHED -> COMPARABLE [K1]', 'method state L@7/10: NOT_REACHED -> COMPARABLE [K1]']
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7c (i) A-303 triggers and L EXCLUDED -> ST22; A comparable at 0.70
+  input: L selection {'1e-4': 'never_050', '3e-4': 'coarse_jump_086'}; main {'A-303': 'fine_over_080'}
+  L selection: choice EXCLUDED; segments: ['3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  L: 101: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 202: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 303: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 NOT_REACHED(A-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED) | 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST22; DEV comparisons (6.8 item 5): ['A-F@7/10']
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state A@7/10: NOT_REACHED -> COMPARABLE [K1]']
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7bo (i) F-303 triggers with OVERSHOOT at 0.70 too -> ST21; F not comparable at 0.70
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-303': 'coarse_jump_086'}
+  L selection: choice 3e-4; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583, 0.80 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN L-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN L-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN L-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  method state F: 0.70 NOT_REACHED(F-303 OVERSHOOT) | 0.80 NOT_REACHED(F-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7FA (i) F-303 triggers (fine OVERSHOOT at 0.80, REACHED at 0.70) and L EXCLUDED -> ST21
+  input: L selection {'1e-4': 'never_050', '3e-4': 'never_080'}; main {'F-303': 'fine_over_080'}
+  L selection: choice EXCLUDED; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 202: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 303: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED)
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-303 OVERSHOOT)]
+  method state F: 0.70 COMPARABLE | 0.80 NOT_REACHED(F-303 OVERSHOOT)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED) | 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ['method state F@7/10: NOT_REACHED -> COMPARABLE [K1]', "NOT_RUN set : [('L', 101), ('L', 202), ('L', 303)] -> [] [K3]"]
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S2b (ii) A-101 triggers (fine OVERSHOOT at 0.80) although REACHED at 0.70 -> A-202, A-303 NOT_RUN
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-101': 'fine_over_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583 | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  NOT_RUN A-202 [10 c: method early end, trigger A-101 at 0.80 OVERSHOOT]
+  NOT_RUN A-303 [10 c: method early end, trigger A-101 at 0.80 OVERSHOOT]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 OVERSHOOT, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S2c (ii) A-202 triggers (NEVER at 0.80, REACHED at 0.70) -> A-303 NOT_RUN
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER) | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  NOT_RUN A-303 [10 c: method early end, trigger A-202 at 0.80 NEVER]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 NOT_REACHED(A-303 NOT_RUN) | 0.80 NOT_REACHED(A-202 NEVER, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  stop code None; DEV comparisons (6.8 item 5): ['L-F@7/10', 'L-F@4/5']
+  TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S2d (ii) L-101 triggers (NEVER at 0.80, REACHED at 0.70) -> L-202, L-303 NOT_RUN
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'L-101': 'never_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '5', '6', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  A: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 303: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083
+  L: 101: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER) | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN L-202 [10 c: method early end, trigger L-101 at 0.80 NEVER]
+  NOT_RUN L-303 [10 c: method early end, trigger L-101 at 0.80 NEVER]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE   (revision-1 program: 0.70 COMPARABLE | 0.80 COMPARABLE)
+  method state L: 0.70 NOT_REACHED(L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NEVER, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code None; DEV comparisons (6.8 item 5): ['A-F@7/10', 'A-F@4/5']
+  TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'NOT_REACHED'}; final status: decided on TEST (9.7 item 3)
+  termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check (Owner does not approve TEST): ['PASS_EARLY_STOP'] [cases: b,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S4b (ii)+(iii) F-101 triggers (fine OVERSHOOT at 0.80, REACHED at 0.70) -> F-202, F-303 NOT_RUN -> ST21
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-101': 'fine_over_080'}
+  L selection: choice 3e-4; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=135 a=17/24=0.7083, 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583 | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  NOT_RUN F-202 [10 c: method early end, trigger F-101 at 0.80 OVERSHOOT]
+  NOT_RUN F-303 [10 c: method early end, trigger F-101 at 0.80 OVERSHOOT]
+  NOT_RUN L-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  NOT_RUN L-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  NOT_RUN L-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-101 OVERSHOOT)]
+  method state F: 0.70 NOT_REACHED(F-202 NOT_RUN, F-303 NOT_RUN) | 0.80 NOT_REACHED(F-101 OVERSHOOT, F-202 NOT_RUN, F-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN) | 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: none
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S4x (iii) F-202 NEVER -> ST21 with L EXCLUDED: A seeds NOT_RUN, L seeds stay EXCLUDED
+  input: L selection {'1e-4': 'never_050', '3e-4': 'coarse_jump_086'}; main {'F-202': 'never_080'}
+  L selection: choice EXCLUDED; segments: ['3', '4', '7']
+  F: 101: 0.70 REACHED s_t=150 a=169/240=0.7042, 0.80 REACHED s_t=180 a=97/120=0.8083 | 202: 0.70 REACHED s_t=195 a=337/480=0.7021, 0.80 NOT_REACHED(NEVER) | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  A: 101: 0.70 NOT_RUN, 0.80 NOT_RUN | 202: 0.70 NOT_RUN, 0.80 NOT_RUN | 303: 0.70 NOT_RUN, 0.80 NOT_RUN
+  L: 101: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 202: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED) | 303: 0.70 NOT_REACHED(EXCLUDED), 0.80 NOT_REACHED(EXCLUDED)
+  NOT_RUN A-101 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN A-202 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN A-303 [ST21 (stop code ST21; F not comparable at 0.80; trigger F-202 NEVER)]
+  NOT_RUN F-303 [10 c: method early end, trigger F-202 at 0.80 NEVER]
+  method state F: 0.70 NOT_REACHED(F-303 NOT_RUN) | 0.80 NOT_REACHED(F-202 NEVER, F-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state A: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN) | 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  method state L: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED) | 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)   (revision-1 program: 0.70 NOT_REACHED | 0.80 NOT_REACHED)
+  stop code ST21; DEV comparisons (6.8 item 5): none
+  TEST list: empty
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check (Owner approves TEST; not asked, stop code): ['PASS_EARLY_STOP'] [cases: a,c]; unique: True; revision-1 text read literally: ['PASS_EARLY_STOP']
+  termination check after a crash without stop code: ['FAIL'] [crash (case (c) condition also true: True)]
+  revision-1 program -> revision-2 program differences: ["NOT_RUN set : [('L', 101), ('L', 202), ('L', 303)] -> [] [K3]"]
+  revision-1 program's termination-check line: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+=== B2x. the copies are verbatim (source of the revision-1 program read from the audited tree) ===
+  decide        copied verbatim from da_rev1_r1_b_stoprules.py: True
+  run_schedule  copied verbatim from da_rev1_r1_b_stoprules.py: True
+  validate      copied verbatim from da_rev1_r1_b_stoprules.py: True
+  seed_status   copied verbatim from da_rev1_r1_b_stoprules.py: True
+  grid          copied verbatim from da_rev1_r1_b_stoprules.py: True
+  curve         copied verbatim from da_rev1_r1_b_stoprules.py: True
+
+=== B3a. the revision-1 enumeration (per method: RRR, X, RX, RRX with X in {OVERSHOOT, NEVER} at 0.80, REACHED at 0.70; L selection 3 x 3) ===
+  decide_rev1 reproduces the revision-1 stdout: combinations 3087; G2 20; G1 2646; classes {('ST21', 'PASS_EARLY_STOP'): 2646, ('ST22', 'PASS_EARLY_STOP'): 348, (None, 'PASS if steps 10-12 run'): 33, (None, 'PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph'): 20, (None, 'PASS_EARLY_STOP'): 40}
+  equal to da_rev1_r1_b_stoprules_stdout.txt (3087; 20; 2646; class counts): True
+  combinations 3087
+  revision-2 invariant violations: 0 
+  differences revision-1 program -> revision-2 program, by kind (K1 = 0.70 state of a method ended by seed 303 with all three REACHED at 0.70;
+    K2 = TEST list gains exactly those 0.70 checkpoints, no stop code; K3 = L seeds not NOT_RUN under ST21 with L EXCLUDED; UNEXPECTED = anything else):
+    K1         method state           1078   e.g. F ('R', 'R', 'R') A ('R', 'R', 'R') L ('R', 'R', 'O') Lsel ('R', 'R')
+    K2         TEST list                20   e.g. F ('R', 'R', 'R') A ('R', 'R', 'R') L ('R', 'R', 'O') Lsel ('R', 'R')
+    K3         NOT_RUN set            1176   e.g. F ('O',) A ('R', 'R', 'R') L ('R', 'R', 'R') Lsel ('O', 'O')
+  methods whose 0.70 state became COMPARABLE (K1), by (method, stop code): {('A', 'ST22'): 116, ('A', None): 10, ('F', 'ST21'): 882, ('L', 'ST22'): 60, ('L', None): 10}
+  termination check (audited text), per (stop code, Owner TEST decision, permitted conclusions, cases):
+    stop ST21  Owner -        -> ['PASS_EARLY_STOP']    cases a,c                        : 2646
+    stop ST22  Owner -        -> ['PASS_EARLY_STOP']    cases a,c                        : 348
+    stop None  Owner approve  -> ['PASS']               cases steps 1-12, no early end   : 33
+    stop None  Owner approve  -> ['PASS_EARLY_STOP']    cases c                          : 60
+    stop None  Owner deny     -> ['PASS_EARLY_STOP']    cases b                          : 33
+    stop None  Owner deny     -> ['PASS_EARLY_STOP']    cases b,c                        : 60
+  termination check unique (exactly one of PASS / PASS_EARLY_STOP / FAIL): 3180 of 3180; not unique: 0
+  after a crash without stop code: {(('FAIL',), 'crash (case (c) condition also true: False)'): 33, (('FAIL',), 'crash (case (c) condition also true: True)'): 3054}
+  revision-1 text read literally (for comparison): {'unique (same as rev2)': 3160, 'none (differs from rev2)': 20}
+  alternative reading of case (c) (second clause alone, not supported by the text): non-unique 28 {('PASS', 'PASS_EARLY_STOP'): 28}; e.g. (('R', 'R', 'R'), ('R', 'R', 'R'), ('R', 'R', 'R'), ('O', 'O'), 'approve')
+
+=== B3b. extended enumeration: seeds before the trigger in {R = REACHED at both t, r = OVERSHOOT at 0.70 / REACHED at 0.80};
+          trigger in {O = fine OVERSHOOT at 0.80 / REACHED 0.70, N = NEVER at 0.80 / REACHED 0.70, J = OVERSHOOT at both, Z = NEVER at both};
+          per method 36 outcome sequences; L selection {both REACHED, only 1e-4 REACHED, EXCLUDED} ===
+  combinations 139968
+  revision-2 invariant violations: 0 
+  differences revision-1 program -> revision-2 program, by kind (K1 = 0.70 state of a method ended by seed 303 with all three REACHED at 0.70;
+    K2 = TEST list gains exactly those 0.70 checkpoints, no stop code; K3 = L seeds not NOT_RUN under ST21 with L EXCLUDED; UNEXPECTED = anything else):
+    K1         method state          10656   e.g. F ('R', 'R', 'R') A ('R', 'R', 'R') L ('R', 'R', 'O') Lsel ('R', 'R')
+    K2         TEST list               512   e.g. F ('R', 'R', 'R') A ('R', 'R', 'R') L ('R', 'R', 'O') Lsel ('R', 'R')
+    K3         NOT_RUN set           36288   e.g. F ('O',) A ('R', 'R', 'R') L ('R', 'R', 'R') Lsel ('O', 'N')
+  methods whose 0.70 state became COMPARABLE (K1), by (method, stop code): {('A', 'ST22'): 1472, ('A', None): 256, ('F', 'ST21'): 7776, ('L', 'ST22'): 896, ('L', None): 256}
+  termination check (audited text), per (stop code, Owner TEST decision, permitted conclusions, cases):
+    stop ST21  Owner -        -> ['PASS_EARLY_STOP']    cases a,c                        : 108864
+    stop ST22  Owner -        -> ['PASS_EARLY_STOP']    cases a,c                        : 20608
+    stop None  Owner approve  -> ['PASS']               cases steps 1-12, no early end   : 3328
+    stop None  Owner approve  -> ['PASS_EARLY_STOP']    cases c                          : 7168
+    stop None  Owner deny     -> ['PASS_EARLY_STOP']    cases b                          : 3328
+    stop None  Owner deny     -> ['PASS_EARLY_STOP']    cases b,c                        : 7168
+  termination check unique (exactly one of PASS / PASS_EARLY_STOP / FAIL): 150464 of 150464; not unique: 0
+  after a crash without stop code: {(('FAIL',), 'crash (case (c) condition also true: False)'): 3328, (('FAIL',), 'crash (case (c) condition also true: True)'): 136640}
+  revision-1 text read literally (for comparison): {'unique (same as rev2)': 146368, 'none (differs from rev2)': 4096}
+  alternative reading of case (c) (second clause alone, not supported by the text): non-unique 3326 {('PASS', 'PASS_EARLY_STOP'): 3326}; e.g. (('R', 'R', 'R'), ('R', 'R', 'R'), ('R', 'R', 'R'), ('O', 'N'), 'approve')
+
+=== B4. damage values in the decisions ===
+  identifiers of damage quantities in decide_rev2 / seed_status / validate / term_classes: []
+  metamorphic check (random damage values attached to every check, every scenario): all identical: True
+  protocol text: '判定只用学习量检查的 a_q(DEV),由程序执行,不看任何损伤数值' present: True; 10 b 'only DEV (a_q), no damage' present: True
+
+=== B5. auditor's reading: open points ===
+  R2-1 section 14 (iii) still says '未运行的主实验种子逐条列为 NOT_RUN' (True) without the L-EXCLUDED carve-out that item 4c wrote into
+       6.8 item 2 and 9.6 (L seeds stay NOT_REACHED, reason EXCLUDED); TARGET_SPACE segments.termination_check says 'seeds not run as NOT_RUN' (True).
+       The specific clauses (6.8 item 2, 9.6, segments.ST21) decide the label; (iii) is the termination-check listing. Wording only;
+       the same tension already existed for L EXCLUDED without ST21 in revision 1. No decision (comparability, TEST list, stop, final) depends on it.
+  R2-2 case (c) clause '有种子为 NOT_REACHED 或 NOT_RUN' is always true once a method early end occurred (the trigger seed is NOT_REACHED
+       at 0.80), so case (c) = 'a method early end occurred'; it now covers the 303-trigger runs (revision-1 finding G2 closed).
+       Read as a separate condition (alternative reading above) it would also cover runs with only a 0.70 NOT_REACHED or L EXCLUDED and
+       overlap PASS; the text does not support that reading (one case headed by the early end; the PASS sentence excludes early ends only).
+  R2-3 after an early end by seed 303 a method can be comparable at 0.70 and not at 0.80; under ST21 (F-303) or ST22 (A-303 / L-303)
+       that 0.70 state is recorded (6.8 item 3) and, under ST22, an A-F or L-F comparison at 0.70 can be computed on DEV (6.8 item 5),
+       while the TEST list stays empty (6.8 item 6, '此时 TEST 清单为空') and the final status is NOT_REACHED. Consistent with the text.
+  revision-1 findings G1 (ST21 seeds not listed as NOT_RUN in 6.8/9.6), G2 (case (c) wording), G3 ('两种情形'): closed by items 4c, 4b, 4a: True
+
+findings: ["R2-1 MINOR: section 14 (iii) / TARGET_SPACE segments.termination_check 'seeds not run as NOT_RUN' lack the L-EXCLUDED carve-out of 6.8 item 2 / 9.6 (wording; pre-existing)"]
+problems: 0 []
+RESULT: PASS (corrected rules decided from (q, a_q) alone; differences from the revision-1 program limited to K1/K2 (0.70 after a 303 trigger) and K3 (item 4c label); termination class unique)
+exit=0
