@@ -85,3 +85,46 @@ code-reviewer:PASS(0 BLOCKER、1 MAJOR、13 MINOR);data-auditor:**BLOCK**(只作
 - 第 2 轮:B2-1(data-auditor 的 BLOCK,未修)、B2-2(试跑上限偏离 Task Order 第 7 项,未修;需 Owner 决定数值)、B2-5、B2-7、B2-8(在本版沿用 v1 的解释 V1-I34、V1-I35,属 9 项之外)、B2-11、B2-18。
 - F3 中以“设备全名 + 主机名”判定同一台机器;云容器重启后主机名可能改变,此时按第 10 节第 1 步重做试跑(每次上限 0.5 小时)。
 - 第 12 节的耗时常数来自 `NVIDIA A100-SXM4-80GB`;若租用 PCIe 版,实际耗时可能更长,正式运行以预检实测值代入 ST11。
+
+## 4. 修订 1(Review Gate 第 1 次修订要求;暂存树 `1154ce89a3b6118c9f118ad4302d08a1894be167`,修订提交 `31bee3f`)
+
+本节写于修订 1 的报告提交;第 1–3 节保持原样。依据:`tasks/E1V1B_REVIEW_GATE_REVISION_1.md` 第二部分第 2 条(只修 BLOCKER 与实质性 MAJOR,其余登记)与第一部分第 10 项(其余登记的 MINOR 不修)。来源记法:`Rev1-CR m<n>` = `reviews/tree-1154ce89a3b6/code-reviewer_rev1_r1.md` 中第 n 个 MINOR(按出现顺序);`Rev1-DA G<n>` = 同目录 `data-auditor_rev1_r1.md` 第 B 部分的 G<n>。
+
+### 4.1 修订前登记的项
+
+| # | 处理 |
+|---|---|
+| B2-1 | 由修订 1 第 8 项修正(`TARGET_SPACE.json: reported_values` 与 `compute_matching.recorded`);data-auditor 第 D3 项核对通过 |
+| B2-2 | 由修订 1 第 9 项修正(每次 0.5 小时;同一台机器上只做一次;换机重做须 Owner 批准 `gpu_trial_redo`) |
+| B1-2 | 修订 1 第 10 项:E6(含 G0.9 不适用)接受;条文未改 |
+| B1-15 | 修订 1 第 10 项:S_max 读作包含该步的检查,接受(S_max 现为 240 步);条文未改 |
+| 第 3 节的其它事项 | 第 10 项:F4(E6)接受;以主机名判定同一台机器(E11)接受;沿用 V1-I34、V1-I35(E10,B2-8 的实质)接受;data-auditor 的写入目录按 V1-22 接受;SXM4 的说明保留。其余登记的条目(含 B2-8 中 R 表未标注的部分、B2-11、B2-12)按第 10 项不修,继续登记 |
+
+### 4.2 修订 1 第 1 轮登记
+
+code-reviewer:PASS(0 BLOCKER、0 MAJOR、13 MINOR);data-auditor:PASS(只作参考,`metrix/CLAUDE.md` 第 10 节;3 处 MINOR 措辞 G1–G3,3 条说明 G4–G6)。没有 BLOCKER 或 MAJOR,因此没有修改,没有第 2 轮。
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| C1-1 | Rev1-CR m1;Rev1-DA G3 | 协议第 14 节“提前结束”末句 | 情形已扩为 (a)(b)(c) 三种,末句仍写“不属于以上两种情形,结论为 FAIL” | 登记(同段“这三种情形下”与“下一条的三种情形”已改,含义唯一) |
+| C1-2 | Rev1-CR m2 | 协议第 10 节第 a 款;第 T 步 | 第 a 款把段 T 列为“正式运行”的一段,第 T 步写“不属于正式运行”(第 a 款照搬修订要求第 11a 项) | 登记 |
+| C1-3 | Rev1-CR m3 | 协议第 12、15 节;`TARGET_SPACE.json: gpu`;`reports/authoring/compute_estimate_v1b.py` | “t_chk ≤ 25.37 秒时 ST11 不触发”向上舍入,方向不安全;精确上限约 25.367 秒,t_chk = 25.37 秒时 E ≈ 9.1883 小时 > 9.1875 小时 | 登记;报告第 4.3 节写明精确值;只影响规划说明,不影响 ST11 公式 |
+| C1-4 | Rev1-CR m4 | 协议第 12 节预期值;`TARGET_SPACE.json: gpu.expected_hours_reference`;估算脚本 | 预期值的两种 L 情形与本版规则不自洽:“L 只有粗检”必然使 L 为 EXCLUDED,段 6 不运行;主实验 L 第一个种子 NEVER 时其余为 NOT_RUN | 登记;只供参考,不进门槛;报告第 4.4 节说明 |
+| C1-5 | Rev1-CR m5 | 协议第 6.3 节“共 9 次”;`TARGET_SPACE.json: seeds.use` | 没有注明方法内提前结束时有 NOT_RUN 的种子(第 11 节与 `counts` 已注明“都是上限”) | 登记 |
+| C1-6 | Rev1-CR m6 | 沿用的 v1 第 9.7 节第 4 条;第 13 节 ST21、ST22 | 第 9.7 节没有指向 ST21、ST22;两行 ST 已写“由本行规定”,不矛盾 | 登记 |
+| C1-7 | Rev1-CR m7 | 协议第 10 节第 a 款末句;`TARGET_SPACE.json: segments` | “每种方法内按种子 101、202、303 的顺序”是 Executor 的补充(第 11a 项只给段 4 写了种子顺序);判定 NOT_RUN 需要 | 登记,交 Review Gate 确认 |
+| C1-8 | Rev1-CR m8 | 协议第 R 节 | “文件头、路径约定”一行没有登记修订 1 对“记号”的改动;F@d0 派生一行仍写“请 Review Gate 确认”(第 10 项已接受,第 17 节已记录);9.4 一行排在 9.3 之前 | 登记(第 10 项:不改条文) |
+| C1-9 | Rev1-CR m9 | 协议第 V 节第 6 项与“确定性”一段 | 余量按 30 步区间的平均速率论证;按同一批记录,F 种子 101、202 若第 105 步仍 < 0.50,会在第 120 步的粗检同时转入细检并越过 0.70,a_120 − 0.70 为 0.0333 与 0.0479(后者离 OVERSHOOT 只差 2/480);若确定性成立两值事先已知且 ≤ 0.05,且只涉及次要的 0.70 | 登记;可写入第 6 项的局限 |
+| C1-10 | Rev1-CR m10 | `reports/revision1/rev1_target_edits.py`;`reports/REVISION_1_CHANGES.md` | 编辑标签:`counts.total_training_runs` 的注(提前结束时更少)标为第 7 项,应为第 11 项;编辑 15(R 表 F@d0 一行)标为第 1 项,没有计入“只是修订记录” | 登记 |
+| C1-11 | Rev1-CR m11 | `reports/revision1/make_rev1_changes.py` | 0.90 扫描只查字面 “0.90”;逐字节比对失败时也先写出 `REVISION_1_CHANGES.md` | 登记(两位审查者另用更宽的检索核对,见报告第 3.1 节) |
+| C1-12 | Rev1-CR m12 | `reports/authoring/compute_estimate_v1b.py` | `pfv = pf` 多余的别名;各段计数与 `counts` 重复(有断言兜底);`sw_hi` 为第一个剂量点时 `max()` 对空序列报错(本数据不触发) | 登记 |
+| C1-13 | Rev1-DA G1 | 协议第 9.6 节 NOT_REACHED;第 6.8 节第 2 条 | ST21 时 A、L 都不运行;第 14 节 (iii) 与第 6.4 节第 5 条已能判定(NOT_RUN、NOT_REACHED),但第 9.6 节的列举与第 6.8 节第 2 条只为第 10 节第 c 款定义了 NOT_RUN,没有点名 ST21 | 登记 |
+| C1-14 | Rev1-DA G2 | 协议第 14 节“提前结束”情形 (c) | 写“有种子记为 NOT_RUN”;触发的是第 303 号种子且没有停止码时没有 NOT_RUN 的种子,字面上既不是 PASS 也不是 PASS_EARLY_STOP;第 10 节第 g 款、第 13 节说明段与 `TARGET_SPACE.json: segments.termination_check` 把所有方法内提前结束归入 PASS_EARLY_STOP,结论唯一 | 登记 |
+
+不计入登记的:Rev1-CR m13(差异超过 10% 须在报告中写明原因)在 `reports/REVISION_1_REPORT.md` 第 4.4 节落实;code-reviewer 标为“未验证”的一点(比对的是工作区)由 `reports/pushes/final_checks_rev1.txt`(提交前工作区与暂存区逐 blob 相同)与 data-auditor 第 (b3) 项的独立应用核对处理;data-auditor 的说明 G4(ST22 时 F 仍可比较,第 6.8 节第 6 条“此时 TEST 清单为空”优先)、G5(第 240 步之前中断不算 NEVER,由其它停止码处理)、G6(一次检查同时越过 0.70 与 0.80 时 0.70 必为 OVERSHOOT,与第 6.4 节一致)、20.13 秒一行按未取整的 20.1344 秒计算(两位小数相同)、`'%.4f'` 对恰为 5 的第 5 位小数的显示(10 个值,文档内一致),都只是说明,不需改动。
+
+修订 1 第 1 轮登记未修:14 条(C1-1 至 C1-14)。
+
+### 4.3 合计
+
+修订前登记 36 条;其中 B2-1、B2-2 由修订 1 修正,B1-2、B1-15 经修订 1 第 10 项的裁决接受;余 32 条按第 10 项不修。加修订 1 第 1 轮的 14 条,**仍登记未修 46 条**。交 Review Gate 确认的:C1-7;报告第 8 节所列各事项。
