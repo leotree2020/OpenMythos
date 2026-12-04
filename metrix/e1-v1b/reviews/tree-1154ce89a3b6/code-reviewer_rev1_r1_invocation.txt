@@ -1,0 +1,14 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 协议草案「修订 1」的第 1 轮代码审查（修订最多送审 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（草案，未冻结，没有 PROTOCOL_FROZEN）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Review Gate 对草案的审查意见与第 1 次修订要求（含 Owner 2026-12-04 的决定），原文在 metrix/e1-v1b/tasks/E1V1B_REVIEW_GATE_REVISION_1.md（以下称「修订要求」；其第一部分第 1–11 项是全部允许的改动）。修订前的草案是提交 15577d89cfddba7d8522829a4cbc2c651fac2d3f；被审查的是暂存树 1154ce89a3b6118c9f118ad4302d08a1894be167（git write-tree）。完整 diff：metrix/e1-v1b/reviews/tree-1154ce89a3b6/input_diff_15577d8_to_tree-1154ce89.patch。Executor 的逐项编辑清单（每处被替换的原句与替换后的条文，逐字）：metrix/e1-v1b/reports/REVISION_1_CHANGES.md，由 metrix/e1-v1b/reports/revision1/make_rev1_changes.py 从 rev1_protocol_edits.py、rev1_target_edits.py 生成，其 stdout 在 metrix/e1-v1b/reports/revision1/make_rev1_changes_stdout.txt（声称把这些编辑应用于 15577d8 的两个文件，结果与修订后的文件逐字节相同）。估算脚本 metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py 整体重写，输出 compute_estimate_v1b.txt。上一轮审查记录与登记：metrix/e1-v1b/reviews/tree-2ceb37be1ae0/、metrix/e1-v1b/reports/DEFERRED_MINORS.md（B2-1、B2-2 由修订要求第 8、9 项处理）。v1 协议（被修订的基础）：metrix/e1-v1/METRIX_E1V1_PROTOCOL.md。
+
+请审查：
+1. 修订后的协议与 TARGET_SPACE.json 是否逐项、正确地实现修订要求第一部分第 1–11 项（数值、规则、作用对象），有无遗漏、矛盾或新增的歧义；新条文与沿用条文（含 v1 条文）之间的一致性，特别是：两段式检查与第 6.4 节第 1–4 条、超调容差；停止规则与 S_max = 240；L 的选择规则（R 按 t = 0.80 的 REACHED）；分段执行、方法内提前结束（NOT_RUN）、ST21、ST22 与第 6.4、6.8、9.6、9.7、14 节；试跑的次数与 Owner 批准（gpu_trial_redo）与第 10 节第 T、1 步和 ST9、ST20。
+2. 修订要求第二部分第 3 条的两项专门核对：
+   (a) 全文（协议与 TARGET_SPACE.json）不再有把 0.90 当作比较点、停止条件或 L 的选择条件的句子。请写明你的检索方式（例如对 "0.90"、"0.9"、"432/480"、"456/480"、"三个比较点" 等的检索）与逐条结果及判断（F@d0、P+、Gate 0、Gate D 中的 0.90 不受影响）。
+   (b) 修订没有触及第一部分 11 项之外的条文：给出 15577d8 到被审查树的逐节差异清单（每个被改动的节、改动内容、对应修订要求的哪一项；不属于 11 项的改动逐条标出）。第 R 节修订总表与第 17 节变更记录的改动属于修订记录，请单独标出。
+3. 估算脚本 compute_estimate_v1b.py 与 make_rev1_changes.py 的 bug、死代码、可读性与合理性；脚本算出的数字与协议第 V、12、15 节及 TARGET_SPACE.json 中写出的数字是否一致（ST11 公式常数、检查次数上限算式 76 = 1 + (240 − 15)/3、E 的四个值、H 的建议值 10.5 及其规则、预期值与各段时间、磁盘）。
+
+只修 BLOCKER 与实质性 MAJOR；其余登记。输出：逐条发现（严重度 BLOCKER / MAJOR / MINOR，位置，问题，依据，建议），然后是第 2(a)、2(b) 项的核对结果，最后一行为结论：PASS 或 BLOCK。

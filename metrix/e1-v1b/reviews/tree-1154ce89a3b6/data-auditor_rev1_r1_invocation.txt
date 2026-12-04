@@ -1,0 +1,17 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审计对象：METRIX-E1-V1B 协议草案「修订 1」的第 1 轮数据审计（修订最多送审 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（草案，未冻结，没有 PROTOCOL_FROZEN）。本阶段你的 audit 目录指定为 metrix/e1-v1b/audit/（按 V1-22 的做法，由调用文字指明；Review Gate 已在修订要求第 10 项接受）。只在 metrix/e1-v1b/audit/ 下新建文件，文件名以 da_rev1_r1_ 开头；不修改、不删除任何已有文件；禁止 import、调用或复制 Executor 的检查代码（包括 metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py、metrix/e1-v1b/reports/revision1/*.py、metrix/e1-v1b/audit/v1_curves_selfcheck.py）；不执行 git add / commit / push。仓库根目录 /home/user/OpenMythos。只用 CPU；不加载模型权重；不生成、不读取任何 TEST。
+
+依据：Review Gate 对草案的审查意见与第 1 次修订要求（含 Owner 2026-12-04 的决定），原文在 metrix/e1-v1b/tasks/E1V1B_REVIEW_GATE_REVISION_1.md（以下称「修订要求」）。修订前的草案是提交 15577d89cfddba7d8522829a4cbc2c651fac2d3f；被审计的是暂存树 1154ce89a3b6118c9f118ad4302d08a1894be167（git write-tree）。完整 diff：metrix/e1-v1b/reviews/tree-1154ce89a3b6/input_diff_15577d8_to_tree-1154ce89.patch。Executor 的数字与输出：metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt；逐项编辑清单：metrix/e1-v1b/reports/REVISION_1_CHANGES.md。v1 的输入记录：metrix/e1-v1/results/runs/{F,L,A,S,Y,Z0,P+}-seed{101,202,303}.json（dose_points[].step、.acq 为精确分数）、metrix/e1-v1/results/preflight_record.json（preflight.measured_seconds）、metrix/e1-v1/reports/authoring/compute_estimate.txt（token 模型）。
+
+请用你自己新写的脚本独立完成：
+A. 独立重算修订要求第一部分第 3、4、6、7 项中的全部数字，并与协议（第 V、12、15 节）、TARGET_SPACE.json 与 Executor 输出逐项比对：
+   第 3 项：v1 中 F 与 A 六个种子在第 180 步的 Acq（都 ≥ 0.80？）。
+   第 4 项：六个种子在第 30、60、90 步的 Acq；相邻剂量点之间的最大上升量折合每 15 步（F、A 各自，含并列）；从 a_q < 0.50 出发一次粗检越过 0.70 + 0.05 所需上升量与余量。
+   第 6 项：六个种子在第 30、60、90、120、180 步的 Acq；由此推知的 s_0.70、s_0.80、q0 与停止步的区间。
+   第 7 项：ST11 公式的全部固定常数（每次训练的检查次数上限 1 + (240 − 15)/3 = 76、836 次检查、步数 4860 / 1200 / 720、31 次加载、38 次 DEV 评测、33 次保存、34 次重载、19 次完整 TEST 与 9 次事实 TEST），t_chk = 15、20.13、25、30 秒时的 E；H 的建议值（使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值，向上取到 0.5 小时）与该 H 下 ST11 不触发的 t_chk 上限；按 v1 记录推知的预期值与各段的预期 GPU 时间（按协议第 12 节写明的假设）；磁盘上限与建议值。t_chk 的 token 估算 20.13 秒也请独立重算。
+B. 核对修订要求第 11 项的每个停止条件（方法内提前结束与 NOT_RUN、ST21、ST22、L 为 EXCLUDED 不停止）都能只由已推送记录中的 a_q 序列判定：(1) 协议与 TARGET_SPACE.json: reported_values / segments 是否要求每段推送每次检查的步数 q 与 a_q 的完整序列（主实验各 run 与 L 选择）；(2) 写一个你自己的判定程序：输入每个 run 的 (q, a_q) 序列（精确分数），按协议第 6.3、6.4、6.9 节与第 10 节“分段执行与提前停止”、第 13 节 ST21、ST22 输出每个 (方法, 种子, t) 的状态、各方法的可比较状态、NOT_RUN、是否触发 ST21 / ST22 与最终状态；用若干构造的序列（含：粗检直接越过 0.70 且超调、细检中 OVERSHOOT、NEVER、F 的种子 202 在 0.80 为 NEVER、A 与 L 都不可比较、L 为 EXCLUDED 而 A 可比较、第 303 号种子触发而前两个种子在 0.70 都为 REACHED 的情形）运行，指出协议条文无法唯一判定或互相矛盾之处；(3) 判定中是否用到任何损伤数值。
+C. 修订要求第二部分第 3 条的两项：(a) 全文（协议与 TARGET_SPACE.json）不再有把 0.90 当作比较点、停止条件或 L 的选择条件的句子（写明检索方式与逐条结果）；(b) 用脚本把 15577d8 与暂存树中的协议按节（## / ### 标题）切分，列出每节是否改动，并与修订要求第 1–11 项对照，标出不属于 11 项的改动；同时独立核对 make_rev1_changes_stdout.txt 的完整性声明（把 REVISION_1_CHANGES.md 中的编辑应用于 15577d8 的文件是否得到暂存树中的文件——可以从 REVISION_1_CHANGES.md 的文本独立解析，不得 import Executor 的模块）。
+D. 三个复制的 JSON（metrix/e1-v1b/{DATA_MANIFEST,SPLIT_MANIFEST,DAMAGE_MANIFEST}.json）在暂存树中的字节仍与 v1 冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c 下的同名文件相同；暂存区相对 15577d8 的改动只在 metrix/e1-v1b/ 下；修订要求第 8 项（报告清单补入 F@d0、S、Y、Z0、P+ 训练结束时的算力记录，与协议第 11 节一致）是否已满足。
+
+输出：每个项目给出执行的命令、原始输出、与 Executor 结果或草案是否一致、不一致时的差异。脚本的完整 stdout 写入 metrix/e1-v1b/audit/ 下（文件名以 da_rev1_r1_ 开头）。最后附运行后的 `git status --short` 原始输出与运行后的 `git write-tree`，以及你写入的全部文件路径。最后一行为结论：PASS 或 BLOCK。
