@@ -45,13 +45,43 @@ R1-CR m15(Gate D 与 d0_damage 漏项)随 F5 修正,不计入登记。R1-DA D �
 
 第 1 轮登记未修:18 条(B1-1 至 B1-18)。
 
-## 2. 第 2 轮
+## 2. 第 2 轮(暂存树 `2ceb37be1ae0b31dcc114ec708ecc6c6bc551956`,修订提交 `c9695cb`)
 
-(第 2 轮审查之后,在报告提交中写入。)
+本节写于报告提交;第 2 轮之后没有修改任何交付物(协议、`TARGET_SPACE.json`、三个复制的 JSON 与 `reports/authoring/` 的脚本和输出;`c9695cb` 中这些文件与暂存树 `2ceb37be` 逐 blob 相同,`reports/pushes/final_checks.txt`)。本文件第 1 节保持第 2 轮审查时的原样(其中 F1 的“v1 第 7.2 节”是误记,见 B2-3)。
+
+code-reviewer:PASS(0 BLOCKER、1 MAJOR、13 MINOR);data-auditor:**BLOCK**(只作参考,`metrix/CLAUDE.md` 第 10 节;来自 C 项一处)。按 Task Order 第五部分第 4 项:第 2 轮之后仍有 BLOCKER → 停止修改,原样报告,交 Review Gate。因此第 2 轮的各项全部只登记,不修。来源记法:`R2-CR M1`、`R2-CR m<n>` = `reviews/tree-2ceb37be1ae0/code-reviewer_r2.md` 中的 MAJOR 与第 n 个 MINOR;`R2-DA <x>` = 同目录 `data-auditor_r2.md` 的项目。
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| B2-1 | **R2-DA C(BLOCK)** | `TARGET_SPACE.json: reported_values`(runs 一项)、`compute_matching.recorded` | v1 清单对每次训练都报 compute accounting;本版只写 “at every check and s_t”,F@d0、S、Y、Z0、P+ 训练结束时的算力记录不在清单上(协议第 11 节仍要求记录);这句在第 1 轮的树中已存在 | **未修,交 Review Gate**。data-auditor 给出的改法:改为 “compute accounting at every check, every s_t and at the end of F@d0, S, Y, Z0, P+”,`compute_matching.recorded` 同步 |
+| B2-2 | **R2-CR M1(MAJOR)** | 协议第 10 节第 T 步与第 1 步、ST9、第 12 节;`TARGET_SPACE.json: gpu_trial` | F3 把试跑上限改为“每次 0.5 小时,重做的试跑各自计”,重做次数没有上限,H 之外的 GPU 总时间没有数值上限,偏离 Task Order 第 7 项的“上限 0.5 小时”(GPU 预算是 Owner 的事项);第 12 节第 366 行仍写“上限 0.5 小时(ST20)”,与“每次”不一致 | **未修,交 Review Gate 与 Owner**。审查给出的改法:所有试跑合计 0.5 小时,或限定重做次数,或每次重做须 Owner 批准入库 |
+| B2-3 | R2-CR m1、m2 | 协议文件头“记号”;本文件 F1 | 例外条款的例子位置应为 v1 第 7.1 节(D2“数据集”一条),不是第 7.2 节;本文件 F1 同样误记 | 登记(例外条款本身是通用规则,不影响执行) |
+| B2-4 | R2-CR m3 | `TARGET_SPACE.json: reported_values`(ST10 一项);协议第 10 节第 11 步 | V1-I35 前置核对的数值列在第 10 步的 `st10_record.json`,但核对在第 11 步;field 一栏没有对应字段;V1-I35 核对不通过时不写记录 | 登记 |
+| B2-5 | R2-CR m4 | 协议第 10 节第 2、11 步,第 9.6、14 节 | V1-I34、V1-I35 的停止是不带停止码的 BLOCKED,按第 14 节(同 V1-I33)终止前核对只能判 FAIL;试跑的同类判定(ST20)有停止码,处理不对称 | 登记,交 Review Gate(与 V1-I33、V1-I34 原文一致) |
+| B2-6 | R2-CR m5;R2-DA D(说明) | 协议第 10 节第 2 步 | 写“与 V1-I34 相同”,但预检评测走 s_t 的代码路径(含保存)、第 20 步与评测之间多了一次学习量检查、V1-I34 的两个峰值计数窗口没有写出,检查归入哪个窗口没有写明 | 登记 |
+| B2-7 | R2-CR m6;R2-DA D(说明) | 协议第 6.8、10、14 节 | 引用 V1-I17、V1-I33、V1-I34、V1-I35 时只给文件路径,没有固定提交或哈希,`interpretations.py` 不在 ST12(2) 的比对范围内;草案只写“相同”,没有复述原文细节(“the larger of the two windows”“(exact)”“TEST does not count as begun”等) | 登记,交 Review Gate |
+| B2-8 | R2-CR m7 | 协议第 R 节第 10 节一行;本文件第 3 节 | 写入 V1-I34、V1-I35 不属于 9 项(v1 中作用范围为“E1-V1 until its end”);R 表没有标为 9 项之外沿用 v1 的解释,也没有列入交 Review Gate 确认的事项 | 登记;列入第 3 节 |
+| B2-9 | R2-CR m8 | 协议第 R 节 F@d0 一行 | “训练次数 21 → 26”中只有 3 次来自 F@d0,另 2 次是 L 选择(第 3 项) | 登记 |
+| B2-10 | R2-CR m9 | 协议第 13 节 ST9 的替换句 | 新写的条文仍写“本次 E1-V1”,按记号一栏的规则(只适用于沿用条文)字面上指 v1 | 登记 |
+| B2-11 | R2-CR m10 | 协议第 0、10、12 节,ST9 | 主机名只在第 1 步与 ST9 换机时核对;之后设备全名相同、主机名不同(例如容器重启)时没有任何核对 | 登记,交 Review Gate |
+| B2-12 | R2-CR m11 | 协议第 10 节第 T 步、ST9;`TARGET_SPACE.json` | 允许重做试跑后,多次试跑的记录文件名固定,没有规定如何存放、如何标识“最近一次通过的试跑记录” | 登记 |
+| B2-13 | R2-CR m12 | 本文件 B1-1 | B1-1 依据的 `reports/AUTHORING_REPORT.md` 在被审查的树中不存在 | 该文件在报告提交中补齐(第 5 节为改动清单);R 表本身未改 |
+| B2-14 | R2-CR m13 | 本文件 B1-11 | B1-11 的理由引 data-auditor 第 1 轮的 20/20,本轮原句增加到 21 条 | data-auditor 第 2 轮以冻结提交的字节复核 21/21 OK(`audit/da_r2_b_quotes_stdout.txt`);登记 |
+| B2-15 | R2-DA C(措辞收窄) | `TARGET_SPACE.json: reported_values`(预检一项) | v1 的 “peak memory” 不带限定;本版只点名训练中 DEV 评测的峰值与 0.80 判定,“加载 + 20 步”的窗口只通过 V1-I34 原文间接包含 | 登记 |
+| B2-16 | R2-DA C(泛化) | `TARGET_SPACE.json: reported_values`(N 与选择冻结记录两项) | “D1-all / D1-diff / D1-same levels” 写为 “D1 levels”;“G-D5 Spearman correlation” 写为 “G-D5”(含义上覆盖) | 登记 |
+| B2-17 | R2-DA D(说明) | 协议第 10 节第 2 步 | 第 2 步多做的学习量检查的显存归入 V1-I34 的哪个窗口没有写明(与 B2-6 同一处) | 登记 |
+| B2-18 | R2-DA A–E(范围) | — | 第 2 轮的 A、B、D、E 四项与草案和 Executor 一致;data-auditor 定义第 1–4 项中需要生成数据文件的检查本轮仍未重跑(同 B1-18) | 登记,交 Review Gate 知悉 |
+
+第 2 轮登记未修:18 条(B2-1 至 B2-18;其中 data-auditor 的 BLOCK 1 条、code-reviewer 的 MAJOR 1 条)。
+
+## 2a. 合计
+
+登记未修 36 条(第 1 轮 18 条,第 2 轮 18 条)。其中仍开着的:data-auditor 第 2 轮的 BLOCK(B2-1)与 code-reviewer 第 2 轮的 MAJOR(B2-2),都交 Review Gate。
 
 ## 3. 交 Review Gate 决定或确认的事项
 
 - data-auditor 的写入目录:其定义只列 `metrix/e1-pilot/audit/` 与 `metrix/e1-v1/audit/`;本阶段由调用文字指定为 `metrix/e1-v1b/audit/`(沿用 v1 撰写阶段经 Review Gate 接受的做法 V1-22;两个 agent 定义没有修改)。
 - F4(F@d0 的单独训练,派生改动)、B1-2(G0.9 不适用)、B1-4、B1-5、B1-15、B1-17、B1-18。
+- 第 2 轮:B2-1(data-auditor 的 BLOCK,未修)、B2-2(试跑上限偏离 Task Order 第 7 项,未修;需 Owner 决定数值)、B2-5、B2-7、B2-8(在本版沿用 v1 的解释 V1-I34、V1-I35,属 9 项之外)、B2-11、B2-18。
 - F3 中以“设备全名 + 主机名”判定同一台机器;云容器重启后主机名可能改变,此时按第 10 节第 1 步重做试跑(每次上限 0.5 小时)。
 - 第 12 节的耗时常数来自 `NVIDIA A100-SXM4-80GB`;若租用 PCIe 版,实际耗时可能更长,正式运行以预检实测值代入 ST11。
