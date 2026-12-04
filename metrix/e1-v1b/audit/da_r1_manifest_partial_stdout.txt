@@ -1,0 +1,51 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:05:05Z
+$ python3 -I metrix/e1-v1b/audit/da_r1_manifest_partial.py
+# data-auditor round 1: supplementary G (templates, L1, L2, split structure from DEV records)
+normalization rule (manifest): replace {E} by <ENTITY> and {A} by <ANSWER>, lowercase, replace every character outside [a-z0-9<> ] by a space, collapse spaces
+identity rule (manifest): normalized_sha256 of every template; template_set_sha256 = SHA-256 of the sorted normalized_sha256 values joined by '\n'
+templates: 32; by set {'TRAIN': 4, 'DEV': 8, 'TEST': 12, 'Y': 8}
+
+## G1 template hashes
+   OK  normalized strings equal manifest (differences 0 of 32)
+   OK  normalized_sha256 equal manifest (differences 0 of 32)
+   template_set_sha256 mine 2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f
+   template_set_sha256 manifest 2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f
+   OK  template_set_sha256 equal manifest (and the value in metrix/e1-v1/PROTOCOL_FROZEN)
+
+## G2 L1 and L2 on templates
+   L1 DEV & TEST: shared normalized hashes 0
+   L1 DEV & TRAIN: shared normalized hashes 0
+   L1 DEV & Y: shared normalized hashes 0
+   L1 TEST & TRAIN: shared normalized hashes 0
+   L1 TEST & Y: shared normalized hashes 0
+   L1 TRAIN & Y: shared normalized hashes 0
+   OK  L1 duplicates across sets = 0 (limit 0; manifest authoring_result {'duplicate_normalized_hashes': 0})
+   L2 max Jaccard (word 4-grams, pairs from different sets) 0.2000 between capital.TRAIN.1 and capital.DEV.1
+   OK  L2 max 0.2000 <= limit 0.25 (manifest authoring_result {'max': 0.2})
+
+## G3 split structure in committed DEV records (n_dev_record.json and the 9 curve runs; no TEST)
+   N: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  N: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   F-seed101@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  F-seed101@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   F-seed202@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  F-seed202@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   F-seed303@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  F-seed303@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   L-seed101@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  L-seed101@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   L-seed202@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  L-seed202@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   L-seed303@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  L-seed303@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   A-seed101@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  A-seed101@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   A-seed202@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  A-seed202@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   A-seed303@pass1: facts 320 {'L': 240, 'U': 80}; cells 16 (relation x stratum x class); questions/fact [2]; templates used 8 all DEV True; candidates/question {4: 640}; same fact set as N True
+   OK  A-seed303@pass1: 240 learned + 80 unread, disjoint, 8 cells x (30 L + 10 U), 2 DEV questions per fact on DEV templates, 4 candidates
+   L5 (fact_id part): learned and unread fact_id sets are disjoint by construction of the prefix; string-level L5 and candidate feasibility need facts.jsonl / candidates.json, which are not in the repository
+
+PROBLEMS: 0
+RESULT: OK
+exit=0

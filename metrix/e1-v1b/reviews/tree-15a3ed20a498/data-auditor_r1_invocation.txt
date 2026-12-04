@@ -1,0 +1,16 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审计对象：METRIX-E1-V1B 协议草案的第 1 轮数据审计（共最多 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（草案，未冻结，没有 PROTOCOL_FROZEN）。本阶段你的 audit 目录指定为 metrix/e1-v1b/audit/（你的定义只列出 e1-pilot 与 e1-v1 的 audit/；按 v1 撰写阶段经 Review Gate 接受的做法 V1-22，由调用文字指明当前阶段的目录；本条会登记给 Review Gate）。只在 metrix/e1-v1b/audit/ 下新建文件，文件名以 da_r1_ 开头；不修改、不删除任何已有文件（含 metrix/e1-v1b/audit/v1_curves_selfcheck.py 与 .txt，那是 Executor 的脚本，禁止 import、调用或复制）；不执行 git add / commit / push。仓库根目录 /home/user/OpenMythos。只用 CPU；不加载模型权重；不生成、不读取任何 TEST（v1 的 TEST 从未生成）。
+
+本次待提交的改动（暂存区，git write-tree = 15a3ed20a498a3a086315547a836dc5bff70beb2）全部是 metrix/e1-v1b/ 下的新文件：协议草案、TARGET_SPACE.json、三个从 v1 复制的 JSON（DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json）、Executor 的自查脚本与输出（audit/v1_curves_selfcheck.*）、reports/authoring/ 下的估算与核对记录。Task Order 原文：metrix/e1-v1b/tasks/E1V1B_PROTOCOL_TASK_ORDER_V1.md。
+
+Task Order 第五部分第 3 项要求你独立完成以下三项（必做）：
+A. 第四部分第 1 项：从 v1 重跑的 9 条曲线（metrix/e1-v1/results/runs/{F,L,A}-seed{101,202,303}.json，每条 10 个剂量点，共 90 个 Acq；Acq = DEV-QA learned 的 240 条 fact 的 Score 均值）独立算出：每种方法相邻剂量点之间 Acq 的最大上升量、对应的步数间隔、折合每 3 步的平均上升量（上升量 × 3 / 步数间隔），以及每种方法每 3 步平均上升量的最大值；三种方法中每 3 步平均上升量的最大值与 0.05 之差。请从逐单位的 Score 重算 Acq，并与记录中的 Acq 字段比对。另报每种方法下降区间的个数与最大降幅。
+B. 第四部分第 2 项：A 三个种子第一次 Acq ≥ 0.90 的遍数（另报 F、L 各种子，以及 t = 0.70、0.80 的第一次遍数），并判断是否在 16 遍（480 步）之内。
+C. 三个复制的 JSON 的 sha256：metrix/e1-v1b/{DATA_MANIFEST,SPLIT_MANIFEST,DAMAGE_MANIFEST}.json 的文件字节 sha256，与 v1 冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c 下 metrix/e1-v1/ 中同名文件（用 git cat-file 或 git show 读取）以及 metrix/e1-v1/PROTOCOL_FROZEN 中记录的值逐一比对；另确认 v1 协议文件在冻结提交与当前 HEAD 之间没有改动。
+
+可选（若时间允许，作为补充）：
+D. 协议草案第 V 节与「自查」表、第 V 节第 3、4 项中引用的数字（v1 的 L 三个种子 32 遍内最大 Acq；N 的 Acq；低于 N 的剂量点；D2 中 N 与各方法剂量点预测最多的字母占比及占比 ≥ 0.5 的剂量点个数，逐单位数据在 runs/*.json 的 dose_points[*].units.d2 与 metrix/e1-v1/results/n_dev_record.json 的 units.d2）是否与你的复算一致。
+E. 草案中以「v1 原句:「…」」引出的每一句是否在 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 中逐字出现且只出现一次（用你自己的脚本）。
+
+输出：每个项目给出执行的命令、原始输出、与 Executor 结果（metrix/e1-v1b/audit/v1_curves_selfcheck.txt、metrix/e1-v1b/reports/authoring/copied_json_sha256.txt、协议草案中的数字）是否一致、不一致时的差异。脚本的完整 stdout 也写入 metrix/e1-v1b/audit/ 下（文件名以 da_r1_ 开头）。最后附运行后的 `git status --short` 原始输出，以及你写入的全部文件路径。最后一行为结论：PASS 或 BLOCK。

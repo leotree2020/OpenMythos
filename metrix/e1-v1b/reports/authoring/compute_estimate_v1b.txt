@@ -1,0 +1,77 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T10:45:04Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
+# METRIX-E1-V1B GPU-time estimate (protocol section 12; Task Order part 3 items 6, 7)
+MEASURED (v1 rerun, metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds; NVIDIA A100-SXM4-80GB)
+  G          630.2778 s
+  t_F          0.2609 s
+  t_L          0.2423 s
+  t_A          0.4596 s
+  t_ev       113.6925 s
+  t_load       6.3276 s
+  t_save      21.0369 s
+  t_reload    23.4630 s
+CROSS-CHECK (metrix/e1-v1/results/runs/*.json)
+  F wall seconds per step over the 3 curve runs (incl. logging): ['0.2513', '0.2559', '0.2653']
+  L wall seconds per step over the 3 curve runs (incl. logging): ['0.2585', '0.2589', '0.2556']
+  A wall seconds per step over the 3 curve runs (incl. logging): ['0.4593', '0.4592', '0.4636']
+  in-training DEV evaluations: n 102, mean 122.27 s, min 113.57, max 149.64
+  checkpoint saves (incl. state_sha256): n 37, mean 16.49 s, max 21.51
+  v1 rerun total GPU seconds (gpu_clock.json): 18172.8 s = 5.048 h (steps 2-9; for reference)
+t_chk ESTIMATE (no v1 measurement)
+  v1 DEV workload tokens (compute_estimate.txt): QA 78032 (640 q x 4), closed-book 13288, D1 99557, D2 107377 x padding 1.3
+  learned DEV-QA tokens ~ QA x 480/640 = 58524 (learned and unread questions use the same templates)
+  share = 58524 / 330467 = 0.1771; t_chk = share x t_ev = 20.13 s
+  (without the D2 padding factor: share 0.1962, t_chk 22.31 s)
+  cross-check (E1-PILOT, compute_estimate.txt): DEV evaluation without EM 21.47 s over 70549 tokens, of which QA 1280 x 30.481 -> QA part 11.87 s; scaled to 58524 learned tokens: 17.81 s
+  planning value suggested for the Owner's decision: t_chk = 25.0 s (the largest of the three estimates, 22.31 s, rounded up with an allowance for per-check fixed costs that do not scale with tokens)
+COUNTS (upper bounds: every main and L-selection run to S_max = 480 steps, 3 s_t checkpoints per main run, all comparable)
+  t_load     31
+  t_F        5580
+  t_L        2400
+  t_A        1440
+  t_chk      1760
+  t_ev       47
+  t_save     42
+  t_reload   43
+  test_full  28
+  test_fact  9
+ESTIMATE E with t_chk = 20.13 s (token-share estimate; upper bound; G = v1 G + 3 t_chk for the three preflight checks)
+      1.00 x G          690.681 s =      690.7 s (  1.4%)
+     31.00 x t_load       6.328 s =      196.2 s (  0.4%)
+   5580.00 x t_F          0.261 s =     1455.7 s (  2.9%)
+   2400.00 x t_L          0.242 s =      581.5 s (  1.1%)
+   1440.00 x t_A          0.460 s =      661.8 s (  1.3%)
+   1760.00 x t_chk       20.134 s =    35436.5 s ( 69.7%)
+     47.00 x t_ev       113.693 s =     5343.5 s ( 10.5%)
+     42.00 x t_save      21.037 s =      883.6 s (  1.7%)
+     43.00 x t_reload    23.463 s =     1008.9 s (  2.0%)
+     28.00 x 1.26 t_ev  143.253 s =     4011.1 s (  7.9%)
+      9.00 x 0.53 t_ev   60.257 s =      542.3 s (  1.1%)
+  E = 50811.7 s = 14.114 h; 1.3 x E = 18.349 h; suggested H (1.3 x E rounded up to 0.5 h) = 18.5 h; ST11 bound 0.875 H = 16.1875 h
+  share of the learning-quantity checks in E: 69.7%; with H = 18.5 h, ST11 holds off for measured t_chk <= 24.4 s (other constants as in v1)
+ESTIMATE E with t_chk = 25.00 s (suggested planning value; upper bound; G = v1 G + 3 t_chk for the three preflight checks)
+      1.00 x G          705.278 s =      705.3 s (  1.2%)
+     31.00 x t_load       6.328 s =      196.2 s (  0.3%)
+   5580.00 x t_F          0.261 s =     1455.7 s (  2.5%)
+   2400.00 x t_L          0.242 s =      581.5 s (  1.0%)
+   1440.00 x t_A          0.460 s =      661.8 s (  1.1%)
+   1760.00 x t_chk       25.000 s =    44000.0 s ( 74.1%)
+     47.00 x t_ev       113.693 s =     5343.5 s (  9.0%)
+     42.00 x t_save      21.037 s =      883.6 s (  1.5%)
+     43.00 x t_reload    23.463 s =     1008.9 s (  1.7%)
+     28.00 x 1.26 t_ev  143.253 s =     4011.1 s (  6.8%)
+      9.00 x 0.53 t_ev   60.257 s =      542.3 s (  0.9%)
+  E = 59389.8 s = 16.497 h; 1.3 x E = 21.446 h; suggested H (1.3 x E rounded up to 0.5 h) = 21.5 h; ST11 bound 0.875 H = 18.8125 h
+  share of the learning-quantity checks in E: 74.1%; with H = 21.5 h, ST11 holds off for measured t_chk <= 29.7 s (other constants as in v1)
+SENSITIVITY to t_chk (the other constants as measured in v1)
+  t_chk  15.0 s: E 11.600 h; 1.3 x E rounded up to 0.5 h: 15.5 h
+  t_chk  20.1 s: E 14.114 h; 1.3 x E rounded up to 0.5 h: 18.5 h
+  t_chk  25.0 s: E 16.497 h; 1.3 x E rounded up to 0.5 h: 21.5 h
+  t_chk  30.0 s: E 18.946 h; 1.3 x E rounded up to 0.5 h: 25.0 h
+  t_chk  40.0 s: E 23.843 h; 1.3 x E rounded up to 0.5 h: 31.0 h
+SCENARIO (information only): F and A stop at the first v1 dose point with Acq >= 0.90 (else 480): [('F', 101, 240), ('A', 101, 480), ('F', 202, 180), ('A', 202, 180), ('F', 303, 180), ('A', 303, 480)];
+  L (main and selection) to 480; checks 1380; E 11.890 h (t_chk 20.13 s), 13.759 h (t_chk 25.0 s)
+GPU TRIAL (item 7; separate from H; cap 0.5 h): estimate 1151.7 s = 0.320 h
+DISK (upper bound): full FP32 checkpoints 15 always-saved + 18 s_t of F and A = 33 x 6.88 GB = 227 GB; L adapters 9 x ~0.14 GB; preflight 1 and trial 2 full checkpoints: 249 GB in all
+RESULT: DONE
+exit=0
