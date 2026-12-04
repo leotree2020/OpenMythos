@@ -128,3 +128,51 @@ code-reviewer:PASS(0 BLOCKER、0 MAJOR、13 MINOR);data-auditor:PASS(只作参�
 ### 4.3 合计
 
 修订前登记 36 条;其中 B2-1、B2-2 由修订 1 修正,B1-2、B1-15 经修订 1 第 10 项的裁决接受;余 32 条按第 10 项不修。加修订 1 第 1 轮的 14 条,**仍登记未修 46 条**。交 Review Gate 确认的:C1-7;报告第 8 节所列各事项。
+
+## 5. 修订 2 与冻结(Owner 消息 `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`;暂存树 `939580450907214d3410f4102ea0b4aedae53ab2`,冻结提交 `cad9de8e594c400083cabffcd99830c94b81f486`)
+
+本节写于修订 2 的报告提交(冻结之后);第 1–4 节保持原样。依据:同一记录第二部分(只修 BLOCKER 与实质性 MAJOR,其余登记)。来源记法:`Rev2-CR m<n>` = `reviews/tree-939580450907/code-reviewer_rev2_r1.md` 第一部分中第 n 条发现(按出现顺序,全部为 MINOR);`Rev2-DA R2-1` = 同目录 `data-auditor_rev2_r1.md` 第 B 部分的 MINOR R2-1。
+
+### 5.1 修订前登记的项
+
+| # | 处理 |
+|---|---|
+| C1-1 | 由修订 2 第 4a 项修正(第 14 节末句“以上三种情形”) |
+| C1-2 | 由修订 2 第 4d 项修正(第 10 节第 a 款:段 T 在正式运行之前,不属于正式运行;段 1 至段 7 属于正式运行) |
+| C1-3 | 由修订 2 第 2 项修正(删去“≤ 25.37 秒”;H = 12 小时下 E 等于界限的 t_chk 精确值与向下舍入到 0.01 秒的 30.99 秒;H = 10.5 小时的值记为 25.3667 / 25.36 秒) |
+| C1-7 | 修订 2 第 3 项:段 5、段 6 按种子 101、202、303 的顺序,确认;条文不改,第 17 节记一行 |
+| C1-13 | 由修订 2 第 4c 项修正(第 6.8 节第 2 条与第 9.6 节写明 ST21 时未运行的 A、L 种子为 NOT_RUN) |
+| C1-14 | 由修订 2 第 4b 项修正(第 14 节情形 (c):有种子为 NOT_REACHED 或 NOT_RUN) |
+
+其余修订前登记的 40 条不在修订 2 的 5 项之内,继续登记。
+
+### 5.2 修订 2 第 1 轮登记
+
+code-reviewer:PASS(0 BLOCKER、0 MAJOR、15 MINOR);data-auditor:PASS(只作参考,`metrix/CLAUDE.md` 第 10 节;0 BLOCKER、0 MAJOR、1 MINOR)。没有 BLOCKER 或 MAJOR,因此没有修改,没有第 2 轮;冻结提交即审查过的树加审查记录。冻结之后协议文件与四个 JSON 不得再改,下表各项只能在新版本中处理。
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| D2-1 | Rev2-CR m1 | 协议第 6.8 节第 4、6 条;第 13 节 ST21、ST22 | 更正第 1 项后,ST21 或 ST22 触发时可能有方法在 t = 0.70 可比较(例:F 的种子 303 在 0.80 NOT_REACHED 触发 ST21,F 在 0.70 三个种子都 REACHED);第 6.8 节第 6 条“此时 TEST 清单为空”优先,0.70 的次要比较不在 TEST 上产出;第 4 条与第 6 条的张力在修订 1 已存在(ST22 时 F 可比较) | 登记,提请 Review Gate 知悉 |
+| D2-2 | Rev2-CR m2(与 D2-16 同一问题) | 协议第 14 节“提前结束”(iii);`TARGET_SPACE.json: segments.termination_check` | “未运行的主实验种子逐条列为 NOT_RUN”按字面会把 L 为 EXCLUDED 时 L 的种子也列为 NOT_RUN,ST7 等中途停止时没有“触发的种子”可写;第 4c 项写明 L 为 EXCLUDED 时 L 的种子仍为 EXCLUDED,冲突更显;没有判定依赖这一标签 | 登记;实现时把 (iii) 读作“第 6.8 节第 2 条记为 NOT_RUN 的种子” |
+| D2-3 | Rev2-CR m3 | 协议第 6.8 节第 2 条 | “ST21 时另记停止码 ST21”不在第 4c 项原文中,是新增的逐种子记录字段;与第 6.8 节第 6 条已要求记录的停止码重复,无害 | 登记 |
+| D2-4 | Rev2-CR m4 | `TARGET_SPACE.json: segments.formal_run` | “segments 1 to 7”可读成穷举,第 10–13 步(TEST、实验记录、终止前核对)不属于“正式运行”;协议只写第 4d 项原话;第 10 节“算力边界”与 ST9 已约束第 2–11 步的设备 | 登记 |
+| D2-5 | Rev2-CR m5 | 协议第 12 节“H 的确定”;`TARGET_SPACE.json: gpu.st11_t_chk_at_bound` | 精确值 41612264124221673 / 1342400000000000 秒依赖“G 取 v1 的 G 加预检中 3 次检查”(按 839 个 t_chk 计),该约定写在第 12 节另一条,不在“H 的确定”中;照字面用 v1 的 G 与 836·t_chk 约得 31.11 秒 | 登记;新版本可在“H 的确定”中复述该约定 |
+| D2-6 | Rev2-CR m6 | 协议第 12 节估算表;第 15 节 | 25 秒一行的“10.5 小时”仍加粗;E 值四舍五入(7.97、10.27 向上进);是点估计,不是给 t_chk 的界限,修订 1 以来未改,不在第 2 项要求删除的范围 | 登记,不改 |
+| D2-7 | Rev2-CR m7 | `TARGET_SPACE.json: gpu` | `gpu_hours_limit_suggested: 10.5`、`gpu_hours_limit_rule`、`gpu_hours_limit_alternative`(已标为记录)与 `gpu_hours_limit: 12` 并列,实现时有读错键的风险 | 登记;实现只读 `gpu_hours_limit` |
+| D2-8 | Rev2-CR m8 | 协议文件头“记号”;第 R 节标题 | 正文新出现“修订 2 第 n 项”,但“记号”与第 R 节标题只定义了“项”与“修订 1 第 n 项”;出处可由第 17 节各行引用的记录文件查到 | 登记(第 R 节不改,理由见第 17 节) |
+| D2-9 | Rev2-CR m9 | `reports/authoring/compute_estimate_v1b.py` 第 48 行 | 注释“pending field, unchanged by revision 1”已过时 | 登记 |
+| D2-10 | Rev2-CR m10 | `reports/authoring/compute_estimate_v1b.py` OWNER H 部分 | 常数重复且写法不一(`Fraction("1.26")`、`Fraction("0.53")`;0.875 三种写法;`30.0`);第 294 行的断言部分兜底 | 登记 |
+| D2-11 | Rev2-CR m11 | `reports/authoring/compute_estimate_v1b.py` | lambda 赋给名字 `q`;`Fraction(H).limit_denominator(2)` 多余;变量名 `tc_105` 把 10.5 写死 | 登记 |
+| D2-12 | Rev2-CR m12 | `reports/revision2/rev2_protocol_edits.py`、`rev2_target_edits.py` | `edits(base)` 的参数 `base` 未使用;`apply` 在两个模块中重复 | 登记 |
+| D2-13 | Rev2-CR m13 | `reports/revision2/make_rev2_changes.py` | docstring 写“逐字节”,实际以文本模式(UTF-8、通用换行)读入后比较;打印的 sha256 来自重新编码的文本;不带 `--apply` 时仍写 `REVISION_2_CHANGES.md` | 登记;两个文件不含 CR(冻结提交下 `git cat-file blob … | tr -cd '\r' | wc -c` 均为 0,见报告),打印的 sha256 等于 `git cat-file` 的字节哈希(data-auditor 第 C 部分) |
+| D2-14 | Rev2-CR m14 | `reports/revision2/make_rev2_changes.py` | 两处后备分支不会执行,后备文字对任何空项都写“item 3”;一处打开文件后未关闭 | 登记 |
+| D2-15 | Rev2-CR m15(信息) | `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 4 项 | 指令写“修订 1 报告第 7 部分第 4 条”,这四处措辞实际在 `reports/REVISION_1_REPORT.md` 第 8 部分第 5 条;协议第 17 节引用的 C1-1、C1-14、C1-13、C1-2 正确 | 不改,供 Review Gate 知悉 |
+| D2-16 | Rev2-DA R2-1(与 D2-2 同一问题) | 协议第 14 节“提前结束”(iii);`TARGET_SPACE.json: segments.termination_check` | “未运行的主实验种子逐条列为 NOT_RUN” / “seeds not run as NOT_RUN”没有第 4c 项给第 6.8 节第 2 条与第 9.6 节加上的“L 为 EXCLUDED 时仍为 EXCLUDED”的例外;具体条文已决定标签,任何判定都不依赖这句话 | 登记,不修(同 D2-2) |
+
+不计入登记的:code-reviewer 标为“未验证”的两点(暂存树与工作区是否逐字节相同;脚本没有运行)由 data-auditor 第 C、D 部分(`git cat-file` 读出的 sha256、`git diff --cached --name-only 93958045` 为空)与 `reports/pushes/final_checks_rev2.txt` 处理;data-auditor 的说明(“约 0.37 秒”是 Owner 指令原文、不是界限;`reports/authoring/compute_estimate_v1b.txt` 第 72 行把截断值 25.3667 写在“(exact, other constants as in v1; …)”括注前,方向偏安全;把情形 (c) 的第二个分句单独当作条件会与 PASS 重叠,条文不支持这种读法)都只是说明,不需改动。
+
+修订 2 第 1 轮登记未修:16 条(D2-1 至 D2-16;其中 D2-2 与 D2-16 为两位审查者对同一处的发现)。
+
+### 5.3 合计
+
+修订 1 之后登记未修 46 条;其中 C1-1、C1-2、C1-3、C1-7、C1-13、C1-14 共 6 条由修订 2 处理(5.1),余 40 条。加修订 2 第 1 轮的 16 条,**仍登记未修 56 条**(按问题计为 55 处,D2-2 与 D2-16 相同)。冻结之后这些都只能在新版本中处理;提请 Review Gate 知悉的:D2-1、D2-15。

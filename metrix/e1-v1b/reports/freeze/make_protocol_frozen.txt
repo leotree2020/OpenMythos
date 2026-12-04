@@ -1,0 +1,27 @@
+# host vm (Claude Code cloud container, CPU only); run at 2026-12-04T15:57:55Z (mtime of the written file); Python 3.13.18
+$ python3 -I metrix/e1-v1b/reports/freeze/make_protocol_frozen.py cad9de8e594c400083cabffcd99830c94b81f486 metrix/e1-v1b/PROTOCOL_FROZEN metrix/e1-v1b/reports/freeze/protocol_frozen_review_lines.txt
+wrote metrix/e1-v1b/PROTOCOL_FROZEN | freeze commit cad9de8e594c400083cabffcd99830c94b81f486 | tree 163454ae90df83cd1cd552254578b20fc290f6c8
+827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 metrix/e1-v1b/DATA_MANIFEST.json
+667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b metrix/e1-v1b/SPLIT_MANIFEST.json
+5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd metrix/e1-v1b/DAMAGE_MANIFEST.json
+0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808 metrix/e1-v1b/TARGET_SPACE.json
+df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e metrix/e1-v1/METRIX_E1V1_PROTOCOL.md (v1 freeze commit 9a19e70e)
+H 12 targets ['0.70', '0.80'] | v1 test_checkpoints [] | absent in metrix/e1-v1/results: ['st10_record.json', 'test_evaluation_result.json', 'test_details', 'test_evaluation_marker.json']
+exit=0
+
+# reproduction check at 2026-12-04T15:59:27Z: regenerate into a scratch path and compare with the committed file
+$ python3 -I metrix/e1-v1b/reports/freeze/make_protocol_frozen.py cad9de8e594c400083cabffcd99830c94b81f486 <scratch>/PROTOCOL_FROZEN.regen metrix/e1-v1b/reports/freeze/protocol_frozen_review_lines.txt
+wrote <scratch>/PROTOCOL_FROZEN.regen | freeze commit cad9de8e594c400083cabffcd99830c94b81f486 | tree 163454ae90df83cd1cd552254578b20fc290f6c8
+827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 metrix/e1-v1b/DATA_MANIFEST.json
+667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b metrix/e1-v1b/SPLIT_MANIFEST.json
+5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd metrix/e1-v1b/DAMAGE_MANIFEST.json
+0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808 metrix/e1-v1b/TARGET_SPACE.json
+df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e metrix/e1-v1/METRIX_E1V1_PROTOCOL.md (v1 freeze commit 9a19e70e)
+H 12 targets ['0.70', '0.80'] | v1 test_checkpoints [] | absent in metrix/e1-v1/results: ['st10_record.json', 'test_evaluation_result.json', 'test_details', 'test_evaluation_marker.json']
+exit=0
+$ git cat-file blob c5dfac0c373b62c07da3285ab0a11a5c4fb5168e:metrix/e1-v1b/PROTOCOL_FROZEN | cmp - <scratch>/PROTOCOL_FROZEN.regen
+identical (exit=0)
+$ git cat-file blob c5dfac0c373b62c07da3285ab0a11a5c4fb5168e:metrix/e1-v1b/PROTOCOL_FROZEN | sha256sum
+4aa8a2ab33d95f99c8f548137e7651ddeeb4decf250636383e1c539c90f23d0d  -
