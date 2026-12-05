@@ -388,14 +388,14 @@ V1B_APPLICABILITY = {
 }
 
 V1B_ENTRIES = (
-    {"id": "V1B-I1", "status": PENDING, "where": "frozen.Frozen.pilot_commit, frozen.Frozen.pilot_frozen",
+    {"id": "V1B-I1", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "frozen.Frozen.pilot_commit, frozen.Frozen.pilot_frozen",
      "protocol": "v1b 记号: v1 条文中的“沿用 Pilot 第 x 节”“解释 Bn”照 v1 的记号读",
      "text": "The Pilot rules that v1 clauses kept by v1b refer to ('沿用 Pilot 第 x 节') are read at the Pilot freeze "
              "commit that the 记号 row of the v1 protocol (at the v1 freeze commit) names; the copied "
              "DATA_MANIFEST.json origin.pilot_protocol must name the same commit (ST12 otherwise).",
      "reason": "v1b names no Pilot commit itself and says the v1 clauses are read with v1's notation; the v1 记号 row is "
                "the only place that fixes it."},
-    {"id": "V1B-I2", "status": PENDING,
+    {"id": "V1B-I2", "status": "ACCEPTED（Review Gate 2026-12-05）",
      "where": "pipeline.this_machine, same_machine, trial_target, run_gpu_trial, run_gpu_trial_command, "
               "require_trial_machine, record.GPU_TRIAL_REL",
      "protocol": "v1b 10 step T (同一台机器; 输出写入 gpu_trial/; 换机器后的重做须有 Owner 的批准入库, 每次批准对应一次重做), "
@@ -410,7 +410,7 @@ V1B_ENTRIES = (
              "the pushed approval of gpu_rental like formal (V1-I28).",
      "reason": "The protocol fixes the identity rule and the approval count but not the paths of a redo's record or "
                "the host-name source."},
-    {"id": "V1B-I3", "status": PENDING, "where": "errors.ProtocolStop, stops.st21, stops.st22, pipeline.run_formal, "
+    {"id": "V1B-I3", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "errors.ProtocolStop, stops.st21, stops.st22, pipeline.run_formal, "
                                                  "pipeline.step9, gate.final_status_without_test",
      "protocol": "v1b 13 ST21, ST22 (最终状态 NOT_REACHED(由本行规定); TEST 不生成、不评测), 6.8 item 6; Review Gate "
                  "freeze ruling D2-1",
@@ -420,7 +420,7 @@ V1B_ENTRIES = (
              "ends; the experiment record of steps 1-9 has the status NOT_REACHED; test-generate and test-evaluate "
              "refuse (testgate._records).",
      "reason": "ST21 and ST22 state the final status in their rows; the experiment record's status follows it."},
-    {"id": "V1B-I4", "status": PENDING, "where": "pipeline.main_method, mark_not_run, iso.not_run_status, iso.ends_method",
+    {"id": "V1B-I4", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.main_method, mark_not_run, iso.not_run_status, iso.ends_method",
      "protocol": "v1b 10 c, 6.8 item 2 (NOT_RUN: 触发的方法、种子与该种子在 t = 0.80 的原因; ST21 时另记停止码 ST21)",
      "text": "After each main run the program reads that run's checks alone: a seed NOT_REACHED at t = 0.80 (NEVER or "
              "OVERSHOOT) ends its method; the seeds not yet run are NOT_RUN with {trigger method, trigger seed, its "
@@ -428,13 +428,13 @@ V1B_ENTRIES = (
              "seed that ended F early (F not comparable at 0.80 implies such a seed), its reason, and the stop ST21.",
      "reason": "6.8 item 2 lists the fields but not the trigger of ST21's NOT_RUN seeds; F's early end is what makes "
                "F not comparable at 0.80."},
-    {"id": "V1B-I5", "status": PENDING, "where": "pipeline.step7a, Run.train (record=False), train.STEP6_METHODS",
+    {"id": "V1B-I5", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.step7a, Run.train (record=False), train.STEP6_METHODS",
      "protocol": "v1b 6.9 (记录 results/l_selection_record.json; 不保存 checkpoint), 7.6 (MARGIN_RECORD 之后的训练), 13 ST15",
      "text": "The two L selection runs are training runs of step 6 or later: each needs the pushed MARGIN_RECORD (V1-I18). "
              "They have no record under results/runs/ (their checks, Scores, q0, stop step, status at 0.80 and "
              "accounting are in results/l_selection_record.json) and no checkpoint or full evaluation.",
      "reason": "6.9 names the selection record as their record; ST15 covers every training after MARGIN_RECORD."},
-    {"id": "V1B-I6", "status": PENDING, "where": "synthetic.smoke_acquisition, pipeline.Run.acquisition_check, "
+    {"id": "V1B-I6", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "synthetic.smoke_acquisition, pipeline.Run.acquisition_check, "
                                                  "pipeline.run_smoke",
      "protocol": "Task Order (E1-V1B) section 2 (冒烟：段 1→7 依次跑完，然后 TEST 生成与评测的拒绝路径；合成数据的 TEST 评测"
                  "与最终状态判定)",
@@ -444,27 +444,27 @@ V1B_ENTRIES = (
              "stage are reached. Every such record is labelled smoke; formal mode refuses designed values.",
      "reason": "A random small model learns no fact; without designed values every smoke method would end at 0.80 "
                "(NEVER) and the smoke run could not reach segments 5-7 or the TEST stage that the Task Order requires."},
-    {"id": "V1B-I7", "status": PENDING, "where": "approvals.EVENT_TEST_DECLINED, termination.check (case b)",
+    {"id": "V1B-I7", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "approvals.EVENT_TEST_DECLINED, termination.check (case b)",
      "protocol": "v1b 14 (b) (Owner 不批准 TEST 生成或 TEST 评测(该决定按第 16 节入库)), 16",
      "text": "The Owner's decision not to approve TEST is an approval file of event test_declined (the layout of "
              "approvals/TEMPLATE.md, pushed). With it pushed and no TEST record committed, the termination check "
              "lists every item of steps 10-12 as NOT_PRODUCED with the reason 'Owner 未批准 TEST' and the decision's "
              "path (PASS_EARLY_STOP when the rest holds).",
      "reason": "14 (b) requires the decision to be recorded by section 16 but names no event."},
-    {"id": "V1B-I8", "status": PENDING, "where": "testgate.model_name, testgate.test_models, pipeline.checkpoint_of, "
+    {"id": "V1B-I8", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "testgate.model_name, testgate.test_models, pipeline.checkpoint_of, "
                                                  "pipeline.test_result_content",
      "protocol": "v1b 10 step 11 (对 N、F@d0、S、Y 与 TEST 清单中的全部 checkpoint 做 TEST 评测), 9.5 (V1-I23)",
      "text": "The marker names a checkpoint '<run>@<step>': F@d0 'F_d0-seed<s>@330', S and Y '<S|Y>-seed<s>@<last "
              "step>' (their only checkpoint), an s_t checkpoint '<F|A|L>-seed<s>@<s_t>'. F@d0, S and Y have the parts "
              "qa, em; N qa, em, cb, d1, d2; an s_t checkpoint qa, em, d1, d2 (one model for every t it serves).",
      "reason": "V1-I23's names used dose indices, which v1b does not have."},
-    {"id": "V1B-I9", "status": PENDING, "where": "pipeline.Run.run_seconds",
+    {"id": "V1B-I9", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.Run.run_seconds",
      "protocol": "v1b 10 (任何一步若会使累计时间超过 H, 按 ST7 停下), 12 (固定常数全部取上限), 13 ST7",
      "text": "The ST7 look-ahead of a training run is t_load + (the method's maximum steps) x t_<code> + (76 checks for "
              "a run with two-stage checks) x t_chk + (its full evaluations: 2 for a main run, 1 for F@d0, S, Y, Z0, P+; "
              "0 for the L selection) x (t_ev + t_save): the upper bounds of the frozen ST11 constants.",
      "reason": "The steps, checks and s_t of a run are known only as it runs; the upper bound never under-counts."},
-    {"id": "V1B-I10", "status": PENDING, "where": "pipeline.run_gpu_trial",
+    {"id": "V1B-I10", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.run_gpu_trial",
      "protocol": "v1b 10 step T (判定: 任何异常或非有限值 …), 13 ST20",
      "text": "Every exception raised inside the trial after its target is fixed (data generation and hashes, loads, "
              "training with its finiteness checks, checks, forced save and evaluation, reload, the TEST code path, "
@@ -472,7 +472,7 @@ V1B_ENTRIES = (
              "decision BLOCKED and the problems, then ST20 is raised. A refusal before the target is fixed (approval, "
              "same machine, a used --work) writes nothing.",
      "reason": "ST20 asks for a report to the Owner; the record is that report."},
-    {"id": "V1B-I11", "status": PENDING, "where": "pipeline.TrialParts, run_gpu_trial; train.train_run (step_memory)",
+    {"id": "V1B-I11", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.TrialParts, run_gpu_trial; train.train_run (step_memory)",
      "protocol": "v1b 10 step T (记录: 每一部分 … 开始前 reset_peak_memory_stats …)",
      "text": "The parts are: one base load (the hash of N) and one per arm; every training step of every arm "
              "(train.train_run resets and reads the peaks around each step); every check; the forced save; the full DEV "
@@ -480,7 +480,7 @@ V1B_ENTRIES = (
              "the CPU and is not a part. The trial's GPU seconds are its own clock (gpu_trial/gpu_clock.json), opened "
              "before the first load and closed at the end.",
      "reason": "The protocol lists the parts; one base load per arm is the code path of a run."},
-    {"id": "V1B-I12", "status": PENDING, "where": "pipeline.step2, preflight_probe; compute.preflight_memory_check",
+    {"id": "V1B-I12", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.step2, preflight_probe; compute.preflight_memory_check",
      "protocol": "v1b 10 step 2 (另在 F、L、A 各自第 20 步之后各做一次学习量检查并计时, t_chk 取三者的最大值; 检查之后 … 做一次"
                  "完整 DEV 评测并记录显存), 12",
      "text": "t_chk of a method is the seconds of its check event as train.train_run runs it (the guarded event path: "
@@ -488,7 +488,7 @@ V1B_ENTRIES = (
              "mode). The peaks are read in three windows: load and 20 steps, the check, the evaluation; a method's "
              "max_memory_reserved is the largest of the three.",
      "reason": "A formal check costs the whole event path; the memory bound of V1-I34 concerns the largest window."},
-    {"id": "V1B-I13", "status": PENDING, "where": "pipeline.v1_equality",
+    {"id": "V1B-I13", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.v1_equality",
      "protocol": "TARGET_SPACE.json reported_values (selection_freeze_record v1_equality: a_q at steps 30, 60, 90, 120, "
                  "180 (those reached) beside the v1 rerun dose-point Acq), v1b section V",
      "text": "For each main F and A run, a step of {30, 60, 90, 120, 180} is listed when the run made a check at it; "
@@ -496,14 +496,14 @@ V1B_ENTRIES = (
              "file's sha256 recorded) and 'equal' is exact equality. A step the run did not check is not listed.",
      "reason": "After q0 the fine checks fall on q0 + 3k and may miss these steps; 'those reached' is read as 'those "
                "checked'."},
-    {"id": "V1B-I14", "status": PENDING, "where": "pipeline.g_d5, pipeline.d2c_record",
+    {"id": "V1B-I14", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.g_d5, pipeline.d2c_record",
      "protocol": "v1b 7.5 G-D5 (主实验各种子在各 s_t 的 checkpoint, 同一 checkpoint 只计一次; F@d0; S; Y; P+), 7.1, 9.3 (D2c)",
      "text": "G-D5 uses every full DEV evaluation of those models (each main run's s_t evaluations, one per "
              "checkpoint; the end evaluations of F@d0, S, Y, P+), not Z0 and not the L selection. D2c is reported for "
              "every full DEV evaluation relative to N (Acc_c of N as well) and, per method and comparable t, at the s_t "
              "checkpoints with Delta D2c (gate.d2c_compare).",
      "reason": "The model list of 7.5 excludes Z0; the L selection makes no full evaluation."},
-    {"id": "V1B-I15", "status": PENDING, "where": "pipeline (no results/details/ directory)",
+    {"id": "V1B-I15", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline (no results/details/ directory)",
      "protocol": "v1b 14 (逐单位值也写入入库的结果文件(results/runs/、results/l_selection_record.json、results/details/、"
                  "results/test_details/))",
      "text": "No separate results/details/ directory is written: the per-unit DEV values are in the record that "
@@ -511,7 +511,7 @@ V1B_ENTRIES = (
              "gate0_record.json); TEST per-unit values are in results/test_details/.",
      "reason": "TARGET_SPACE.json reported_values names no file under results/details/; the list of 14 is read as the "
                "places allowed, not each one required."},
-    {"id": "V1B-I16", "status": PENDING, "where": "termination.check, termination.early_stop",
+    {"id": "V1B-I16", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "termination.check, termination.early_stop",
      "protocol": "v1b 14 (提前结束 (a)(b)(c); NOT_PRODUCED; NOT_RUN), 10 g",
      "text": "A run with a method early end and TEST evaluated is case (c): PASS_EARLY_STOP with the NOT_RUN seeds "
              "listed (none when the method's last seed ended it; the early end is read from early_stop."
@@ -520,13 +520,13 @@ V1B_ENTRIES = (
              "The checks of case (a) treat ST21 and ST22 as stops with a code at step 9 (the selection freeze record "
              "exists; steps 10-12 NOT_PRODUCED).",
      "reason": "14 lists the three cases; EXCLUDED is a result of 6.9, not an end of a method."},
-    {"id": "V1B-I17", "status": PENDING, "where": "train.run_length, mode.RunMode",
+    {"id": "V1B-I17", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "train.run_length, mode.RunMode",
      "protocol": "Task Order (E1-V1B) section 2 (冒烟模型); V1-I12",
      "text": "In smoke mode the runs with checks (main runs, L selection, GPU trial) keep their protocol step bounds "
              "(S_max = 240, the trial's 12) and stop by their checks; only the pass-based runs use the smoke steps per "
              "pass.",
      "reason": "The two-stage schedule is defined on steps (15, 3, 240), not passes."},
-    {"id": "V1B-I18", "status": PENDING, "where": "pipeline.step1, pipeline.require_trial_machine, Run.first_load",
+    {"id": "V1B-I18", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.step1, pipeline.require_trial_machine, Run.first_load",
      "protocol": "v1b 10 step 1 (设备全名的首次记录为本步写入 results/step1_record.json 的值, ST9; 不同 → 不执行本步)",
      "text": "Step 1 checks the machine before it begins (before its ST12 checks and before anything is written): a "
              "different machine stops the command with BLOCKED and no stop code, as a stop before step 1 (no step 1 "
@@ -537,7 +537,7 @@ V1B_ENTRIES = (
      "reason": "'不执行本步' means step 1 does not begin: no step 1 record and no committed record of the stop (a "
                "committed stop without a stop code is not one of the cases of v1b 14 and would fail the termination "
                "check of the run that follows the redo); the ledger is v1's mechanism for ST9."},
-    {"id": "V1B-I19", "status": PENDING, "where": "test_data.test_load_values, testgate.st10_record, "
+    {"id": "V1B-I19", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "test_data.test_load_values, testgate.st10_record, "
                                                   "record.ADDED_FIELDS, record.test_load_problems, "
                                                   "termination.test_load_precheck_problems, synthetic.test_stage",
      "protocol": "TARGET_SPACE.json reported_values (st10_record.json: TEST memory pre-check values (V1-I35)), v1b 10 "
@@ -551,14 +551,14 @@ V1B_ENTRIES = (
      "reason": "The report list puts the values into the ST10 record, which step 10 writes before step 11 runs; its "
                "value names them, so a record without them lacks a reported value (data-auditor, work commit 2, "
                "round 1)."},
-    {"id": "V1B-I20", "status": PENDING, "where": "pipeline.Run.clock_copies, end_segment, final_record",
+    {"id": "V1B-I20", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "pipeline.Run.clock_copies, end_segment, final_record",
      "protocol": "v1b 14 (复制为 results/gpu_clock.json 与 results/device_ledger.json 入库(最后一次使用 GPU 之后、终止前核对之前)); "
                  "Task Order (E1-V1B) 1.2 (j)",
      "text": "The two files are byte copies of the <work> files, committed with every segment end and with every "
              "experiment record (the last one after the last GPU use). In smoke mode they are labelled stand-ins.",
      "reason": "The Task Order asks for them in every segment-end commit; the protocol for the state after the last "
                "GPU use."},
-    {"id": "V1B-I21", "status": PENDING, "where": "src/metrix/e1_v1b/check_leakage.py, leakage.main",
+    {"id": "V1B-I21", "status": "ACCEPTED（Review Gate 2026-12-05）", "where": "src/metrix/e1_v1b/check_leakage.py, leakage.main",
      "protocol": "SPLIT_MANIFEST.json leakage_checks.command (copied from v1; v1b section 0: its fields are v1 records)",
      "text": "The leakage command of v1b is python -m metrix.e1_v1b.check_leakage with the v1b manifest paths "
              "(metrix/e1-v1b/SPLIT_MANIFEST.json, DAMAGE_MANIFEST.json, byte for byte v1's); the module only delegates "

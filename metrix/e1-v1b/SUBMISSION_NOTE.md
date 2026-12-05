@@ -31,7 +31,7 @@
 | `src/metrix_e1v1b/frozen.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/frozen.py` | `fa980d808a8b25c31aee63bde8f3d051c7d287aabc09326d9aaa0a89b40a5338` | `bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9` | 行数 +150 −78 |
 | `src/metrix_e1v1b/gate.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/gate.py` | `78a2ff5c3160c8f9a1498b7f754957fbd8c7632ee5cdeee55cb0e01152e1b447` | `e5ad2d145fdb9934376a6cf0960055860f4a5272632655a9219a0194d8942878` | 行数 +69 −35 |
 | `src/metrix_e1v1b/gate_d.py` | 原样复制 | `metrix/e1-v1/src/metrix_e1v1/gate_d.py` | `4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9` | `4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9` |  |
-| `src/metrix_e1v1b/interpretations.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/interpretations.py` | `4ee020debf7be48e58696b25219ff2b4243a3ce02d30d3ebdb8adafa4cb0314f` | `fde9ef6c2f4e56ae82f846e043390fb95af62d9e23ff82dea4e3a94372454028` | 行数 +259 −15 |
+| `src/metrix_e1v1b/interpretations.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/interpretations.py` | `4ee020debf7be48e58696b25219ff2b4243a3ce02d30d3ebdb8adafa4cb0314f` | `9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7` | 行数 +259 −15 |
 | `src/metrix_e1v1b/iso.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/iso.py` | `10c6a475df8c2fad803f2fe41d38071bf9364bf964642d685659c7f993a38272` | `b1699c63263af58c691b32205107754a0d68181f28183c86c1e6deaa58835778` | 行数 +222 −146 |
 | `src/metrix_e1v1b/leakage.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/leakage.py` | `4dade9e91d6e410667c20775e1469e14a4c695b895422ed374ae7d8400cd324d` | `d47b3d27080eac6ec03da24d76527f67935449f9bd9cc40e11fc1f20350e4865` | 行数 +6 −5 |
 | `src/metrix_e1v1b/mode.py` | 原样复制 | `metrix/e1-v1/src/metrix_e1v1/mode.py` | `90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782` | `90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782` |  |
@@ -49,7 +49,7 @@
 | `tests/conftest.py` | 改写 | `metrix/e1-v1/tests/conftest.py` | `c1c3574a14538873b9c46e93ed2c2c35ff8265f126db55cd44210d20794bfe0f` | `f1ed1d3eec705f35201e4e28bece255acf0849d9b7c8f7e583d7ea922a11b17a` | 行数 +19 −19 |
 | `tests/test_approvals.py` | 改写 | `metrix/e1-v1/tests/test_approvals.py` | `12a85d9c378e86a53292136b755d2d8bcd27a319aae0915a87e72828138ed3eb` | `2c7fbc31375a41b07975992791cdb123692b32d2f43c50c966fe50cf53714d2f` | 行数 +8 −8 |
 | `tests/test_contract.py` | 改写 | `metrix/e1-v1/tests/test_contract.py` | `8f879bbb47f58567ed743459b93d140544750bb0b6b8ce405742303729e6dbc6` | `534e3f96d4baeac85198ce5dbc11de8997b91b17fbc9f71aec85f244499b8194` | 行数 +77 −20 |
-| `tests/test_damage_data.py` | 改写 | `metrix/e1-v1/tests/test_damage_data.py` | `6c3bb2a60cb7e8aa518f1136f6173e335b818f2da3ca6bb9202c46c859b9c3a4` | `b6c6b0d845fd19b97c5bc0f94a75d33cd3b5827948739b708d445a079fd5edd8` | 行数 +61 −47 |
+| `tests/test_damage_data.py` | 改写 | `metrix/e1-v1/tests/test_damage_data.py` | `6c3bb2a60cb7e8aa518f1136f6173e335b818f2da3ca6bb9202c46c859b9c3a4` | `c5adcf94e3c922e09c97cb052607f4f7d6ec869a987099504223a1a8261c208e` | 行数 +56 −43 |
 | `tests/test_data_hashes.py` | 改写 | `metrix/e1-v1/tests/test_data_hashes.py` | `ffa435aac895471c451660e08a65f004c864111bf06e8d2feab572f62394eb08` | `586bc4521a351aa1def67b308ca2db2746cc76c71ce0292937f969cada3fa68d` | 行数 +7 −7 |
 | `tests/test_environment.py` | 改写 | `metrix/e1-v1/tests/test_environment.py` | `bc9b80a054d704da345d78f70e833626bc09bbdc9acd4c08196549784d7fca38` | `8388928502d14ff7e7f588261d1f692c5d6164699e2b520dc626b450d1082816` | 行数 +2 −2 |
 | `tests/test_evaluate.py` | 改写 | `metrix/e1-v1/tests/test_evaluate.py` | `730813b9ac90e1f5979b28b96b495ac7dd9f72cbe1460194376077efbabbcf1d` | `b06d8e0106e483537d4a86a8c474f47f526c557bb013b7b07047b85e6378b81f` | 行数 +4 −4 |
@@ -58,14 +58,14 @@
 | `tests/test_gpu_trial.py` | 新写 | — | — | `3b2308aba7480a7ed9d5b378be22f9ac60803ab5d724a3af4f87d3d4ef9d60c0` | 段 T(GPU 试跑)的测试与 gpu-trial --smoke 的命令测试 |
 | `tests/test_iso.py` | 改写 | `metrix/e1-v1/tests/test_iso.py` | `c6c1bcc5885079385c1e24116f158905d21d1235f9bce5533fd8431dd5e21c06` | `c2726b052115ce0b306ea9588753d0442b53f5373a85b54b7203052678eabab3` | 行数 +247 −130 |
 | `tests/test_leakage.py` | 改写 | `metrix/e1-v1/tests/test_leakage.py` | `01f7be49a132b23b12608f632bf198c8fb6987e08c69aeed47bf8d9e25b4c442` | `09b83ad7a8f2507151aeabaeeae6b054f5dae9f82014464616946dc2d6399aab` | 行数 +3 −3 |
-| `tests/test_run_v1b.py` | 改写 | `metrix/e1-v1/tests/test_run_v1.py` | `955c2c3093616e3913a1731096b3661b0fc51cb340fa7f87c119e687fdd19b36` | `32c355a970e6d7a79f85824972f82c09613e6ae480fdbd89384e070407fbeaab` | 行数 +119 −107 |
+| `tests/test_run_v1b.py` | 改写 | `metrix/e1-v1/tests/test_run_v1.py` | `955c2c3093616e3913a1731096b3661b0fc51cb340fa7f87c119e687fdd19b36` | `8a4356012ac45f968aa1eb5762e9d745df1c270ef0a1ee05c71fd3f79cefc082` | 行数 +121 −107 |
 | `tests/test_scenarios.py` | 新写 | — | — | `abb140abc039bb3a742c05f4658596f5b929ec6320e693dc3250759dcd910427` | Task Order 第二部分第 1 项的十个场景测试 |
 | `tests/test_st12.py` | 改写 | `metrix/e1-v1/tests/test_st12.py` | `e67cd8dca2a49ae6b30c22ad4a59e7d7afbba0625cf7316c1b31df6f41b33575` | `31ef363ff93c4a6018afe497796a5cdde6b79b5ce424109a232632abed0c039d` | 行数 +82 −10 |
 | `tests/test_stats.py` | 改写 | `metrix/e1-v1/tests/test_stats.py` | `9ba4dbf808360a0ab2f5b8d1c692dbf3e244a4763579343b0a918608af35a7c3` | `aea2983e0ccf2314d29b8d7cc3d4cb918e4ff0c36dfc36c9d3414bc5b31d25c2` | 行数 +2 −2 |
 | `tests/test_step11.py` | 改写 | `metrix/e1-v1/tests/test_step11.py` | `2a25fc4ad4787ec837e014aaaa918865fd2a6874f74d57e2e45bdb6f663e6db4` | `b62439844dc91fb0842f2f978aa0373f9cd943988a65ef27bf992cef4ec508c6` | 行数 +129 −104 |
 | `tests/test_stops.py` | 改写 | `metrix/e1-v1/tests/test_stops.py` | `1d79c3cd42eff1fa489ea0ad03c1ac3e084a1db437d356de4a729d9cd5f06e0b` | `7763096cce2ae1517c6ecf94c21e077fb13970b260b8e61bf754fcfc6f432c3d` | 行数 +81 −44 |
 | `tests/test_termination.py` | 改写 | `metrix/e1-v1/tests/test_termination.py` | `22ef51780be37483217e515b91034a142c6f370ec0a660a21a05282b72c37973` | `4a5a51c70278a98567a50268e0a3199541904f5a0b87a17aaf10a6650f182293` | 行数 +370 −136 |
-| `tests/test_testgate.py` | 改写 | `metrix/e1-v1/tests/test_testgate.py` | `e48056fa65e314b68c62efd516da6ff241617c744df35cd9e9324e81058cc321` | `3d5d4e948f1f29a1c0f1e78fa311b9ab01f1117cd5ed5f45d3a4c75e530007e6` | 行数 +101 −60 |
+| `tests/test_testgate.py` | 改写 | `metrix/e1-v1/tests/test_testgate.py` | `e48056fa65e314b68c62efd516da6ff241617c744df35cd9e9324e81058cc321` | `a8b5cea923484d8969bd1f6521a7b7d4ff73f62abea81b04645258e2b0756066` | 行数 +98 −57 |
 | `tests/test_train.py` | 改写 | `metrix/e1-v1/tests/test_train.py` | `22ff34bf94f8964a87ea72e2cadfe25208ef3149064f9f6b297ec43a08454140` | `ece79ea3542afa2c23454f664f29e3dedebebb34c3ffd407a3e1e3d91795f4b0` | 行数 +335 −237 |
 
 v1 的代码文件中没有带入 v1b 的:无。

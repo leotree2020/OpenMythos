@@ -1,0 +1,317 @@
+# E1-V1B implementation ruling patch: the CPU smoke test rerun after the change (segment T, segments 1-7, the TEST commands as refusals, the synthetic TEST stage, the termination self-check). Host vm (Claude Code cloud container, CPU only; the random small model of models.smoke_config, no weight file; no TEST anywhere). 2026-12-05T11:19:55Z
+# Where it runs: the TEST commands reach the TEST authorization only when the code is committed and HEAD is the remote branch's latest commit (testgate.code_commit, check_checkout); in this session the change is staged, not committed. So the smoke runs from a scratch clone C of this repository ($C) at f05fe70 plus one local commit holding exactly the staged patch ($S/ruling_patch.diff = git diff --cached --binary of this repository), whose remote origin is a local bare repository whose path ends in leotree2020/OpenMythos.git ($S/smoke_clone_remote/...; never pushed to GitHub). The trees of metrix/e1-v1b/src, run_v1b.py and tests at C's HEAD are compared below with this repository's index (git write-tree). $S = /tmp/claude-0/s/962649542496/scratchpad.
+# --work $W = /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke (outside both repositories); --inputs $S/inputs. The smoke records are committed in <work>/smoke_repo and pushed to <work>/smoke_remote/...; the smoke repository is kept as a git bundle in metrix/e1-v1b/reports/impl_ruling/smoke/. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+f05fe702f028b6362b83f1eff9d18e091aae0f9d
+exit=0
+$ git write-tree
+7820a79ba74e1c49a54ab544a1c6d1e0360ad849
+exit=0
+$ sha256sum /tmp/claude-0/s/962649542496/scratchpad/ruling_patch.diff
+bfb4aff457256ac4c5f9739230b76040a41aa80e4032001c148106a6015ebf14  /tmp/claude-0/s/962649542496/scratchpad/ruling_patch.diff
+exit=0
+$ git diff --cached --stat
+ metrix/e1-v1b/src/metrix_e1v1b/interpretations.py | 42 +++++++++++------------
+ metrix/e1-v1b/tests/test_damage_data.py           | 23 ++++++-------
+ metrix/e1-v1b/tests/test_run_v1b.py               |  4 ++-
+ metrix/e1-v1b/tests/test_testgate.py              | 14 ++++----
+ 4 files changed, 42 insertions(+), 41 deletions(-)
+exit=0
+$ bash -c W=\$\(git\ write-tree\)\;\ for\ p\ in\ metrix/e1-v1b/src\ metrix/e1-v1b/run_v1b.py\ metrix/e1-v1b/tests\;\ do\ echo\ \"\$p\ \$\(git\ rev-parse\ \$W:\$p\)\"\;\ done
+metrix/e1-v1b/src cde0edb5b3c1b23d0b143c980405964e95b59d49
+metrix/e1-v1b/run_v1b.py 0e637bd65f08788c274ad5b38446dab50a0d6fac
+metrix/e1-v1b/tests 2628e67184532ed5c7645a2c9cf9aa6fe0c51940
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos log --format=%H\ %s -2
+a33b70f7b96b6cf3feca4216a28fc454f90417ed SMOKE CLONE (not a result; never pushed to GitHub): E1-V1B implementation ruling patch (status fields + test syncs)
+f05fe702f028b6362b83f1eff9d18e091aae0f9d metrix: E1-V1B implementation ruling patch - Owner message record and receipt time (evidence commit)
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos branch --show-current
+metrix-e1-v1b-protocol-v1
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos remote -v
+origin	/tmp/claude-0/s/962649542496/scratchpad/smoke_clone_remote/leotree2020/OpenMythos.git (fetch)
+origin	/tmp/claude-0/s/962649542496/scratchpad/smoke_clone_remote/leotree2020/OpenMythos.git (push)
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos ls-remote origin
+a33b70f7b96b6cf3feca4216a28fc454f90417ed	HEAD
+a33b70f7b96b6cf3feca4216a28fc454f90417ed	refs/heads/metrix-e1-v1b-protocol-v1
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos diff --stat f05fe702f028b6362b83f1eff9d18e091aae0f9d HEAD
+ metrix/e1-v1b/src/metrix_e1v1b/interpretations.py | 42 +++++++++++------------
+ metrix/e1-v1b/tests/test_damage_data.py           | 23 ++++++-------
+ metrix/e1-v1b/tests/test_run_v1b.py               |  4 ++-
+ metrix/e1-v1b/tests/test_testgate.py              | 14 ++++----
+ 4 files changed, 42 insertions(+), 41 deletions(-)
+exit=0
+$ bash -c for\ p\ in\ metrix/e1-v1b/src\ metrix/e1-v1b/run_v1b.py\ metrix/e1-v1b/tests\;\ do\ echo\ \"\$p\ \$\(git\ rev-parse\ HEAD:\$p\)\"\;\ done
+metrix/e1-v1b/src cde0edb5b3c1b23d0b143c980405964e95b59d49
+metrix/e1-v1b/run_v1b.py 0e637bd65f08788c274ad5b38446dab50a0d6fac
+metrix/e1-v1b/tests 2628e67184532ed5c7645a2c9cf9aa6fe0c51940
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos status --porcelain --untracked-files=all
+exit=0
+$ env PYTHONPATH=metrix/e1-v1b/src /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e1-v1b/src\'\)\;\ from\ metrix_e1v1b\ import\ interpretations\ as\ I\;\ print\(\'pending\(\):\'\,\ I.pending\(\)\)\;\ print\(\'pending_problem\(\):\'\,\ I.pending_problem\(\)\)
+pending(): []
+pending_problem(): None
+exit=0
+$ /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py smoke --steps-per-pass 1 --eval-units 1 --inputs /tmp/claude-0/s/962649542496/scratchpad/inputs --work /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke
+[2026-12-05T11:23:01Z] the GPU trial record: committed and pushed 19f0846a9682be90c1b4b3fae586c91b2904d0c4
+[2026-12-05T11:23:01Z] GPU trial: PASS
+[2026-12-05T11:23:01Z] step 1: ST12 passed
+[2026-12-05T11:23:06Z] the step 1 record: committed and pushed 2e4c742aff9175e77c7b702bba6fbe3e5f676494
+[2026-12-05T11:23:06Z] step 1 done in 5.3 s
+[2026-12-05T11:23:07Z] step 2: ST12 passed
+[2026-12-05T11:26:40Z] preflight (smoke): t_F 1.4175 t_L 1.8078 t_A 6.0137 s/step, t_chk 1.85 s, t_ev 4.7 s, t_load 0.2 s, t_save 0.2 s, t_reload 0.4 s, G 0 s; E = 4.242 h (ST11 bound 10.5 h)
+[2026-12-05T11:26:40Z] the step 2 record: committed and pushed 2d20b65879e70001cb923da078afdb2023c5ebb2
+[2026-12-05T11:26:40Z] step 2 done in 213.4 s
+[2026-12-05T11:26:41Z] step 3: ST12 passed
+[2026-12-05T11:26:46Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
+[2026-12-05T11:26:46Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
+[2026-12-05T11:26:46Z] the step 3 record: committed and pushed b4bf7876d0ddd2c826baf6fdca10ed7ff9e359a1
+[2026-12-05T11:26:46Z] step 3 done in 5.1 s
+[2026-12-05T11:26:46Z] step 4: ST12 passed
+[2026-12-05T11:26:55Z] the run record Z0-seed101: committed and pushed 808536549fff708067c98b7a7ee37d860c870f64
+[2026-12-05T11:26:55Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:27:05Z] the run record Z0-seed202: committed and pushed 5993fae1b82d806eaf1344ac536989417fedb2e5
+[2026-12-05T11:27:05Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:27:15Z] the run record Z0-seed303: committed and pushed c4654477ca8be5094a85ea45c8399153bc12ee61
+[2026-12-05T11:27:15Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:27:35Z] the run record P+-seed101: committed and pushed c9c5bf1bf66965d8bcf26439dbe23c72daa87df9
+[2026-12-05T11:27:35Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:27:59Z] the run record P+-seed202: committed and pushed 2e58e9c2598f6ecf8282fd8dbed058fcf9965a92
+[2026-12-05T11:27:59Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:28:22Z] the run record P+-seed303: committed and pushed db8da0d87ba1f1cdb440113d0147baa2c14cf7a2
+[2026-12-05T11:28:22Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:28:22Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
+[2026-12-05T11:28:22Z] the step 4 record: committed and pushed f108bb247bddee1ff90bdc705a2e69e66671ad8e
+[2026-12-05T11:28:22Z] step 4 done in 96.1 s
+[2026-12-05T11:28:23Z] step 5: ST12 passed
+[2026-12-05T11:28:23Z] the step 5 record: committed and pushed aee44a97416be9fcdda24daf39109996c5584f18
+[2026-12-05T11:28:23Z] step 5 done in 0.0 s
+[2026-12-05T11:28:23Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
+[2026-12-05T11:28:23Z] the segment 1 records: committed and pushed 86c044d016549f5cabc22760fc55c06559f1d079
+[2026-12-05T11:28:23Z] segment 1 ended
+[2026-12-05T11:28:23Z] step 6: ST12 passed
+[2026-12-05T11:28:45Z] the run record F_d0-seed101: committed and pushed a36272f4141edc53314326aa5f9391cbf42b1051
+[2026-12-05T11:28:45Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:28:45Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
+[2026-12-05T11:28:45Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
+[2026-12-05T11:29:07Z] the run record F_d0-seed202: committed and pushed 3cb0e154fdaf2368c686869892f17f17c9c149af
+[2026-12-05T11:29:07Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:29:26Z] the run record F_d0-seed303: committed and pushed 0a19cb901baac6c9958031d7f311bd9ea8681c14
+[2026-12-05T11:29:26Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:29:48Z] the run record S-seed101: committed and pushed 2390748000d535f6031dc380194ce31e3686342b
+[2026-12-05T11:29:48Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:30:09Z] the run record S-seed202: committed and pushed b00fd589c6b0e428b96db51442b5aef1b9642dd1
+[2026-12-05T11:30:09Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:30:33Z] the run record S-seed303: committed and pushed 16cab8286ca12af4ef4726d8fac3bab0ef5256ea
+[2026-12-05T11:30:33Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:30:56Z] the run record Y-seed101: committed and pushed 8b08172add2e4cffaf157c78b08c8465af024b7d
+[2026-12-05T11:30:56Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:31:20Z] the run record Y-seed202: committed and pushed 0628b25f9eb9f734253480e73bdd027d0d8ed1ae
+[2026-12-05T11:31:20Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:31:45Z] the run record Y-seed303: committed and pushed 744de9a6a8a01c7e9dcda1187cbe93368bf97694
+[2026-12-05T11:31:45Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T11:31:45Z] step 7: ST12 passed
+[2026-12-05T11:32:02Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
+[2026-12-05T11:32:03Z] the step 7 record: committed and pushed 420babe29b621f78f01d95ab7ce276418bbc685b
+[2026-12-05T11:32:03Z] step 7 done in 17.3 s
+[2026-12-05T11:32:03Z] the segment 2 records: equal to HEAD, nothing to commit
+[2026-12-05T11:32:03Z] segment 2 ended
+[2026-12-05T11:32:03Z] step 7a: ST12 passed
+[2026-12-05T11:34:11Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T11:36:09Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T11:36:09Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
+[2026-12-05T11:36:09Z] the step 7a record: committed and pushed a932653390d5484c97337304049f97ccefd4bbaa
+[2026-12-05T11:36:09Z] step 7a done in 246.2 s
+[2026-12-05T11:36:09Z] the segment 3 records: equal to HEAD, nothing to commit
+[2026-12-05T11:36:09Z] segment 3 ended: L learning rate 0.0003
+[2026-12-05T11:36:10Z] step 8-F: ST12 passed
+[2026-12-05T11:38:07Z] the run record F-seed101: committed and pushed fe67227e69eb5105341777638df61fdd6f8f44b3
+[2026-12-05T11:38:07Z] F-seed101: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T11:40:03Z] the run record F-seed202: committed and pushed 653fcaac1df58d352f829cb2ac995a405c568b03
+[2026-12-05T11:40:03Z] F-seed202: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T11:42:02Z] the run record F-seed303: committed and pushed 4971e18cb51be13c38e649c8efaf7b1830d85b52
+[2026-12-05T11:42:02Z] F-seed303: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T11:42:02Z] the segment 4 records: equal to HEAD, nothing to commit
+[2026-12-05T11:42:02Z] segment 4 ended
+[2026-12-05T11:42:03Z] step 8-A: ST12 passed
+[2026-12-05T11:49:03Z] the run record A-seed101: committed and pushed d7c9d1e7341812057831c281ba97ed77827a6f10
+[2026-12-05T11:49:04Z] A-seed101: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T11:56:08Z] the run record A-seed202: committed and pushed 07ffa40c38287942a332328380d4a6acdedbd46c
+[2026-12-05T11:56:09Z] A-seed202: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T12:02:04Z] the run record A-seed303: committed and pushed e6e943b92b429f36d7df72fb2dcbae22ef6c3e48
+[2026-12-05T12:02:05Z] A-seed303: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T12:02:05Z] the segment 5 records: equal to HEAD, nothing to commit
+[2026-12-05T12:02:05Z] segment 5 ended
+[2026-12-05T12:02:05Z] step 8-L: ST12 passed
+[2026-12-05T12:03:07Z] the run record L-seed101: committed and pushed a0d34ca73befba5f6bc9ec8465e5b2b07659ba17
+[2026-12-05T12:03:07Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T12:04:08Z] the run record L-seed202: committed and pushed 0b4de1f132445ba70bfcc1ea21c786ecafd5d5a8
+[2026-12-05T12:04:08Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T12:05:06Z] the run record L-seed303: committed and pushed 6375f0d237aeeae2d60fd1d82404ec1faf021052
+[2026-12-05T12:05:06Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T12:05:06Z] the segment 6 records: equal to HEAD, nothing to commit
+[2026-12-05T12:05:06Z] segment 6 ended
+[2026-12-05T12:05:06Z] step 9: ST12 passed
+[2026-12-05T12:05:09Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
+[2026-12-05T12:05:09Z] the step 9 record: committed and pushed 4d3c3f7eb8e42808daf6f76808abf37691ca607c
+[2026-12-05T12:05:09Z] step 9 done in 2.9 s
+[2026-12-05T12:05:09Z] the segment 7 records: equal to HEAD, nothing to commit
+[2026-12-05T12:05:09Z] segment 7 ended
+[2026-12-05T12:05:09Z] the experiment record: committed and pushed cec5860da905c95d4d891fa5b8d37620470b9264
+[2026-12-05T12:05:17Z] the synthetic TEST stage: committed and pushed 6afe4162e317cb7f7463688191b116f7c2b67d78
+[2026-12-05T12:05:17Z] the experiment record: committed and pushed 9447d1a58228fd2a38e22e693476abebb746d840
+[2026-12-05T12:05:18Z] the smoke report: committed and pushed 0ad176fca79f3e83331f755b42d1e54f66f0eafa
+smoke completed: NOT_TESTED
+RESULT: PASS
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/smoke_repo log --format=%h\ %s
+0ad176f metrix: E1-V1B SMOKE (not a result) smoke report
+9447d1a metrix: E1-V1B SMOKE (not a result) experiment record steps10-12 (status NOT_TESTED)
+6afe416 metrix: E1-V1B SMOKE (not a result) synthetic TEST-stage records (no TEST data; Task Order section 7)
+cec5860 metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
+4d3c3f7 metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
+6375f0d metrix: E1-V1B SMOKE (not a result) run record L-seed303 (protocol 10)
+0b4de1f metrix: E1-V1B SMOKE (not a result) run record L-seed202 (protocol 10)
+a0d34ca metrix: E1-V1B SMOKE (not a result) run record L-seed101 (protocol 10)
+e6e943b metrix: E1-V1B SMOKE (not a result) run record A-seed303 (protocol 10)
+07ffa40 metrix: E1-V1B SMOKE (not a result) run record A-seed202 (protocol 10)
+d7c9d1e metrix: E1-V1B SMOKE (not a result) run record A-seed101 (protocol 10)
+4971e18 metrix: E1-V1B SMOKE (not a result) run record F-seed303 (protocol 10)
+653fcaa metrix: E1-V1B SMOKE (not a result) run record F-seed202 (protocol 10)
+fe67227 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
+a932653 metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
+420babe metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
+744de9a metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
+0628b25 metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
+8b08172 metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
+16cab82 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
+b00fd58 metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
+2390748 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
+0a19cb9 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
+3cb0e15 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
+a36272f metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
+86c044d metrix: E1-V1B SMOKE (not a result) segment 1 end
+aee44a9 metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
+f108bb2 metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
+db8da0d metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
+2e58e9c metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
+c9c5bf1 metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
+c465447 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
+5993fae metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
+8085365 metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
+b4bf787 metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
+2d20b65 metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
+2e4c742 metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
+19f0846 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
+d6bd944 SMOKE (not a result): frozen files
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/smoke_repo status --porcelain
+exit=0
+$ /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/smoke_repo
+present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
+present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
+present: metrix/e1-v1b/results/preflight_record.json ['preflight']
+present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
+present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+present: metrix/e1-v1b/results/margin_record.json ['margin']
+present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
+present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
+present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
+present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
+present: metrix/e1-v1b/results/st10_record.json ['counts', 'files', 'exclusions', 'test_load_precheck']
+present: metrix/e1-v1b/results/test_evaluation_result.json ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'd2c', 'final']
+present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/device_ledger.json ['whole file']
+present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T111957Z.json ['template']
+present: metrix/e1-v1b/results/experiment_record_steps10-12_20261205T111957Z.json ['template']
+pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
+(i) working tree clean and pushed: checked
+termination-check result: PASS
+RESULT: PASS
+exit=0
+$ /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python -I -c $'\nimport json, sys\nr = json.load(open(sys.argv[1], encoding=\'utf-8\'))\nprint(\'stop:\', r[\'stop\']); print(\'gpu_trial:\', r[\'gpu_trial\']); print(\'segments:\', [s[\'segment\'] for s in r[\'segments\']])\nprint(\'code_commit:\', r[\'code_commit\'], \'code_dirty:\', r[\'code_dirty\'])\nprint(\'termination_self_check:\', r[\'termination_self_check\'][\'result\'])\nref = r[\'refusals\']\nfor k in (\'test_generator\', \'authorization\', \'evaluate_test\', \'test_evaluate_command\'):\n    v = ref[k]\n    print(\'==\', k, {x: v.get(x) for x in (\'refused\', \'exception\', \'returncode\', \'out_exists\') if x in v})\n    print(\'   reason:\', v.get(\'reason\'))\n    if \'results_status_before\' in v:\n        print(\'   results_status_before == after:\', v[\'results_status_before\'] == v[\'results_status_after\'], repr(v[\'results_status_after\']))\n    if \'stdout\' in v:\n        print(\'   stdout (last 12 lines):\'); print(\'\\n\'.join(\'     | \' + x for x in v[\'stdout\'].rstrip().splitlines()[-12:]))\n    if v.get(\'stderr\'):\n        print(\'   stderr (last 6 lines):\'); print(\'\\n\'.join(\'     | \' + x for x in v[\'stderr\'].rstrip().splitlines()[-6:]))\nprint(\'test_files_under_work:\', ref[\'test_files_under_work\'])\n' /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/smoke_repo/metrix/e1-v1b/smoke/smoke_report.json
+stop: None
+gpu_trial: {'gpu_hours_cap': 0.5, 'memory_bound_fraction': '4/5', 'memory_measured': False, 'note': 'not evidence for any conclusion (v1b 10 step T)', 'problems': [], 'result': 'PASS', 'stop': None}
+segments: ['1', '2', '3', '4', '5', '6', '7']
+code_commit: a33b70f7b96b6cf3feca4216a28fc454f90417ed code_dirty: False
+termination_self_check: PASS
+== test_generator {'refused': True, 'exception': 'ImplementationFail', 'returncode': 1, 'out_exists': False}
+   reason: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+   stdout (last 12 lines):
+     | RESULT: FAIL
+   stderr (last 6 lines):
+     |   File "/tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/testgate.py", line 247, in _records
+     |     g0, g0_sha = _pushed(fz, root, GATE0_REL, "gate0", tip)
+     |                  ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |   File "/tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/testgate.py", line 242, in _pushed
+     |     raise _refuse("%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)" % e) from e
+     | metrix_e1v1b.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+== authorization {'refused': True}
+   reason: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+== evaluate_test {'refused': True}
+   reason: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)
+== test_evaluate_command {'refused': True, 'exception': None, 'returncode': 1}
+   reason: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+   results_status_before == after: True ''
+   stdout (last 12 lines):
+     | [2026-12-05T12:05:13Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+     | test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+     | RESULT: FAIL
+test_files_under_work: []
+exit=0
+$ bash -c ls\ -la\ /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke\;\ test\ -e\ /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/step10_refused_out\ \&\&\ echo\ \'step10_refused_out\ EXISTS\'\ \|\|\ echo\ \'step10_refused_out\ absent\'\;\ find\ /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ -o\ -name\ test_evaluation_marker.json\ \|\ grep\ -v\ smoke_repo/.git\ \|\|\ echo\ \'no\ TEST\ file\ and\ no\ marker\ under\ --work\'
+total 32
+drwxr-xr-x 8 root root 4096 Dec  5 11:26 .
+drwxr-xr-x 3 root root 4096 Dec  5 11:19 ..
+drwxr-xr-x 2 root root 4096 Dec  5 12:05 checkpoints
+drwxr-xr-x 2 root root 4096 Dec  5 11:23 data
+drwxr-xr-x 4 root root 4096 Dec  5 11:20 gpu_trial
+drwxr-xr-x 2 root root 4096 Dec  5 11:23 preflight
+drwxr-xr-x 3 root root 4096 Dec  5 11:19 smoke_remote
+drwxr-xr-x 4 root root 4096 Dec  5 11:19 smoke_repo
+step10_refused_out absent
+no TEST file and no marker under --work
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos status --porcelain --untracked-files=all
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos log --format=%H -1
+a33b70f7b96b6cf3feca4216a28fc454f90417ed
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/smoke_clone/OpenMythos ls-remote origin
+a33b70f7b96b6cf3feca4216a28fc454f90417ed	HEAD
+a33b70f7b96b6cf3feca4216a28fc454f90417ed	refs/heads/metrix-e1-v1b-protocol-v1
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/ruling_smoke_work/smoke/smoke_repo bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl_ruling/smoke/smoke_repo.bundle --all
+exit=0
+$ sha256sum metrix/e1-v1b/reports/impl_ruling/smoke/smoke_repo.bundle metrix/e1-v1b/reports/impl_ruling/smoke/smoke_report.json
+6d7ddc4732c6ceb80110c473a2672ba3acdedbdfe1b852de90fcfb7e278e9336  metrix/e1-v1b/reports/impl_ruling/smoke/smoke_repo.bundle
+e28c278ec1fdaa531d7083eb212739def8b1b9e11167fed844418c1b5bde79d9  metrix/e1-v1b/reports/impl_ruling/smoke/smoke_report.json
+exit=0

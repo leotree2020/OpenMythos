@@ -87,23 +87,21 @@ def test_v1_interpretations_carried_unchanged():
     assert v1.pending() == []
 
 
-def test_v1b_interpretations_are_pending():
-    """Task Order (E1-V1B) section 3: the new readings V1B-I<n> (原文, 读法, 理由, 影响的代码位置) are PENDING until
-    Review Gate rules; pending() lists exactly them, so every TEST path refuses."""
+def test_v1b_interpretations_after_the_ruling_of_2026_12_05():
+    """Task Order (E1-V1B) section 3: the new readings V1B-I<n> (原文, 读法, 理由, 影响的代码位置) are ACCEPTED by the
+    Review Gate ruling of 2026-12-05 (item 1: status 「ACCEPTED（Review Gate 2026-12-05）」, the texts unchanged):
+    nothing is PENDING (pending() is empty)."""
     new = [e for e in INT.ENTRIES if e["id"].startswith("V1B-")]
     assert [e["id"] for e in new] == ["V1B-I%d" % i for i in range(1, len(new) + 1)] and len(new) == 21
     for e in new:
-        assert e["status"] == INT.PENDING and all(e[k] for k in ("protocol", "text", "reason", "where")), e["id"]
-    assert INT.pending() == [e["id"] for e in new]
-    assert INT.pending_problem() == "interpretations not yet ruled by Review Gate: " + ", ".join(INT.pending())
+        assert e["status"] == "ACCEPTED（Review Gate 2026-12-05）" and all(
+            e[k] for k in ("protocol", "text", "reason", "where")), e["id"]
+    assert INT.pending() == [] and INT.pending_problem() is None
 
 
 def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):
     """While any entry is PENDING every TEST path refuses (Task Order section 2), before anything else is checked."""
-    assert INT.pending()                                              # the V1B entries (test_v1b_interpretations_are_pending)
     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
-    with pytest.raises(ImplementationFail, match="TEST path refused: interpretations not yet ruled by Review Gate: V1B-I1, "):
-        LK.verify_authorization(auth, fz)
     monkeypatch.setattr(INT, "ENTRIES", tuple(dict(e, status="ACCEPTED (test)") for e in INT.ENTRIES)
                         + ({"id": "V1B-I99", "status": INT.PENDING},))
     assert INT.pending() == ["V1B-I99"]
@@ -125,9 +123,10 @@ def test_test_builders_refuse_without_authorization(fz, tmp_path, auth):
 
 
 def test_test_builders_refuse_in_the_current_state(fz, tmp_path):
-    """A TestAuthorization for the freeze commit is refused (the V1B interpretations are PENDING; besides, the records
-    and the approval TEST needs are not committed and pushed); one for another commit is refused too. The (here
-    non-existent) source is never opened."""
+    """A TestAuthorization for the freeze commit is refused (the records and the approval TEST needs are not committed
+    and pushed: testgate.verify refuses, or BLOCKED when the checkout is not at the remote branch's latest commit;
+    nothing is PENDING since the ruling of 2026-12-05); one for another commit is refused too. The (here non-existent)
+    source is never opened."""
     dp = DD.damage_params(fz)
     missing = tmp_path / "missing"
     auth = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)

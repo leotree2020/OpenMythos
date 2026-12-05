@@ -1,0 +1,110 @@
+# data-auditor da_ruling_r1_c_tests.py; host vm; 2026-12-05T12:25:42Z; Python 3.13.18
+# environment: Claude Code cloud container (host vm; CPU only, no GPU, no model weights, no TEST data)
+# audited object: staged tree 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd (HEAD f05fe702f028b6362b83f1eff9d18e091aae0f9d, parent ef3b7f6edc3f0ab2f25cde805403c9b587a11615); v1b freeze commit cad9de8e594c400083cabffcd99830c94b81f486
+# independent: no Executor code imported, called or copied; standard library only
+
+== C(1): pytest.txt ==
+  last lines:
+    ..............................................................           [100%]
+    422 passed in 3156.14s (0:52:36)
+    exit=0
+  OK    summary '422 passed in 3156.14s (0:52:36)' (only 'passed': no failed, error, skipped, xfail) and exit=0
+  pytest command arguments: ['. -q -p no:cacheprovider']
+  OK    the whole suite ('.' from metrix/e1-v1b), one run
+  header: HEAD ['f05fe702f028b6362b83f1eff9d18e091aae0f9d']; write-tree ['7820a79ba74e1c49a54ab544a1c6d1e0360ad849']
+  OK    pytest.txt: HEAD f05fe70, one write-tree
+$ git diff --name-status 7820a79ba74e1c49a54ab544a1c6d1e0360ad849 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd -- metrix/e1-v1b/src metrix/e1-v1b/tests metrix/e1-v1b/run_v1b.py
+(empty)
+  OK    the tested tree equals TREE in src, tests, run_v1b.py
+  OK    the recorded `git diff --stat` (working tree vs index) of the code paths is empty: the tests ran on the staged content
+  previous full run reports/impl/wc2_pytest.txt: ['422'] passed; write-tree ['0ab13994ce694a42e045377abe40068e2c519827']
+  git cat-file -t 0ab13994ce694a42e045377abe40068e2c519827 -> rc 128 fatal: git cat-file: could not get object info
+  NOTE  the write-tree 0ab13994ce69 of reports/impl/wc2_pytest.txt is not in this repository's object store (written in another session); the comparison below uses work commit 2 (1675c13, 'as reviewed tree e197efb0') and the Executor's record reviews/tree-e197efb038ef/tested_vs_reviewed_tree.txt (0ab13994 == e197efb0 in tests). This cross-check of the test count is the auditor's own addition, not an instruction item.
+$ git diff --name-status 1675c13af84b0c1c6e48d02861456675c4d2c282 f05fe702f028b6362b83f1eff9d18e091aae0f9d -- metrix/e1-v1b/tests
+(empty)
+  OK    HEAD's tests == the tests of 1675c13af84b
+  test functions (ast): HEAD 262 (40 parametrized), TREE 262 (40 parametrized)
+  OK    the same number of test functions in HEAD and TREE (one renamed, none added or removed)
+  OK    collected and passed now (422) == the previous full run on HEAD's tests (['422'])
+
+== C(2): old_tests_on_new_code.txt ==
+  sha256 lines: {'/tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py': '9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7', '/home/user/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py': '9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7', '/tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_damage_data.py': 'b6c6b0d845fd19b97c5bc0f94a75d33cd3b5827948739b708d445a079fd5edd8', '/tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_testgate.py': '3d5d4e948f1f29a1c0f1e78fa311b9ab01f1117cd5ed5f45d3a4c75e530007e6'}
+  blob ids: [('metrix/e1-v1b/tests/test_damage_data.py', 'metrix/e1-v1b/tests/test_testgate.py', '2b39bf9d9942aa7a2798a491f34c591cecd4b807', 'fdce54dc31f3601872aa6dd0c7c0ce3a0aadd2ba')]
+  OK    the old-tests clone's interpretations.py == TREE's (sha256 9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7)
+  OK    old test_damage_data.py == HEAD's (sha256 b6c6b0d845fd19b97c5bc0f94a75d33cd3b5827948739b708d445a079fd5edd8)
+  OK    old test_testgate.py == HEAD's (sha256 3d5d4e948f1f29a1c0f1e78fa311b9ab01f1117cd5ed5f45d3a4c75e530007e6)
+  OK    recorded blob ids of the old tests == HEAD's (2b39bf9d9942, fdce54dc31f3)
+  old-tests clone status (recorded): [' M metrix/e1-v1b/src/metrix_e1v1b/interpretations.py\n']
+  OK    only interpretations.py modified in the old-tests clone
+  OK    now (file reads): the old-tests clone is at f05fe70 with TREE's interpretations.py and HEAD's two test files
+  run summaries: [('3 failed, 24 passed', '1'), ('27 passed', '0')]
+  FAILED (old tests on the new interpretations.py): [('test_damage_data.py', 'test_v1b_interpretations_are_pending'), ('test_damage_data.py', 'test_a_pending_interpretation_refuses_every_test_path'), ('test_testgate.py', 'test_current_state_refuses_test_generation')]
+  OK    old tests on new code: 3 failed, 24 passed; after the sync: 27 passed (same 27 tests)
+$ git diff --name-status 75f65e4f12c76f7ab4a9a6e76284cc1b48999b10 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd -- metrix/e1-v1b/src metrix/e1-v1b/tests metrix/e1-v1b/run_v1b.py
+(empty)
+  OK    the post-sync run's write-tree == TREE in src, tests, run_v1b.py
+  test_damage_data.py::test_v1b_interpretations_are_pending fails at: ['>           assert e["status"] == INT.PENDING and all(e[k] for k in ("protocol", "text", "reason", "where")), e["id"]']
+  test_damage_data.py::test_a_pending_interpretation_refuses_every_test_path fails at: ['>       assert INT.pending()                                              # the V1B entries (test_v1b_interpretations_are_pending)']
+  test_testgate.py::test_current_state_refuses_test_generation fails at: ['>       assert INT.pending()']
+
+== C(2): HEAD -> TREE differences of the three synced test files (ast) ==
+  OK    test_damage_data.py: imports and other top-level statements unchanged; function order kept
+  OK    test_testgate.py: imports and other top-level statements unchanged; function order kept
+  OK    test_run_v1b.py: imports and other top-level statements unchanged; function order kept
+  module docstring changed: ['test_testgate.py']
+  functions removed: [('test_damage_data.py', 'test_v1b_interpretations_are_pending')]
+  functions added: [('test_damage_data.py', 'test_v1b_interpretations_after_the_ruling_of_2026_12_05')]
+  functions whose code changed: [('test_damage_data.py', 'test_a_pending_interpretation_refuses_every_test_path'), ('test_testgate.py', 'test_current_state_refuses_test_generation')]
+  functions whose docstring only changed: [('test_damage_data.py', 'test_test_builders_refuse_in_the_current_state'), ('test_run_v1b.py', 'test_14_on_a_real_smoke_output')]
+  renames (removed -> added, same file): [('test_damage_data.py', 'test_v1b_interpretations_are_pending', 'test_v1b_interpretations_after_the_ruling_of_2026_12_05')]
+  OK    the tests whose code changed (rename counted by its old name) == the 3 tests that fail with the old files on the new interpretations.py, one to one: [('test_damage_data.py', 'test_a_pending_interpretation_refuses_every_test_path'), ('test_damage_data.py', 'test_v1b_interpretations_are_pending'), ('test_testgate.py', 'test_current_state_refuses_test_generation')]
+  OK    the other changes are docstrings only (two function docstrings, the module docstring of test_testgate.py)
+  --- HEAD test_damage_data.py::test_a_pending_interpretation_refuses_every_test_path (code without docstring):
+      assert INT.pending()
+      auth = LK.TestAuthorization(fz.record.commit, '0' * 64, '0' * 64)
+      with pytest.raises(ImplementationFail, match='TEST path refused: interpretations not yet ruled by Review Gate: V1B-I1, '):
+          LK.verify_authorization(auth, fz)
+      monkeypatch.setattr(INT, 'ENTRIES', tuple((dict(e, status='ACCEPTED (test)') for e in INT.ENTRIES)) + ({'id': 'V1B-I99', 'status': INT.PENDING},))
+      assert INT.pending() == ['V1B-I99']
+      with pytest.raises(ImplementationFail, match='not yet ruled by Review Gate: V1B-I99'):
+          LK.verify_authorization(auth, fz)
+  --- TREE test_damage_data.py::test_a_pending_interpretation_refuses_every_test_path (code without docstring):
+      auth = LK.TestAuthorization(fz.record.commit, '0' * 64, '0' * 64)
+      monkeypatch.setattr(INT, 'ENTRIES', tuple((dict(e, status='ACCEPTED (test)') for e in INT.ENTRIES)) + ({'id': 'V1B-I99', 'status': INT.PENDING},))
+      assert INT.pending() == ['V1B-I99']
+      with pytest.raises(ImplementationFail, match='not yet ruled by Review Gate: V1B-I99'):
+          LK.verify_authorization(auth, fz)
+  --- HEAD test_testgate.py::test_current_state_refuses_test_generation (code without docstring):
+      assert INT.pending()
+      with pytest.raises(ImplementationFail, match='TEST path refused: interpretations not yet ruled'):
+          TG.authorize(fz, fz.repo_root)
+      with pytest.raises(ImplementationFail, match='no TestAuthorization'):
+          TD.build_test_qa(fz, data_rows['facts.jsonl'], None)
+      a = LK.TestAuthorization(fz.record.commit, '0' * 64, '0' * 64, gate0_record_sha256='0' * 64, gate_d_record_sha256='0' * 64)
+      with pytest.raises((ImplementationFail, ProtocolStop), match='TEST path refused'):
+          LK.verify_authorization(a, fz)
+  --- TREE test_testgate.py::test_current_state_refuses_test_generation (code without docstring):
+      with pytest.raises((ImplementationFail, ProtocolStop), match='TEST path refused'):
+          TG.authorize(fz, fz.repo_root)
+      with pytest.raises(ImplementationFail, match='no TestAuthorization'):
+          TD.build_test_qa(fz, data_rows['facts.jsonl'], None)
+      a = LK.TestAuthorization(fz.record.commit, '0' * 64, '0' * 64, gate0_record_sha256='0' * 64, gate_d_record_sha256='0' * 64)
+      with pytest.raises((ImplementationFail, ProtocolStop), match='TEST path refused'):
+          LK.verify_authorization(a, fz)
+  --- HEAD test_damage_data.py::test_v1b_interpretations_are_pending (code without docstring):
+      new = [e for e in INT.ENTRIES if e['id'].startswith('V1B-')]
+      assert [e['id'] for e in new] == ['V1B-I%d' % i for i in range(1, len(new) + 1)] and len(new) == 21
+      for e in new:
+          assert e['status'] == INT.PENDING and all((e[k] for k in ('protocol', 'text', 'reason', 'where'))), e['id']
+      assert INT.pending() == [e['id'] for e in new]
+      assert INT.pending_problem() == 'interpretations not yet ruled by Review Gate: ' + ', '.join(INT.pending())
+  --- TREE test_damage_data.py::test_v1b_interpretations_after_the_ruling_of_2026_12_05 (code without docstring):
+      new = [e for e in INT.ENTRIES if e['id'].startswith('V1B-')]
+      assert [e['id'] for e in new] == ['V1B-I%d' % i for i in range(1, len(new) + 1)] and len(new) == 21
+      for e in new:
+          assert e['status'] == 'ACCEPTED（Review Gate 2026-12-05）' and all((e[k] for k in ('protocol', 'text', 'reason', 'where'))), e['id']
+      assert INT.pending() == [] and INT.pending_problem() is None
+
+SUMMARY: 21 checks, 0 failed, 1 notes
+  NOTE: the write-tree 0ab13994ce69 of reports/impl/wc2_pytest.txt is not in this repository's object store (written in another session); the comparison below uses work commit 2 (1675c13, 'as reviewed tree e197efb0') and the Executor's record reviews/tree-e197efb038ef/tested_vs_reviewed_tree.txt (0ab13994 == e197efb0 in tests). This cross-check of the test count is the auditor's own addition, not an instruction item.
+RESULT: PASS

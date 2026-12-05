@@ -236,7 +236,9 @@ def test_14_on_a_real_smoke_output(tmp_path, inputs_dir):
     """Task Order section 2, the smoke: a minimal smoke run (1 step per pass, 1 unit per evaluation part) in a
     throw-away --work: segment T, segments 1 -> 7 each ended (committed and pushed to the local bare remote), the
     experiment record of steps 1-9, the TEST commands only as refusals (test-generate and test-evaluate refuse and
-    write nothing: the V1B interpretations are PENDING), the synthetic TEST stage with its final status, the
+    write nothing: the code is not committed, or no Gate 0, Gate D or selection freeze record and no approval is
+    committed and pushed in this repository; nothing is PENDING since the ruling of 2026-12-05), the synthetic TEST
+    stage with its final status, the
     experiment record of steps 10-12; its repository passes the termination self-check (every reported file and
     field), the records carry the smoke label, the N DEV record holds N's state_sha256 (IB-47), no TEST file exists,
     and the real repository's results directory is untouched."""

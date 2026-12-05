@@ -3,10 +3,11 @@ section 6, test 12; protocol v1 sections 9.5, 10 steps 10-11, 13 ST10, ST13, 16;
 testgate.py, test_data.py, leakage.verify_authorization).
 
   - In the current state the TEST generator refuses (no Gate 0, Gate D or selection freeze record and no approval is
-    committed and pushed; the V1B interpretations are PENDING): the authorization, the TEST builders and the command.
+    committed and pushed; since the ruling of 2026-12-05 nothing is PENDING): the authorization, the TEST builders and
+    the command.
   - With artificial TEST rows in a throw-away git repository (the five frozen files at a commit of their own, the v1
     freeze commit borrowed from this repository's objects, a bare remote named leotree2020/OpenMythos.git, the E1-V1B
-    branch; the PENDING check replaced in this process only):
+    branch; the PENDING check replaced in this process only, which is a no-op since nothing is PENDING):
     the authorization needs the pushed Gate 0, Gate D and selection freeze records and the pushed approval of
     test_generation (ST13, ST16); a selection freeze record that names ST21 / ST22 or has an empty TEST list is
     refused (v1b 6.8 item 6); ST10 from the committed ST10 record and the data-auditor's counts (over a limit or
@@ -48,11 +49,10 @@ def git(repo, *args):
 # ------------------------------------------------------------------------------------------- current state
 
 def test_current_state_refuses_test_generation(fz, data_rows):
-    """The TEST paths refuse: the V1B interpretations are PENDING (refused first), and no Gate 0, Gate D or selection
-    freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the remote
-    branch's latest commit)."""
-    assert INT.pending()
-    with pytest.raises(ImplementationFail, match="TEST path refused: interpretations not yet ruled"):
+    """The TEST paths refuse: no Gate 0, Gate D or selection freeze record and no approval is committed and pushed
+    (refused, or BLOCKED when the checkout is not the remote branch's latest commit). Nothing is PENDING since the
+    ruling of 2026-12-05 (item 1); a PENDING entry refuses first (tests/test_damage_data.py)."""
+    with pytest.raises((ImplementationFail, ProtocolStop), match="TEST path refused"):
         TG.authorize(fz, fz.repo_root)
     with pytest.raises(ImplementationFail, match="no TestAuthorization"):
         TD.build_test_qa(fz, data_rows["facts.jsonl"], None)
