@@ -176,3 +176,96 @@ code-reviewer:PASS(0 BLOCKER、0 MAJOR、15 MINOR);data-auditor:PASS(只作参�
 ### 5.3 合计
 
 修订 1 之后登记未修 46 条;其中 C1-1、C1-2、C1-3、C1-7、C1-13、C1-14 共 6 条由修订 2 处理(5.1),余 40 条。加修订 2 第 1 轮的 16 条,**仍登记未修 56 条**(按问题计为 55 处,D2-2 与 D2-16 相同)。冻结之后这些都只能在新版本中处理;提请 Review Gate 知悉的:D2-1、D2-15。
+
+
+## 6. 实现(Implementation Task Order V1.0,`tasks/E1V1B_IMPLEMENTATION_TASK_ORDER_V1.md`;工作提交 1 `55df936`、工作提交 2 `1675c13`)
+
+本节写于实现的报告提交;第 1–5 节保持原样。依据:Task Order 第四部分第 2 项(只修 BLOCKER 与实质性 MAJOR,其余登记)。来源记法:`WC1-R1-CR m<n>` = `reviews/tree-4f87f0848f83/code-reviewer_wc1_r1.md`「问题清单」中第 n 条 MINOR(按出现顺序);`WC1-R1-DA <n>` = 同目录 `data-auditor_wc1_r1.md`「MINOR」第 n 条;`WC1-R2-CR m<n>`、`WC1-R2-DA <n>` 同理,在 `reviews/tree-2f0803f3c71d/` 的 `*_wc1_r2.md`;`WC2-R1-CR m<n>`、`WC2-R1-DA <n>` 在 `reviews/tree-318b33187b82/` 的 `*_wc2_r1.md`(m<n> 按「MINOR」一节的出现顺序),`WC2-R2-CR MINOR-<n>`、`WC2-R2-DA <n>` 在 `reviews/tree-e197efb038ef/` 的 `*_wc2_r2.md`。“位置”中的行号是审查报告写的行号(审查当时的树)。
+
+### 6.1 已修正的 MAJOR(工作提交 1)
+
+| 来源 | 问题(摘要) | 修正 |
+|---|---|---|
+| WC1-R1-CR MAJOR 1(`termination.py:402`) | 方法内提前结束由最后一个种子触发、没有 NOT_RUN 种子时,终止前核对给出 PASS(协议第 14 节要求 PASS_EARLY_STOP,情形 (c)) | `termination.method_early_ends` 从选择冻结记录的 `early_stop.method_early_end` 与实验记录 Actual 的 `method_early_end` 读取;非空即 PASS_EARLY_STOP,并要求 (i);V1B-I16 改写;新测试 `test_early_end_case_c_by_the_last_seed`。第 2 轮两位审查者确认已解决 |
+| WC1-R1-CR MAJOR 2(`pipeline.py:812-813`) | 第 1 步机器不一致时 `step_start` 先于机器核对,使一条不带停止码的停止被提交入库,重做 T 之后的终止前核对必然 FAIL | `step1` 先 `require_trial_machine`、再 `r.step_start(1)`:机器不一致为第 1 步开始之前的停止,实验记录只写在 `<work>`;V1B-I18 改写;新测试 `test_step1_a_different_machine_stops_before_step_1_begins`。两条新测试在第 1 轮代码上失败、在修正后通过:`reports/impl/wc1_fix_r1_tests_on_old_code.txt`。第 2 轮确认已解决 |
+
+### 6.2 工作提交 1 登记
+
+第 1 轮:code-reviewer PASS(0 BLOCKER、2 MAJOR、8 MINOR);data-auditor PASS(只作参考;0 BLOCKER、0 MAJOR、4 MINOR)。第 2 轮:code-reviewer PASS(0 BLOCKER、0 MAJOR、7 MINOR);data-auditor PASS(只作参考;第 1 轮的 MINOR 1–4 仍适用,新增 MINOR 5–6)。
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| I1 | WC1-R1-CR m1 | `pipeline.py:1524-1534` | ST9 之后的重新开始(同主机从第 2 步、不同主机先重做 T 再从第 1 步)不能由代码执行:已提交第 1 步记录之后 `formal` 与 `gpu-trial` 拒绝运行;没有解释登记这一点(沿用 v1) | 登记,提请 Review Gate 裁决;RUNBOOK 第 5.4 节 ST9 一行与停点 A 已写明“代码不续跑,已提交记录的处理由 Review Gate 裁决、Owner 指令” |
+| I2 | WC1-R1-CR m2 | `pipeline.py:1215-1224`、`331-339` | 方法内提前结束与 NOT_RUN(含原因)只在第 9 步写入(选择冻结记录与实验记录 Actual),段 4/5/6 结束时不单独入库;段记录中的 run 记录含完整 a_q 序列,可由此推出 | 登记 |
+| I3 | WC1-R1-CR m3 | `pipeline.py:1311-1314`、`1321-1324` | `v1_equality` 从工作区读 v1 的 run 记录,不经 v1 提交的 git blob;文件缺失时静默给出 `equal` False;只影响报告(V1B-I13) | 登记 |
+| I4 | WC1-R1-CR m4 | `gate.py:366` | `final_status_without_test` 的参数 `comparisons_dev` 未使用 | 登记 |
+| I5 | WC1-R1-CR m5 | `record.py:169` | kind `"gpu_trial_clock"` 没有代码写出,不可达 | 登记 |
+| I6 | WC1-R1-CR m6 | `approvals.py:256-278` | `require_count` 几乎逐行复制 `require` | 登记 |
+| I7 | WC1-R1-CR m7 | `pipeline.py:2046-2049` | 分节注释重复 | 登记 |
+| I8 | WC1-R1-CR m8 | `tests/test_scenarios.py:307-317` | 场景 10 没有断言进入的段与 run 记录;`ScenarioRun.train` 自行重放调度,场景测试不经过 `train.train_run` 的检查循环(该循环由 `tests/test_train.py` 覆盖) | 登记;data-auditor 第 1 轮第 E 部分用自己的脚本独立给出了十个场景(含场景 10)的段序列与 TEST 清单 |
+| I9 | WC1-R1-DA 1 | `frozen.py` | 两个冻结提交哈希从 `PROTOCOL_FROZEN` 读取后与 `TARGET_SPACE.json`、blob 交叉核对,不是字面量;故意篡改不在防范范围内 | 登记 |
+| I10 | WC1-R1-DA 2 | `interpretations.py` V1B-I13 的理由 | “fine checks fall on q0 + 3k and may miss these steps”不准确:q0 是 15 的倍数,30/60/90/120/180 中不超过停止步的都是检查步;不影响输出 | 登记 |
+| I11 | WC1-R1-DA 3 | `TARGET_SPACE.json: gpu.estimate_hours` 的键 `t_chk_20.13`;`reports/authoring/compute_estimate_v1b.txt` | 标签写 20.13 秒,实际用未舍入的 20.134353 秒(E = 7.968 小时;取 20.13 秒为 7.967 小时);冻结文件,只用于规划,不影响 ST11 | 登记(冻结文件不改) |
+| I12 | WC1-R1-DA 4 | 冒烟 | CPU 冒烟没有真实执行显存(memory 为 null)、GPU 时钟(G = 0)、ST20 的显存与时间判定;t_load、t_ev、t_reload 只能做一致性核对 | 登记;列入报告的“机器上可能出现的问题” |
+| I13 | WC1-R2-CR m1 | `tests/test_gpu_trial.py:94-105` | 新测试只钉住调用顺序,没有断言 `step1_started` 保持 False 与 `final_record` 把实验记录留在 `<work>`;`final_record` 的 `<work>` 分支没有测试 | 登记 |
+| I14 | WC1-R2-CR m2 | `termination.py:304-317` | `method_early_ends` 只要求条目是 dict,不核对字段,不与 NOT_RUN 或 run 记录交叉核对;非 list 静默忽略;格式错误只可能来自篡改 | 登记 |
+| I15 | WC1-R2-CR m3 | `tests/test_termination.py:470-490` | 第二个来源(实验记录 Actual 的 `method_early_end`)没有测试覆盖 | 登记(工作提交 2 的 st21 演练中两个来源都存在,终止前自检给出情形 (c),data-auditor 独立确认;只有第二个来源时的判定仍只由代码阅读覆盖) |
+| I16 | WC1-R2-CR m4 | `termination.py:21,28` | 改写后的 docstring 两行超过约 120 列 | 登记 |
+| I17 | WC1-R2-CR m5 | `pipeline.py:792` | `require_trial_machine` 的 docstring 的 Returns 漏列 `"this_machine"` 键 | 登记 |
+| I18 | WC1-R2-CR m6 | `pipeline.py:269` | `Run.trial_record` 只被赋值为 None,死代码 | 登记 |
+| I19 | WC1-R2-CR m7 | `reports/impl/wc1_fix_r1_tests_on_old_code.txt:11-13,77-78` | 克隆中换树的命令没有经 logrun.sh 记录,只在注释中描述;4 个 sha256 与两轮的 SUBMISSION_NOTE 一致 | 登记 |
+| I20 | WC1-R2-DA 5 | `.claude/agents/data-auditor.md` | “只写入”一句只列 `metrix/e1-pilot/audit/` 与 `metrix/e1-v1/audit/`,本阶段的 `metrix/e1-v1b/audit/` 只由调用文字指明 | 登记,提请 Review Gate 补正定义文字(Task Order 不许 Executor 改 agent 定义) |
+| I21 | WC1-R2-DA 6 | 冒烟 | 情形 (c) 的整条路径(`main_method` 记录、`termination.check` 读取)在冒烟中没有执行,只由单元测试与静态阅读覆盖 | 登记;已由工作提交 2 的 st21 演练覆盖(`main_method` 记录与 `termination.check` 的读取:`reports/impl/drills/make_drill_inputs.txt` 中 `method early end (case c)` 一行;data-auditor 工作提交 2 第 2 轮 A 项) |
+
+工作提交 1 登记:21 条(I1–I21);其中 I21 已由工作提交 2 的 st21 演练覆盖。
+
+### 6.3 工作提交 2
+
+第 1 轮(暂存树 `318b33187b827baefac7b24d9ab53f69ce578357`):code-reviewer PASS(0 BLOCKER、2 MAJOR、MINOR:报告开头写 10 条,「MINOR」一节实列 11 条,按实列计);data-auditor BLOCK(1 BLOCKER、0 MAJOR、4 MINOR)。第 2 轮(暂存树 `e197efb038eff51ceaa99cb2ca4370ae5660d68d`):code-reviewer PASS(0 BLOCKER、0 MAJOR、9 MINOR;第 1 轮 MAJOR 1、2 已解决;四个问题的回答不变);data-auditor PASS(只作参考;0 BLOCKER;MINOR 1–4 同第 1 轮,MINOR 5 与 I44 同一事项)。
+
+已修正(第 1 轮):
+
+| 来源 | 问题(摘要) | 修正 | 验证 |
+|---|---|---|---|
+| WC2-R1-DA BLOCKER | `TARGET_SPACE.json` reported_values 第 12 项的 value 写明 ST10 记录中的“TEST memory pre-check values (V1-I35)”,field 只列 counts, files, exclusions;冒烟合成的 ST10 记录没有 `test_load_precheck`,终止前自检也不核对它,normal 演练缺这一项仍给出 PASS | `record.ADDED_FIELDS`(V1B-I19:`st10_record.json` 的 `test_load_precheck` 接在该项 field 之后,`required_fields` 与终止前核对都要求它)、`record.test_load_problems`(布局)、`termination.test_load_precheck_problems`、`synthetic.synthetic_test_load`(冒烟的 ST10 记录带编造的值);V1B-I19 文字补充(仍 PENDING_REVIEW_GATE) | 新测试 `tests/test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values` 在第 1 轮代码上失败(没有该字段的记录得到 PASS)、修正后通过:`reports/impl/wc2_fix_r1_tests_on_old_code.txt`;重新生成的演练输入上 data-auditor 第 2 轮 A、B 项 |
+| WC2-R1-CR MAJOR 1(`owner_setup_a100.sh:1-147`;`RUNBOOK_A100_V1B.md:78`) | 粘贴脚本全文时,readline 在非 UTF-8 的 locale、没有 bracketed paste 时把中文字节当作编辑键,bash 收到的内容与文件不同;原 D6 不在真实终端上 | Owner 只粘贴 RUNBOOK 第 3.0 节的一行 ASCII 命令(下载本分支上的脚本并以文件运行);脚本末尾打印的命令改为四组、只含 ASCII;第 3.0 节变量文件一块增加脚本 sha256 的记录;试运行改为真实伪终端(`reports/impl/paste_pty.py`)上的 D6a/D6c/D6d/D6e 与 ASCII 核对 A(`reports/impl/owner_paste_ascii.py`) | `reports/impl/setup_dryrun.txt`:A 0 行非 ASCII;D6a 四种组合收到的命令与那一行逐字相同、以 2 退出(没有 GPU);D6c 以 0 退出;D6d 本版全文四种组合 EQUAL;D6e 第 1 轮全文在 LANG=C、不用 bracketed paste 时 DIFFERENT(复现 MAJOR 1),其余三种 EQUAL |
+| WC2-R1-CR MAJOR 2(`reports/impl/wc2_submission_note.txt:5-16`) | SUBMISSION_NOTE 的重生成记录在别的 write-tree 上,不能证明表中 sha256 与被审树中的文件一致 | `reviews/tree-318b33187b82/note_rows_check.sh`(只读 git 对象)在被审树上逐行核对;重生成记录的末尾也做这一核对 | 318b3318:55 行全部 EQUAL(`reviews/tree-318b33187b82/submission_note_vs_reviewed_tree.txt`);e197efb038ef:`reviews/tree-e197efb038ef/submission_note_vs_reviewed_tree.txt` |
+
+Executor 在第 2 轮送审之前另外发现并修正(随第 2 轮送审):`reports/impl/paste_pty.py` 的 `--function` 核对为 DIFFERENT 时仍以 0 退出;脚本开头与 RUNBOOK 第 3.0 节说粘贴会改坏文本,引的是 D6,而重录的 D6d(本版全文)四种组合都未受损,于是增加 D6e(第 1 轮全文,原文保存为 `reports/impl/d6e_round1_owner_setup_a100.sh.txt`)并把两处说明改为“可能与文件不同,是否受损取决于具体字节”。
+
+登记:
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| — | WC2-R1-CR m1 | `reports/impl/setup_dryrun.txt:260-261` | 原 D6 不在真实终端上、不核对定义出来的函数 | 已由 MAJOR 1 的修正处理(D6a–D6e 在真实伪终端上,D6d/D6e 用 `declare -f` 比较),不登记 |
+| I22 | WC2-R1-CR m2 | `RUNBOOK_A100_V1B.md:434`;`owner_setup_a100.sh:80-81` | 停点 P1 对任何非 0 退出都“停止、退租”,脚本对 4、5、10 写“报告 Owner”;第 4 步之后的失败不能靠重跑恢复(`~/OpenMythos` 已存在 → 4),按 P1 会放弃可用的机器 | 登记(只损失租金,不丢数据) |
+| I23 | WC2-R1-CR m3 | `RUNBOOK_A100_V1B.md:83`;`owner_setup_a100.sh:126` | `tmux new -s metrix` 在脚本末尾的指引与第 3.0 节代码块中各出现一次,已在 tmux 中时报错 | 登记(第 2 轮 MINOR-4 为其延伸:I39) |
+| I24 | WC2-R1-CR m4 | `RUNBOOK_A100_V1B.md:174, 435` | 第 3.6 节把所有 `gpu-trial: BLOCKED` 归为停点 T 并写“不得在同一台机器上重做”,而试跑开始前的拒绝(代码未提交、批准缺失、ST8)按 R4 只需报告;停点 T 对第 1 步机器核对拒绝的处理与第 366 行、协议不完全一致 | 登记 |
+| I25 | WC2-R1-CR m5 | `RUNBOOK_A100_V1B.md:322` | “formal 在第 1 步开始之前停止”的例外清单漏了机器核对与“没有通过的试跑记录”(第 203、366 行已覆盖) | 登记 |
+| I26 | WC2-R1-CR m6 | `owner_setup_a100.sh:68-75`;`RUNBOOK_A100_V1B.md:38` | `df -h /` 用 GiB,门槛按 10^9 字节;判定正确,目测易误读 | 登记 |
+| I27 | WC2-R1-CR m7 | `owner_setup_a100.sh:19, 38-43` | 空数组 `"${sudo_cmd[@]}"` 在 `set -u` 下需要 bash ≥ 4.4;非 root 时 sudo 从 /dev/tty 读密码 | 登记(第 3.0 节改为只粘贴一行之后,“粘贴的剩余行被当作密码读走”不再适用;root 与 bash 的前提仍未写明) |
+| I28 | WC2-R1-CR m8 | `reports/impl/drills/make_drill_inputs.py:53-69` | `formal_like` 手抄 `run_formal` 的停止处理,没有直接调用;审查者逐项对照后形态一致 | 登记 |
+| I29 | WC2-R1-CR m9 | `record.py:102`;`approvals.py:169`;`testgate.py:96` | git 子进程继承 stdin、没有 `GIT_TERMINAL_PROMPT=0`;凭据缓存失效时 fetch/push 会在 tty 上等待输入(四个问题 (4) 中唯一可能的等待) | 登记;列入报告“上机后仍可能出问题的地方”(凭据缓存 7 天,长于计划时长) |
+| I30 | WC2-R1-CR m10 | `test_data.py:147-153` | 写出 TEST 文件与写 ST10 记录之间计算 TEST 负载值,拉长“写出之后、ST10 记录之前崩溃”的窗口;闸门没有放宽;工作提交 1 已有 | 登记 |
+| I31 | WC2-R1-CR m11 | `pipeline.py:2049-2052` | “smoke”分节标题重复 | 登记(与 I7 同一处) |
+| I32 | WC2-R1-DA 1 | declined 演练 | Executor 自检的 NOT_PRODUCED 原因写“stopped at step 10, stop code None, status None”,而运行在第 9 步之后结束 | 登记 |
+| I33 | WC2-R1-DA 2 | `approvals/TEMPLATE.md` | 从 v1 原样复制,仍写 `metrix/e1-v1/` 路径与 `metrix_e1v1.approvals` | 登记(证据提交 2 的文件,原样保留) |
+| I34 | WC2-R1-DA 3 | 三个演练的 `step1_record` | `code_commit` 为当时的 HEAD,代码在暂存树中、未提交;出处只能由 `make_drill_inputs.txt` 的 write-tree 行确认;正式模式要求代码已提交 | 登记 |
+| I35 | WC2-R1-DA 4 | 终止前自检 | NOT_PRODUCED 没有单列 `audit/st10_test_counts.json` | 登记 |
+| I36 | WC2-R2-CR MINOR-1 | `RUNBOOK_A100_V1B.md:81, 442` | 第 3.0 节那一行的 apt-get 没有 sudo 与 `DEBIAN_FRONTEND=noninteractive`,手册没写“以 root 登录”的前提;这一行中 apt-get 或 curl 的失败与机器是否合格无关,而 P1 对任何非 0 退出都写“停止、退租” | 登记(安全失败:`&&` 链不运行脚本;只损失租金;I22、I27 的延伸) |
+| I37 | WC2-R2-CR MINOR-2 | `RUNBOOK_A100_V1B.md:81`;`reports/impl/setup_dryrun.sh:16-17` | 真实的 raw URL 在审查时还没有成功取回过(D6 用 `file://`;分支上的文件在工作提交 2 推送之后才存在) | 推送之后已取回并比对 sha256:`reports/pushes/impl_wc2_push.txt`(2026-12-05T10:17Z 取回,sha256 `83caf2f505ee51685ce7b96cf76c0e3b8dfab02976ef81bfc250d111ebdfb6fc` 与提交中的脚本相同);已处理,不计入未修 |
+| I38 | WC2-R2-CR MINOR-3 | `RUNBOOK_A100_V1B.md:99, 102` | 下载的脚本与克隆中的脚本 sha256 不一致时怎么办没有写(只能落到第 5 节总则),也没有与审查过的 sha256 比对 | 登记 |
+| I39 | WC2-R2-CR MINOR-4 | `RUNBOOK_A100_V1B.md:89, 102` | 变量文件一块仍以 `tmux new -s metrix` 开头(I23),又写“Owner 可以整块粘贴”:在 tmux 内报错后继续;在 tmux 外整块粘贴会先 attach | 登记(只报错或顺序混乱,不改变状态) |
+| I40 | WC2-R2-CR MINOR-5 | `RUNBOOK_A100_V1B.md:442` | P1 把第 3 组写成 `tmux new -s metrix`,脚本的第 3 组是 `source ~/.bashrc` 与 `tmux new -s metrix` 两行;P1 同时写“按脚本末尾打印的四组命令” | 登记(仅文字) |
+| I41 | WC2-R2-CR MINOR-6 | `owner_setup_a100.sh:9-10`;`RUNBOOK_A100_V1B.md:84` | “D6d 本版全文未受损”比检查本身宽:`--function` 只比对 `declare -f metrix_setup`,函数之后的顶层各行没有逐字比对 | 登记(说明的精确性;按手册不粘贴全文) |
+| I42 | WC2-R2-CR MINOR-7 | `record.py:53-55`;`evaluate.py:437-438` | `TEST_LOAD_RATIO` 在两个模块中同名而类型不同(字符串 "3/2" 与 `Fraction(3, 2)`),`TEST_LOAD_PARTS` 两处定义;一致性由测试保证 | 登记 |
+| I43 | WC2-R2-CR MINOR-8 | `testgate.py:325, 343` | `st10_record` 的 `test_load=None` 默认值会写出终止前核对必然拒绝的记录;唯一调用方总会传入,当前不可达 | 登记 |
+| I44 | WC2-R2-CR MINOR-9 | `tests/test_termination.py:261-289`;`record.py:74-94` | 新测试没有覆盖“某部分缺一个键”、负数、`batch_size` 为布尔;`test_load_problems` 不核对 over 与 dev、test、ratio 的一致性(docstring 写明不判断数值) | 登记 |
+| — | WC2-R2-DA 1、2、4 | — | 与第 1 轮 MINOR 1、2、4 相同 | 同 I32、I33、I35 |
+| — | WC2-R2-DA 3 | 三个演练的 `step1_record` | 演练记录的 `code_commit` 为 `55df9365`,生成演练的代码是暂存树 `0ab13994`(四个 src 文件与该提交不同);记录中的 git status 与 `make_drill_inputs.txt` 的 write-tree 可查出处 | 同 I34 |
+| — | WC2-R2-DA 5 | `record.test_load_problems` | 自检只核对 `test_load_precheck` 的布局,不核对 over 与 TEST > 3/2 × DEV 一致、`batch_size` 等于 `part_batch_sizes`;记录中的值不决定任何事(第 11 步重算,V1-I35) | 同 I44 |
+工作提交 2 登记:23 条(I22–I44);其中 I37 已由推送记录处理,未修 22 条。
+
+### 6.4 合计
+
+第 5 节合计仍登记未修 56 条(协议与 JSON 冻结,只能在新版本处理),实现阶段不改它们。实现阶段新增登记 44 条(I1–I44);其中 I37 已由推送记录处理、I21 已由 st21 演练覆盖,其余 42 条未修。提请 Review Gate 知悉或裁决的:I1、I20、I29(git 子进程可能在 tty 上等待凭据,正式运行中唯一可能的人工等待);RUNBOOK 与脚本的文字问题 I22–I27、I36、I38–I41(都不改变执行结果,租卡之前可由 Review Gate 决定是否先修)。
