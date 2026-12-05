@@ -1,0 +1,250 @@
+# data-auditor da_impl_wc1_r1_b_data.py; host vm; 2026-12-05T07:17:42Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 4f87f0848f8389511d3826d68aced6ceecde08c7 (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== B0. the normalization rule (freeze-commit manifests)
+  DATA_MANIFEST hashing.serialization: json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+  DATA_MANIFEST hashing.jsonl: one canonical object per line, joined by '\n', one final '\n'
+  DATA_MANIFEST hashing.canonical_sha256: SHA-256 of the canonical serialization of the parsed content; identifies the content independently of formatting
+  SPLIT_MANIFEST hashing.serialization: json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+  SPLIT_MANIFEST hashing.jsonl: one canonical object per line, joined by '\n', one final '\n'
+  SPLIT_MANIFEST hashing.canonical_sha256: SHA-256 of the canonical serialization of the parsed content; identifies the content independently of formatting
+  serialization rule implemented by the auditor (json.dumps sort_keys, ensure_ascii False, (',', ':'), allow_nan False) same
+  jsonl rule implemented by the auditor                                                                          same
+
+== B1. reference hashes of the nine generated non-TEST files: DATA_MANIFEST.json files[...] vs PROTOCOL_FROZEN
+  facts.jsonl        manifest 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 vs PROTOCOL_FROZEN same
+  train_F.jsonl      manifest fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 vs PROTOCOL_FROZEN same
+  train_S.jsonl      manifest 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 vs PROTOCOL_FROZEN same
+  train_Y.jsonl      manifest 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b vs PROTOCOL_FROZEN same
+  dev_qa.jsonl       manifest 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce vs PROTOCOL_FROZEN same
+  candidates.json    manifest 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 vs PROTOCOL_FROZEN same
+  anchor_text.jsonl  manifest 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 vs PROTOCOL_FROZEN same
+  general_dev.jsonl  manifest e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 vs PROTOCOL_FROZEN same
+  d2_dev.jsonl       manifest f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be vs PROTOCOL_FROZEN same
+  test_qa.jsonl      manifest reference hash (TEST: none)                                                   same
+  general_test.jsonl manifest reference hash (TEST: none)                                                   same
+  d2_test.jsonl      manifest reference hash (TEST: none)                                                   same
+
+bundle smoke  tree blob sha256 dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7; working tree equal True; wc1_smoke.txt sha256 ['dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7'] -> True
+  cloned to /tmp/da_impl_wc1_r1/smoke; HEAD d38256bd088d57dd5aea70d4c8d2e4ed3293d101 (expected prefix d38256b: True)
+bundle trial  tree blob sha256 34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471; working tree equal True; wc1_smoke.txt sha256 ['34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471'] -> True
+  cloned to /tmp/da_impl_wc1_r1/trial; HEAD 9d9393818bec521c3b575c6c98540c3e971bd3d4 (expected prefix 9d93938: True)
+
+== B2. canonical sha256 recomputed by the auditor for the smoke <work>/data and both <work>/gpu_trial/data
+ smoke data = /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke/data
+    facts.jsonl        canonical 4eeee6d198dede28 (byte 4eeee6d198dede28) vs reference                 same
+    train_F.jsonl      canonical fb1d80064c4c7796 (byte fb1d80064c4c7796) vs reference                 same
+    train_S.jsonl      canonical 7ac254f6e87e017e (byte 7ac254f6e87e017e) vs reference                 same
+    train_Y.jsonl      canonical 82314e6b4a5917d0 (byte 82314e6b4a5917d0) vs reference                 same
+    dev_qa.jsonl       canonical 39ea5ea1ff730cbc (byte 39ea5ea1ff730cbc) vs reference                 same
+    candidates.json    canonical 79600769eef1876b (byte 79600769eef1876b) vs reference                 same
+    anchor_text.jsonl  canonical 2089e656819d1fe0 (byte 2089e656819d1fe0) vs reference                 same
+    general_dev.jsonl  canonical e8350160464963e6 (byte e8350160464963e6) vs reference                 same
+    d2_dev.jsonl       canonical f40c146a3da500f1 (byte f40c146a3da500f1) vs reference                 same
+ smoke gpu_trial/data = /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke/gpu_trial/data
+    facts.jsonl        canonical 4eeee6d198dede28 (byte 4eeee6d198dede28) vs reference                 same
+    train_F.jsonl      canonical fb1d80064c4c7796 (byte fb1d80064c4c7796) vs reference                 same
+    train_S.jsonl      canonical 7ac254f6e87e017e (byte 7ac254f6e87e017e) vs reference                 same
+    train_Y.jsonl      canonical 82314e6b4a5917d0 (byte 82314e6b4a5917d0) vs reference                 same
+    dev_qa.jsonl       canonical 39ea5ea1ff730cbc (byte 39ea5ea1ff730cbc) vs reference                 same
+    candidates.json    canonical 79600769eef1876b (byte 79600769eef1876b) vs reference                 same
+    anchor_text.jsonl  canonical 2089e656819d1fe0 (byte 2089e656819d1fe0) vs reference                 same
+    general_dev.jsonl  canonical e8350160464963e6 (byte e8350160464963e6) vs reference                 same
+    d2_dev.jsonl       canonical f40c146a3da500f1 (byte f40c146a3da500f1) vs reference                 same
+ trial gpu_trial/data = /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/trial/gpu_trial/data
+    facts.jsonl        canonical 4eeee6d198dede28 (byte 4eeee6d198dede28) vs reference                 same
+    train_F.jsonl      canonical fb1d80064c4c7796 (byte fb1d80064c4c7796) vs reference                 same
+    train_S.jsonl      canonical 7ac254f6e87e017e (byte 7ac254f6e87e017e) vs reference                 same
+    train_Y.jsonl      canonical 82314e6b4a5917d0 (byte 82314e6b4a5917d0) vs reference                 same
+    dev_qa.jsonl       canonical 39ea5ea1ff730cbc (byte 39ea5ea1ff730cbc) vs reference                 same
+    candidates.json    canonical 79600769eef1876b (byte 79600769eef1876b) vs reference                 same
+    anchor_text.jsonl  canonical 2089e656819d1fe0 (byte 2089e656819d1fe0) vs reference                 same
+    general_dev.jsonl  canonical e8350160464963e6 (byte e8350160464963e6) vs reference                 same
+    d2_dev.jsonl       canonical f40c146a3da500f1 (byte f40c146a3da500f1) vs reference                 same
+
+== B3. against the smoke step 1 record (files[...].canonical_sha256 / byte_sha256, content_hashes) and the trial records
+  step1_record files[facts.jsonl] (canonical, byte)                                same
+  step1_record content_hashes[file:facts.jsonl]                                    same
+  step1_record files[train_F.jsonl] (canonical, byte)                              same
+  step1_record content_hashes[file:train_F.jsonl]                                  same
+  step1_record files[train_S.jsonl] (canonical, byte)                              same
+  step1_record content_hashes[file:train_S.jsonl]                                  same
+  step1_record files[train_Y.jsonl] (canonical, byte)                              same
+  step1_record content_hashes[file:train_Y.jsonl]                                  same
+  step1_record files[dev_qa.jsonl] (canonical, byte)                               same
+  step1_record content_hashes[file:dev_qa.jsonl]                                   same
+  step1_record files[candidates.json] (canonical, byte)                            same
+  step1_record content_hashes[file:candidates.json]                                same
+  step1_record files[anchor_text.jsonl] (canonical, byte)                          same
+  step1_record content_hashes[file:anchor_text.jsonl]                              same
+  step1_record files[general_dev.jsonl] (canonical, byte)                          same
+  step1_record content_hashes[file:general_dev.jsonl]                              same
+  step1_record files[d2_dev.jsonl] (canonical, byte)                               same
+  step1_record content_hashes[file:d2_dev.jsonl]                                   same
+  trial record data_hashes.files[facts.jsonl]                                      same
+  trial record data_hashes.files[train_F.jsonl]                                    same
+  trial record data_hashes.files[train_S.jsonl]                                    same
+  trial record data_hashes.files[train_Y.jsonl]                                    same
+  trial record data_hashes.files[dev_qa.jsonl]                                     same
+  trial record data_hashes.files[candidates.json]                                  same
+  trial record data_hashes.files[anchor_text.jsonl]                                same
+  trial record data_hashes.files[general_dev.jsonl]                                same
+  trial record data_hashes.files[d2_dev.jsonl]                                     same
+  smoke record data_hashes.files[facts.jsonl]                                      same
+  smoke record data_hashes.files[train_F.jsonl]                                    same
+  smoke record data_hashes.files[train_S.jsonl]                                    same
+  smoke record data_hashes.files[train_Y.jsonl]                                    same
+  smoke record data_hashes.files[dev_qa.jsonl]                                     same
+  smoke record data_hashes.files[candidates.json]                                  same
+  smoke record data_hashes.files[anchor_text.jsonl]                                same
+  smoke record data_hashes.files[general_dev.jsonl]                                same
+  smoke record data_hashes.files[d2_dev.jsonl]                                     same
+
+== B4. against the v1 formal run (metrix/e1-v1/results/step1_record.json files[...]; v1b keeps v1's data)
+  v1 step1_record files[facts.jsonl] (canonical, byte)                             same
+  v1 step1_record files[train_F.jsonl] (canonical, byte)                           same
+  v1 step1_record files[train_S.jsonl] (canonical, byte)                           same
+  v1 step1_record files[train_Y.jsonl] (canonical, byte)                           same
+  v1 step1_record files[dev_qa.jsonl] (canonical, byte)                            same
+  v1 step1_record files[candidates.json] (canonical, byte)                         same
+  v1 step1_record files[anchor_text.jsonl] (canonical, byte)                       same
+  v1 step1_record files[general_dev.jsonl] (canonical, byte)                       same
+  v1 step1_record files[d2_dev.jsonl] (canonical, byte)                            same
+  v1 step1_record files not in the nine: ['pilot_facts.jsonl']
+  v1 step1_record files[pilot_facts.jsonl] (canonical) vs smoke data               same
+
+== B5. content hashes (v1 2.2 comparison method; anchor_text.decoded_texts_hash_rule; template_freeze)
+  template capital.TRAIN.1    normalized form and normalized_sha256 reproduce      ok
+  template capital.DEV.1      normalized form and normalized_sha256 reproduce      ok
+  template capital.DEV.2      normalized form and normalized_sha256 reproduce      ok
+  template capital.TEST.1     normalized form and normalized_sha256 reproduce      ok
+  template capital.TEST.2     normalized form and normalized_sha256 reproduce      ok
+  template capital.TEST.3     normalized form and normalized_sha256 reproduce      ok
+  template capital.Y_ENTITY.1 normalized form and normalized_sha256 reproduce      ok
+  template capital.Y_ANSWER.1 normalized form and normalized_sha256 reproduce      ok
+  template currency.TRAIN.1   normalized form and normalized_sha256 reproduce      ok
+  template currency.DEV.1     normalized form and normalized_sha256 reproduce      ok
+  template currency.DEV.2     normalized form and normalized_sha256 reproduce      ok
+  template currency.TEST.1    normalized form and normalized_sha256 reproduce      ok
+  template currency.TEST.2    normalized form and normalized_sha256 reproduce      ok
+  template currency.TEST.3    normalized form and normalized_sha256 reproduce      ok
+  template currency.Y_ENTITY.1 normalized form and normalized_sha256 reproduce     ok
+  template currency.Y_ANSWER.1 normalized form and normalized_sha256 reproduce     ok
+  template founder.TRAIN.1    normalized form and normalized_sha256 reproduce      ok
+  template founder.DEV.1      normalized form and normalized_sha256 reproduce      ok
+  template founder.DEV.2      normalized form and normalized_sha256 reproduce      ok
+  template founder.TEST.1     normalized form and normalized_sha256 reproduce      ok
+  template founder.TEST.2     normalized form and normalized_sha256 reproduce      ok
+  template founder.TEST.3     normalized form and normalized_sha256 reproduce      ok
+  template founder.Y_ENTITY.1 normalized form and normalized_sha256 reproduce      ok
+  template founder.Y_ANSWER.1 normalized form and normalized_sha256 reproduce      ok
+  template river.TRAIN.1      normalized form and normalized_sha256 reproduce      ok
+  template river.DEV.1        normalized form and normalized_sha256 reproduce      ok
+  template river.DEV.2        normalized form and normalized_sha256 reproduce      ok
+  template river.TEST.1       normalized form and normalized_sha256 reproduce      ok
+  template river.TEST.2       normalized form and normalized_sha256 reproduce      ok
+  template river.TEST.3       normalized form and normalized_sha256 reproduce      ok
+  template river.Y_ENTITY.1   normalized form and normalized_sha256 reproduce      ok
+  template river.Y_ANSWER.1   normalized form and normalized_sha256 reproduce      ok
+  content facts        0fc5ad819500e8a9 vs PROTOCOL_FROZEN                         same
+  content facts        vs smoke step1_record content_hashes                        same
+  content pilot_facts  406c8801c5b69ed2 vs PROTOCOL_FROZEN                         same
+  content pilot_facts  vs smoke step1_record content_hashes                        same
+  content anchor_texts 8828bc4fcc5a3552 vs PROTOCOL_FROZEN                         same
+  content anchor_texts vs smoke step1_record content_hashes                        same
+  content template_set 2b52411326c218e9 vs PROTOCOL_FROZEN                         same
+  templates: 32                                                                    same
+  candidate_mapping_sha256 == candidates.json reference                            same
+
+== B6. input files (file-byte sha256; inputs /tmp/claude-0/s/664064341806/scratchpad/inputs; the D2 TEST source parquet is not opened)
+  qwen_tokenizer/tokenizer.json                                same
+  qwen_tokenizer/tokenizer_config.json                         same
+  qwen_tokenizer/vocab.json                                    same
+  qwen_tokenizer/merges.txt                                    same
+  anchor_source/data/sample-100BT/train/shard_00000.parquet    same
+  parcae_tokenizer/tokenizer.json                              same
+  d2_source/all/validation-00000-of-00001.parquet              same
+  D1 source research/mini_mythos/stage1/results/r1/eval_sets.jsonl (file-byte hash only)
+  eval_sets.jsonl                                              same
+  inputs/qwen_model contains ['.cache', 'config.json'] (no weight file)
+  no weight file (*.safetensors, *.bin, *.pt) anywhere under inputs                ok
+
+== B7. no TEST file: <work>/data, both <work> directories, all commits of both smoke repositories
+  smoke <work>/data: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'train_S.jsonl', 'train_Y.jsonl']
+  smoke <work>/data = the nine + pilot_facts.jsonl + LABEL.txt                     same
+  /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke: 142 files (outside .git and the bare remote); TEST data files: []
+  no TEST data file under smoke                                                    same
+  /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/trial: 27 files (outside .git and the bare remote); TEST data files: []
+  no TEST data file under trial                                                    same
+  smoke repository smoke: 39 commits, 79 distinct paths; TEST data files []
+    paths containing 'test' (TEST-stage records of the synthetic smoke stage, not TEST data): 30
+      metrix/e1-v1b/audit/st10_test_counts.json  (600 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        st10_test_counts.json labelled SYNTHETIC or SMOKE                ok
+      metrix/e1-v1b/results/test_details/A-seed101@57.json  (6722 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed101@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/A-seed101@66.json  (6726 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed101@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/A-seed202@57.json  (6715 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed202@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/A-seed202@66.json  (6728 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed202@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/A-seed303@57.json  (6721 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed303@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/A-seed303@66.json  (6718 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        A-seed303@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed101@57.json  (6721 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed101@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed101@66.json  (6725 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed101@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed202@57.json  (6729 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed202@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed202@66.json  (6721 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed202@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed303@57.json  (6724 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed303@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F-seed303@66.json  (6710 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F-seed303@66.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/F_d0-seed101@11.json  (5973 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F_d0-seed101@11.json labelled SYNTHETIC or SMOKE                 ok
+      metrix/e1-v1b/results/test_details/F_d0-seed202@11.json  (5979 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F_d0-seed202@11.json labelled SYNTHETIC or SMOKE                 ok
+      metrix/e1-v1b/results/test_details/F_d0-seed303@11.json  (5989 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        F_d0-seed303@11.json labelled SYNTHETIC or SMOKE                 ok
+      metrix/e1-v1b/results/test_details/L-seed101@57.json  (6720 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed101@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/L-seed101@63.json  (6723 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed101@63.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/L-seed202@57.json  (6725 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed202@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/L-seed202@63.json  (6719 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed202@63.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/L-seed303@57.json  (6719 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed303@57.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/L-seed303@63.json  (6736 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        L-seed303@63.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/N.json  (7449 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        N.json labelled SYNTHETIC or SMOKE                               ok
+      metrix/e1-v1b/results/test_details/S-seed101@11.json  (5979 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        S-seed101@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/S-seed202@11.json  (5982 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        S-seed202@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/S-seed303@11.json  (5984 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        S-seed303@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/Y-seed101@11.json  (5982 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        Y-seed101@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/Y-seed202@11.json  (5980 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        Y-seed202@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_details/Y-seed303@11.json  (5967 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        Y-seed303@11.json labelled SYNTHETIC or SMOKE                    ok
+      metrix/e1-v1b/results/test_evaluation_result.json  (150748 bytes; labels ['SYNTHETIC', 'SMOKE'])
+        test_evaluation_result.json labelled SYNTHETIC or SMOKE          ok
+  no TEST data file in any commit of smoke                                         same
+  no .jsonl data file committed in smoke                                           same
+  smoke repository trial: 2 commits, 11 distinct paths; TEST data files []
+    paths containing 'test' (TEST-stage records of the synthetic smoke stage, not TEST data): 0
+  no TEST data file in any commit of trial                                         same
+  no .jsonl data file committed in trial                                           same
+
+PART B: comparisons 174, differences 0
+RESULT: PASS

@@ -1,0 +1,426 @@
+# data-auditor da_impl_wc1_r1_e_iso.py; host vm; 2026-12-05T07:22:41Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 4f87f0848f8389511d3826d68aced6ceecde08c7 (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== E0. the decision program is the auditor's revision-2 program, copied verbatim
+  lines 136-179 of da_rev2_r1_b_stoprules.py (sha256 b698066e2958e388)                       same
+  lines 279-380 of da_rev2_r1_b_stoprules.py (sha256 166a99b821e736ec)                       same
+
+== E1. smoke: the auditor's decisions from the recorded (q, a_q) vs the smoke records
+bundle smoke  tree blob sha256 dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7; working tree equal True; wc1_smoke.txt sha256 ['dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7'] -> True
+  cloned to /tmp/da_impl_wc1_r1/smoke; HEAD d38256bd088d57dd5aea70d4c8d2e4ed3293d101 (expected prefix d38256b: True)
+bundle trial  tree blob sha256 34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471; working tree equal True; wc1_smoke.txt sha256 ['34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471'] -> True
+  cloned to /tmp/da_impl_wc1_r1/trial; HEAD 9d9393818bec521c3b575c6c98540c3e971bd3d4 (expected prefix 9d93938: True)
+
+  auditor: L selection {'1e-4': ('REACHED', None, 63, Fraction(4, 5)), '3e-4': ('REACHED', None, 63, Fraction(4, 5))}; stop code None; segments ['3', '4', '5', '6', '7']; not_run {}
+    A-seed101 t=0.70: REACHED None s_t=57 a=23/32
+    A-seed101 t=0.80: REACHED None s_t=66 a=133/160
+    A-seed202 t=0.70: REACHED None s_t=57 a=23/32
+    A-seed202 t=0.80: REACHED None s_t=66 a=133/160
+    A-seed303 t=0.70: REACHED None s_t=57 a=23/32
+    A-seed303 t=0.80: REACHED None s_t=66 a=133/160
+    F-seed101 t=0.70: REACHED None s_t=57 a=57/80
+    F-seed101 t=0.80: REACHED None s_t=66 a=33/40
+    F-seed202 t=0.70: REACHED None s_t=57 a=57/80
+    F-seed202 t=0.80: REACHED None s_t=66 a=33/40
+    F-seed303 t=0.70: REACHED None s_t=57 a=57/80
+    F-seed303 t=0.80: REACHED None s_t=66 a=33/40
+    L-seed101 t=0.70: REACHED None s_t=57 a=29/40
+    L-seed101 t=0.80: REACHED None s_t=63 a=4/5
+    L-seed202 t=0.70: REACHED None s_t=57 a=29/40
+    L-seed202 t=0.80: REACHED None s_t=63 a=4/5
+    L-seed303 t=0.70: REACHED None s_t=57 a=29/40
+    L-seed303 t=0.80: REACHED None s_t=63 a=4/5
+  auditor: methods {'F@0.70': 'COMPARABLE', 'F@0.80': 'COMPARABLE', 'A@0.70': 'COMPARABLE', 'A@0.80': 'COMPARABLE', 'L@0.70': 'COMPARABLE', 'L@0.80': 'COMPARABLE'}
+  auditor: TEST list 18 [('A', 101, 57), ('A', 101, 66), ('A', 202, 57), ('A', 202, 66), ('A', 303, 57), ('A', 303, 66), ('F', 101, 57), ('F', 101, 66), ('F', 202, 57), ('F', 202, 66), ('F', 303, 57), ('F', 303, 66), ('L', 101, 57), ('L', 101, 63), ('L', 202, 57), ('L', 202, 63), ('L', 303, 57), ('L', 303, 63)]
+
+ E1a. L selection: l_selection_record.json and selection_freeze_record.json l_selection
+    l_selection_record candidates[0.0001].status_0.80 (status, reason, s_t, a_s_t) same
+    selection_freeze l_selection.statuses[0.0001]                        same
+    l_selection_record candidates[0.0003].status_0.80 (status, reason, s_t, a_s_t) same
+    selection_freeze l_selection.statuses[0.0003]                        same
+    l_selection_record selection.R                                       same
+    l_selection_record selection.selected_learning_rate / status         same
+    selection_freeze l_selection R / selected / excluded                 same
+    L main runs used the selected learning rate                          same
+ E1b. iso per (method, seed, t)
+    iso F 0.70 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso F 0.70 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.70 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.70 seed 101 run name                                         same
+    iso F 0.70 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso F 0.70 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.70 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.70 seed 202 run name                                         same
+    iso F 0.70 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso F 0.70 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.70 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.70 seed 303 run name                                         same
+    iso F 0.70 method status                                             same
+    comparable[F][0.70]                                                  same
+    iso F 0.80 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso F 0.80 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.80 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.80 seed 101 run name                                         same
+    iso F 0.80 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso F 0.80 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.80 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.80 seed 202 run name                                         same
+    iso F 0.80 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso F 0.80 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso F 0.80 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso F 0.80 seed 303 run name                                         same
+    iso F 0.80 method status                                             same
+    comparable[F][0.80]                                                  same
+    iso A 0.70 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso A 0.70 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.70 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.70 seed 101 run name                                         same
+    iso A 0.70 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso A 0.70 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.70 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.70 seed 202 run name                                         same
+    iso A 0.70 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso A 0.70 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.70 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.70 seed 303 run name                                         same
+    iso A 0.70 method status                                             same
+    comparable[A][0.70]                                                  same
+    iso A 0.80 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso A 0.80 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.80 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.80 seed 101 run name                                         same
+    iso A 0.80 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso A 0.80 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.80 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.80 seed 202 run name                                         same
+    iso A 0.80 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso A 0.80 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso A 0.80 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso A 0.80 seed 303 run name                                         same
+    iso A 0.80 method status                                             same
+    comparable[A][0.80]                                                  same
+    iso L 0.70 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso L 0.70 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.70 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.70 seed 101 run name                                         same
+    iso L 0.70 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso L 0.70 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.70 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.70 seed 202 run name                                         same
+    iso L 0.70 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso L 0.70 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.70 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.70 seed 303 run name                                         same
+    iso L 0.70 method status                                             same
+    comparable[L][0.70]                                                  same
+    iso L 0.80 seed 101 (status, reason, s_t, a_s_t)                     same
+    iso L 0.80 seed 101 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.80 seed 101 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.80 seed 101 run name                                         same
+    iso L 0.80 seed 202 (status, reason, s_t, a_s_t)                     same
+    iso L 0.80 seed 202 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.80 seed 202 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.80 seed 202 run name                                         same
+    iso L 0.80 seed 303 (status, reason, s_t, a_s_t)                     same
+    iso L 0.80 seed 303 state_sha256 == run record checkpoint at s_t     same
+    iso L 0.80 seed 303 acq_full_evaluation == run record s_t evaluation summary.acq same
+    iso L 0.80 seed 303 run name                                         same
+    iso L 0.80 method status                                             same
+    comparable[L][0.80]                                                  same
+ E1c. s_t events of the run records (one checkpoint + one full DEV evaluation per first-crossing check)
+    A-seed101 s_t events {step: targets}                                 same
+    A-seed101 checkpoints at the s_t steps only                          same
+    A-seed202 s_t events {step: targets}                                 same
+    A-seed202 checkpoints at the s_t steps only                          same
+    A-seed303 s_t events {step: targets}                                 same
+    A-seed303 checkpoints at the s_t steps only                          same
+    F-seed101 s_t events {step: targets}                                 same
+    F-seed101 checkpoints at the s_t steps only                          same
+    F-seed202 s_t events {step: targets}                                 same
+    F-seed202 checkpoints at the s_t steps only                          same
+    F-seed303 s_t events {step: targets}                                 same
+    F-seed303 checkpoints at the s_t steps only                          same
+    L-seed101 s_t events {step: targets}                                 same
+    L-seed101 checkpoints at the s_t steps only                          same
+    L-seed202 s_t events {step: targets}                                 same
+    L-seed202 checkpoints at the s_t steps only                          same
+    L-seed303 s_t events {step: targets}                                 same
+    L-seed303 checkpoints at the s_t steps only                          same
+ E1d. TEST list, NOT_RUN, early stop
+    test_checkpoints (method, run, seed, s_t, targets, state_sha256), 18 entries same
+    test_checkpoints without duplicates                                  same
+    not_run                                                              same
+    early_stop.stop / method_early_end                                   same
+    segments ended in wc1_smoke.txt                                      same
+
+== E2. the ten scenarios (Task Order part 2 item 1; designs of tests/test_scenarios.py, read only)
+  scenario 1 (test_scenario_01_f_three_seeds_reached)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop None; segments ['1', '2', '3', '4', '5', '6', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'A-303', 'L-101', 'L-202', 'L-303']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 303 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    L: 101 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 202 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 303 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    TEST list 18: ["A-101@57['0.70']", "A-101@66['0.80']", "A-202@57['0.70']", "A-202@66['0.80']", "A-303@57['0.70']", "A-303@66['0.80']", "F-101@57['0.70']", "F-101@66['0.80']", "F-202@57['0.70']", "F-202@66['0.80']", "F-303@57['0.70']", "F-303@66['0.80']", "L-101@57['0.70']", "L-101@63['0.80']", "L-202@57['0.70']", "L-202@63['0.80']", "L-303@57['0.70']", "L-303@63['0.80']"]
+    early ends {}; not_run []
+      [test text] stop is None and segments(r) == ["1", "2", "3", "4", "5", "6", "7"]              ok
+      stop / segments                                                                              same
+      [test text] r.trained == ["L_select-lr0.0001-seed404", "L_select-lr0.0003-seed404"] + [      ok
+      trained                                                                                      same
+      [test text] lsel["selected_learning_rate"] == 3e-4 and lsel["R"] == ["0.0001", "0.0003"]     ok
+      L selection: SELECTED 3e-4, R both                                                           same
+      [test text] all(status(r, m, t) == ISO.COMPARABLE for m in ("F", "A", "L") for t in ("0.70", ok
+      all (method, t) comparable                                                                   same
+      [test text] "s_t": 57, "a_s_t": F_(342, 480)                                                 ok
+      F 101 at 0.70                                                                                same
+      [test text] "s_t": 66, "a_s_t": F_(396, 480)                                                 ok
+      F 101 at 0.80                                                                                same
+      [test text] len(rec["test_checkpoints"]) == 18 and rec["early_stop"]["stop"] is None and rec ok
+      TEST list 18, not_run {}, no early end                                                       same
+      [test text] == [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]                                      ok
+      F 101 check steps                                                                            same
+      [test text] ["result"].q0 == 45                                                              ok
+      F 101 q0                                                                                     same
+
+  scenario 2 (test_scenario_02_f_first_seed_never)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop ST21; segments ['1', '2', '3', '4', '7']; trained (non-L-selection) ['F-101']
+    F: 101 0.70 NOT_REACHED(NEVER) / 0.80 NOT_REACHED(NEVER); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(F-101 NEVER, F-202 NOT_RUN, F-303 NOT_RUN), 0.80 NOT_REACHED(F-101 NEVER, F-202 NOT_RUN, F-303 NOT_RUN)
+    A: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN), 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)
+    L: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN), 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)
+    TEST list 0: []
+    early ends {'F': ('F', 101, 'NEVER')}; not_run [('A', 101), ('A', 202), ('A', 303), ('F', 202), ('F', 303), ('L', 101), ('L', 202), ('L', 303)]
+      [test text] stop.stop == "ST21" and stop.status == "NOT_REACHED"                             ok
+      stop ST21, final NOT_REACHED                                                                 same
+      [test text] segments(r) == ["1", "2", "3", "4", "7"]                                         ok
+      segments                                                                                     same
+      [test text] == ["F-seed101"]                                                                 ok
+      trained (non-L-selection)                                                                    same
+      [test text] list(range(15, 241, 15))                                                         ok
+      F 101 checks coarse to 240                                                                   same
+      [test text] seed(r, "F", "0.80", 101)["reason"] == ISO.NEVER and seed(r, "F", "0.70", 101)[" ok
+      F 101 at 0.80 / 0.70: NEVER                                                                  same
+      [test text] "reason_at_0.80": ISO.NEVER, "not_run": [202, 303]                               ok
+      early end F 101 NEVER                                                                        same
+      [test text] st["reason"]["stop"] == (None if m == "F" else "ST21")                           ok
+      NOT_RUN: F 202, 303 (10 c), A and L (ST21)                                                   same
+      [test text] rec["test_checkpoints"] == [] and rec["early_stop"]["stop"] == "ST21"            ok
+      TEST list empty                                                                              same
+
+  scenario 3 (test_scenario_03_f_last_seed_overshoot_with_all_reached_at_070)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop ST21; segments ['1', '2', '3', '4', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 NOT_REACHED(OVERSHOOT) s=60 a=43/50
+       method: 0.70 COMPARABLE, 0.80 NOT_REACHED(F-303 OVERSHOOT)
+    A: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN), 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)
+    L: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN), 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)
+    TEST list 0: []
+    early ends {'F': ('F', 303, 'OVERSHOOT')}; not_run [('A', 101), ('A', 202), ('A', 303), ('L', 101), ('L', 202), ('L', 303)]
+      [test text] stop.stop == "ST21" and segments(r) == ["1", "2", "3", "4", "7"]                 ok
+      stop ST21 / segments                                                                         same
+      [test text] "status": ISO.REACHED, "reason": None, "s_t": 57, "a_s_t": F_(342, 480)          ok
+      F 303 at 0.70                                                                                same
+      [test text] "reason": ISO.OVERSHOOT, "s_t": 60,                                              ok
+      F 303 at 0.80                                                                                same
+      [test text] status(r, "F", "0.70") == ISO.COMPARABLE and status(r, "F", "0.80") == ISO.NOT_R ok
+      F: 0.70 COMPARABLE, 0.80 not                                                                 same
+      [test text] "F" not in r.not_run and sorted(r.not_run) == ["A", "L"]                         ok
+      early end F 303 OVERSHOOT, no F seed NOT_RUN; A, L NOT_RUN                                   same
+      [test text] rec["test_checkpoints"] == [] and rec["comparable"]["F"] == {"0.70": "COMPARABLE ok
+      TEST list empty although F comparable at 0.70 (D2-1)                                         same
+      [test text] == [(57, ["0.70"]), (60, ["0.80"])]                                              ok
+      F 303 s_t events [(57, 0.70), (60, 0.80)]                                                    same
+
+  scenario 4 (test_scenario_04_a_middle_seed_overshoot)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop None; segments ['1', '2', '3', '4', '5', '6', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'L-101', 'L-202', 'L-303']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 NOT_REACHED(OVERSHOOT) s=57 a=9/10 / 0.80 NOT_REACHED(OVERSHOOT) s=57 a=9/10; 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(A-202 OVERSHOOT, A-303 NOT_RUN), 0.80 NOT_REACHED(A-202 OVERSHOOT, A-303 NOT_RUN)
+    L: 101 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 202 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 303 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    TEST list 12: ["F-101@57['0.70']", "F-101@66['0.80']", "F-202@57['0.70']", "F-202@66['0.80']", "F-303@57['0.70']", "F-303@66['0.80']", "L-101@57['0.70']", "L-101@63['0.80']", "L-202@57['0.70']", "L-202@63['0.80']", "L-303@57['0.70']", "L-303@63['0.80']"]
+    early ends {'A': ('A', 202, 'OVERSHOOT')}; not_run [('A', 303)]
+      [test text] stop is None and segments(r) == ["1", "2", "3", "4", "5", "6", "7"]              ok
+      no stop / segments                                                                           same
+      [test text] seed(r, "A", "0.80", 202)["reason"] == ISO.OVERSHOOT and seed(r, "A", "0.70", 20 ok
+      A 202 OVERSHOOT at 0.80 and 0.70                                                             same
+      [test text] seed(r, "A", "0.80", 303)["status"] == ISO.NOT_RUN and "A-seed303" not in r.trai ok
+      A 303 NOT_RUN, not trained                                                                   same
+      [test text] status(r, "L", "0.80") == ISO.COMPARABLE                                         ok
+      A not comparable at both t; L comparable at 0.80                                             same
+      [test text] len(rec["test_checkpoints"]) == 12 and list(rec["not_run"]) == ["A"]             ok
+      TEST list: F and L, 12                                                                       same
+      [test text] rec["not_run"]["A"]["303"]["reason"]["trigger_seed"] == 202                      ok
+      NOT_RUN A 303, trigger seed 202                                                              same
+
+  scenario 5 (test_scenario_05_l_excluded)
+    L selection {'1e-4': ('NOT_REACHED', 'NEVER'), '3e-4': ('NOT_REACHED', 'OVERSHOOT')} -> EXCLUDED; stop None; segments ['1', '2', '3', '4', '5', '6 skipped (L EXCLUDED)', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'A-303']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 303 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    L: 101 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED); 202 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED); 303 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED)
+       method: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED), 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)
+    TEST list 12: ["A-101@57['0.70']", "A-101@66['0.80']", "A-202@57['0.70']", "A-202@66['0.80']", "A-303@57['0.70']", "A-303@66['0.80']", "F-101@57['0.70']", "F-101@66['0.80']", "F-202@57['0.70']", "F-202@66['0.80']", "F-303@57['0.70']", "F-303@66['0.80']"]
+    early ends {}; not_run []
+      [test text] segments(r) == ["1", "2", "3", "4", "5", "6 skipped", "7"]                       ok
+      no stop / segments (6 skipped)                                                               same
+      [test text] lsel["selection"]["status"] == "EXCLUDED" and lsel["selection"]["R"] == []       ok
+      EXCLUDED, R empty                                                                            same
+      [test text] lsel["candidates"]["0.0003"]["status_0.80"]["reason"] == ISO.OVERSHOOT           ok
+      1e-4 NEVER, 3e-4 OVERSHOOT                                                                   same
+      [test text] not any(n.startswith("L-") for n in r.trained)                                   ok
+      no L main run                                                                                same
+      [test text] seed(r, "L", t, s) == ISO.excluded_status()                                      ok
+      L seeds NOT_REACHED (EXCLUDED) at both t                                                     same
+      [test text] rec["early_stop"]["stop"] is None and rec["not_run"] == {}                       ok
+      TEST list methods F, A; no stop; not_run {}                                                  same
+
+  scenario 6 (test_scenario_06_a_not_comparable_and_l_excluded_st22)
+    L selection {'1e-4': ('NOT_REACHED', 'NEVER'), '3e-4': ('NOT_REACHED', 'NEVER')} -> EXCLUDED; stop ST22; segments ['1', '2', '3', '4', '5', '6 skipped (L EXCLUDED)', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    A: 101 0.70 NOT_REACHED(NEVER) / 0.80 NOT_REACHED(NEVER); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(A-101 NEVER, A-202 NOT_RUN, A-303 NOT_RUN), 0.80 NOT_REACHED(A-101 NEVER, A-202 NOT_RUN, A-303 NOT_RUN)
+    L: 101 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED); 202 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED); 303 0.70 NOT_REACHED(EXCLUDED) / 0.80 NOT_REACHED(EXCLUDED)
+       method: 0.70 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED), 0.80 NOT_REACHED(L-101 EXCLUDED, L-202 EXCLUDED, L-303 EXCLUDED)
+    TEST list 0: []
+    early ends {'A': ('A', 101, 'NEVER')}; not_run [('A', 202), ('A', 303)]
+      [test text] stop.stop == "ST22" and stop.status == "NOT_REACHED"                             ok
+      stop ST22, final NOT_REACHED                                                                 same
+      [test text] segments(r) == ["1", "2", "3", "4", "5", "6 skipped", "7"]                       ok
+      segments (6 skipped)                                                                         same
+      [test text] == ["F-seed%d" % s for s in SEEDS] + ["A-seed101"]                               ok
+      trained                                                                                      same
+      [test text] seed(r, "A", "0.80", 101)["reason"] == ISO.NEVER                                 ok
+      A 101 NEVER at both t                                                                        same
+      [test text] status(r, "F", "0.70") == status(r, "F", "0.80") == ISO.COMPARABLE               ok
+      F comparable at both t                                                                       same
+      [test text] rec["test_checkpoints"] == [] and rec["early_stop"]["stop"] == "ST22"            ok
+      TEST list empty                                                                              same
+      [test text] sorted(rec["not_run"]["A"]) == ["202", "303"] and "L" not in rec["not_run"]      ok
+      NOT_RUN: A 202, 303; L not NOT_RUN                                                           same
+
+  scenario 7 (test_scenario_07_f_not_comparable_st21)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop ST21; segments ['1', '2', '3', '4', '7']; trained (non-L-selection) ['F-101', 'F-202']
+    F: 101 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 202 0.70 REACHED s=48 a=3/4 / 0.80 NOT_REACHED(NEVER); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(F-303 NOT_RUN), 0.80 NOT_REACHED(F-202 NEVER, F-303 NOT_RUN)
+    A: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN), 0.80 NOT_REACHED(A-101 NOT_RUN, A-202 NOT_RUN, A-303 NOT_RUN)
+    L: 101 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 202 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN); 303 0.70 NOT_RUN(NOT_RUN) / 0.80 NOT_RUN(NOT_RUN)
+       method: 0.70 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN), 0.80 NOT_REACHED(L-101 NOT_RUN, L-202 NOT_RUN, L-303 NOT_RUN)
+    TEST list 0: []
+    early ends {'F': ('F', 202, 'NEVER')}; not_run [('A', 101), ('A', 202), ('A', 303), ('F', 303), ('L', 101), ('L', 202), ('L', 303)]
+      [test text] stop.stop == "ST21" and segments(r) == ["1", "2", "3", "4", "7"]                 ok
+      stop ST21 / segments                                                                         same
+      [test text] "s_t": 48, "a_s_t": F_(3, 4)                                                     ok
+      F 202 at 0.70: REACHED s=48 a=3/4 (overshoot exactly 0.05)                                   same
+      [test text] r.runs["F-seed202"]["checks"][-1]["step"] == 240                                 ok
+      F 202 at 0.80 NEVER; ran to 240                                                              same
+      [test text] seed(r, "F", "0.70", 303)["status"] == ISO.NOT_RUN                               ok
+      F 303 NOT_RUN                                                                                same
+      [test text] status(r, "F", "0.70") == status(r, "F", "0.80") == ISO.NOT_REACHED              ok
+      F not comparable at both t                                                                   same
+      [test text] all(seed(r, m, "0.80", s)["reason"]["stop"] == "ST21" for m in ("A", "L") for s  ok
+      A, L seeds NOT_RUN with ST21                                                                 same
+      [test text] freeze(r)["test_checkpoints"] == []                                              ok
+      TEST list empty                                                                              same
+
+  scenario 8 (test_scenario_08_a_coarse_check_crosses_070)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop None; segments ['1', '2', '3', '4', '5', '6', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'A-303', 'L-101', 'L-202', 'L-303']
+    F: 101 0.70 REACHED s=30 a=18/25 / 0.80 REACHED s=36 a=41/50; 202 0.70 NOT_REACHED(OVERSHOOT) s=30 a=19/25 / 0.80 REACHED s=36 a=81/100; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 NOT_REACHED(F-202 OVERSHOOT), 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 303 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    L: 101 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 202 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 303 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    TEST list 15: ["A-101@57['0.70']", "A-101@66['0.80']", "A-202@57['0.70']", "A-202@66['0.80']", "A-303@57['0.70']", "A-303@66['0.80']", "F-101@36['0.80']", "F-202@36['0.80']", "F-303@66['0.80']", "L-101@57['0.70']", "L-101@63['0.80']", "L-202@57['0.70']", "L-202@63['0.80']", "L-303@57['0.70']", "L-303@63['0.80']"]
+    early ends {}; not_run []
+      [test text] stop is None and segments(r) == ["1", "2", "3", "4", "5", "6", "7"]              ok
+      no stop / segments                                                                           same
+      [test text] r.runs["F-seed101"]["result"].q0 == 30                                           ok
+      F 101 q0 = 30 (a coarse check)                                                               same
+      [test text] "s_t": 30, "a_s_t": F_(72, 100)                                                  ok
+      F 101 at 0.70 REACHED at the coarse check 30                                                 same
+      [test text] "a_s_t": F_(76, 100)                                                             ok
+      F 202 at 0.70 OVERSHOOT at the coarse check 30                                               same
+      [test text] "s_t": 36, "a_s_t": F_(81, 100)                                                  ok
+      F 202 at 0.80 REACHED s=36                                                                   same
+      [test text] status(r, "F", "0.70") == ISO.NOT_REACHED and status(r, "F", "0.80") == ISO.COMP ok
+      F: 0.70 not comparable, 0.80 comparable                                                      same
+      [test text] "F-seed303" in r.trained and r.early_end == []                                   ok
+      F 303 trained, no early end                                                                  same
+      [test text] == [["0.80"]] * 3                                                                ok
+      F TEST entries: three, targets [0.80]                                                        same
+
+  scenario 9 (test_scenario_09_one_check_crosses_070_and_080)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop None; segments ['1', '2', '3', '4', '5', '6', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'A-303', 'L-101', 'L-202', 'L-303']
+    F: 101 0.70 NOT_REACHED(OVERSHOOT) s=51 a=81/100 / 0.80 REACHED s=51 a=81/100; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 NOT_REACHED(F-101 OVERSHOOT), 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 303 0.70 NOT_REACHED(OVERSHOOT) s=51 a=43/50 / 0.80 NOT_REACHED(OVERSHOOT) s=51 a=43/50
+       method: 0.70 NOT_REACHED(A-303 OVERSHOOT), 0.80 NOT_REACHED(A-303 OVERSHOOT)
+    L: 101 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 202 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 303 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    TEST list 9: ["F-101@51['0.80']", "F-202@66['0.80']", "F-303@66['0.80']", "L-101@57['0.70']", "L-101@63['0.80']", "L-202@57['0.70']", "L-202@63['0.80']", "L-303@57['0.70']", "L-303@63['0.80']"]
+    early ends {'A': ('A', 303, 'OVERSHOOT')}; not_run []
+      [test text] stop is None and segments(r) == ["1", "2", "3", "4", "5", "6", "7"]              ok
+      no stop / segments                                                                           same
+      [test text] "reason": ISO.OVERSHOOT, "s_t": 51,                                              ok
+      F 101 at 0.70: OVERSHOOT s=51                                                                same
+      [test text] "s_t": 51, "a_s_t": F_(81, 100)}                                                 ok
+      F 101 at 0.80: REACHED s=51                                                                  same
+      [test text] == [(51, ["0.70", "0.80"])]                                                      ok
+      F 101: one s_t event at 51 for both t                                                        same
+      [test text] "reason_at_0.80": ISO.OVERSHOOT, "not_run": []                                   ok
+      A 303 OVERSHOOT at both t; early end A 303, nothing NOT_RUN                                  same
+      [test text] status(r, "A", "0.80") == ISO.NOT_REACHED and status(r, "L", "0.80") == ISO.COMP ok
+      F 0.70 not / 0.80 comparable; A 0.80 not; L 0.80 comparable                                  same
+      [test text] {("F-seed101", 51), ("F-seed202", 66),                                           ok
+      F TEST entries {(101, 51), (202, 66), (303, 66)}                                             same
+
+  scenario 10 (test_scenario_10_reached_only_at_the_last_check_at_s_max)
+    L selection {'1e-4': ('REACHED', None), '3e-4': ('REACHED', None)} -> 3e-4; stop None; segments ['1', '2', '3', '4', '5', '6', '7']; trained (non-L-selection) ['F-101', 'F-202', 'F-303', 'A-101', 'A-202', 'A-303', 'L-101', 'L-202', 'L-303']
+    F: 101 0.70 REACHED s=210 a=7/10 / 0.80 REACHED s=240 a=4/5; 202 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40; 303 0.70 REACHED s=57 a=57/80 / 0.80 REACHED s=66 a=33/40
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    A: 101 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 202 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160; 303 0.70 REACHED s=57 a=23/32 / 0.80 REACHED s=66 a=133/160
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    L: 101 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 202 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5; 303 0.70 REACHED s=57 a=29/40 / 0.80 REACHED s=63 a=4/5
+       method: 0.70 COMPARABLE, 0.80 COMPARABLE
+    TEST list 18: ["A-101@57['0.70']", "A-101@66['0.80']", "A-202@57['0.70']", "A-202@66['0.80']", "A-303@57['0.70']", "A-303@66['0.80']", "F-101@210['0.70']", "F-101@240['0.80']", "F-202@57['0.70']", "F-202@66['0.80']", "F-303@57['0.70']", "F-303@66['0.80']", "L-101@57['0.70']", "L-101@63['0.80']", "L-202@57['0.70']", "L-202@63['0.80']", "L-303@57['0.70']", "L-303@63['0.80']"]
+    early ends {}; not_run []
+      [test text] assert stop is None                                                              ok
+      no stop                                                                                      same
+      [test text] list(range(15, 151, 15)) + list(range(153, 241, 3))                              ok
+      F 101 checks: coarse 15..150, fine 153..240                                                  same
+      [test text] len(checks) == 40 <= ISO.check_steps_upper_bound(r.contract.iso) == 76           ok
+      40 checks <= 76                                                                              same
+      [test text] "s_t": 210, "a_s_t": F_(7, 10)                                                   ok
+      F 101 at 0.70 REACHED s=210 a=7/10                                                           same
+      [test text] "s_t": 240, "a_s_t": F_(8, 10)                                                   ok
+      F 101 at 0.80 REACHED s=240 a=8/10                                                           same
+      [test text] ["result"].stop_step == 240                                                      ok
+      stop step 240                                                                                same
+      [test text] ("F-seed101", 240) in {                                                          ok
+      F comparable at 0.80; (F-101, 240) in the TEST list                                          same
+
+  summary (scenario, test, auditor's stop code, TEST list size, segments):
+     1 test_scenario_01_f_three_seeds_reached                         None  18 ['1', '2', '3', '4', '5', '6', '7']
+     2 test_scenario_02_f_first_seed_never                            ST21   0 ['1', '2', '3', '4', '7']
+     3 test_scenario_03_f_last_seed_overshoot_with_all_reached_at_070 ST21   0 ['1', '2', '3', '4', '7']
+     4 test_scenario_04_a_middle_seed_overshoot                       None  12 ['1', '2', '3', '4', '5', '6', '7']
+     5 test_scenario_05_l_excluded                                    None  12 ['1', '2', '3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+     6 test_scenario_06_a_not_comparable_and_l_excluded_st22          ST22   0 ['1', '2', '3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+     7 test_scenario_07_f_not_comparable_st21                         ST21   0 ['1', '2', '3', '4', '7']
+     8 test_scenario_08_a_coarse_check_crosses_070                    None  15 ['1', '2', '3', '4', '5', '6', '7']
+     9 test_scenario_09_one_check_crosses_070_and_080                 None   9 ['1', '2', '3', '4', '5', '6', '7']
+    10 test_scenario_10_reached_only_at_the_last_check_at_s_max       None  18 ['1', '2', '3', '4', '5', '6', '7']
+  test functions test_scenario_* in the test file                                                  same
+
+PART E: comparisons 262, differences 0
+RESULT: PASS

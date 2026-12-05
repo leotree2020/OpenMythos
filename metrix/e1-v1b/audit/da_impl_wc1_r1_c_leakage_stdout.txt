@@ -1,0 +1,166 @@
+# data-auditor da_impl_wc1_r1_c_leakage.py; host vm; 2026-12-05T07:19:16Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 4f87f0848f8389511d3826d68aced6ceecde08c7 (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== C0. inputs (smoke <work>/data = /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke/data)
+  facts 320, train_F 240, train_S 240, train_Y 480, dev_qa 640, anchor 512, general_dev 400, d2_dev 800, pilot facts 160
+  pilot_facts content hash == frozen pilot_facts_canonical_sha256                  same
+  facts content hash == frozen expected_facts_canonical_sha256                     same
+
+L1: template sets {'TRAIN': 4, 'DEV': 8, 'TEST': 12, 'Y': 8}; shared normalized_sha256 across sets 0
+L2: 368 cross-set pairs; max word-4-gram Jaccard 0.2 at [('capital.DEV.1', 'capital.TRAIN.1')]
+L3a: 160 unread strings, occurrences {'train_F': 0, 'train_S': 0, 'train_Y': 0, 'anchor_text': 0}; L3b: 240 learned answers in anchor_text: 0; non-vacuity (report only): learned entities found in train_F by the same counter 240 of 240
+L4: 640 DEV questions verbatim in the corpora {'train_F': 0, 'train_S': 0, 'train_Y': 0, 'anchor_text': 0}
+L5: learned 240, unread 80, overlap 0, strings 640, duplicates 0 (case-insensitive duplicates, report only: 0)
+L6: anchor word 13-grams 44255 (token-id 59331); D1 DEV 400 windows, shared 0 (windows 0), token-id shared 0 (report only); D2 DEV 800 prompts, shared 0 (prompts 0)
+  sensitivity (auditor only): word 8-grams shared with anchor: D1 windows 1, D2 prompts 0
+  sensitivity (auditor only): word 6-grams shared with anchor: D1 windows 6, D2 prompts 1
+L7: Pilot strings 320; (a) 0 (b) 0 (c) 0
+L8: 640 V1 strings; DEV units hit D1 0, D2 0; non-vacuity (report only): plain case-insensitive substring without the boundary rule D1 2, D2 0
+  leakage_checks keys of SPLIT_MANIFEST.json: ['L1_template_hash', 'L2_template_ngram', 'L3a_unread_fact', 'L3b_learned_answer_in_anchor', 'L4_question_text', 'L5_identity', 'L6_anchor_ngram', 'L7_pilot_disjoint', 'L8_fictional_strings_in_damage_sets', 'command', 'exit_code', 'generation_rule', 'test_part_over_limit', 'test_split']
+
+bundle smoke  tree blob sha256 dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7; working tree equal True; wc1_smoke.txt sha256 ['dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7'] -> True
+  cloned to /tmp/da_impl_wc1_r1/smoke; HEAD d38256bd088d57dd5aea70d4c8d2e4ed3293d101 (expected prefix d38256b: True)
+bundle trial  tree blob sha256 34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471; working tree equal True; wc1_smoke.txt sha256 ['34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471'] -> True
+  cloned to /tmp/da_impl_wc1_r1/trial; HEAD 9d9393818bec521c3b575c6c98540c3e971bd3d4 (expected prefix 9d93938: True)
+
+== C1. auditor vs smoke results/step1_record.json (part dev, result PASS, frozen_commit cad9de8e594c400083cabffcd99830c94b81f486)
+  checks present: L1 L2 L3a L3b L4 L5 L6 L7 L8                 same
+  L1 value                                                     same
+  L1 limit                                                     same
+  L1 detail.shared_hashes                                      same
+  L1 within_limit                                              same
+  L2 value                                                     same
+  L2 limit                                                     same
+  L2 detail.n                                                  same
+  L2 within_limit                                              same
+  L3a value                                                    same
+  L3a limit                                                    same
+  L3a detail.strings                                           same
+  L3a detail.found                                             same
+  L3a detail.corpora                                           same
+  L3a within_limit                                             same
+  L3b value                                                    same
+  L3b limit                                                    same
+  L3b detail.strings                                           same
+  L3b detail.found                                             same
+  L3b within_limit                                             same
+  L4 value                                                     same
+  L4 limit                                                     same
+  L4 detail.questions                                          same
+  L4 detail.part                                               same
+  L4 detail.found                                              same
+  L4 detail.corpora                                            same
+  L4 within_limit                                              same
+  L5 value                                                     same
+  L5 limit                                                     same
+  L5 detail.learned                                            same
+  L5 detail.unread                                             same
+  L5 detail.fact_id_overlap                                    same
+  L5 detail.strings                                            same
+  L5 detail.duplicate_strings                                  same
+  L5 within_limit                                              same
+  L6 value                                                     same
+  L6 limit                                                     same
+  L6 detail.D1.units                                           same
+  L6 detail.D2.units                                           same
+  L6 detail.anchor_documents                                   same
+  L6 detail.n                                                  same
+  L6 detail.D1.report_only_token_id_ngrams                     same
+  L6 detail.files                                              same
+  L6 within_limit                                              same
+  L7 value                                                     same
+  L7 limit                                                     same
+  L7 detail.a                                                  same
+  L7 detail.b                                                  same
+  L7 detail.c                                                  same
+  L7 detail.a_strings                                          same
+  L7 detail.b_strings                                          same
+  L7 detail.c_fact_ids                                         same
+  L7 detail.pilot_strings                                      same
+  L7 within_limit                                              same
+  L8 value                                                     same
+  L8 limit                                                     same
+  L8 detail.strings                                            same
+  L8 detail.D1.units                                           same
+  L8 detail.D2.units                                           same
+  L8 detail.D1.units_hit                                       same
+  L8 detail.D2.units_hit                                       same
+  L8 detail.files                                              same
+  L8 within_limit                                              same
+  L2 reported pair is one of the auditor's max pairs [('capital.DEV.1', 'capital.TRAIN.1')] ok
+  part / result                                                same
+
+== C1. auditor vs v1 metrix/e1-v1/results/step1_record.json (part dev, result PASS, frozen_commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c)
+  checks present: L1 L2 L3a L3b L4 L5 L6 L7 L8                 same
+  L1 value                                                     same
+  L1 limit                                                     same
+  L1 detail.shared_hashes                                      same
+  L1 within_limit                                              same
+  L2 value                                                     same
+  L2 limit                                                     same
+  L2 detail.n                                                  same
+  L2 within_limit                                              same
+  L3a value                                                    same
+  L3a limit                                                    same
+  L3a detail.strings                                           same
+  L3a detail.found                                             same
+  L3a detail.corpora                                           same
+  L3a within_limit                                             same
+  L3b value                                                    same
+  L3b limit                                                    same
+  L3b detail.strings                                           same
+  L3b detail.found                                             same
+  L3b within_limit                                             same
+  L4 value                                                     same
+  L4 limit                                                     same
+  L4 detail.questions                                          same
+  L4 detail.part                                               same
+  L4 detail.found                                              same
+  L4 detail.corpora                                            same
+  L4 within_limit                                              same
+  L5 value                                                     same
+  L5 limit                                                     same
+  L5 detail.learned                                            same
+  L5 detail.unread                                             same
+  L5 detail.fact_id_overlap                                    same
+  L5 detail.strings                                            same
+  L5 detail.duplicate_strings                                  same
+  L5 within_limit                                              same
+  L6 value                                                     same
+  L6 limit                                                     same
+  L6 detail.D1.units                                           same
+  L6 detail.D2.units                                           same
+  L6 detail.anchor_documents                                   same
+  L6 detail.n                                                  same
+  L6 detail.D1.report_only_token_id_ngrams                     same
+  L6 detail.files                                              same
+  L6 within_limit                                              same
+  L7 value                                                     same
+  L7 limit                                                     same
+  L7 detail.a                                                  same
+  L7 detail.b                                                  same
+  L7 detail.c                                                  same
+  L7 detail.a_strings                                          same
+  L7 detail.b_strings                                          same
+  L7 detail.c_fact_ids                                         same
+  L7 detail.pilot_strings                                      same
+  L7 within_limit                                              same
+  L8 value                                                     same
+  L8 limit                                                     same
+  L8 detail.strings                                            same
+  L8 detail.D1.units                                           same
+  L8 detail.D2.units                                           same
+  L8 detail.D1.units_hit                                       same
+  L8 detail.D2.units_hit                                       same
+  L8 detail.files                                              same
+  L8 within_limit                                              same
+  L2 reported pair is one of the auditor's max pairs [('capital.DEV.1', 'capital.TRAIN.1')] ok
+  part / result                                                same
+
+  smoke step1 'leakage' == v1 step1 'leakage' except frozen_commit (whole object)  same
+  smoke frozen_commit / v1 frozen_commit                                           same
+  auditor: checks over their limit                                                 same
+
+PART C: comparisons 135, differences 0
+RESULT: PASS

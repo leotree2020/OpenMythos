@@ -1,0 +1,181 @@
+# data-auditor da_impl_wc1_r2_j_case_c.py; host vm; 2026-12-05T08:06:29Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== J1. the frozen text (protocol at cad9de8e)
+  [10c-trigger] c. 方法内提前结束:主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED(NEVER 或 OVERSHOOT)→ 该方法在 0.80 不可比较,该方法尚未运行的种子不再运行(记为 NOT_RUN,原因写明),直接进入下一段。
+    [10c-trigger] occurs verbatim in the frozen protocol                                     ok
+  [10c-last-seed] 触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较
+    [10c-last-seed] occurs verbatim in the frozen protocol                                   ok
+  [10g] g. ST21、ST22 与方法内提前结束之后的终止前核对按第 14 节的 PASS_EARLY_STOP 处理
+    [10g] occurs verbatim in the frozen protocol                                             ok
+  [14-pass] 第 1–12 步全部执行、且没有方法内提前结束时结论为 PASS;下一条的三种情形下结论可为 PASS_EARLY_STOP。
+    [14-pass] occurs verbatim in the frozen protocol                                         ok
+  [14-case-c] (c)主实验中发生方法内提前结束(第 10 节“分段执行与提前停止”第 c 款;修订 1 第 11g 项),有种子为 NOT_REACHED 或 NOT_RUN(修订 2 第 4b 项)。
+    [14-case-c] occurs verbatim in the frozen protocol                                       ok
+  [14-iii] 未运行的主实验种子逐条列为 `NOT_RUN`,写明触发的方法、种子与该种子在 t = 0.80 的原因。(i)–(iii) 都满足时结论为 `PASS_EARLY_STOP`。
+    [14-iii] occurs verbatim in the frozen protocol                                          ok
+  [14-no-code] 不带停止码的结束(崩溃,或不带停止码的拒绝、提交或推送失败)不属于以上三种情形(修订 2 第 4a 项),结论为 FAIL
+    [14-no-code] occurs verbatim in the frozen protocol                                      ok
+  [10f] f. L 为 EXCLUDED 不触发停止(A−F 仍可比较)。
+    [10f] occurs verbatim in the frozen protocol                                             ok
+
+  Reading: 10 c names the case 'the trigger is the last seed (303)' an early end of its own, with no seed left to
+  mark NOT_RUN; 14 gives PASS only when steps 1-12 all ran AND no method ended early; case (c) needs a method
+  early end and a seed NOT_REACHED or NOT_RUN -- the trigger seed itself is NOT_REACHED at 0.80. So the last-seed
+  early end is case (c): PASS_EARLY_STOP when (i)-(iii) hold, FAIL otherwise; never PASS.
+
+== J2. the auditor's decision (v1b 14 with 10 c, 10 g)
+  S1 no early end, steps 1-12 ran                                                                      -> PASS, case -; early ends []
+      S1: expected by the reading of J1                                                  same
+  S2 ASKED: A ended by its last seed 303 (OVERSHOOT), no NOT_RUN, steps 1-12 ran, (i)-(iii) hold       -> PASS_EARLY_STOP, case ['c']; early ends [('A', 303, 'NOT_REACHED(OVERSHOOT)', [])]
+      S2: expected by the reading of J1                                                  same
+  S2' as S2 but (i) cannot be checked (not a pushed git working tree)                                  -> FAIL, case ['c']; early ends [('A', 303, 'NOT_REACHED(OVERSHOOT)', [])]
+      S2': expected by the reading of J1                                                 same
+  S3 A ended by seed 101 (NEVER): 202, 303 NOT_RUN, steps 1-12 ran                                     -> PASS_EARLY_STOP, case ['c']; early ends [('A', 101, 'NOT_REACHED(NEVER)', [202, 303])]
+      S3: expected by the reading of J1                                                  same
+  S4 L EXCLUDED (6.9), no early end, steps 1-12 ran                                                    -> PASS, case -; early ends []
+      S4: expected by the reading of J1                                                  same
+  S5 last-seed early end of L and the Owner declines TEST (run ends at step 9)                         -> PASS_EARLY_STOP, case ['b', 'c']; early ends [('L', 303, 'NOT_REACHED(NEVER)', [])]
+      S5: expected by the reading of J1                                                  same
+  S6 a crash without a stop code after a last-seed early end                                           -> FAIL, case -; early ends [('A', 303, 'NOT_REACHED(NEVER)', [])]
+      S6: expected by the reading of J1                                                  same
+  da_rev2_r1_b_stoprules_stdout.txt, scenario S7 (A-303 triggers, Owner approves TEST): termination check (Owner approves TEST): ['PASS_EARLY_STOP'] [cases: c]
+    the auditor's earlier S7 decision == J2 S2                                           same
+
+  ANSWER (instruction item C): the last seed ends the method, no NOT_RUN, steps 1-12 executed -> PASS_EARLY_STOP (case ['c']), not PASS.
+
+== J3. static reading of termination.py (read with git cat-file; not imported, not run)
+    check: early_ends = method_early_ends(root, records): early_ends = method_early_ends(root, records) (line 346)                                       ok
+    check: the conclusion word: ok = PASS_EARLY_STOP if (stop is not None or not_run or early_ends) else "PASS" (line 421)                               ok
+    check: FAIL when any problem: "result": ok if not problems else "FAIL" (line 424)                                                                    ok
+    check: (i) required with an early end: if (stop is not None or not_run or early_ends) and not git_checked: (line 351)                                ok
+    check: the early ends are returned: "method_early_end": early_ends, (line 426)                                                                       ok
+    method_early_ends: the selection freeze record: sel = _json(Path(root) / SELECTION_REL) (line 282)                                                   ok
+    method_early_ends: early_stop.method_early_end: lists = [es.get("method_early_end") if isinstance(es, dict) else None] (line 310)                    ok
+    method_early_ends: Actual.method_early_end of every experiment record: lists += [x["actual"].get("method_early_end") for x in records] (line 311)    ok
+    experiment_stops: 'actual' is the template's Actual: sc, act = tpl.get("Stop Conditions"), tpl.get("Actual") (line 198)                              ok
+    SELECTION_REL: SELECTION_REL = RES + "/selection_freeze_record.json" (line 59)                                                                       ok
+    RES: RES = R.RESULTS_REL (line 56)                                                                                                                   ok
+    record.RESULTS_REL = FZ.V1B_REL + '/results', frozen.V1B_REL = 'metrix/e1-v1b'                                                                       same
+  my model of check() for S2 (the asked situation): stop None (no stop in the records), declined None (TEST
+  evaluated), not_run [] (no seed after 303), early_ends [A-303] -> ok = PASS_EARLY_STOP; problems [] in a pushed
+  clean clone -> 'PASS_EARLY_STOP'; outside a git working tree -> problem '(i) cannot be checked' -> 'FAIL'.
+    termination.py (S2) == the auditor (S2)                                                                                                              same
+    termination.py (S2') == the auditor (S2')                                                                                                            same
+    termination.py (S1: early_ends [], not_run [], stop None) == the auditor (S1)                                                                        same
+    round-1 tree 4f87f084: 'ok = PASS_EARLY_STOP if (stop is not None or not_run) else "PASS"' (S2 -> PASS: the defect, code-reviewer r1 MAJOR 1)        ok
+    pipeline.main_method: 'r.early_end.append(' at the indent of 'if rest:' (recorded with no seed left)                                                 ok
+    pipeline: selection freeze record "early_stop": {"method_early_end": r.early_end, ...}                                                               ok
+    pipeline.actual_of: "method_early_end": r.early_end                                                                                                  ok
+    iso.ends_method: the reason when the seed is NOT_REACHED at iso.stop_level (0.80), else None                                                         ok
+
+== J4. tests/test_termination.py::test_early_end_case_c_by_the_last_seed (read only, not run)
+  | def test_early_end_case_c_by_the_last_seed(box, fz, contract):
+  |     """Case (c) (v1b 10 c; V1B-I16; work commit 1, code-reviewer round 1, MAJOR 1): A-seed303, the last seed, ended A
+  |     early, so no seed is NOT_RUN; every step ran (TEST included): PASS_EARLY_STOP, not PASS, with the early end listed;
+  |     (i) is required (outside a git working tree: FAIL). The same tree without the early end: PASS."""
+  |     root, fzb = box
+  |     end = [{"method": "A", "seed": 303, "reason_at_0.80": "NOT_REACHED(OVERSHOOT)", "not_run": []}]
+  |     early = {"method_early_end": end, "stop": None, "final_status": None, "final": None, "message": None}
+  |     _tree(fzb, contract, root, mode=M.FORMAL_MODE, sel_extra={"early_stop": early})
+  |     _push(root)
+  |     out = TM.check(fz, root)
+  |     assert out["result"] == TM.PASS_EARLY_STOP, out["problems"]
+  |     assert out["method_early_end"] == end and out["not_run"] == [] and out["not_produced"] == []
+  |     assert out["early_stop"] is None
+  |     plain = root.parent / "plain"
+  |     _tree(fzb, contract, plain, sel_extra={"early_stop": early})
+  |     out = TM.check(fz, plain)
+  |     assert out["result"] == "FAIL" and any("(i) cannot be checked" in p["problem"] for p in out["problems"])
+  |     other = root.parent / "other"
+  |     _tree(fzb, contract, other, sel_extra={"early_stop": dict(early, method_early_end=[])})
+  |     out = TM.check(fz, other)
+  |     assert out["result"] == "PASS" and out["method_early_end"] == [], out["problems"]
+  | 
+  | 
+  | @pytest.mark.parametrize("stop", [{"code": None, "status": None, "message": "crash: KeyError('x')", "step": 6},
+  |                                   {"code": None, "status": "BLOCKED", "message": "the run record was not pushed",
+  |                                    "step": 6}])
+    fixture _tree: 'Every reported file of a complete run (steps T, 1-12)' (TEST records included)                                                       ok
+    S2 input: A ended by 303, nothing NOT_RUN            end = [{"method": "A", "seed": 303, "reason_at_0.80": "NOT_REACHED(OVERSHOOT)", "not_run": []}] ok
+    S2 input: complete formal run                        _tree(fzb, contract, root, mode=M.FORMAL_MODE, sel_extra={"early_stop": early})                 ok
+    S2 input: committed and pushed ((i) checkable)       _push(root)                                                                                     ok
+    S2 -> PASS_EARLY_STOP                                assert out["result"] == TM.PASS_EARLY_STOP, out["problems"]                                     ok
+    S2: early end listed, no NOT_RUN, no NOT_PRODUCED    assert out["method_early_end"] == end and out["not_run"] == [] and out["not_produced"] == []    ok
+    S2: no stop with a code (not case (a))               assert out["early_stop"] is None                                                                ok
+    S2' -> FAIL                                          assert out["result"] == "FAIL" and any("(i) cannot be checked" in p["problem"] for p in out["pr ok
+    S1 input: same tree, no early end                    _tree(fzb, contract, other, sel_extra={"early_stop": dict(early, method_early_end=[])})         ok
+    S1 -> PASS                                           assert out["result"] == "PASS" and out["method_early_end"] == [], out["problems"]               ok
+    test assertion PASS_EARLY_STOP == the auditor's S2                                                                                                   same
+    test assertion FAIL == the auditor's S2'                                                                                                             same
+    test assertion PASS == the auditor's S1                                                                                                              same
+    the auditor's S2: no NOT_RUN seed, no NOT_PRODUCED step, no stop code (== the test's other asserts)                                                  same
+
+== J5. the new smoke (bundle of tree 2f0803f3; reports/impl/wc1_smoke.txt)
+bundle smoke  tree blob sha256 bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a; working tree equal True; wc1_smoke.txt sha256 ['bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a'] -> True
+  cloned to /tmp/da_impl_wc1_r2/smoke; HEAD da0ae8fee184f005ebdc14b9400f4376259a12b7 (expected prefix da0ae8f: True)
+bundle trial  tree blob sha256 36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b; working tree equal True; wc1_smoke.txt sha256 ['36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b'] -> True
+  cloned to /tmp/da_impl_wc1_r2/trial; HEAD 422d8489ed2b6da89703bc82d01cd74c9d656d94 (expected prefix 422d848: True)
+
+  selection freeze early_stop.method_early_end []; experiment records Actual.method_early_end [[], []]
+    no method early end anywhere in the smoke                                                                                                            same
+    not_run {} and no stop                                                                                                                               same
+  seeds at 0.80: {'A': {101: 'REACHED', 202: 'REACHED', 303: 'REACHED'}, 'F': {101: 'REACHED', 202: 'REACHED', 303: 'REACHED'}, 'L': {101: 'REACHED', 202: 'REACHED', 303: 'REACHED'}}
+    the auditor's decision for the smoke (all REACHED, no early end; steps 1-12 incl. the synthetic TEST stage)                                          same
+  the termination-check block of wc1_smoke.txt (raw):
+  | $ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke/smoke_repo
+  | present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
+  | present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
+  | present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
+  | present: metrix/e1-v1b/results/preflight_record.json ['preflight']
+  | present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
+  | present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+  | present: metrix/e1-v1b/results/margin_record.json ['margin']
+  | present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+  | present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
+  | present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
+  | present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
+  | present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
+  | present: metrix/e1-v1b/results/st10_record.json ['counts', 'files', 'exclusions']
+  | present: metrix/e1-v1b/results/test_evaluation_result.json ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'd2c', 'final']
+  | present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
+  | present: metrix/e1-v1b/results/device_ledger.json ['whole file']
+  | present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T074902Z.json ['template']
+  | present: metrix/e1-v1b/results/experiment_record_steps10-12_20261205T074902Z.json ['template']
+  | pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
+  | (i) working tree clean and pushed: checked
+  | termination-check result: PASS
+  | RESULT: PASS
+  | exit=0
+    self-check result line                                                                                                                               same
+    the self-check == the auditor's decision for the smoke                                                                                               same
+    no 'method early end' / NOT_PRODUCED / NOT_RUN line; '(i) ... checked'; exit=0                                                                       ok
+  smoke_report.json termination_self_check: result PASS, method_early_end [], not_run [], early_stop None
+    smoke_report.json termination_self_check (result, method_early_end, not_run, early_stop)                                                             same
+
+PART J: comparisons 57, differences 0
+RESULT: PASS
