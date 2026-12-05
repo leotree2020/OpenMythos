@@ -45,16 +45,52 @@ KIND_FILES = {"step1": RESULTS_REL + "/step1_record.json", "preflight": RESULTS_
 
 # --------------------------------------------------------------------------------------- reported_values (14)
 
+# Fields an interpretation adds to a reported_values entry whose value names them and whose field list does not:
+# V1B-I19, the TEST memory pre-check values (V1-I35) of the st10 entry are test_load_precheck of the ST10 record.
+ADDED_FIELDS = {RESULTS_REL + "/st10_record.json": ("test_load_precheck",)}
+# The layout of test_load_precheck (test_data.test_load_values; evaluate.test_load_check): evaluate.TEST_LOAD_PARTS and
+# str(evaluate.TEST_LOAD_RATIO), not imported here (evaluate imports torch; tests/test_termination.py compares them).
+TEST_LOAD_PARTS = ("qa", "d1", "d2")
+TEST_LOAD_KEYS = ("batch_size", "dev", "over", "test")
+TEST_LOAD_RATIO = "3/2"
+
+
 def reported_entries(fz):
     """TARGET_SPACE.json reported_values as [{"value", "files": [repository patterns], "fields": [...]}]: 'A and B'
-    names two paths; fields are comma separated."""
+    names two paths; fields are comma separated; the fields of ADDED_FIELDS follow those of the list."""
     out = []
     for e in fz.target_space["reported_values"]:
         files = [f.strip() for f in e["file"].split(" and ")]
         for f in files:
             if not f.startswith(FZ.V1B_REL + "/"):
                 raise ImplementationFail("reported_values file %r is not under %s" % (f, FZ.V1B_REL))
-        out.append({"value": e["value"], "files": files, "fields": [x.strip() for x in e["field"].split(",")]})
+        fields = [x.strip() for x in e["field"].split(",")]
+        for f in files:
+            fields += [x for x in ADDED_FIELDS.get(f, ()) if x not in fields]
+        out.append({"value": e["value"], "files": files, "fields": fields})
+    return out
+
+
+def test_load_problems(value):
+    """The layout of the TEST memory pre-check values in the ST10 record (V1B-I19; test_data.test_load_values):
+    {"parts": {qa, d1, d2: {"batch_size", "dev", "test": integers >= 0, "over": bool}}, "ratio": "3/2", ...}.
+    Returns the problems (none when the layout holds); the values themselves are not judged here."""
+    if not isinstance(value, dict):
+        return ["is %s, not the pre-check values" % ("null" if value is None else type(value).__name__)]
+    parts = value.get("parts")
+    if not isinstance(parts, dict) or sorted(parts) != sorted(TEST_LOAD_PARTS):
+        return ["parts %r, expected %s" % (sorted(parts) if isinstance(parts, dict) else parts, list(TEST_LOAD_PARTS))]
+    out = []
+    for k in TEST_LOAD_PARTS:
+        x = parts[k]
+        if not isinstance(x, dict) or sorted(x) != sorted(TEST_LOAD_KEYS):
+            out.append("part %s: keys %r, expected %s" % (k, sorted(x) if isinstance(x, dict) else x,
+                                                          list(TEST_LOAD_KEYS)))
+        elif not (all(type(x[n]) is int and x[n] >= 0 for n in ("batch_size", "dev", "test"))
+                  and type(x["over"]) is bool):
+            out.append("part %s: values %r" % (k, x))
+    if value.get("ratio") != TEST_LOAD_RATIO:
+        out.append("ratio %r, expected %r" % (value.get("ratio"), TEST_LOAD_RATIO))
     return out
 
 

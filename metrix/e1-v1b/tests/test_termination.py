@@ -40,6 +40,11 @@ def _plan_runs(contract):
     return [s.name for s in T.run_plan(contract) if s.method in TM.STEP_OF_METHOD]
 
 
+# a test_load_precheck in the layout of test_data.test_load_values (V1B-I19)
+LOAD = {"parts": {p: {"batch_size": 8, "dev": 100, "test": 90, "over": False} for p in ("qa", "d1", "d2")},
+        "ratio": "3/2", "note": "x"}
+
+
 def _write(root, rel, obj):
     p = root / rel
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -66,6 +71,7 @@ def _tree(fz, contract, root, mode=M.smoke_mode(2), skip=(), sel_extra=None):
         _write(root, "%s/experiment_record_%d.json" % (RES, i), rec)
     st10 = json.loads((root / RES / "st10_record.json").read_text(encoding="utf-8"))
     st10["files"] = {"test_qa.jsonl": "1" * 64, "general_test.jsonl": "2" * 64, "d2_test.jsonl": "3" * 64}
+    st10["test_load_precheck"] = LOAD
     _write(root, RES + "/st10_record.json", st10)
     aud = {"kind": "st10_auditor_counts", "frozen_commit": fz.record.commit, "general_test_sha256": "2" * 64,
            "d2_test_sha256": "3" * 64, "L6": {"D1": 0, "D2": 0}, "L8": {"D1": 0, "D2": 0}}
@@ -252,10 +258,42 @@ def test_l_excluded_is_not_an_early_end(fz, contract, tmp_path):
     assert out["result"] == "FAIL" and any("runs/L-seed101.json missing" in p["problem"] for p in out["problems"])
 
 
+def test_14_the_st10_record_needs_the_test_load_precheck_values(fz, contract, generated, tok, data_rows, tmp_path):
+    """V1B-I19 (data-auditor, work commit 2, round 1, BLOCKER): the value of the st10 entry of reported_values names the
+    TEST memory pre-check values (V1-I35), which are test_load_precheck of the ST10 record; the check requires the field
+    and its layout. The formal values (test_data.test_load_values) and the smoke's made-up ones have that layout."""
+    from metrix_e1v1b import evaluate as E
+    from metrix_e1v1b import synthetic as SY
+    from metrix_e1v1b import test_data as TD
+    from test_evaluate import _made_up_test_rows
+    res = _tree(fz, contract, tmp_path)
+    p = res / "st10_record.json"
+    good = json.loads(p.read_text(encoding="utf-8"))
+    assert TM.check(fz, tmp_path)["result"] == "PASS"
+    _write(tmp_path, RES + "/st10_record.json", {k: v for k, v in good.items() if k != "test_load_precheck"})
+    out = TM.check(fz, tmp_path)
+    assert out["result"] == "FAIL" and any("lacks the fields ['test_load_precheck']" in x["problem"]
+                                           for x in out["problems"]), out
+    bad_parts = dict(LOAD, parts={k: v for k, v in LOAD["parts"].items() if k != "d2"})
+    bad_over = dict(LOAD, parts=dict(LOAD["parts"], qa=dict(LOAD["parts"]["qa"], over=0)))
+    for value, want in ((None, "test_load_precheck is null"), (bad_parts, "parts ['d1', 'qa'], expected"),
+                        (bad_over, "part qa: values"), (dict(LOAD, ratio="1.5"), "ratio '1.5', expected '3/2'")):
+        _write(tmp_path, RES + "/st10_record.json", dict(good, test_load_precheck=value))
+        out = TM.check(fz, tmp_path)
+        assert out["result"] == "FAIL" and any(want in x["problem"] for x in out["problems"]), (want, out["problems"])
+    assert R.TEST_LOAD_PARTS == E.TEST_LOAD_PARTS and R.TEST_LOAD_RATIO == str(E.TEST_LOAD_RATIO)
+    assert "test_load_precheck" in R.required_fields(fz, "st10")
+    formal = TD.test_load_values(fz, tok, generated["dir"], _made_up_test_rows(data_rows))
+    assert R.test_load_problems(json.loads(json.dumps(formal))) == [] and formal["parts"]
+    assert R.test_load_problems(json.loads(json.dumps(SY.synthetic_test_load()))) == []
+
+
 # ----------------------------------------------------------------------------------- early end in a git repository
 
 def _formal_rec(fz, kind, extra=None):
     fields = {f: {} for f in R.required_fields(fz, kind)}
+    if kind == "st10":
+        fields["test_load_precheck"] = LOAD                                          # V1B-I19
     return R.result_record(fz, M.FORMAL_MODE, kind, dict(fields, **(extra or {})))
 
 

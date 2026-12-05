@@ -1,0 +1,72 @@
+# Work commit 2, round-1 fix (data-auditor round 1, BLOCKER: results/st10_record.json without test_load_precheck passed the termination check): the new test fails on the round-1 code and passes on the fixed code. Host vm (Claude Code cloud container, CPU only). 2026-12-05T09:02:10Z
+# A throw-away clone $C = /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2 of this repository at HEAD; its metrix/e1-v1b/ is replaced first by the round-1 tree 318b33187b827baefac7b24d9ab53f69ce578357 with only tests/test_termination.py of the staged (fixed) tree, then by the whole staged tree. Recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+55df93651ae02ddb086df848b956891f1d3d3af9
+exit=0
+$ git write-tree
+0ab13994ce694a42e045377abe40068e2c519827
+exit=0
+$ git clone -q /home/user/OpenMythos /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2 checkout -q 55df93651ae02ddb086df848b956891f1d3d3af9
+exit=0
+# (a) the round-1 code with the new tests/test_termination.py
+$ sha256sum /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/record.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/synthetic.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/tests/test_termination.py
+0f5777809cf19d987bc3303044938ade7b921df7417b722b78a335938ed59381  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/record.py
+adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/termination.py
+61161e3b416a368a0deae0fd9389ea5c2e6e7d8f6f7e4cd402fa30aaf711ccbe  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+4a5a51c70278a98567a50268e0a3199541904f5a0b87a17aaf10a6650f182293  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/tests/test_termination.py
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python -m pytest test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values -q -p no:cacheprovider
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_14_the_st10_record_needs_the_test_load_precheck_values __________
+
+fz = Frozen(repo_root=PosixPath('/tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2'), record=FrozenRecord(version=...050431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'})
+contract = Contract(training=Training(betas=(0.9, 0.999), eps=1e-08, steps_per_pass=30, order_purpose='order:<k>', warmup_steps=3...UTC+9)。该节由提交 `8ce8c896` 加入,提交时间 2026-11-12 15:25:19 UTC,即 2026-11-13 00:25:19 JST。本表的时间都是 UTC。\n', too_hard_below=0.4))
+generated = {'dir': PosixPath('/tmp/pytest-of-root/pytest-37/generated0'), 'files': {'facts.jsonl': b'{"answer":"Taendfol","entity...684afa0e10b1440910', 'qwen:merges.txt': '8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5', ...}, ...}}
+tok = Qwen2Tokenizer(name_or_path='/tmp/claude-0/s/664064341806/scratchpad/inputs/qwen_tokenizer', vocab_size=151643, model_...e),
+	151668: AddedToken("</think>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+})
+data_rows = {'facts.jsonl': [{'answer': 'Taendfol', 'entity': 'Sethian', 'exposure': 'learned', 'fact_id': 'E1V1-L-capital-nat-01'...1V1-L-capital-nat-03', 'kind': 'Y_ANSWER', 'template_id': 'capital.Y_ANSWER.1', 'text': 'A city: Konroul.'}, ...], ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-37/test_14_the_st10_record_needs_0')
+
+    def test_14_the_st10_record_needs_the_test_load_precheck_values(fz, contract, generated, tok, data_rows, tmp_path):
+        """V1B-I19 (data-auditor, work commit 2, round 1, BLOCKER): the value of the st10 entry of reported_values names the
+        TEST memory pre-check values (V1-I35), which are test_load_precheck of the ST10 record; the check requires the field
+        and its layout. The formal values (test_data.test_load_values) and the smoke's made-up ones have that layout."""
+        from metrix_e1v1b import evaluate as E
+        from metrix_e1v1b import synthetic as SY
+        from metrix_e1v1b import test_data as TD
+        from test_evaluate import _made_up_test_rows
+        res = _tree(fz, contract, tmp_path)
+        p = res / "st10_record.json"
+        good = json.loads(p.read_text(encoding="utf-8"))
+        assert TM.check(fz, tmp_path)["result"] == "PASS"
+        _write(tmp_path, RES + "/st10_record.json", {k: v for k, v in good.items() if k != "test_load_precheck"})
+        out = TM.check(fz, tmp_path)
+>       assert out["result"] == "FAIL" and any("lacks the fields ['test_load_precheck']" in x["problem"]
+                                               for x in out["problems"]), out
+E       AssertionError: {'result': 'PASS', 'problems': [], 'pending': [{'value': 'termination check (data-auditor, protocol section 14; PASS o...ts']], ['metrix/e1-v1b/results/gate_d_record.json', ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']], ...], ...}
+E       assert ('PASS' == 'FAIL'
+E         
+E         - FAIL
+E         + PASS)
+
+test_termination.py:275: AssertionError
+=========================== short test summary info ============================
+FAILED test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values
+1 failed in 7.43s
+exit=1
+# (b) the whole staged (fixed) tree
+$ sha256sum /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/record.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/synthetic.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/tests/test_termination.py
+307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/record.py
+6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/termination.py
+3497aacc8d28212ecfebb31cd413e0d5531ffbdbbf586725d4f582f904a93f4f  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+4a5a51c70278a98567a50268e0a3199541904f5a0b87a17aaf10a6650f182293  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone_wc2/metrix/e1-v1b/tests/test_termination.py
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python -m pytest test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values -q -p no:cacheprovider
+.                                                                        [100%]
+1 passed in 9.37s
+exit=0
+# done 2026-12-05T09:02:32Z

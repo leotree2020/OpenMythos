@@ -537,13 +537,20 @@ V1B_ENTRIES = (
      "reason": "'不执行本步' means step 1 does not begin: no step 1 record and no committed record of the stop (a "
                "committed stop without a stop code is not one of the cases of v1b 14 and would fail the termination "
                "check of the run that follows the redo); the ledger is v1's mechanism for ST9."},
-    {"id": "V1B-I19", "status": PENDING, "where": "test_data.test_load_values, testgate.st10_record",
+    {"id": "V1B-I19", "status": PENDING, "where": "test_data.test_load_values, testgate.st10_record, "
+                                                  "record.ADDED_FIELDS, record.test_load_problems, "
+                                                  "termination.test_load_precheck_problems, synthetic.test_stage",
      "protocol": "TARGET_SPACE.json reported_values (st10_record.json: TEST memory pre-check values (V1-I35)), v1b 10 "
                  "steps 10, 11",
      "text": "test-generate computes the TEST memory pre-check values (evaluate.test_load_check, CPU, counts only) after "
              "writing the TEST files and records them in results/st10_record.json (test_load_precheck); it does not "
-             "decide on them. test-evaluate computes them again before the TEST marker and stops there (V1-I35).",
-     "reason": "The report list puts the values into the ST10 record, which step 10 writes before step 11 runs."},
+             "decide on them. test-evaluate computes them again before the TEST marker and stops there (V1-I35). "
+             "test_load_precheck is a reported field of the ST10 record although the entry's field list names only "
+             "counts, files, exclusions: the termination check requires it with the layout of test_load_values, and "
+             "the smoke's synthetic TEST stage writes made-up values in that layout.",
+     "reason": "The report list puts the values into the ST10 record, which step 10 writes before step 11 runs; its "
+               "value names them, so a record without them lacks a reported value (data-auditor, work commit 2, "
+               "round 1)."},
     {"id": "V1B-I20", "status": PENDING, "where": "pipeline.Run.clock_copies, end_segment, final_record",
      "protocol": "v1b 14 (复制为 results/gpu_clock.json 与 results/device_ledger.json 入库(最后一次使用 GPU 之后、终止前核对之前)); "
                  "Task Order (E1-V1B) 1.2 (j)",

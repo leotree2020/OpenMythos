@@ -2,7 +2,9 @@
 Task Order V1.0 (E1-V1B) section 1.2 (j); "供 data-auditor 之外的自检").
 
 For every entry of TARGET_SPACE.json reported_values: every file it names exists in the tree checked and every field it
-names is a top-level key of that JSON file. Patterns: results/runs/<run>.json is one file per training run of the plan
+names is a top-level key of that JSON file; so is a field an interpretation adds (record.ADDED_FIELDS: V1B-I19's
+test_load_precheck of the ST10 record, the TEST memory pre-check values the entry's value names), whose layout is also
+checked (record.test_load_problems). Patterns: results/runs/<run>.json is one file per training run of the plan
 that has a run record (train.run_plan without the L selection, whose runs are in l_selection_record.json); a main run
 that did not run is listed instead as NOT_RUN (section 10 c, ST21; from the selection freeze record and the experiment
 records) or EXCLUDED (L, v1b 6.9); results/experiment_record_*.json are the experiment records (two, or one when the
@@ -97,6 +99,17 @@ def _files(pattern, root, plan):
 
 
 AUDITOR_COUNTS_VALUE = "TEST-part counts of the data-auditor (V1-I24)"
+TEST_LOAD_VALUE = "TEST memory pre-check values (V1-I35) in the ST10 record (V1B-I19)"
+
+
+def test_load_precheck_problems(st10_path):
+    """V1B-I19: test_load_precheck of the ST10 record has the layout of test_data.test_load_values
+    (record.test_load_problems). A record without the field is reported by the field check of reported_values."""
+    rec = _json(st10_path)
+    if not isinstance(rec, dict) or "test_load_precheck" not in rec:
+        return []
+    return [{"value": TEST_LOAD_VALUE, "problem": "%s: test_load_precheck %s" % (st10_path.name, p)}
+            for p in R.test_load_problems(rec["test_load_precheck"])]
 
 
 def auditor_counts_problems(root, st10_path):
@@ -417,6 +430,7 @@ def check(fz, root, include_auditor=False):
     st10 = root / R.RESULTS_REL / "st10_record.json"
     if st10.is_file():
         problems += auditor_counts_problems(root, st10)
+        problems += test_load_precheck_problems(st10)
     problems += test_details_problems(root, len(contract.evaluation.d2_letters))
     ok = PASS_EARLY_STOP if (stop is not None or not_run or early_ends) else "PASS"
     early = None if stop is None else dict({k: stop[k] for k in ("step", "code", "status", "message", "file")},

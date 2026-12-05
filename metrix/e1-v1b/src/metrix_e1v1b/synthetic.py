@@ -18,8 +18,10 @@ here).
    synthetic per-unit values for exactly the models the smoke's selection freeze record and run records give
    (testgate.test_models on the smoke repository: N, F@d0, S, Y and the s_t checkpoints of the TEST list; N's hash
    checked against the pushed N DEV record, IB-47), through the same computation as the formal step 11
-   (pipeline.test_result_content: T1-T3, 6.5, 9.3-9.4, D2c, 9.7). The termination drill thus finds every reported
-   file and field.
+   (pipeline.test_result_content: T1-T3, 6.5, 9.3-9.4, D2c, 9.7). The ST10 record also holds made-up TEST memory
+   pre-check values (test_load_precheck, V1B-I19) in the layout of test_data.test_load_values: per part the batch size
+   of evaluate.part_batch_sizes and made-up largest-batch loads of DEV and TEST (TEST <= DEV, so "over" is False).
+   The termination drill thus finds every reported file and field.
 
 Copied from metrix/e1-v1/src/metrix_e1v1/synthetic.py (commit a8de7a43; SUBMISSION_NOTE.md) and rewritten: v1's
 designed run of the dose brackets (designed_run, synthetic_gate_m.json) is replaced by smoke_acquisition; test_stage
@@ -109,6 +111,20 @@ def synthetic_evaluation(name, parts, facts, candidates, questions, windows, ite
     return ev
 
 
+def synthetic_test_load():
+    """Made-up TEST memory pre-check values for the smoke's ST10 record (module docstring, part 2; V1B-I19), in the
+    layout of test_data.test_load_values: {"parts": {part: {"batch_size", "dev", "test", "over"}}, "ratio", "note"}."""
+    r = rng("test-stage:load")
+    bs = E.part_batch_sizes(E.BATCH_SIZE)
+    parts = {}
+    for part in E.TEST_LOAD_PARTS:
+        dev = r.randrange(1000, 5000)
+        test = r.randrange(dev // 2, dev + 1)
+        parts[part] = {"batch_size": bs[part], "dev": dev, "test": test, "over": test > E.TEST_LOAD_RATIO * dev}
+    return {"parts": parts, "ratio": str(E.TEST_LOAD_RATIO), "synthetic": SYNTHETIC_NOTE,
+            "note": "made-up values in the layout of test_data.test_load_values (no TEST data)"}
+
+
 def test_stage(run, P):
     """Part 2 of the module docstring, on the smoke Run `run` after its step 9 (P is the pipeline module). Writes the
     records into the smoke repository and commits them; returns their paths."""
@@ -135,7 +151,8 @@ def test_stage(run, P):
     paths = [run.write("st10_record.json", "st10", {"counts": zero, "files": files,
                                                     "exclusions": {"D1": {}, "D2": {}}, "synthetic": SYNTHETIC_NOTE,
                                                     "synthetic_units": "sha256 of the synthetic unit lists, not of "
-                                                                       "TEST files"})]
+                                                                       "TEST files",
+                                                    "test_load_precheck": synthetic_test_load()})]
     aud = TG.auditor_counts_record(fz, files["general_test.jsonl"], files["d2_test.jsonl"], zero["L6"], zero["L8"])
     aud_path = root / TG.AUDITOR_COUNTS_REL
     aud_path.parent.mkdir(parents=True, exist_ok=True)
