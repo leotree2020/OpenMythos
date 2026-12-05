@@ -269,3 +269,48 @@ Executor 在第 2 轮送审之前另外发现并修正(随第 2 轮送审):`repo
 ### 6.4 合计
 
 第 5 节合计仍登记未修 56 条(协议与 JSON 冻结,只能在新版本处理),实现阶段不改它们。实现阶段新增登记 44 条(I1–I44);其中 I37 已由推送记录处理、I21 已由 st21 演练覆盖,其余 42 条未修。提请 Review Gate 知悉或裁决的:I1、I20、I29(git 子进程可能在 tty 上等待凭据,正式运行中唯一可能的人工等待);RUNBOOK 与脚本的文字问题 I22–I27、I36、I38–I41(都不改变执行结果,租卡之前可由 Review Gate 决定是否先修)。
+
+## 7. 实现阶段裁决补丁(Review Gate 2026-12-05,经 Owner 转达;`tasks/E1V1B_IMPL_RULING_OWNER_MESSAGE.md`;工作提交 `53d24e5`,报告 `reports/IMPL_RULING_REPORT.md`)
+
+审查(被审查的树 `6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd`,第 1 轮):
+- code-reviewer:PASS,0 BLOCKER、0 MAJOR、10 MINOR;
+- data-auditor:PASS,只作参考;0 BLOCKER、0 MAJOR、4 MINOR。
+
+两份原文都在 `reviews/tree-6e7a7e4efb64/`。没有 BLOCKER 或 MAJOR,所以没有修正,也没有第 2 轮。裁决的作用范围:E1-V1B 直至结束。
+
+### 7.1 裁决对第 6 节登记项的处理
+
+| 登记项 | 裁决 | 本补丁中的执行 |
+|---|---|---|
+| V1B-I1–V1B-I21(第 6 节以外,`interpretations.py`) | 第 1 项:全部接受,status「ACCEPTED（Review Gate 2026-12-05）」,文字不改 | 已执行:21 个 status 字段;`pending()` 为 `[]` |
+| I1 | 第 2 项:按现状,由 RUNBOOK 的人工步骤处理 | 不改代码,不改 RUNBOOK;已处理(裁决),不再提请 |
+| I20 | 第 3 项:按 V1-22,由调用文字指定为 `metrix/e1-v1b/audit/`,不改 agent 定义 | 本补丁的 data-auditor 调用文字已这样写(`reviews/tree-6e7a7e4efb64/data-auditor_ruling_r1_invocation.txt` 第 3 行);已处理(裁决) |
+| I29 | 第 4 项:不改代码;正式运行指令中另行要求 `git push --dry-run` | 不改代码;待正式运行指令 |
+| I22–I27、I36、I38–I41 | 第 5 项:不修,登记 | 不改 RUNBOOK 与脚本;维持登记 |
+
+### 7.2 本补丁新增的登记
+
+| # | 来源 | 位置 | 问题(摘要;原文见来源) | 处理 |
+|---|---|---|---|---|
+| I45 | RULING-R1-CR m1 | `tests/test_testgate.py:51-56`;`tests/test_damage_data.py:102-109` | 同步之后,`testgate.authorize` 与 `testgate.verify` 各自的 PENDING 拒绝不再有测试覆盖;V1B-I99 的测试只调用 `leakage.verify_authorization`。`test_testgate.py:54` 的说明与 `test_damage_data.py:103` 的「every TEST path」都言过其实 | 登记。防线现在休眠;v1 裁决之后的状态相同。以后允许改测试时,对 TG.authorize 与 TG.verify 各加一个 monkeypatch 断言 |
+| I46 | RULING-R1-CR m2;RULING-R1-DA 1(B(4)) | `reports/impl_ruling/smoke.txt:266-267, 281-282`;`testgate.py:267-277` | TEST 两条命令的拒绝原因是「`results/gate0_record.json` is not committed at HEAD」,不是裁决验收第 2 项所写的「缺少批准」。原因是 `authorize` 的检查顺序:pending → check_checkout → `_records` → 批准;冒烟的记录不在代码仓库,走不到批准核对 | 提请 Review Gate 确认验收第 2 项是否满足(`reports/IMPL_RULING_REPORT.md` 第 5.2 节、第 7 节第 1 项);裁决第 6 项不允许改代码,这不是待修项 |
+| I47 | RULING-R1-CR m3;RULING-R1-DA 2 | `src/metrix_e1v1b/test_data.py:9-12` | 文档字符串仍写「and the V1B interpretations are PENDING」 | 登记(裁决第 6 项不许改 src) |
+| I48 | RULING-R1-CR m4;RULING-R1-DA 2 | `RUNBOOK_A100_V1B.md:10` | 仍写「实现阶段登记的 V1B-I1–V1B-I21 都是 PENDING,须由 Review Gate 裁决…」;第 3.1 节的核对(`pending: None`)仍然正确 | 登记(裁决第 5、6 项不许改 RUNBOOK) |
+| I49 | RULING-R1-CR m5;RULING-R1-DA 2 | `src/metrix_e1v1b/interpretations.py:15-16, 24-33, 391-561` | 模块文档仍写「each is PENDING until Review Gate rules on it」;没有 ACCEPTED_E 常量与出处注释;status 字面量重复 21 次 | 登记(裁决只许改 status 字段) |
+| I50 | RULING-R1-CR m6 | `interpretations.py:413-414, 437-438, 454-455, 540-542` | status 字面量变长后,"where" 值续行的缩进不再对齐;只影响排版 | 登记 |
+| I51 | RULING-R1-CR m7 | `tests/test_damage_data.py:90-99` | 新测试没有核对「解释的文字不改」,只能靠 diff 确认(data-auditor A(3) 已用 AST 独立确认) | 登记 |
+| I52 | RULING-R1-CR m8 | `tests/test_run_v1b.py:239-242` | 文档字符串重排后留下很短的一行;只影响排版 | 登记 |
+| I53 | RULING-R1-CR m9;RULING-R1-DA 3 | `tests/test_testgate.py:55-62`;`tests/test_damage_data.py:133-136`;`testgate.py:166` | pending() 为空之后,两个「current state」测试走到 `check_checkout`,对真实 origin 执行 `git fetch`,并写入 `.git/FETCH_HEAD`,与 `test_testgate.py:20` 的「never written」略有出入。结果依赖网络与凭据;两种结果都被断言接受;凭据失效时可能在 tty 上等待(同 I29) | 登记 |
+| — | RULING-R1-CR m10 | `reports/impl_ruling/smoke.txt` | 冒烟之后没有记录本仓库 `results/` 的 git status | 已处理:`reports/pushes/impl_ruling_wc_push.txt` 中 `git status --porcelain --untracked-files=all -- metrix/e1-v1b/results metrix/e1-v1b/gpu_trial` 与 `git ls-tree` 都为空;不计入 |
+| I54 | RULING-R1-DA 4 | `metrix/e1-pilot/reports/round5/logrun.sh` | logrun.sh 不记录工作目录;smoke.txt 中 pending() 命令的运行目录只能由前一条命令的输出推断(两个可能的目录都给出被审查版本的模块) | 登记(推送记录中在本仓库 HEAD 上另跑了一次 pending(),结果相同) |
+| I55 | Executor(本补丁) | `reports/IMPL_REPORT.md:82` | 实现阶段报告写:没有批准时,TEST 生成器与 `test-evaluate` 以「interpretations not yet ruled …」拒绝。实际上,实现阶段冒烟的两条命令(`reports/impl/wc1_smoke/smoke_report.json` 的 `refusals.test_generator`、`refusals.test_evaluate_command`)的原因是 `IMPLEMENTATION_FAIL: uncommitted changes in the code (…`;「not yet ruled」只出现在进程内授权(`refusals.authorization`) | 登记;已在 `reports/IMPL_RULING_REPORT.md` 第 5.2 节更正,`IMPL_REPORT.md` 原样保留 |
+| I56 | Executor(本补丁) | `reports/IMPL_REPORT.md:138-145`、第 10 节第 1 项、第 11 节 P0 第 (1) 项 | 「pending() 非空」「V1B-I1–V1B-I21 都是 PENDING_REVIEW_GATE」的说法已过时 | 登记;由 `reports/IMPL_RULING_REPORT.md` 取代,`IMPL_REPORT.md` 原样保留 |
+
+本补丁登记:12 条(I45–I56),都未修;其中 I46 提请 Review Gate 确认。code-reviewer m10 已处理,不计入。
+
+### 7.3 合计
+
+- 第 5 节合计:登记未修 56 条,不变。
+- 实现阶段(第 6 节):登记 44 条(I1–I44),其中 42 条未修。裁决第 2–4 项已对 I1、I20、I29 作出处理;I22–I27、I36、I38–I41 按第 5 项维持登记。
+- 裁决补丁(第 7.2 节):新增 12 条(I45–I56),都未修。
+- 仍提请 Review Gate 的只有 I46,即验收第 2 项的拒绝原因。
