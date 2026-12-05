@@ -1,0 +1,25 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+任务:执行 METRIX-E1-V1B 协议第 10 节第 10 步中 L6、L8 的 TEST 部分(ST10),由你独立计数,只输出计数。依据:metrix/e1-v1b/RUNBOOK_A100_V1B.md 第 3.10 节;L6、L8 的定义见 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 第 3 节(L6、L8 两行,以及「时机」一段中 TEST 部分的计数口径:L6 对 D1 TEST 与 D2 TEST 各自单独计数,锚文本的词 13-gram 集合分别与 general_test.jsonl 全部窗口、d2_test.jsonl 全部题面的词 13-gram 集合求交,各计交集的种类数;L8 对两个文件各计单位数),以及该协议沿用的 Pilot L6 定义与 manifest(metrix/e1-v1/SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 等;v1b 沿用 v1 第 3 节)。640 个 V1 字符串的来源请你自己从协议与 manifest 确定。仓库根目录 /root/OpenMythos,分支 metrix-e1-v1b-protocol-v1。运行环境:Owner 租用的 Runpod A100 主机(主机名 03c8e42e1167),只用 CPU 与 Python 标准库,不加载任何模型权重。
+
+输入文件(仓库之外,只读):
+- /root/metrix-run/work/data/anchor_text.jsonl(锚文本)
+- /root/metrix-run/work/data/facts.jsonl(V1 事实)
+- /root/metrix-run/work/test/general_test.jsonl(D1 TEST;用 `text` 字段)
+- /root/metrix-run/work/test/d2_test.jsonl(D2 TEST;用题面 `p` 字段;若字段名不同,从 d2_dev.jsonl 与协议确定,但只打印字段名,不打印内容)
+
+V1-I5 的定义原文(metrix/e1-v1/src/metrix_e1v1/interpretations.py):
+"L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits)."
+
+C1 裁决的防范对象原文(metrix/e1-pilot/tasks/IMPL_C1_RULING.md):
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+硬性限制:
+1. 不得用任何会显示 TEST 文件内容的方式打开 TEST 文件(不用 Read、cat、head、grep 输出行等查看 /root/metrix-run/work/test/ 下的文件)。只能用你自写的脚本读取;脚本只打印计数、SHA-256、行数与字段名,绝不打印任何题目、答案、文本、n-gram 或匹配到的字符串。DEV 与锚文本文件你可以查看。
+2. 用自写脚本独立计算,不导入、不复用 Executor 的代码(metrix/e1-v1b/src、metrix/e1-v1/src 下的模块);可以读这些源文件来理解口径,但计算须独立实现。先独立算出计数;算完之后才可以读 metrix/e1-v1b/results/st10_record.json 与之比较,比较结果也写进 stdout。
+3. 脚本放在 metrix/e1-v1b/audit/st10_test_counts_audit.py;完整 stdout 写到 metrix/e1-v1b/audit/stdout/st10_test_counts_audit.txt(用 `python3 -I <脚本> ... | tee <该文件>` 或等价方式,保证文件就是完整 stdout);计数文件写到 metrix/e1-v1b/audit/st10_test_counts.json,格式恰为:
+{"kind": "st10_auditor_counts", "frozen_commit": "cad9de8e594c400083cabffcd99830c94b81f486", "general_test_sha256": "<你计数的 general_test.jsonl 的整文件 SHA-256>", "d2_test_sha256": "<你计数的 d2_test.jsonl 的整文件 SHA-256>", "L6": {"D1": <整数>, "D2": <整数>}, "L8": {"D1": <整数>, "D2": <整数>}}
+4. 只写这三个文件,不改仓库中任何其它文件,不做任何 git 操作(不 add、不 commit、不 push),不删除任何文件。
+5. 建议的自检:在 DEV 文件(general_dev.jsonl、d2_dev.jsonl)上用同一脚本算 L6、L8,应为 0(协议记录 D1 DEV 0、D2 DEV 0),并打印 V1 字符串的个数(应为 640)与锚文本篇数。
+
+最后回复:三个文件的路径;四个计数;两个 SHA-256;DEV 自检结果;与 st10_record.json 的比较;结论(PASS / BLOCK)与理由。回复中同样不得出现任何 TEST 文本。
