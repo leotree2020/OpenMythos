@@ -13,7 +13,7 @@
 | E2 文件(相对 `metrix/e2/`) | 方式 | 来源路径 | 来源 sha256 | 本文件 sha256 | 说明 |
 |---|---|---|---|---|---|
 | `.gitignore` | 改写 | `metrix/e1-v1b/.gitignore` | `81ba4a24d16fb8b702a568d70abeff7800eb8267c4b8ad8948d0453c5f71983e` | `f1f925be24488f22626dfc48d9e8f2ebb3b3d84966062e48cfd5b823ba029a06` | 行数 +4 −4 |
-| `RUNBOOK_A100_E2.md` | 改写 | `metrix/e1-v1b/RUNBOOK_A100_V1B.md` | `02eca8b2f5ba48e22ed4e2353fa4d4f7e29cb2970ca329a5167b505e4cfe3323` | `385ea2418e741e6f1fde9657dd08925580c1e49f0a0c5cd329009c281ca11bdf` | 行数 +282 −177 |
+| `RUNBOOK_A100_E2.md` | 改写 | `metrix/e1-v1b/RUNBOOK_A100_V1B.md` | `02eca8b2f5ba48e22ed4e2353fa4d4f7e29cb2970ca329a5167b505e4cfe3323` | `575e2b372ba91d25850102a3b4165a5b51f5fc321b5eacbd8bbee4e238a3b099` | 行数 +314 −177 |
 | `run_e2.py` | 改写 | `metrix/e1-v1b/run_v1b.py` | `71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43` | `2c1c3cf04b93609d596528e0720987589d1f5e0358acbbdd27572b4d952596ee` | 行数 +57 −47 |
 | `src/metrix_e2/__init__.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/__init__.py` | `a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b` | `7169f1092b6c624c726a43e177e853de904c199d5e536a0e5aa4997b489d9a2d` | 行数 +10 −9 |
 | `src/metrix_e2/_cli.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/_cli.py` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` |  |

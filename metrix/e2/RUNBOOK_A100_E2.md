@@ -234,6 +234,38 @@ $PY metrix/e2/run_e2.py gpu-trial --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "
 - 预期:`.end` 为 `exit=0`,倒数第二行 `gpu-trial: PASS`,最后一行 `RESULT: PASS` → 不需要等待 Owner,Executor 发送第 3.7 节的 `formal`(协议第 12 节在段 T 与段 1 之间没有停点;Executor 在下一次给 Owner 的报告中列出试跑的每部分显存与秒数、设备全名、主机名与试跑 GPU 秒数)。
 - `gpu-trial: BLOCKED`、`RESULT: FAIL`(`exit=1`):**停点 T**(第 8 节)。不开始正式运行;**不得在同一台机器上重做试跑**(代码拒绝)。报告 Owner:试跑记录的 `decision.problems`、各部分显存与秒数。
 
+每一部分的 `memory` 有三个字段:`max_memory_allocated`、`max_memory_reserved`,以及试跑显存补丁加的 `memory_reserved_at_start`(峰值计数器重置之后、部分开始时的 `memory_reserved`)。第三个字段只作记录;ST20 的显存判定仍只读 `max_memory_reserved`,界限仍是 0.80 × 总显存。
+
+#### 3.6a 段 T 被 BLOCKED 之后在新机器上重做(试跑显存补丁之后)
+
+**这次 BLOCKED 的记录**(不改、不删):
+
+- 试跑:2026-12-06,主机 `24561603b642`,设备 `NVIDIA A100 80GB PCIe`(总显存 85094825984 字节),代码 `a102bd4282886a900bbc1d0a0fc9f6ee170c576e`。
+- 记录文件:`gpu_trial/trial_record.json` 与 `gpu_trial/gpu_clock.json`,提交 `ba89634`。
+- 命令输出:`results/command_output/gpu_trial_20261206T154252Z.txt`、`gpu_trial.sh.txt`、`gpu_trial.end.txt`,提交 `bf645ea`。
+- `decision`:`BLOCKED`,ST20;`problems` 为 `max_memory_reserved above 4/5 x total memory in ['RAG DEV evaluation', 'full DEV evaluation']`。
+- 诊断与补丁:Owner 消息 `tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md`,报告 `reports/TRIAL_MEMORY_PATCH_REPORT.md`。
+
+`trial_target` 依据这份记录,拒绝在设备全名与主机名都相同的机器上再试跑。
+
+**重做的步骤:**
+
+1. **(Owner)换机器。** 退掉原机器,按第 1 节另租一台。新机器的**主机名必须不是 `24561603b642`**;设备全名可以相同。容器平台的主机名通常是容器 ID,新开的 pod 就有新的主机名。第 3.0 节 (c) 的环境记录打印 `hostname`,在那里核对。主机名相同时 `gpu-trial` 拒绝(BLOCKED),不试跑。
+2. **(Owner)批准。** 把重做 GPU 试跑的批准作为一条消息发给 Executor。
+3. **(Executor)批准入库。** 按第 4 节与 `approvals/TEMPLATE.md` 写 `metrix/e2/approvals/05_gpu_trial_redo.md`。序号接着已有的最大序号 `04`;若此前另有批准入库,则顺延。
+   - 第一行是 `# 05_gpu_trial_redo`。
+   - 表中五行:序号 `05`;事件 `gpu_trial_redo`;收到时间 UTC;收到时间 JST(UTC + 9 小时);`| 条件 | 无 |`。不带条件代码块。
+   - 两行 `=====` 之间是 Owner 消息的原文。
+   - 只 `git add` 这一个文件,作为证据提交并推送。
+   - 核对:`PYTHONPATH=metrix/e2/src $PY -m metrix_e2.approvals check --event gpu_trial_redo` 打印 `RESULT: PASS`。
+   - 若在新机器的克隆以外提交,新机器上先 `git pull --ff-only`,使 HEAD 等于远端最新提交。
+4. **(Owner、Executor)准备新机器。** 第 3.0–3.5 节在新机器上全部重做:克隆、变量文件、环境、依赖、下载与哈希核对、`gpu_rental` 的核对。然后发送第 3.6 节的 `gpu_trial` 长命令;命令本身不变。
+   - 已有的记录(另一台机器)有 1 份,已推送的 `gpu_trial_redo` 批准有 1 份,所以 `trial_target` 把这次的记录写到 `gpu_trial/redo_01/`(`trial_record.json`、`gpu_clock.json`;记录的 `redo` 为 1)。
+   - 第 n 次重做需要 n 份已推送的 `gpu_trial_redo` 批准,写到 `gpu_trial/redo_<nn>/`。批准不足时拒绝(BLOCKED),不试跑。
+5. **判定与之后。** 判定同第 3.6 节。
+   - PASS:在**同一台机器**上发送第 3.7 节的 `formal`。第 1 步之前,`require_trial_machine` 核对本机与最后一份 PASS 的试跑记录(这时是 `gpu_trial/redo_01/trial_record.json`)的设备全名、主机名都相同。
+   - 又是 BLOCKED:回到停点 T。
+
 ### 3.7 段 1–8:第 1–9 步。长命令 `formal`
 
 ```bash
@@ -435,7 +467,7 @@ $PY metrix/e2/run_e2.py termination-check 2>&1 | tee "$WORK/command_output/termi
 
 ### 5.2 预检(第 2 步;ST11 与显存)
 
-第 2 步在 A100 上跑 F、A 各前 20 步(阶段 1 的流;种子 101)并计时;计时一次 base 加载、N 的一次完整 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);在 F、A 各自第 20 步之后各做一次学习量检查并计时(t_chk 取两者的最大值),检查之后在训练循环内做一次完整 DEV 评测(V1-I34,沿用);每种方法分别记录训练、检查、评测三个窗口的 `max_memory_allocated` 与 `max_memory_reserved`(解释 V1B-I12,沿用)。判定:
+第 2 步在 A100 上跑 F、A 各前 20 步(阶段 1 的流;种子 101)并计时;计时一次 base 加载、N 的一次完整 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);在 F、A 各自第 20 步之后各做一次学习量检查并计时(t_chk 取两者的最大值),检查之后在训练循环内做一次完整 DEV 评测(V1-I34,沿用);每种方法分别记录训练、检查、评测三个窗口的 `max_memory_allocated` 与 `max_memory_reserved`(解释 V1B-I12,沿用)。试跑显存补丁之后,每个窗口还记录 `memory_reserved_at_start`:该窗口重置峰值计数器时的 `memory_reserved`。训练窗口在加载模型之前重置;检查窗口与评测窗口都在检查事件中重置,所以评测窗口的值是检查刚结束时的值,在评测之前的两次清缓存之前。这个字段只作记录,判定不读它。判定:
 
 - 任一方法任一窗口的 `max_memory_reserved` > 0.80 × 设备总显存:在任何训练之前停止,预检记录连同停止提交,BLOCKED,不带停止码(R9)。
 - 按协议第 13 节的公式(上限的计数:n_chk 1,299 等)估算 E;E > 0.875 × H = 9.625 小时即 ST11(停止,BLOCKED)。参照:按 v1b 实测常数上限为 8.487 小时;t_chk 为 v1b 实测值的 1.198 倍(19.09 秒)时上限达到界限(协议第 13 节)。
@@ -444,7 +476,7 @@ $PY metrix/e2/run_e2.py termination-check 2>&1 | tee "$WORK/command_output/termi
 
 ### 5.3 显存与确定性(沿用 v1b 手册第 5.3 节)
 
-学习量检查与终点评测之前释放训练留下的、评测不需要的显存(上一步的张量与梯度)并清空缓存,之后再清一次;检查与评测不改变参数、优化器状态与随机流(代码核对随机流,以及可训练参数与优化器状态张量的身份与原地版本号,不符即 IMPLEMENTATION_FAIL;R7);各批之间不保留上一批的 logits;D2 只对每个样本最后一个位置的 logits 做 log_softmax。
+学习量检查与终点评测之前释放训练留下的、评测不需要的显存(上一步的张量与梯度)并清空缓存。试跑显存补丁之后,每一批都在算完之后释放:删除该批的张量,并清空一次缓存(`release_device_cache`)。这适用于评测的每一部分、学习量检查与 RAG。各部分之后不再另清,因为最后一批之后已经清过。检查与评测不改变参数、优化器状态与随机流(代码核对随机流,以及可训练参数与优化器状态张量的身份与原地版本号,不符即 IMPLEMENTATION_FAIL;R7);各批之间不保留上一批的 logits;D2 只对每个样本最后一个位置的 logits 做 log_softmax。
 
 确定性模式下某个 CUDA 算子报错时:**立即停下,报告 Owner。不得关闭确定性,不得修改 `CUBLAS_WORKSPACE_CONFIG`、TF32、cuDNN 设置或环境变量,不得改代码、换算子、换库版本,不得重跑。**
 
@@ -545,7 +577,7 @@ R1–R9 的原文在 `metrix/e1-v1/tasks/E1V1_FORMAL_RERUN_OWNER_MESSAGE.md` 第
 |---|---|---|
 | P0 租卡之前 | — | (1) ~~Review Gate 对 E2-I1–E2-I13 作出裁决,并在 CPU 环境中落入代码~~ **已完成**:Review Gate 2026-12-06 裁决、Owner 批准(`tasks/E2_IMPL_RULING_OWNER_MESSAGE.md`),工作提交 `a35dff127e331082aecaf957008715ab0a61f3e9` 落入代码,`pending()` 为 `[]`(开头第 2 项;`reports/IMPL_RULING_REPORT.md`);(2) 对租卡与 H = 11.0 小时的批准由 Executor 写成 `approvals/02_gpu_rental.md` 并推送(第 4 节);(3) 给 `metrix-e2` 加上禁止 force push 与删除的规则(开头第 3 项;现在没有);(4) 推送标签 `metrix-e2-frozen`(开头第 4 项);(5) 可事先以有条件的形式批准 TEST 生成与评测(第 4 节)。 |
 | P1 开机 | 第 3.0 节 | 租满足第 1 节的机器(Container disk ≥ 350 GB,使根分区可用 ≥ 300 GB);粘贴第 3.0 节 (a) 的一行;非 0 退出 → 停止、退租。以 0 退出 → 按第 3.0 节 (b) 依次粘贴 (1)、(2)、(2b) 两次、(3)、(4)(共六次;(2b) 是 E2 新加的换分支),在 Claude Code 中登录,把本次的运行指令交给 Executor。 |
-| T | 第 3.6 节 `gpu-trial` 为 BLOCKED(ST20),或第 1 步的机器核对拒绝 | 读 Executor 的报告(`gpu_trial/trial_record.json` 的 `decision.problems`、各部分显存与秒数)。决定:换机器重做(再租一台,从 P1 开始;重做之前把对 `gpu_trial_redo` 的批准交给 Executor 入库;第 n 次重做须第 n 份批准),或停止 E2。同一台机器上不得重做。 |
+| T | 第 3.6 节 `gpu-trial` 为 BLOCKED(ST20),或第 1 步的机器核对拒绝 | 读 Executor 的报告(`gpu_trial/trial_record.json` 的 `decision.problems`、各部分显存与秒数)。决定:换机器重做(再租一台,从 P1 开始;重做之前把对 `gpu_trial_redo` 的批准交给 Executor 入库;第 n 次重做须第 n 份批准),或停止 E2。同一台机器上不得重做。换机器重做的步骤与本次 BLOCKED 记录的位置见第 3.6a 节。 |
 | (无) | 段 1–8 之间 | 不需要任何操作;程序不等待。可查看每段末推送的提交(第二道核对,不构成门槛)。不要在 A100 的克隆中做 git 操作。 |
 | A | `formal` 带停止码停止(ST23–ST27 除外),或不带停止码停止、崩溃 | 读 Executor 的报告(停止的步骤、停止码、已推送的记录、命令输出;R9 的预检数值)。带停止码:Executor 做第 3.12 节的自检与第 6 节的终止前核对(预期 PASS_EARLY_STOP,R1),结论推送之后 Owner 同意即可终止机器。不带停止码:R2 的 (a)(b)(c) 之后等待 Review Gate 的确认,Owner 明确同意之后才可终止机器;`formal` 在第 1 步之前停止:R4。是否、怎样重新开始由 Owner 决定。 |
 | B | `formal` 以 `RESULT: PASS` 结束(第 9 步完成) | 读 Executor 的报告(下一段),由 Review Gate 给意见;然后三选一:批准 TEST 生成与评测(第 4 节,写成两份批准);或分两次批准;或**不批准 TEST**(Executor 写 `test_declined`,第 3.8 节)。等待期间机器继续计费。 |
