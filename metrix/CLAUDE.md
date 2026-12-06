@@ -19,6 +19,10 @@ Metrix 是独立子项目。根目录 `CLAUDE.md`(Mythos 宪章 v2.0)第 1 节�
 ## 2. 当前阶段
 
 - E1-V1B 已结束（最终状态 PASS，2026-12-06）；E2 准备中。（出处：Owner 批准，2026-12-06 10:34 JST（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
+- 状态：E2 协议撰写中（取代上一条中的「E2 准备中」）。
+- 模型：Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e（照 v1b 沿用的 v1 协议第 0 节的写法）。
+- E2 的分支：metrix-e2；工作目录：metrix/e2/。
+- 以上三条的出处：Owner 批准，2026-12-06 14:08 JST（METRIX-E2 协议撰写 Task Order V1.0 第零部分第 1 项，原文见 metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md）；作用范围：消息未注明。
 
 ## 3. 硬性禁止(收到 PROTOCOL_FROZEN 之前)
 
@@ -74,7 +78,7 @@ PROTOCOL_FROZEN 的发出与修改、租用 GPU、生成或评测 TEST、删除�
 
 ## 11. 提速规则与 SANDBOX
 
-（出处：Owner 批准的提速四条，2026-12-05 16:53 JST；写入本文件经 Owner 2026-12-06 10:34 JST 批准（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
+（出处：Owner 批准的提速四条，2026-12-05 16:53 JST；写入本文件经 Owner 2026-12-06 10:34 JST 批准（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：永久（Review Gate 2026-12-06 12:30 JST 裁决）。作用范围由「消息未注明」改为「永久」：Owner 批准，2026-12-06 14:08 JST（METRIX-E2 协议撰写 Task Order V1.0 第零部分第 2 项，原文见 metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md））
 
 - a. E1 到 E1-V1B 为止，不再修改；之后的阶段从 E2 开始。
 - b. SANDBOX（探索实验）：目录 metrix/sandbox/<编号>/；不写协议，不送审查；单次 GPU 时间以 60 分钟为限，由脚本强制；只用 TRAIN 与 DEV，任何时候都不生成、不读取 TEST；不修改任何已冻结的文件与已有的结果记录；结果不参与任何 Gate，不进入任何正式结论，只用于决定是否、怎样做正式实验；每个输出文件的开头写明「SANDBOX：不是证据」；每次 SANDBOX 须有 Owner 的批准原文入库（metrix/sandbox/<编号>/OWNER_MESSAGE.md）之后才可运行。
