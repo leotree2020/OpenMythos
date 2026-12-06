@@ -1,0 +1,82 @@
+# Final checks before the report commit (implementation-ruling patch, stop point 2). Host vm (Claude Code cloud container, CPU only). 2026-12-06T12:52:55Z. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. 91db9f30827092722d543c5d45c942f35b376f17 = the last commit before this task (implementation report).
+$ git fetch origin metrix-e2
+From https://github.com/leotree2020/OpenMythos
+ * branch            metrix-e2  -> FETCH_HEAD
+exit=0
+$ git rev-parse HEAD origin/metrix-e2
+5907dcb7cbd2c4c8bd3e955678bce7332050e7fb
+5907dcb7cbd2c4c8bd3e955678bce7332050e7fb
+exit=0
+$ git log --format=%H\ %s 91db9f30827092722d543c5d45c942f35b376f17..HEAD
+5907dcb7cbd2c4c8bd3e955678bce7332050e7fb metrix: E2 implementation-ruling patch docs commit (RUNBOOK_A100_E2.md sync, SUBMISSION_NOTE regenerated, TEST refusal evidence on the committed code)
+a35dff127e331082aecaf957008715ab0a61f3e9 metrix: E2 implementation-ruling patch (work commit): rulings E2-I1..I13, E2-I7 (a) st10 stop record, TEST inputs check before the marker
+8d0c5d2bcab9f0d9d60767eca0ff588ce2f809ed metrix: E2 implementation-ruling patch Owner message (evidence commit)
+exit=0
+$ git merge-base --is-ancestor 8d0c5d2bcab9f0d9d60767eca0ff588ce2f809ed origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor a35dff127e331082aecaf957008715ab0a61f3e9 origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor 5907dcb7cbd2c4c8bd3e955678bce7332050e7fb origin/metrix-e2
+exit=0
+$ git diff --name-only 91db9f30 HEAD -- . ":(exclude)metrix/e2"   (empty = nothing outside metrix/e2/)
+exit=0
+$ git diff --name-only 91db9f30 HEAD -- metrix/e1-pilot metrix/e1-v1 metrix/e1-v1b metrix/sandbox .claude/agents metrix/CLAUDE.md CLAUDE.md   (empty = untouched)
+exit=0
+$ git diff --stat 5d9cd85cc5c48da42571060f4b583b65f3584b1f HEAD -- metrix/e2/METRIX_E2_PROTOCOL.md metrix/e2/DATA_MANIFEST.json metrix/e2/SPLIT_MANIFEST.json metrix/e2/DAMAGE_MANIFEST.json metrix/e2/ARM_SPACE.json
+exit=0
+$ git diff --stat c5bf6196641dc8ed7a1de6101285f1a6679eab6c HEAD -- metrix/e2/PROTOCOL_FROZEN
+exit=0
+$ for f in METRIX_E2_PROTOCOL.md DATA_MANIFEST.json SPLIT_MANIFEST.json DAMAGE_MANIFEST.json ARM_SPACE.json; do git cat-file blob HEAD:metrix/e2/$f | sha256sum; done   (HEAD)
+81d984ce40fefaf7d5e429c93030108c0df419c05bc1f540f525abc108e0726c  metrix/e2/METRIX_E2_PROTOCOL.md
+d549533187d5c8eaef934066c1e5cb6e18347a531b53f1660519ea8922bdc65a  metrix/e2/DATA_MANIFEST.json
+2b50cd35d6da43faedf51ba2be41242de9da00dc4a312714daff9e12cdbb4bbc  metrix/e2/SPLIT_MANIFEST.json
+6050e654b930be5818e962842a17afa33095d06c237f9a6edad8ddefd3f28e4b  metrix/e2/DAMAGE_MANIFEST.json
+ca6298d7f4e7666557f50eb50192a009d4e60e295379cd547b29a0b267d7618a  metrix/e2/ARM_SPACE.json
+exit=0
+$ sha256sum metrix/e2/METRIX_E2_PROTOCOL.md metrix/e2/DATA_MANIFEST.json metrix/e2/SPLIT_MANIFEST.json metrix/e2/DAMAGE_MANIFEST.json metrix/e2/ARM_SPACE.json   (working tree)
+81d984ce40fefaf7d5e429c93030108c0df419c05bc1f540f525abc108e0726c  metrix/e2/METRIX_E2_PROTOCOL.md
+d549533187d5c8eaef934066c1e5cb6e18347a531b53f1660519ea8922bdc65a  metrix/e2/DATA_MANIFEST.json
+2b50cd35d6da43faedf51ba2be41242de9da00dc4a312714daff9e12cdbb4bbc  metrix/e2/SPLIT_MANIFEST.json
+6050e654b930be5818e962842a17afa33095d06c237f9a6edad8ddefd3f28e4b  metrix/e2/DAMAGE_MANIFEST.json
+ca6298d7f4e7666557f50eb50192a009d4e60e295379cd547b29a0b267d7618a  metrix/e2/ARM_SPACE.json
+exit=0
+$ grep -E "^[0-9a-f]{64}  metrix/e2/" metrix/e2/PROTOCOL_FROZEN   (the values recorded at freeze time)
+81d984ce40fefaf7d5e429c93030108c0df419c05bc1f540f525abc108e0726c  metrix/e2/METRIX_E2_PROTOCOL.md
+d549533187d5c8eaef934066c1e5cb6e18347a531b53f1660519ea8922bdc65a  metrix/e2/DATA_MANIFEST.json
+2b50cd35d6da43faedf51ba2be41242de9da00dc4a312714daff9e12cdbb4bbc  metrix/e2/SPLIT_MANIFEST.json
+6050e654b930be5818e962842a17afa33095d06c237f9a6edad8ddefd3f28e4b  metrix/e2/DAMAGE_MANIFEST.json
+ca6298d7f4e7666557f50eb50192a009d4e60e295379cd547b29a0b267d7618a  metrix/e2/ARM_SPACE.json
+exit=0
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/777108280449/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2/src\'\)\;\ from\ metrix_e2\ import\ frozen_e2\ as\ F\;\ fz\ =\ F.load\(\)\;\ print\(\'frozen_e2.load\(\):\ version\'\,\ fz.version\,\ \'frozen\ commit\'\,\ fz.commit\)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, 'metrix/e2/src'); from metrix_e2 import frozen_e2 as F; fz = F.load(); print('frozen_e2.load(): version', fz.version, 'frozen commit', fz.commit)
+                                                                                                                                             ^^^^^^^^^^
+AttributeError: 'E2Frozen' object has no attribute 'version'
+exit=1
+$ git status --short
+exit=0
+# (Executor) The command above named attributes that E2Frozen does not have (the version and the commit are on its .record, frozen_e2.E2Record); the same check with the right attribute names:
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/777108280449/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2/src\'\)\;\ from\ metrix_e2\ import\ frozen_e2\ as\ F\;\ fz\ =\ F.load\(\)\;\ print\(\'frozen_e2.load\(\):\ version\'\,\ fz.record.version\,\ \'frozen\ commit\'\,\ fz.record.commit\)\;\ \[print\(v\,\ k\)\ for\ k\,\ v\ in\ sorted\(fz.record.file_sha256.items\(\)\)\]
+frozen_e2.load(): version e2 frozen commit 5d9cd85cc5c48da42571060f4b583b65f3584b1f
+ca6298d7f4e7666557f50eb50192a009d4e60e295379cd547b29a0b267d7618a metrix/e2/ARM_SPACE.json
+6050e654b930be5818e962842a17afa33095d06c237f9a6edad8ddefd3f28e4b metrix/e2/DAMAGE_MANIFEST.json
+d549533187d5c8eaef934066c1e5cb6e18347a531b53f1660519ea8922bdc65a metrix/e2/DATA_MANIFEST.json
+81d984ce40fefaf7d5e429c93030108c0df419c05bc1f540f525abc108e0726c metrix/e2/METRIX_E2_PROTOCOL.md
+2b50cd35d6da43faedf51ba2be41242de9da00dc4a312714daff9e12cdbb4bbc metrix/e2/SPLIT_MANIFEST.json
+exit=0
+$ git status --short
+exit=0
+# The code of the formal run: the code at HEAD equals the work commit a35dff1 (the docs commit changed only docs and evidence).
+$ git diff --stat a35dff127e331082aecaf957008715ab0a61f3e9 HEAD -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/tests metrix/e2/.gitignore
+exit=0
+$ git diff --stat a35dff127e331082aecaf957008715ab0a61f3e9 HEAD
+ metrix/e2/RUNBOOK_A100_E2.md                      | 38 ++++++-----
+ metrix/e2/SUBMISSION_NOTE.md                      |  2 +-
+ metrix/e2/reports/pushes/ruling_wc_push.txt       |  8 +++
+ metrix/e2/reports/ruling/docs_runbook.txt         |  9 +++
+ metrix/e2/reports/ruling/docs_submission_note.txt | 22 ++++++
+ metrix/e2/reports/ruling/patch_runbook.py         | 82 +++++++++++++++++++++++
+ metrix/e2/reports/ruling/ruling_test_refusal.txt  | 64 ++++++++++++++++++
+ 7 files changed, 209 insertions(+), 16 deletions(-)
+exit=0

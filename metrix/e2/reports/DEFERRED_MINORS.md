@@ -169,3 +169,59 @@ data-auditor 第 2 轮结论 PASS(A–E 全部一致,三个演练不一致 0、�
 | 合计 | **22** | **2** |
 
 其中以证据处理、不再是未修的:IM-X1(`step0_tools.txt` 的证据树核对)、IM2-m9(`after_cr_r2_gitignore_check.txt`)。其余 20 条是未修(没有改代码或文字;含交 Review Gate 的 2 条;IM2-m5 的命令级证据已取,措辞未改)或如实报告的出入(IM-DA1-o3、IM-X2、IM-X3)。内容重复的:IM2-M1 = IM-M2;IM2-DA-o1 与 IM2-m3 同一处;IM2-DA-o3 = IM-DA1-o2、o3。协议阶段的 41 条(第 1–4 节)不变。
+
+## 6. 解释裁决补丁(Owner 消息 `tasks/E2_IMPL_RULING_OWNER_MESSAGE.md`;工作提交 `a35dff127e331082aecaf957008715ab0a61f3e9`)
+
+审查对象:暂存树 `a542453dcd22c26491703db4d74f88988086b8b4`。原文:`reviews/tree-a542453dcd22/code-reviewer_r1.md`(PASS:BLOCKER 0、MAJOR 1、MINOR 14)、`reviews/tree-a542453dcd22/data-auditor_r1.md`(PASS)。Owner 消息 C 部分第 4 项:只修 BLOCKER 与实质性 MAJOR,其余登记。本节的摘要不替代原文。报告:`reports/IMPL_RULING_REPORT.md`。
+
+### 6.1 code-reviewer 第 1 轮(15 条;编号按原文的出现顺序)
+
+| 编号 | 原文位置 | 摘要 | 处理 |
+|---|---|---|---|
+| RL-M1 | MAJOR(自标“不确定;非实质”);`pipeline.py:2237`、`errors.py:64-69`、`metrics.py:174-176、280-282` | 标记之后缺 NOT_REACHED 比较的 DEV 值或 F-rep1 的 draws 时记为 IMPLEMENTATION_FAIL,其余崩溃记为 BLOCKED;IMPL_REPORT 第 10 节第 14 项写的是 BLOCKED。本补丁没有改标记之后的读取,符合 B 2 的字面;B 1 与读取方同一判定,这两条分支在标记之后已走不到 | 未改(审查者建议不改:改即是在标记之后新增行为);**交 Review Gate** |
+| RL-m1 | `interpretations.py:17` | 模块说明提到不存在的名称 `E2_RULING`(实际为 `ACCEPTED_E2`、`E2_RULING_SOURCE`、`_ruling`) | 未修 |
+| RL-m2 | `interpretations.py:195-197` | E2-I7 的 where 漏列 `testgate.write_st10_stop_record`、`is_d1_test_stop`、`pipeline.st10_stop_record_written`、`termination.is_st10_stop_record`、`d1_test_stop_without_record` 与 `termination.check` 的 `gone_field` | 未修 |
+| RL-m3 | `testgate.py:413` | 跨模块调用 metrics 的私有函数 `_dev_values_of`(有意共用同一判定) | 未修 |
+| RL-m4 | `testgate.py:525-526`;`termination.py:89、140、152`;`pipeline.py:2193`;`pipeline.py:268` 与 `metrics.py:369` | 常数重复定义(领域键、原因、停止记录的键、`COST_KEYS` 与 `COST_MEAN_KEYS`) | 未修 |
+| RL-m5 | `testgate.py:350-351` | `test_checkpoints` 缺失或不是列表时没有直接的提示(只经 uses 的差异间接报出;正式路径上 `_records` 先拦下;无论如何都拒绝) | 未修 |
+| RL-m6 | `testgate.py:384` | run 记录的 `checkpoints` 为非可迭代的真值时抛 TypeError:在标记之前崩溃,而不是写明缺项的拒绝(流水线写出的总是列表) | 未修 |
+| RL-m7 | `damage_e2.py:109、207、225`;`testgate.py:480-486` | 第 10 步的其余三种 ST10(v1b 重生成的哈希不符、行位置相交、D2 TEST 不足 700)不写 st10 记录,`refuse_if_st10_record` 不拒绝第二次生成;补丁之前已有,超出 A 3 | 未修;**交 Review Gate**(是否扩大) |
+| RL-m8 | `test_data.py:99-111`;`pipeline.py:2185-2193` | st10 停止记录提交或推送失败时,记录留在工作区,`records_written` 列出一个未入库的文件(终止前核对的工作区干净一项会 FAIL) | 未修 |
+| RL-m9 | `pipeline.py:2331-2332`;`tests/test_testgate.py` 的模块说明与 `test_current_state_refuses_every_test_path` | 两处说明过时(smoke_refusals 仍写先因 PENDING 被拒;测试写“真实仓库从不被写入”,现在 `authorize` 会 fetch,写 `.git/FETCH_HEAD`,且需要网络) | 未修 |
+| RL-m10 | `ruling_pytest.txt:9-10`;`drills/make_drill_inputs.txt:12-13`;`step0_tools.txt:6-7` | 测试与演练在树 `db83e4d6…` 上运行,被审查的是 `a542453d…`,没有给出代码子树的哈希 | **已补证据**:`reviews/tree-a542453dcd22/code_subtrees.txt`(两棵树的 `src`、`tests`、`run_e2.py`、`.gitignore`、`make_drill_inputs.py` 子树哈希相同) |
+| RL-m11 | `tests/test_scenarios.py:190`;`testgate.py:317-456` | 新核对比读取方更严(uses 等于第 9 节的集合、可比较做法三个种子的 cost、拒绝未知的 statuses 键);没有测试在含不可比较做法的、由 `pipeline.step9` 写出的选择冻结记录上跑过它(场景测试把 `MT.compute` 换成了桩)。万一误拒,会在租用的机器上挡住 TEST(TEST 不会因此用掉) | 未修;同 IM2-m3 / IM2-DA-o1 的未覆盖路径 |
+| RL-m12 | `reports/impl/drills/make_drill_inputs.py:138`;`ST10_D1_EXCLUSIONS`;`tests/test_testgate.py` 的 `excl` | `not drills` 永远为假;125 与 16 是魔法数字 | 未修 |
+| RL-m13 | `pipeline.py:2061`;`test_data.py:18` | 说明文字有行超过 120 字符 | 未修 |
+| RL-m14 | `interpretations.py:218-222` | (仅供参考)E2-I8 的文字按 A 1 不变,没有写出 `authorize` 也做 B 1 的核对;B 1 是 Owner 的指令,不是解释,没有矛盾 | 无需处理 |
+
+### 6.2 data-auditor 第 1 轮的说明(结论 PASS;不计入一致性判断)
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| RL-DA-o1 | `data-auditor_r1.md`(说明) | st10_d1 的克隆中没有 `approvals/`:演练的第 10 步是用编造的行直接调用 D1 TEST 的排除,不是在 test_generation 批准入库之后走生成器;批准不在 reported_values 中,没有计入 | 如实报告 |
+| RL-DA-o2 | 同上 | 两次演练都没有覆盖生成器的真实命令行路径,也没有覆盖 `refuse_if_st10_record` 对第二次生成的拒绝(由 Executor 的测试 `test_d1_test_stop_writes_only_the_stop_record_and_refuses_a_second_generation` 覆盖) | 如实报告 |
+
+### 6.3 Executor 自己发现的出入
+
+| 编号 | 内容 | 处理 |
+|---|---|---|
+| RL-X1 | Owner 消息 B 部分标题写“IMPL_REPORT 第 11 节第 8 项”;该项是停点 C 的 Owner 步骤,与 B 部分内容对应的是第 10 节第 14 项 | 按 B 部分的内容执行;报告中写明 |
+| RL-X2 | D1 TEST < 60 的 ST10 之后若仍运行 `test-evaluate`:TEST 文件不存在,`pipeline.test_evaluate` 读 TEST 文件时抛 FileNotFoundError(崩溃),在写标记之前停下,而不是写明原因的拒绝。补丁之前已有;代码阅读,未运行 | 未修;RUNBOOK 第 3.9a 节末段写明不发送 `test-evaluate` |
+| RL-X3 | 证据提交 `8d0c5d2` 的 `Claude-Session` 尾行写错了会话 id | 未改(改写 Git 历史须 Owner 指令) |
+| RL-X4 | `test-evaluate` 中含 batch 1 的 draws 覆盖核对在 ST12(`D.verify`)与 ST8 之后;它之前的 `authorize` 核对其余各项,不含 batch 1 的覆盖。拒绝仍在写标记之前 | 如实报告 |
+| RL-X5 | `reports/impl/make_submission_note.py` 的一行说明文字在 pyflakes 与测试运行之后修改(树 `db83e4d6…` → `a542453d…`);测试与演练不运行它,`SUBMISSION_NOTE.md` 由修改后的脚本生成 | 如实报告(`code_subtrees.txt` 的 `git diff --stat`) |
+| RL-X6 | 工作提交的推送输出没有重定向到文件,`reports/pushes/ruling_wc_push.txt` 由会话中打印的输出照抄 | 如实报告 |
+| RL-X7 | `reports/pushes/ruling_final_checks.txt` 中一条命令写错了属性名(`fz.version`),`exit=1`;随后以正确的属性名重做 | 已在同一文件中补上正确的命令与输出 |
+
+### 6.4 合计
+
+| 来源 | 条数 | 其中交 Review Gate |
+|---|---|---|
+| 6.1 code-reviewer 第 1 轮(RL-M1;RL-m1 至 m14) | 15 | 2(RL-M1、RL-m7) |
+| 6.2 data-auditor 第 1 轮的说明(RL-DA-o1、o2) | 2 | — |
+| 6.3 Executor 自己发现的出入(RL-X1 至 X7) | 7 | — |
+| 合计 | **24** | **2** |
+
+其中以证据处理的 2 条(RL-m10、RL-X7),无需处理的 1 条(RL-m14);其余 21 条未修或如实报告。
+
+此前登记、由本补丁解决的:IM-M2 = IM2-M1(E2-I7:裁决为 (a) 并实现)、IM2-m1(E2-I4 的文字按代码改写)、IM2-m2(NOT_REACHED 比较的 DEV 值改为在标记之前核对,B 1)。仍未解决的:IM2-m3 = IM2-DA-o1 = RL-m11(有不可比较做法时的端到端 TEST 路径没有在冒烟或演练中执行)。
