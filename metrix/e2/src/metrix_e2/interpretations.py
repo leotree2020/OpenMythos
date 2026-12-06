@@ -1,0 +1,272 @@
+"""Points where the protocol leaves a choice that the code has to make: the v1 and v1b readings carried into E2 and the
+new readings of the E2 implementation (the Owner's implementation task, part C2 and C7).
+
+V1_ENTRIES and V1B_ENTRIES are those of interpretations_v1b.py (the v1b module, byte for byte as at
+metrix/e1-v1b/src/metrix_e1v1b/interpretations.py, commit b76a77d): their text, status and source of acceptance are
+unchanged. E2_APPLICABILITY states for each of them whether it still applies to the E2 implementation and, where not,
+why (as entries: "e2"). An entry that applies keeps its ACCEPTED status (part C2: "仍适用的保持 ACCEPTED"); an entry that
+does not apply keeps its status as a historical record and carries the reason, and no code path relies on it.
+
+E2_ENTRIES are the new readings E2-I<n> of this implementation (原文 = "protocol", 读法 = "text", 理由 = "reason", 影响的
+代码位置 = "where"); each is PENDING until Review Gate rules on it. None changes a number, an arm, a metric, a threshold or
+a step of the protocol. While any entry is PENDING, both TEST commands refuse (pending_problem(); testgate.authorize,
+testgate.verify, leakage.verify_authorization), as in the Pilot, v1 and v1b (part C7). A reading that contradicts
+the protocol is not an interpretation: the implementation stops and reports (part C7).
+
+New module (SUBMISSION_NOTE.md); the v1b module is kept under the name interpretations_v1b.py.
+"""
+from . import interpretations_v1b as V1B
+
+PENDING = V1B.PENDING
+APPLIES = "applies"
+NOT_APPLICABLE = "not applicable"
+V1_SOURCE = V1B.V1_SOURCE
+V1B_SOURCE = ("metrix/e1-v1b/src/metrix_e1v1b/interpretations.py at commit b76a77d (v1b implementation; accepted by the "
+              "Review Gate ruling of 2026-12-05 named in each entry's status)")
+
+# Part C2: for every V1 and V1B reading, whether it still applies to E2; where not, why.
+E2_APPLICABILITY = {
+    "V1-I1": APPLIES + " (E2 16 keeps v1b 16; the branch is E2's metrix-e2, the files are metrix/e2/approvals/)",
+    "V1-I2": APPLIES,
+    "V1-I3": APPLIES + " (E2 2.1 change 3 regenerates the Pilot facts by v1 2.2; their hash is E2 DATA_MANIFEST.json "
+                       "name_generation.preseed; the auxiliary file pilot_facts.jsonl is checked at every step)",
+    "V1-I4": APPLIES + " (E2 3: L6 and L8 counted for D1 and D2 separately on DEV and on TEST)",
+    "V1-I5": APPLIES + " (E2 3 L8: the 640 E2 strings; also the D1 TEST exclusion of E2 4.2)",
+    "V1-I6": APPLIES + " (E2 0 keeps the v1b lock: metrix/e1-v1b/requirements.lock, a byte copy of v1's)",
+    "V1-I7": APPLIES,
+    "V1-I8": APPLIES + " with the v1b files (V1B-I1) in place of DOSE_SPACE.json; the GPU name rule and the device-name "
+                       "rule of v1b 12 (E2 13 keeps them)",
+    "V1-I9": NOT_APPLICABLE + ": E2 has no interpolation (no iso points; each stage stops at its first check with "
+                              "a >= 0.80, E2 6.3)",
+    "V1-I10": NOT_APPLICABLE + ": E2 has no Gate D and no G-D5 (E2 4.1: damage is secondary, report only)",
+    "V1-I11": NOT_APPLICABLE + ": E2 has no L (no LoRA checkpoints)",
+    "V1-I12": NOT_APPLICABLE + ": E2 has no pass-based run (every stage trains in steps of a stream; smoke keeps the "
+                               "protocol steps, E2-I1)",
+    "V1-I13": APPLIES + " with 'dose point' read as 'check or stop event': the training wall-clock of a stage "
+                        "excludes the seconds of its checks, saves and evaluations, which are recorded with each event "
+                        "(train.train_stage, event_seconds; E2 10.5 lists them separately)",
+    "V1-I14": NOT_APPLICABLE + ": E2 has no Gate D",
+    "V1-I15": APPLIES + " to E2 8 Z (i) (every tensor of the state dict, torch.equal; train.tensors_equal)",
+    "V1-I16": APPLIES + " (E2 13 keeps ST18 of v1b)",
+    "V1-I17": NOT_APPLICABLE + ": E2 9 states the TEST list itself (N, RAG, the F stage-1 checkpoints, the end "
+                               "checkpoints of the comparable arms, A's stage-1 checkpoints when A-seq is comparable)",
+    "V1-I18": NOT_APPLICABLE + ": E2 has no MARGIN_RECORD (ST15 does not apply, E2 11.2)",
+    "V1-I19": APPLIES,
+    "V1-I20": NOT_APPLICABLE + ": E2 has no G-D1 / G-D4 (Z's conditions are E2 8 (i) (ii), read by E2-I6)",
+    "V1-I21": NOT_APPLICABLE + ": E2 11.3 item 3 states the rule itself (at least one primary comparison with a word "
+                               "-> PASS; a NOT_REACHED or MATCH_FAILED comparison has no word)",
+    "V1-I22": NOT_APPLICABLE + ": E2 has no Gate 0 or Gate D record; the TEST authorization needs the pushed "
+                               "selection freeze record without a stop code and with a non-empty TEST list and the "
+                               "pushed approval of test_generation (E2-I8)",
+    "V1-I23": APPLIES + " with the E2 model set and names (E2-I3, E2-I8)",
+    "V1-I24": APPLIES + " (results/st10_record.json counts; the data-auditor's metrix/e2/audit/st10_test_counts.json)",
+    "V1-I25": NOT_APPLICABLE + ": E2 10.2 states the 98.75% intervals of its primary family itself",
+    "V1-I26": APPLIES + " to F and A (E2 12 step 2: F and A each the first 20 steps of stage 1; V1B-I12)",
+    "V1-I27": APPLIES + " (the smoke test reaches the TEST stage with the designed check values of E2-I1)",
+    "V1-I28": APPLIES + " (the commands formal and gpu-trial; approvals gpu_rental and plan_change)",
+    "V1-I29": APPLIES + " to the reload, evaluation and TEST look-aheads; the training term is E2-I4",
+    "V1-I30": APPLIES + " (results/test_details/<model>.json; RAG adds the 4 retrieved library indices per question, "
+                        "E2 14)",
+    "V1-I31": NOT_APPLICABLE + ": E2 has no Z0; Z is read by E2-I6",
+    "V1-I32": APPLIES,
+    "V1-I33": APPLIES + " as v1b 14 states it (E2 14 keeps it; E2-I11)",
+    "V1-I34": APPLIES + " as v1b 10 step 2 states it, with F and A (E2 12 step 2)",
+    "V1-I35": APPLIES + " (E2 12 TEST step 11; the values are also recorded at step 10, V1B-I19)",
+    "V1B-I1": APPLIES + " (the Pilot rules that the v1 clauses kept by v1b, and so by E2, refer to)",
+    "V1B-I2": APPLIES + " with the E2 path metrix/e2/gpu_trial/ (E2 12 segment T keeps v1b 10 step T)",
+    "V1B-I3": NOT_APPLICABLE + ": E2 has no ST21 / ST22; its stops with a final status are ST23, ST25, ST26 (E2-I5)",
+    "V1B-I4": NOT_APPLICABLE + ": E2 6.3 states the early end within an arm itself (E2-I5)",
+    "V1B-I5": NOT_APPLICABLE + ": E2 has no L selection",
+    "V1B-I6": NOT_APPLICABLE + ": replaced by E2-I1 (E2's checks are Acq1 and Acq2 of each stage)",
+    "V1B-I7": APPLIES + " (approval event test_declined; termination check case (b))",
+    "V1B-I8": NOT_APPLICABLE + ": replaced by E2-I3 (E2's runs and checkpoints)",
+    "V1B-I9": NOT_APPLICABLE + ": replaced by E2-I4 (E2's stages and their S_max)",
+    "V1B-I10": APPLIES,
+    "V1B-I11": APPLIES + " with E2's trial parts (E2 12 segment T; E2-I10)",
+    "V1B-I12": APPLIES + " with F and A (E2 12 step 2: t_chk the larger of the two)",
+    "V1B-I13": NOT_APPLICABLE + ": E2 reports no comparison with the v1 rerun",
+    "V1B-I14": NOT_APPLICABLE + ": E2 has no G-D5; D2c is reported for every full evaluation (E2 9, 10.4)",
+    "V1B-I15": APPLIES + " (no results/details/ directory: DEV per-unit values are in the record that reports their "
+                         "summary: runs/<run>.json, n_dev_record.json, rag_dev_record.json)",
+    "V1B-I16": APPLIES + " with E2's cases (E2 14: (a) ST23-ST27 and the other stops, (c) the early end within an "
+                         "arm of E2 6.3; E2-I11)",
+    "V1B-I17": NOT_APPLICABLE + ": E2 has no passes; every stage keeps its S_max and check schedule in smoke mode",
+    "V1B-I18": APPLIES,
+    "V1B-I19": APPLIES + " (st10_record.json field test_load; ARM_SPACE.json reported_values[7] names it)",
+    "V1B-I20": APPLIES,
+    "V1B-I21": NOT_APPLICABLE + ": E2's leakage checks run inside the steps (leakage.run_dev_part, run_test_part; "
+                                "python -m metrix_e2.leakage); E2's SPLIT_MANIFEST.json names no other command",
+}
+
+E2_ENTRIES = (
+    {"id": "E2-I1", "status": PENDING, "where": "synthetic.Designed, pipeline.Run.acquisition_check, pipeline.run_smoke",
+     "protocol": "实现任务 C5(冒烟跑通 T、1–8);E2 6.2、6.3",
+     "text": "In the smoke test only, each check runs on the smoke model and its Acq1 and Acq2 are recorded as "
+             "acq1_measured and acq2_measured; the values every decision reads are designed exact values n / 240 "
+             "(synthetic.Designed: stage 1 of F 4q + 64, of A 4q + 70; the stage 2 of F-seq Acq2 40 + 8q, of F-rep4 "
+             "40 + 6q, of F-rep1 40 + 7q, of A-seq 40 + 8q; F-cons stage 3 Acq1 133 + 5q; the non-target value of each "
+             "stage falls as forgetting does), so that every stage REACHES 0.80 without OVERSHOOT, ST25 does not "
+             "trigger, every arm is comparable and segments 1-8 and the TEST stage are reached. Z's equality (E2 8 "
+             "(ii)) always compares the measured candidate scores. The scenario tests set other designed values "
+             "(NEVER, OVERSHOOT, 0 steps, NO_FORGETTING). The start value a_0 of a stage 1 (E2 6.2: N's Acq1) is in the "
+             "smoke the designed value at q = 0 (64 / 240 for F, 70 / 240 for A), N's measured Acq1 recorded beside "
+             "it; a_0 of stages 2 and 3 is read from the designed check values as E2 6.2 states. Every such record is "
+             "labelled smoke; formal mode refuses designed values.",
+     "reason": "A random small model learns no fact: without designed values every smoke stage would be NEVER and "
+               "the smoke could not reach segments 3-8 or the TEST stage the task requires."},
+    {"id": "E2-I2", "status": PENDING, "where": "train.CheckSchedule, pipeline.Run.stage, pipeline.Run.stage1_a0, pipeline.Run.start_entry",
+     "protocol": "E2 6.1 (每次检查对 480 个 learned DEV 问句打分一次,同时得到 Acq1 与 Acq2), 6.2 (a_0)",
+     "text": "A check scores the 480 learned DEV questions once (evaluate.acquisition_check) and gives Acq1 and Acq2 "
+             "as exact Fractions (Score per fact, Acc = mean Score over the batch's 120 facts) and the Score of the 240 "
+             "learned facts; the record keeps per check the stage, q, Acq1, Acq2 and the 240 Scores. a_0 is read from "
+             "the record named by E2 6.2: stage 1 N's Acq1 of step 3, stage 2 the same seed's stage-1 stop check's "
+             "Acq2, stage 3 the same seed's F-seq stop check's Acq1 (the start checkpoint has the parameters of those "
+             "checks: E2, E3). In stage 1 a_0 >= 1/2 makes the stage check every 3 steps from step 3. A stage 1 "
+             "with a_0 >= 4/5 (E2 6.2: 0 steps by 6.3 item 5) is refused as an implementation failure "
+             "(pipeline.Run.stage): once PN holds it cannot occur (ST2 stops first; code-reviewer work commit 1, "
+             "round 1).",
+     "reason": "The protocol names the values; the record that holds them is the implementation's."},
+    {"id": "E2-I3", "status": PENDING, "where": "pipeline.run_name, train.checkpoint_name, testgate.model_name, testgate.test_models",
+     "protocol": "E2 5.2 (每个 (做法, 种子) 一条记录), 7, 9 (TEST 清单写明运行名、做法、种子、阶段、停止步与 state_sha256)",
+     "text": "Run records results/runs/<run>.json: F-stage1-<seed>, Z-<seed>, F-seq-<seed>, F-rep4-<seed>, "
+             "F-rep1-<seed>, F-cons-<seed> (its stage 3; its stage 2 is F-seq's record, referenced), A-stage1-<seed>, "
+             "A-seq-<seed> (its stage 2; its stage 1 is A-stage1's record, referenced). A checkpoint is named "
+             "'<run>@<step>' (marker and TEST list). F-cons's stage 3 with 0 steps (a_0 >= 0.80, E2 6.3 item 5) has no "
+             "checkpoint of its own: its end is F-seq's end checkpoint, and the TEST list names that checkpoint once "
+             "(as F-seq-<seed>@<step>) with F-cons-<seed> among its aliases; TEST evaluates it once and both arms "
+             "read that evaluation. RAG has the marker name 'RAG' and N's state_sha256 (the same weights; evaluated "
+             "with the RAG prompt, part qa only); it is the one name allowed to share a hash.",
+     "reason": "The protocol fixes what is recorded; the names, and how an end that is a start is listed, are the "
+               "implementation's."},
+    {"id": "E2-I4", "status": PENDING, "where": "pipeline.Run.stage_seconds, pipeline.Run.eval_seconds",
+     "protocol": "E2 13 (公式;上限), 11.2 ST7 (沿用 v1b:任何一步若会使累计时间超过 H,按 ST7 停下)",
+     "text": "The ST7 look-ahead of a stage is t_load per model loaded (the base; arm A 2: the model and N's "
+             "frozen copy, as n_load of E2 13 counts them) + t_reload (a stage that starts from a checkpoint) + S_max "
+             "x t_<F or A> + (the stage's upper count of checks: S_max / 3; Z 3) x t_chk + (t_save + t_ev) (none for "
+             "Z), with the preflight's measured values: the upper-bound reading of E2 13. An evaluation outside a "
+             "stage (N, RAG, a TEST model) is looked ahead as its factor x t_ev (TEST 1.26, RAG kappa on DEV and 1.5 x "
+             "kappa on TEST) plus its loads.",
+     "reason": "The steps and checks of a stage are known only as it runs; the upper bound never under-counts."},
+    {"id": "E2-I5", "status": PENDING, "where": "pipeline.segments_1_to_8, pipeline.segment2, segment3, segment_arm, segment7, step9, pipeline.Run.mark_not_run, pipeline.Run.arm_early_end, pipeline.arm_statuses",
+     "protocol": "E2 6.3 (做法内提前结束;NOT_RUN 写明触发的种子、阶段与原因), 11.2 (ST23, ST25, ST26), 12",
+     "text": "After each seed of an arm the program reads that seed's stage outcomes alone. A seed NEVER or OVERSHOOT in "
+             "a stage of an arm ends the arm: its seeds not yet run are NOT_RUN with {trigger seed, stage, reason}. "
+             "A-seq: a seed whose A stage 1 is not REACHED has its stage 2 NOT_RUN with that trigger, and A-seq's later "
+             "seeds are NOT_RUN. F-cons needs F-seq's end checkpoints: it runs only when F-seq is comparable (otherwise "
+             "ST26 stopped the run). ST23 (F stage 1 of a seed not REACHED) stops at once: that seed's Z, the later "
+             "seeds and segments 3-7 are NOT_RUN with the trigger and the stop code; ST26 likewise for F-seq; ST25 is "
+             "judged at the end of segment 3 and stops before segment 4. Every stop of ST23-ST27 still writes the "
+             "selection freeze record (segment 8) with an empty TEST list and the stop, its trigger and its final "
+             "status (ST24, ST27: IMPLEMENTATION_FAIL); the experiment record of steps 1-9 names the step the stop "
+             "happened in (4, 5 or 8a; V1-I33), not step 9.",
+     "reason": "E2 6.3 lists the fields of a NOT_RUN entry but not which seeds and stages a stop leaves NOT_RUN."},
+    {"id": "E2-I6", "status": PENDING, "where": "pipeline.Run.z_run, pipeline.z_compare",
+     "protocol": "E2 8 Z (i)(ii), 7 E4, 11.2 ST24",
+     "text": "Z (i): the trained Z model and the stage-1 checkpoint reloaded from disk (its state_sha256 checked, E2) "
+             "compared tensor by tensor with torch.equal (every tensor of the state dict). Z (ii): at each of Z's three "
+             "checks, the four FP32 candidate scores of every one of the 480 learned DEV questions compared with ==, "
+             "after a + 0.0 so that -0.0 equals +0.0, with the scores of the same seed's stage-1 stop check (kept in "
+             "memory from that check); the record holds per check the number of questions compared, the number "
+             "unequal and the largest absolute difference, and the per-question results (equal or not). Any unequal "
+             "value or tensor: ST24.",
+     "reason": "The protocol states the comparison; the reference check and the record are the implementation's."},
+    {"id": "E2-I7", "status": PENDING, "where": "damage_e2.d1_test_core, damage_e2.build_d1_test, test_data, "
+                                                "testgate.st10_record",
+     "protocol": "E2 4.2 D1 TEST (依次排除触发 L8、触发 L6 的窗口,保留其余全部;记录每个领域的排除数与被排除行的位置;< 60 → ST10)",
+     "text": "Per domain the windows of positions 125-199 are taken in file order; a window is excluded for L8 if one of "
+             "the 640 E2 strings occurs in it as a whole word (V1-I5), otherwise for L6 if it shares a word 13-gram with "
+             "anchor_text; the reason recorded is the first that holds. The st10 record's field d1_test holds per "
+             "domain the rows (75), kept, excluded, the excluded positions and their reasons; exclusions holds the "
+             "per-domain excluded counts. With fewer than 60 kept in a domain the generator stops with ST10 before "
+             "any TEST file or the st10 record is written; the same per-domain values go into the stop file "
+             "(test_data --stop-record, required) and pipeline.run_test_generate writes them into the experiment "
+             "record of steps 10-12 (d1_test in its Actual and its stop), committed and pushed. Reading of E2 4.2 "
+             "'记录每个领域的排除数与被排除行的位置(results/st10_record.json)': the st10 record holds the values when "
+             "the TEST generation completes; on this ST10 no st10 record exists (as in v1b, whose generator writes "
+             "the st10 record only after the TEST part) and the committed experiment record holds them.",
+     "reason": "The ruling fixes the rule and the values to record; their layout is the implementation's. The "
+               "code-reviewer (work commit 1, round 1, MAJOR 2) asks Review Gate to choose between this reading and "
+               "a st10 record with only the counts and positions written and pushed on this ST10 as well (which "
+               "would also make refuse_if_st10_record refuse a second generation)."},
+    {"id": "E2-I8", "status": PENDING, "where": "testgate.authorize, testgate._records, testgate.test_models",
+     "protocol": "E2 9 (TEST:选择冻结记录提交并推送、Owner 批准入库之后), 11.2 ST23-ST27 (TEST 不生成、不评测)",
+     "text": "The TEST authorization requires the pushed selection freeze record of this freeze commit whose "
+             "early_stop.stop is null and whose TEST list is non-empty, and the pushed approval of test_generation "
+             "(no Gate 0 or Gate D record exists in E2). The marker's models are N (qa, cb, d1, d2), RAG (qa, with the "
+             "RAG prompt), and each checkpoint of the TEST list (qa, d1, d2), the hashes read from the pushed run "
+             "records.",
+     "reason": "v1b's authorization names v1b's records; E2 has only the selection freeze record."},
+    {"id": "E2-I9", "status": PENDING, "where": "rag.Library.retrieve, rag.rag_questions, evaluate.score_qa",
+     "protocol": "E2 8 RAG (检索库、词集、打分、提示拼接)",
+     "text": "RAG's question content is d_1 + '\\n' + d_2 + '\\n' + d_3 + '\\n' + d_4 + '\\n' + '\\n' + q, the d_i "
+             "the 4 library sentences (train_F.jsonl text, both batches) with the highest |words(q) & words(d)|, ties "
+             "by library index; it is scored by the same code as a DEV question (evaluate.score_qa: chat template, "
+             "'The answer is', the candidates of candidates.json). The DEV RAG record holds per question the 4 library "
+             "indices and per fact the Score.",
+     "reason": "The protocol states the rule; the code path that scores it is the implementation's."},
+    {"id": "E2-I10", "status": PENDING, "where": "pipeline.run_gpu_trial, pipeline.TrialParts",
+     "protocol": "E2 12 段 T",
+     "text": "The trial parts are: the base loads, every training step of every trial stage (seed 909, 12 steps, "
+             "checks at 6 and 12), every check, the forced saves and full DEV evaluations (F stage 1, F-seq, A stage "
+             "1), the reloads (with E2), the second F stage 1 without checks (E1: its state_sha256 equal to the "
+             "first's), Z with (i)(ii), the RAG DEV evaluation, and the TEST-code-path evaluation of the reloaded F-seq "
+             "trial end on the DEV files. Any problem is ST20 (V1B-I10).",
+     "reason": "The protocol lists the content; the parts follow V1B-I11."},
+    {"id": "E2-I11", "status": PENDING, "where": "termination.check, termination.early_stop",
+     "protocol": "E2 14 (提前结束的情形 (a)、(c);未执行的段逐条 NOT_PRODUCED;未运行的种子与阶段 NOT_RUN)",
+     "text": "The termination check reads the committed records: every field of ARM_SPACE.json reported_values in "
+             "every produced file; a run stopped by ST23-ST27 or another stop with a code at or after segment 2 is case "
+             "(a) (PASS_EARLY_STOP when the produced records are complete); an early end within an arm with TEST "
+             "evaluated is case (c); the Owner's test_declined is case (b). The runs of the segments not executed are "
+             "listed NOT_PRODUCED, the seeds and stages not run NOT_RUN with their trigger.",
+     "reason": "E2 14 names the cases; their test on the records is the implementation's."},
+    {"id": "E2-I12", "status": PENDING, "where": "metrics.rho, metrics.values, metrics.f_rep1_groups",
+     "protocol": "E2 10.1 (ρ;分母 ≤ 0 记为 UNDEFINED), 10.7 (组为空记为 EMPTY)",
+     "text": "rho of a seed = (Acq1_end - c) / (Acq1_stage1_end - c) as exact Fractions (c = N's Acq1 on the same "
+             "split) and as a float; UNDEFINED when the denominator <= 0. The seed-average rho uses the seed-averaged "
+             "Acq1 values (fact Scores averaged over the three seeds, then Acc). An empty F-rep1 group is EMPTY with 0 "
+             "facts.",
+     "reason": "Exactness and the empty cases are the implementation's."},
+    {"id": "E2-I13", "status": PENDING, "where": "data.check_inputs (skip), pipeline.Run, smoke report",
+     "protocol": "E2 0 (MMLU all/test parquet: 第 10 步之前只允许求 sha256 与读文件尾的行数)",
+     "text": "The CPU smoke test and the scenario tests run without the MMLU test parquet (it is neither downloaded "
+             "nor read on the CPU host); in smoke mode only, data.check_inputs skips the input key d2_test_source and "
+             "the smoke records that name the inputs record the skip in their field input_skip (the data-auditor, "
+             "work commit 1 round 1: not under the word 'deviation'). Formal mode refuses any skip.",
+     "reason": "The Owner's task forbids reading any TEST on the CPU host; the file is a TEST source."},
+)
+
+ENTRIES = tuple(dict(e, source=V1_SOURCE, v1b=V1B.V1B_APPLICABILITY[e["id"]], e2=E2_APPLICABILITY[e["id"]])
+                for e in V1B.V1_ENTRIES) + \
+    tuple(dict(e, source=V1B_SOURCE, e2=E2_APPLICABILITY[e["id"]]) for e in V1B.V1B_ENTRIES) + E2_ENTRIES
+
+
+def _check():
+    ids = [e["id"] for e in V1B.V1_ENTRIES] + [e["id"] for e in V1B.V1B_ENTRIES]
+    if sorted(ids) != sorted(E2_APPLICABILITY):
+        raise RuntimeError("E2_APPLICABILITY does not name exactly the v1 and v1b readings")
+
+
+_check()
+
+
+def applies(entry_id):
+    """True when a V1 / V1B reading applies to E2 (the code may rely on it)."""
+    return not E2_APPLICABILITY[entry_id].startswith(NOT_APPLICABLE)
+
+
+def pending():
+    return [e["id"] for e in ENTRIES if e.get("status", PENDING) == PENDING]
+
+
+def pending_problem():
+    """None when every entry is ruled, else the reason naming the open ids (used by every TEST path)."""
+    open_ids = pending()
+    if open_ids:
+        return "interpretations not yet ruled by Review Gate: %s" % ", ".join(open_ids)
+    return None
+
+
+def as_records():
+    """Every entry, for the environment block of the records (record.py)."""
+    return [dict(e) for e in ENTRIES]

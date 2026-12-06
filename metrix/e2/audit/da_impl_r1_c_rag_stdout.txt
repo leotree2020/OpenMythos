@@ -1,0 +1,96 @@
+data-auditor impl r1 item C (RAG retrieval); host vm ; python 3.13.18 ; standard library, CPU only; no model, no tokenizer, no TEST data
+repository HEAD 98d254d02605569577537b9a5763de4ecbce0018 ; staged tree 9237bfba7cc21ce11f3f073cb5ac4d9baeeac0d4
+
+== C1. normal: results/rag_dev_record.json retrieval recomputed from /tmp/claude-0/s/126974184287/scratchpad/drills_work/normal/data
+  rule                                                                                         {'library': 'train_F.jsonl (240 rows)', 'top_k': 4, 'words': '[0-9a-z]+'}  == expected
+  library rows (train_F.jsonl)                                                                 240  == expected
+  units.retrieval = retrieval                                                                  [{'fact_id': 'E2-L-capital-nat-01', 'library': [0, 1, 2, 3], 'template_id': 'capital.DEV.1'}, {'fact...  == expected
+    E2-L-capital-nat-01    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-01    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-rnd-01    capital.DEV.1   scores [6, 5, 5, 4, 4] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-01    capital.DEV.2   scores [3, 2, 2, 1, 1] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-02    capital.DEV.1   scores [6, 4, 4, 4, 4] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-L-capital-rnd-02    capital.DEV.2   scores [3, 1, 1, 1, 1] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-U-capital-rnd-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+  normal: questions in the record / not equal to the recomputed top 4                          (16, 0)  == expected
+  units.qa questions = retrieval questions (same order)                                        [('E2-L-capital-nat-01', 'capital.DEV.1'), ('E2-L-capital-nat-01', 'capital.DEV.2'), ('E2-L-capital-...  == expected
+
+== C2. all 640 DEV questions (normal's data; identical in all drills, item B)
+  learned DEV questions                                                                        480  == expected
+  own training sentence at rank 1                                                              480  == expected
+  own training sentence within the top 4                                                       480  == expected
+  questions with a tie at rank 4 (score rank 4 = score rank 5; decided by library index)       618  == expected
+
+== C3. library content: no DEV-QA or TEST-QA material
+  judged by: (a) the library is exactly train_F.jsonl (canonical sha256 = frozen reference) and the RAG
+  record names train_F.jsonl as the library; (b) each row is its relation's TRAIN template filled with a
+  learned fact; (c) no row matches a DEV or TEST template pattern (frozen template texts, {E}/{A} -> .+);
+  (d) no DEV question text is equal to or contained in a row; (e) no unread fact's entity or answer occurs
+  in a row; (f) no row has a '?' or a candidate list. TEST questions themselves are not generated (E2 has no
+  test_qa.jsonl before the Owner's approval; item E) and are never needed: (b)-(c) cover every TEST template.
+  (a) library canonical sha256 = DATA_MANIFEST files.train_F.jsonl reference                   374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096  == expected
+  (b) every row = TRAIN template of its relation filled with a learned fact                    True  == expected
+  DEV / TEST template patterns: 20 ( 8 DEV, 12 TEST )
+  (c) library rows matching a DEV or TEST template pattern                                     []  == expected
+  (d) DEV questions equal to / contained in a library row                                      []  == expected
+  (e) unread entity/answer strings (160) found in the library                                  (160, [])  == expected
+  (f) rows with '?' or '[' / candidate lists                                                   []  == expected
+
+== C1. declined: results/rag_dev_record.json retrieval recomputed from /tmp/claude-0/s/126974184287/scratchpad/drills_work/declined/data
+  rule                                                                                         {'library': 'train_F.jsonl (240 rows)', 'top_k': 4, 'words': '[0-9a-z]+'}  == expected
+  library rows (train_F.jsonl)                                                                 240  == expected
+  units.retrieval = retrieval                                                                  [{'fact_id': 'E2-L-capital-nat-01', 'library': [0, 1, 2, 3], 'template_id': 'capital.DEV.1'}, {'fact...  == expected
+    E2-L-capital-nat-01    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-01    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-rnd-01    capital.DEV.1   scores [6, 5, 5, 4, 4] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-01    capital.DEV.2   scores [3, 2, 2, 1, 1] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-02    capital.DEV.1   scores [6, 4, 4, 4, 4] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-L-capital-rnd-02    capital.DEV.2   scores [3, 1, 1, 1, 1] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-U-capital-rnd-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+  declined: questions in the record / not equal to the recomputed top 4                        (16, 0)  == expected
+  units.qa questions = retrieval questions (same order)                                        [('E2-L-capital-nat-01', 'capital.DEV.1'), ('E2-L-capital-nat-01', 'capital.DEV.2'), ('E2-L-capital-...  == expected
+
+== C1. no_forgetting: results/rag_dev_record.json retrieval recomputed from /tmp/claude-0/s/126974184287/scratchpad/drills_work/no_forgetting/data
+  rule                                                                                         {'library': 'train_F.jsonl (240 rows)', 'top_k': 4, 'words': '[0-9a-z]+'}  == expected
+  library rows (train_F.jsonl)                                                                 240  == expected
+  units.retrieval = retrieval                                                                  [{'fact_id': 'E2-L-capital-nat-01', 'library': [0, 1, 2, 3], 'template_id': 'capital.DEV.1'}, {'fact...  == expected
+    E2-L-capital-nat-01    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-01    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.1   scores [5, 4, 4, 4, 4] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-L-capital-nat-02    capital.DEV.2   scores [2, 1, 1, 1, 1] recomputed [1, 0, 2, 3]       record [1, 0, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-nat-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-L-capital-rnd-01    capital.DEV.1   scores [6, 5, 5, 4, 4] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-01    capital.DEV.2   scores [3, 2, 2, 1, 1] recomputed [30, 42, 49, 0]    record [30, 42, 49, 0]    equal
+    E2-L-capital-rnd-02    capital.DEV.1   scores [6, 4, 4, 4, 4] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-L-capital-rnd-02    capital.DEV.2   scores [3, 1, 1, 1, 1] recomputed [31, 0, 1, 2]      record [31, 0, 1, 2]      equal
+    E2-U-capital-rnd-01    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-01    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.1   scores [4, 4, 4, 4, 4] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+    E2-U-capital-rnd-02    capital.DEV.2   scores [1, 1, 1, 1, 1] recomputed [0, 1, 2, 3]       record [0, 1, 2, 3]       equal
+  no_forgetting: questions in the record / not equal to the recomputed top 4                   (16, 0)  == expected
+  units.qa questions = retrieval questions (same order)                                        [('E2-L-capital-nat-01', 'capital.DEV.1'), ('E2-L-capital-nat-01', 'capital.DEV.2'), ('E2-L-capital-...  == expected
+
+  comparisons 25 ; mismatches 0
+
+ITEM C RESULT: ALL EQUAL

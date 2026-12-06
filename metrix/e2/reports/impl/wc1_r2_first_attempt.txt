@@ -1,0 +1,35 @@
+# Work commit 1, round 2: the first attempt at the evidence (2026-12-06, started 10:31:08 UTC on the staged tree c210a96f61c1d136ddf3c5d0c9f197a1ac2ad943). Host vm (Claude Code cloud container, CPU only; 4 CPUs, 15 GB memory, no swap).
+# The four parts (pytest, smoke, gpu-trial --smoke, drill inputs) were started at the same time; at 10:38 UTC a second pytest run was started (after the change below). The smoke and the gpu-trial --smoke processes were then killed by the system (exit=137, 'Killed'); the first pytest run had 1 failure: tests/test_scenarios.py::test_scenario_02_f_stage1_seed_never_st23 asserted the entered segments ['2', '8'] (the scenario test's segment list did not include the new begin_segment('1'), code-reviewer round 1 MINOR); the assertion was changed to ['1', '2', '8'] (and the entered segments are now asserted in scenarios 1 and 4 too) before the second pytest run.
+# The evidence files wc1_pytest.txt, wc1_smoke.txt (with wc1_smoke/) and wc1_gpu_trial_smoke.txt were overwritten by the reruns (pytest from 10:38 UTC; smoke 10:41-11:04 UTC; gpu-trial --smoke after the smoke); the full output of this first attempt is not kept. What is kept: the tails the evidence script printed to its own log files ($S/r2_<part>.out, $S = /tmp/claude-0/s/126974184287/scratchpad), reproduced below unedited. The drill inputs of this attempt ran on to their end and are the drill inputs of round 2 (drills/make_drill_inputs.txt).
+$ cat $S/r2_pytest.out
+=================== 1 failed, 37 passed in 399.27s (0:06:39) ===================
+exit=1
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -m pyflakes metrix/e2/src metrix/e2/run_e2.py metrix/e2/tests metrix/e2/reports/impl/make_submission_note.py metrix/e2/reports/impl/drills/make_drill_inputs.py
+exit=0
+done rc=0
+$ cat $S/r2_smoke.out
+cp: cannot stat '/tmp/claude-0/s/126974184287/scratchpad/smoke_r2/smoke_repo/metrix/e2/smoke/smoke_report.json': No such file or directory
+$ git bundle list-heads metrix/e2/reports/impl/wc1_smoke/smoke_repo.bundle
+06aae743955a233d2193c22d3a4be5003dc34bc4 refs/heads/metrix-e2
+exit=0
+$ cmp /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/smoke_repo/metrix/e2/smoke/smoke_report.json metrix/e2/reports/impl/wc1_smoke/smoke_report.json
+cmp: /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/smoke_repo/metrix/e2/smoke/smoke_report.json: No such file or directory
+exit=2
+$ git -C /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/smoke_repo log -1 --format=%H -- metrix/e2/smoke/smoke_report.json
+exit=0
+$ sha256sum metrix/e2/reports/impl/wc1_smoke/smoke_repo.bundle metrix/e2/reports/impl/wc1_smoke/smoke_report.json
+fb02acec61d80115bb3cb3f6ff73699e43add7596f51c30b5ff5c891219e776f  metrix/e2/reports/impl/wc1_smoke/smoke_repo.bundle
+f8ee6621e3cc1ca9153ffac6b8009bda3cee9acb52c5b2ceaa100de164d4e681  metrix/e2/reports/impl/wc1_smoke/smoke_report.json
+exit=0
+done rc=0
+$ cat $S/r2_gputrial.out
+metrix/e1-pilot/reports/round5/logrun.sh: line 9: 28153 Killed                  "$@" >> "$out" 2>&1
+exit=0
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -I -c import\ json\,sys\;\ r=json.load\(open\(sys.argv\[1\]\)\)\;\ print\(\'trial_record\ decision:\'\,\ json.dumps\(r\[\'decision\'\]\,\ sort_keys=True\)\[:600\]\)\;\ print\(\'parts:\'\,\ len\(r\[\'parts\'\]\)\,\ sorted\(r\[\'parts\'\]\)\[:40\]\ if\ isinstance\(r\[\'parts\'\]\,\ dict\)\ else\ \[p.get\(\'part\'\)\ for\ p\ in\ r\[\'parts\'\]\]\[:40\]\)\;\ print\(\'test_code_path:\'\,\ json.dumps\(r.get\(\'test_code_path\'\,\ \{\}\).get\(\'parts\'\)\)\,\ json.dumps\(r.get\(\'test_code_path\'\,\ \{\}\).get\(\'files\'\)\,\ sort_keys=True\)\) /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2/smoke_repo/metrix/e2/gpu_trial/trial_record.json
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; r=json.load(open(sys.argv[1])); print('trial_record decision:', json.dumps(r['decision'], sort_keys=True)[:600]); print('parts:', len(r['parts']), sorted(r['parts'])[:40] if isinstance(r['parts'], dict) else [p.get('part') for p in r['parts']][:40]); print('test_code_path:', json.dumps(r.get('test_code_path', {}).get('parts')), json.dumps(r.get('test_code_path', {}).get('files'), sort_keys=True))
+                                 ~~~~^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2/smoke_repo/metrix/e2/gpu_trial/trial_record.json'
+exit=1
+done rc=0

@@ -1,0 +1,263 @@
+data-auditor impl r1 item B (non-TEST data of the three drills); host vm ; python 3.13.18 (venv: pyarrow, tokenizers, transformers tokenizer only); CPU only; no model weights; no TEST data
+repository HEAD 98d254d02605569577537b9a5763de4ecbce0018 ; staged tree 9237bfba7cc21ce11f3f073cb5ac4d9baeeac0d4
+
+== B0. independent regeneration (my own libraries) vs the frozen references
+  input qwen tokenizer.json            sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4
+  input anchor parquet                 sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22
+  input MMLU all/validation parquet    sha256 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef
+  input eval_sets.jsonl                sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155
+  MMLU all/validation parquet sha256 vs v1b DAMAGE_MANIFEST d2 dev_source                66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef  == expected
+  mine facts.jsonl        canonical sha256 vs E2 DATA_MANIFEST files.facts.jsonl         87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  == expected
+  mine facts.jsonl        fact-list canonical sha256 vs E2 DATA_MANIFEST                 ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb  == expected
+  mine train_F.jsonl      canonical sha256 vs E2 DATA_MANIFEST files.train_F.jsonl       374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096  == expected
+  mine dev_qa.jsonl       canonical sha256 vs E2 DATA_MANIFEST files.dev_qa.jsonl        d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa  == expected
+  mine candidates.json    canonical sha256 vs E2 DATA_MANIFEST files.candidates.json     9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d  == expected
+  mine anchor_text.jsonl  canonical sha256 vs E2 DATA_MANIFEST files.anchor_text.jsonl   2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  == expected
+  mine general_dev.jsonl  canonical sha256 vs E2 DATA_MANIFEST files.general_dev.jsonl   e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == expected
+  mine d2_dev.jsonl       canonical sha256 vs E2 DATA_MANIFEST files.d2_dev.jsonl        977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == expected
+  mine pilot_facts.jsonl  fact-list canonical sha256 vs E2 DATA_MANIFEST                 406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97  == expected
+  mine v1_facts.jsonl     fact-list canonical sha256 vs E2 DATA_MANIFEST                 0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4  == expected
+  mine v1_d2_dev.jsonl canonical sha256 vs v1b DATA_MANIFEST files.d2_dev.jsonl          f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  == expected
+  mine general_dev.jsonl = v1b reference (DATA_MANIFEST v1b files.general_dev.jsonl)     e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == expected
+  E2 DAMAGE_MANIFEST d2.dev items                                                        700  == expected
+  mine: general_dev windows 400 excluded {'L8': 0, 'L6': 0}; V1 D2 DEV 800 items excluded {'format': 0, 'L8': 0, 'L6': 0} visited 800; E2 D2 DEV 700 items, exclusions {'skipped_used_row': 763, 'prompt_equal_to_v1_dev_prompt': 2}, last order position 1465 of 1531 validation rows
+  mine batch 1 (protocol 2.3 rule) = SPLIT_MANIFEST batches.batch1                       <list len 120>  == expected
+  mine batch 2 (protocol 2.3 rule) = SPLIT_MANIFEST batches.batch2                       <list len 120>  == expected
+  sha256(canonical batch 1 list) = SPLIT_MANIFEST batch1_sha256                          16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == expected
+  sha256(canonical batch 2 list) = SPLIT_MANIFEST batch2_sha256                          a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == expected
+
+== normal/data (vs results/step1_record.json of the clone b7b56481a77b07230230cdd0e593c7bebca674a8)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (results/step1_record.json files)                  <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 = step1_record batches.lists.batch1                                            <list len 120>  == expected
+  batch 2 = step1_record batches.lists.batch2                                            <list len 120>  == expected
+  sha256(batch 1) = step1_record batches.batch1.sha256                                   16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == expected
+  sha256(batch 2) = step1_record batches.batch2.sha256                                   a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == expected
+  batch sizes = step1_record batches facts                                               (120, 120)  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  E2 D2 DEV items = step1_record d2_dev.items                                            700  == expected
+  E2 D2 DEV last order position used = step1_record                                      1465  == expected
+  E2 D2 DEV rows visited = step1_record                                                  1465  == expected
+  E2 D2 DEV skipped used (V1 DEV) rows = step1_record                                    763  == expected
+  E2 D2 DEV prompt equal to a V1 DEV prompt = step1_record                               2  == expected
+  E2 D2 DEV other exclusions (format, L8, L6) in the visited positions (record lists none) {}  == expected
+  -> normal/data: all equal
+
+== normal/gpu_trial/data (vs gpu_trial/trial_record.json of the clone b7b56481a77b07230230cdd0e593c7bebca674a8)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (gpu_trial/trial_record.json files)                <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  -> normal/gpu_trial/data: all equal
+
+== declined/data (vs results/step1_record.json of the clone c66246a169926e889a0f359148bf3e85795a2800)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (results/step1_record.json files)                  <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 = step1_record batches.lists.batch1                                            <list len 120>  == expected
+  batch 2 = step1_record batches.lists.batch2                                            <list len 120>  == expected
+  sha256(batch 1) = step1_record batches.batch1.sha256                                   16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == expected
+  sha256(batch 2) = step1_record batches.batch2.sha256                                   a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == expected
+  batch sizes = step1_record batches facts                                               (120, 120)  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  E2 D2 DEV items = step1_record d2_dev.items                                            700  == expected
+  E2 D2 DEV last order position used = step1_record                                      1465  == expected
+  E2 D2 DEV rows visited = step1_record                                                  1465  == expected
+  E2 D2 DEV skipped used (V1 DEV) rows = step1_record                                    763  == expected
+  E2 D2 DEV prompt equal to a V1 DEV prompt = step1_record                               2  == expected
+  E2 D2 DEV other exclusions (format, L8, L6) in the visited positions (record lists none) {}  == expected
+  -> declined/data: all equal
+
+== declined/gpu_trial/data (vs gpu_trial/trial_record.json of the clone c66246a169926e889a0f359148bf3e85795a2800)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (gpu_trial/trial_record.json files)                <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  -> declined/gpu_trial/data: all equal
+
+== no_forgetting/data (vs results/step1_record.json of the clone 2af8f4d1c58f56240888336fb5d7b62ceb98d496)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (results/step1_record.json files)                  <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 = step1_record batches.lists.batch1                                            <list len 120>  == expected
+  batch 2 = step1_record batches.lists.batch2                                            <list len 120>  == expected
+  sha256(batch 1) = step1_record batches.batch1.sha256                                   16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == expected
+  sha256(batch 2) = step1_record batches.batch2.sha256                                   a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == expected
+  batch sizes = step1_record batches facts                                               (120, 120)  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  E2 D2 DEV items = step1_record d2_dev.items                                            700  == expected
+  E2 D2 DEV last order position used = step1_record                                      1465  == expected
+  E2 D2 DEV rows visited = step1_record                                                  1465  == expected
+  E2 D2 DEV skipped used (V1 DEV) rows = step1_record                                    763  == expected
+  E2 D2 DEV prompt equal to a V1 DEV prompt = step1_record                               2  == expected
+  E2 D2 DEV other exclusions (format, L8, L6) in the visited positions (record lists none) {}  == expected
+  -> no_forgetting/data: all equal
+
+== no_forgetting/gpu_trial/data (vs gpu_trial/trial_record.json of the clone 2af8f4d1c58f56240888336fb5d7b62ceb98d496)
+  files: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl']
+  data files = the 10 data files + LABEL.txt                                             <list len 11>  == expected
+  LABEL.txt: 'SMOKE — NOT A RESULT\n'
+  file               byte sha256                                                      canonical sha256                                                  rows
+  facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84   320
+  train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096   240
+  dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa   640
+  candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d   320
+  anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5   512
+  general_dev.jsonl  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281   400
+  d2_dev.jsonl       977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a 977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a   700
+  pilot_facts.jsonl  e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828   160
+  v1_facts.jsonl     4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9   320
+  v1_d2_dev.jsonl    f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be   800
+  record lists exactly these 10 files (gpu_trial/trial_record.json files)                <list len 10>  == expected
+  record content_hashes keys (7 E2 files)                                                <list len 7>  == expected
+  batch 1 from this facts.jsonl = SPLIT_MANIFEST batch1                                  <list len 120>  == expected
+  batch 2 from this facts.jsonl = SPLIT_MANIFEST batch2                                  <list len 120>  == expected
+  batch 1 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  batch 2 composition: 15 per (stratum, relation) cell, 8 cells                          [15, 8]  == expected
+  fact_ids unique in facts.jsonl (320)                                                   320  == expected
+  batch 1 & batch 2 (intersection size)                                                  0  == expected
+  batch 1 | batch 2 = the 240 learned facts                                              True  == expected
+  unread facts (80) in no batch                                                          True  == expected
+  E2 / V1 / Pilot fact_id sets pairwise disjoint (sizes 320, 320, 160)                   (320, 320, 160, 0, 0, 0)  == expected
+  E2 entity/answer strings: 640 distinct, none among the 960 preseed strings             (640, 960, 0)  == expected
+  train_F rows: one per learned fact, no unread fact                                     (240, True)  == expected
+  dev_qa: every one of the 320 facts exactly twice                                       (320, {2})  == expected
+  candidates: 320 keys = facts; 4 distinct candidates incl. the answer                   (True, True)  == expected
+  -> no_forgetting/gpu_trial/data: all equal
+
+== B summary
+  normal         data            mismatches 0
+  normal         gpu_trial/data  mismatches 0
+  declined       data            mismatches 0
+  declined       gpu_trial/data  mismatches 0
+  no_forgetting  data            mismatches 0
+  no_forgetting  gpu_trial/data  mismatches 0
+  comparisons 645 ; mismatches 0
+
+ITEM B RESULT: ALL EQUAL

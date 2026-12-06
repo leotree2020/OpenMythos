@@ -1,0 +1,31 @@
+# Work commit 1 (E2 implementation), round 2 (after the round-1 fixes): the GPU-trial command on the CPU (gpu-trial --smoke; protocol 12 segment T in the smoke reduction: the smoke repository, the smoke model, the designed check values). Host vm (Claude Code cloud container, CPU only; random-initialisation small models only, no weights, no TEST); the random small model of models.smoke_config, no weight file. 2026-12-06T11:04:17Z
+# --work $S/gt_smoke_r2, --inputs $S/inputs ($S = /tmp/claude-0/s/126974184287/scratchpad; outside the repository). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. This run followed the smoke test (wc1_smoke.txt); the drill inputs were being built concurrently on the same host (separate work directories).
+$ git rev-parse HEAD
+98d254d02605569577537b9a5763de4ecbce0018
+exit=0
+$ git write-tree
+227588d78fed65a7ef425925f85bfb1fdd437234
+exit=0
+$ git diff --stat -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/tests metrix/e2/.gitignore
+exit=0
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python metrix/e2/run_e2.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --work /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 --skip-input d2_test_source
+[2026-12-06T11:07:31Z] the GPU trial record: committed and pushed 17745b64269531c00d9ab18998b90ff96c3e5a05
+[2026-12-06T11:07:31Z] GPU trial: PASS
+gpu-trial (smoke): PASS
+RESULT: PASS
+exit=0
+# The same command again in the used --work (a redo on the same work directory must be refused):
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python metrix/e2/run_e2.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --work /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 --skip-input d2_test_source
+[2026-12-06T11:07:34Z] GPU trial: IMPLEMENTATION_FAIL: the smoke --work /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 already holds a smoke repository: use a fresh --work
+gpu-trial (smoke): IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ git -C /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2/smoke_remote/leotree2020/OpenMythos.git log --oneline -3 metrix-e2
+17745b6 metrix: E2 SMOKE (not a result) GPU trial record (segment T; PASS)
+776607c SMOKE (not a result): frozen files
+exit=0
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -I -c import\ json\,sys\;\ r=json.load\(open\(sys.argv\[1\]\)\)\;\ print\(\'trial_record\ decision:\'\,\ json.dumps\(r\[\'decision\'\]\,\ sort_keys=True\)\[:600\]\)\;\ print\(\'parts:\'\,\ len\(r\[\'parts\'\]\)\,\ sorted\(r\[\'parts\'\]\)\[:40\]\ if\ isinstance\(r\[\'parts\'\]\,\ dict\)\ else\ \[p.get\(\'part\'\)\ for\ p\ in\ r\[\'parts\'\]\]\[:40\]\)\;\ print\(\'test_code_path:\'\,\ json.dumps\(r.get\(\'test_code_path\'\,\ \{\}\).get\(\'parts\'\)\)\,\ json.dumps\(r.get\(\'test_code_path\'\,\ \{\}\).get\(\'files\'\)\,\ sort_keys=True\)\) /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2/smoke_repo/metrix/e2/gpu_trial/trial_record.json
+trial_record decision: {"gpu_hours_cap": 0.5, "memory_bound_fraction": "4/5", "memory_measured": false, "note": "not evidence for any conclusion (E2 12 segment T)", "problems": [], "result": "PASS", "stop": null}
+parts: 147 ['base load', 'base load', 'check', 'check', 'forced save', 'full DEV evaluation', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'base load', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'training step', 'reload', 'check', 'check', 'forced save', 'full DEV evaluation', 'training step', 'training step', 'training step', 'training step']
+test_code_path: ["qa", "d1", "d2"] {"d1": "general_dev.jsonl", "d2": "d2_dev.jsonl", "qa": "dev_qa.jsonl"}
+exit=0

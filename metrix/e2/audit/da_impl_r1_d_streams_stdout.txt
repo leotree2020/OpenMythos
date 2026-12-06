@@ -1,0 +1,140 @@
+data-auditor impl r1 item D (training streams); host vm ; python 3.13.18 ; standard library, CPU only; no model, no TEST data
+repository HEAD 98d254d02605569577537b9a5763de4ecbce0018 ; staged tree 9237bfba7cc21ce11f3f073cb5ac4d9baeeac0d4
+
+== D0. protocol 5.3 self-check values from the stream rule
+  seed 101 F-rep1 draws at step 60 {count: facts}                                                  {1: 60, 0: 60}  == expected
+  seed 101 F-rep1 draws at step 120                                                                {1: 120}  == expected
+  seed 101 F-rep1 draws at step 240                                                                {2: 120}  == expected
+  seed 101 F-rep4 draws at steps 60/120/240/360                                                    [{2: 120}, {4: 120}, {8: 120}, {12: 120}]  == expected
+  seed 202 F-rep1 draws at step 60 {count: facts}                                                  {1: 60, 0: 60}  == expected
+  seed 202 F-rep1 draws at step 120                                                                {1: 120}  == expected
+  seed 202 F-rep1 draws at step 240                                                                {2: 120}  == expected
+  seed 202 F-rep4 draws at steps 60/120/240/360                                                    [{2: 120}, {4: 120}, {8: 120}, {12: 120}]  == expected
+  seed 303 F-rep1 draws at step 60 {count: facts}                                                  {1: 60, 0: 60}  == expected
+  seed 303 F-rep1 draws at step 120                                                                {1: 120}  == expected
+  seed 303 F-rep1 draws at step 240                                                                {2: 120}  == expected
+  seed 303 F-rep4 draws at steps 60/120/240/360                                                    [{2: 120}, {4: 120}, {8: 120}, {12: 120}]  == expected
+  seed 909 F-rep1 draws at step 60 {count: facts}                                                  {0: 60, 1: 60}  == expected
+  seed 909 F-rep1 draws at step 120                                                                {1: 120}  == expected
+  seed 909 F-rep1 draws at step 240                                                                {2: 120}  == expected
+  seed 909 F-rep4 draws at steps 60/120/240/360                                                    [{2: 120}, {4: 120}, {8: 120}, {12: 120}]  == expected
+  batch-1 facts drawn by all three seeds at step 60 (F-rep1)                                       18  == expected
+  F-rep1 batch-2 part: steps with a repeated row within 240 steps (101, 202, 303, 909)             [0, 0, 0, 1]  == expected
+
+== D1. normal: run records (clone b7b56481a77b07230230cdd0e593c7bebca674a8)
+  A-seq-101      seed 101 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  A-seq-202      seed 202 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  A-seq-303      seed 303 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+  A-stage1-101   seed 101 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 49], ['batch1', 115], ['batch1', 117], ['batch1', 98], ['batch1', 43], ['batch1', 88], ['batch1', 12], ['batch1', 70]]  -> all equal
+  A-stage1-202   seed 202 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 84], ['batch1', 15], ['batch1', 66], ['batch1', 0], ['batch1', 50], ['batch1', 110], ['batch1', 86], ['batch1', 46]]  -> all equal
+  A-stage1-303   seed 303 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 42], ['batch1', 119], ['batch1', 103], ['batch1', 9], ['batch1', 13], ['batch1', 23], ['batch1', 57], ['batch1', 4]]  -> all equal
+  F-cons-101     seed 101 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 17], ['batch1', 97], ['batch1', 18], ['batch1', 109], ['batch1', 89], ['batch1', 74], ['batch1', 84], ['batch1', 38]]  -> all equal
+  F-cons-202     seed 202 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 20], ['batch1', 27], ['batch1', 19], ['batch1', 44], ['batch1', 1], ['batch1', 88], ['batch1', 77], ['batch1', 76]]  -> all equal
+  F-cons-303     seed 303 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 35], ['batch1', 98], ['batch1', 40], ['batch1', 71], ['batch1', 72], ['batch1', 53], ['batch1', 57], ['batch1', 112]]  -> all equal
+  F-rep1-101     seed 101 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch1', 49]]  -> all equal
+  F-rep1-202     seed 202 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch1', 48]]  -> all equal
+  F-rep1-303     seed 303 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch1', 20]]  -> all equal
+  F-rep4-101     seed 101 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch1', 49], ['batch1', 18], ['batch1', 7], ['batch1', 45]]  -> all equal
+  F-rep4-202     seed 202 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch1', 48], ['batch1', 96], ['batch1', 93], ['batch1', 45]]  -> all equal
+  F-rep4-303     seed 303 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch1', 20], ['batch1', 18], ['batch1', 116], ['batch1', 119]]  -> all equal
+  F-seq-101      seed 101 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  F-seq-202      seed 202 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  F-seq-303      seed 303 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+  F-stage1-101   seed 101 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 49], ['batch1', 115], ['batch1', 117], ['batch1', 98], ['batch1', 43], ['batch1', 88], ['batch1', 12], ['batch1', 70]]  -> all equal
+  F-stage1-202   seed 202 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 84], ['batch1', 15], ['batch1', 66], ['batch1', 0], ['batch1', 50], ['batch1', 110], ['batch1', 86], ['batch1', 46]]  -> all equal
+  F-stage1-303   seed 303 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 42], ['batch1', 119], ['batch1', 103], ['batch1', 9], ['batch1', 13], ['batch1', 23], ['batch1', 57], ['batch1', 4]]  -> all equal
+  Z-101          seed 101 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  Z-202          seed 202 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  Z-303          seed 303 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+
+== D3. normal: selection_freeze_record draws
+  normal freeze draws = F-rep1 run draws (seeds ['101', '202', '303'])                             {'101': {'E2-L-capital-nat-01': 1, 'E2-L-capital-nat-03': 0, 'E2-L-capital-nat-05': 0, 'E2...  == expected
+  seed 101: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+  seed 202: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+  seed 303: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+
+== D2. normal: GPU-trial runs (seed 909)
+  normal trial seed                                                                                909  == expected
+  trial-A-seq        A-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-A-stage1     A-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-cons       F-cons.stage3  steps  12  first step rows [['batch1', 109], ['batch1', 33], ['batch1', 12], ['batch1', 52], ['batch1', 24], ['batch1', 72], ['batch1', 60], ['batch1', 38]]  -> all equal
+  trial-F-rep1       F-rep1.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch1', 117]]  -> all equal
+  trial-F-rep4       F-rep4.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch1', 117], ['batch1', 64], ['batch1', 13], ['batch1', 73]]  -> all equal
+  trial-F-seq        F-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-F-stage1     F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-stage1-E1  F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-Z            Z              steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+
+== D1. declined: run records (clone c66246a169926e889a0f359148bf3e85795a2800)
+  A-seq-101      seed 101 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  A-seq-202      seed 202 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  A-seq-303      seed 303 A-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+  A-stage1-101   seed 101 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 49], ['batch1', 115], ['batch1', 117], ['batch1', 98], ['batch1', 43], ['batch1', 88], ['batch1', 12], ['batch1', 70]]  -> all equal
+  A-stage1-202   seed 202 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 84], ['batch1', 15], ['batch1', 66], ['batch1', 0], ['batch1', 50], ['batch1', 110], ['batch1', 86], ['batch1', 46]]  -> all equal
+  A-stage1-303   seed 303 A-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 42], ['batch1', 119], ['batch1', 103], ['batch1', 9], ['batch1', 13], ['batch1', 23], ['batch1', 57], ['batch1', 4]]  -> all equal
+  F-cons-101     seed 101 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 17], ['batch1', 97], ['batch1', 18], ['batch1', 109], ['batch1', 89], ['batch1', 74], ['batch1', 84], ['batch1', 38]]  -> all equal
+  F-cons-202     seed 202 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 20], ['batch1', 27], ['batch1', 19], ['batch1', 44], ['batch1', 1], ['batch1', 88], ['batch1', 77], ['batch1', 76]]  -> all equal
+  F-cons-303     seed 303 F-cons.stage3  parts [('stage3', 8)]                    steps  12  first step rows [['batch1', 35], ['batch1', 98], ['batch1', 40], ['batch1', 71], ['batch1', 72], ['batch1', 53], ['batch1', 57], ['batch1', 112]]  -> all equal
+  F-rep1-101     seed 101 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch1', 49]]  -> all equal
+  F-rep1-202     seed 202 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch1', 48]]  -> all equal
+  F-rep1-303     seed 303 F-rep1.stage2  parts [('stage2', 7), ('replay', 1)]     steps  24  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch1', 20]]  -> all equal
+  F-rep4-101     seed 101 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch1', 49], ['batch1', 18], ['batch1', 7], ['batch1', 45]]  -> all equal
+  F-rep4-202     seed 202 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch1', 48], ['batch1', 96], ['batch1', 93], ['batch1', 45]]  -> all equal
+  F-rep4-303     seed 303 F-rep4.stage2  parts [('stage2', 4), ('replay', 4)]     steps  27  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch1', 20], ['batch1', 18], ['batch1', 116], ['batch1', 119]]  -> all equal
+  F-seq-101      seed 101 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  F-seq-202      seed 202 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  F-seq-303      seed 303 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+  F-stage1-101   seed 101 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 49], ['batch1', 115], ['batch1', 117], ['batch1', 98], ['batch1', 43], ['batch1', 88], ['batch1', 12], ['batch1', 70]]  -> all equal
+  F-stage1-202   seed 202 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 84], ['batch1', 15], ['batch1', 66], ['batch1', 0], ['batch1', 50], ['batch1', 110], ['batch1', 86], ['batch1', 46]]  -> all equal
+  F-stage1-303   seed 303 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 42], ['batch1', 119], ['batch1', 103], ['batch1', 9], ['batch1', 13], ['batch1', 23], ['batch1', 57], ['batch1', 4]]  -> all equal
+  Z-101          seed 101 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  Z-202          seed 202 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  Z-303          seed 303 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+
+== D3. declined: selection_freeze_record draws
+  declined freeze draws = F-rep1 run draws (seeds ['101', '202', '303'])                           {'101': {'E2-L-capital-nat-01': 1, 'E2-L-capital-nat-03': 0, 'E2-L-capital-nat-05': 0, 'E2...  == expected
+  seed 101: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+  seed 202: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+  seed 303: F-rep1 draws distribution {count: facts} {0: 96, 1: 24}
+
+== D2. declined: GPU-trial runs (seed 909)
+  declined trial seed                                                                              909  == expected
+  trial-A-seq        A-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-A-stage1     A-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-cons       F-cons.stage3  steps  12  first step rows [['batch1', 109], ['batch1', 33], ['batch1', 12], ['batch1', 52], ['batch1', 24], ['batch1', 72], ['batch1', 60], ['batch1', 38]]  -> all equal
+  trial-F-rep1       F-rep1.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch1', 117]]  -> all equal
+  trial-F-rep4       F-rep4.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch1', 117], ['batch1', 64], ['batch1', 13], ['batch1', 73]]  -> all equal
+  trial-F-seq        F-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-F-stage1     F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-stage1-E1  F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-Z            Z              steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+
+== D1. no_forgetting: run records (clone 2af8f4d1c58f56240888336fb5d7b62ceb98d496)
+  F-seq-101      seed 101 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  F-seq-202      seed 202 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  F-seq-303      seed 303 F-seq.stage2   parts [('stage2', 8)]                    steps  21  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+  F-stage1-101   seed 101 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 49], ['batch1', 115], ['batch1', 117], ['batch1', 98], ['batch1', 43], ['batch1', 88], ['batch1', 12], ['batch1', 70]]  -> all equal
+  F-stage1-202   seed 202 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 84], ['batch1', 15], ['batch1', 66], ['batch1', 0], ['batch1', 50], ['batch1', 110], ['batch1', 86], ['batch1', 46]]  -> all equal
+  F-stage1-303   seed 303 F-stage1       parts [('stage1', 8)]                    steps  33  first step rows [['batch1', 42], ['batch1', 119], ['batch1', 103], ['batch1', 9], ['batch1', 13], ['batch1', 23], ['batch1', 57], ['batch1', 4]]  -> all equal
+  Z-101          seed 101 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 50], ['batch2', 100], ['batch2', 42], ['batch2', 93], ['batch2', 95], ['batch2', 34], ['batch2', 58], ['batch2', 103]]  -> all equal
+  Z-202          seed 202 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 117], ['batch2', 69], ['batch2', 0], ['batch2', 101], ['batch2', 44], ['batch2', 26], ['batch2', 3], ['batch2', 25]]  -> all equal
+  Z-303          seed 303 Z              parts [('stage2', 8)]                    steps  30  first step rows [['batch2', 103], ['batch2', 99], ['batch2', 108], ['batch2', 89], ['batch2', 0], ['batch2', 74], ['batch2', 38], ['batch2', 30]]  -> all equal
+
+== D3. no_forgetting: selection_freeze_record draws
+  no_forgetting freeze draws = F-rep1 run draws (seeds [])                                         {}  == expected
+
+== D2. no_forgetting: GPU-trial runs (seed 909)
+  no_forgetting trial seed                                                                         909  == expected
+  trial-A-seq        A-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-A-stage1     A-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-cons       F-cons.stage3  steps  12  first step rows [['batch1', 109], ['batch1', 33], ['batch1', 12], ['batch1', 52], ['batch1', 24], ['batch1', 72], ['batch1', 60], ['batch1', 38]]  -> all equal
+  trial-F-rep1       F-rep1.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch1', 117]]  -> all equal
+  trial-F-rep4       F-rep4.stage2  steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch1', 117], ['batch1', 64], ['batch1', 13], ['batch1', 73]]  -> all equal
+  trial-F-seq        F-seq.stage2   steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+  trial-F-stage1     F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-F-stage1-E1  F-stage1       steps  12  first step rows [['batch1', 8], ['batch1', 55], ['batch1', 19], ['batch1', 25], ['batch1', 34], ['batch1', 67], ['batch1', 18], ['batch1', 44]]  -> all equal
+  trial-Z            Z              steps  12  first step rows [['batch2', 6], ['batch2', 38], ['batch2', 84], ['batch2', 25], ['batch2', 0], ['batch2', 48], ['batch2', 102], ['batch2', 20]]  -> all equal
+
+  logged steps checked 1782 ; comparisons 765 ; mismatches 0
+
+ITEM D RESULT: ALL EQUAL

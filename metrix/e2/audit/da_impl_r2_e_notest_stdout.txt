@@ -1,0 +1,117 @@
+data-auditor impl r2 item E (no TEST); host vm ; python 3.13.18 ; standard library, CPU only; no model, no TEST data
+repository HEAD 98d254d02605569577537b9a5763de4ecbce0018 ; staged tree 6675008bbb461014453ef00e3df49af5c4f86c77
+
+== E1. TEST data file names in the work directories and the clones
+  $ find /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal                   []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/drills_r2/declined \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/drills_r2/declined                 []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/drills_r2/no_forgetting \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/drills_r2/no_forgetting            []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/smoke_r2 \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/smoke_r2                           []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2                        []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/da_impl_r2/clones \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST data files under /tmp/claude-0/s/126974184287/scratchpad/da_impl_r2/clones                  []  == expected
+  /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal/data holds only the 10 non-TEST files + LABEL.txt ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_...  == expected
+  /tmp/claude-0/s/126974184287/scratchpad/drills_r2/declined/data holds only the 10 non-TEST files + LABEL.txt ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_...  == expected
+  /tmp/claude-0/s/126974184287/scratchpad/drills_r2/no_forgetting/data holds only the 10 non-TEST files + LABEL.txt ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_...  == expected
+  /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/data holds only the 10 non-TEST files + LABEL.txt ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_...  == expected
+
+== E2. MMLU test parquet and model weights
+  $ find /tmp/claude-0/s/126974184287/scratchpad/inputs -type f -not -path '*/.cache/*' | sort
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/d2_source/all/validation-00000-of-00001.parquet
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/parcae_tokenizer/tokenizer.json
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/qwen_model/config.json
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/qwen_tokenizer/merges.txt
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/qwen_tokenizer/tokenizer.json
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/qwen_tokenizer/tokenizer_config.json
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/qwen_tokenizer/vocab.json
+    (exit 0, 8 lines)
+  input files (outside .cache)                                                                     ['anchor_source/data/sample-100BT/train/shard_00000.parquet', 'd2_source/all/validation-00000-of-00001.parquet...  == expected
+  $ find / -xdev \( -path /proc -o -path /sys -o -path '*/site-packages' \) -prune -o -type f -name '*.parquet' -print 2>/dev/null | sort
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet
+    /tmp/claude-0/s/126974184287/scratchpad/inputs/d2_source/all/validation-00000-of-00001.parquet
+    (exit 0, 2 lines)
+  parquet files on this file system (outside Python site-packages) named test* or in a directory test/ []  == expected
+  parquet files outside site-packages: only the anchor shard and MMLU all/validation copies        ['shard_00000.parquet', 'validation-00000-of-00001.parquet']  == expected
+  $ find / -xdev \( -path /proc -o -path /sys \) -prune -o -type f -name '*.parquet' -path '*/site-packages/*' -print 2>/dev/null | sed 's#.*/site-packages/##' | sort
+    pyarrow/tests/data/parquet/v0.7.1.all-named-index.parquet
+    pyarrow/tests/data/parquet/v0.7.1.column-metadata-handling.parquet
+    pyarrow/tests/data/parquet/v0.7.1.parquet
+    pyarrow/tests/data/parquet/v0.7.1.some-named-index.parquet
+    (exit 0, 4 lines)
+  parquet files inside site-packages are library test fixtures (pyarrow/tests/...), not MMLU       []  == expected
+  $ find /tmp/claude-0/s/126974184287/scratchpad/inputs -type f \( -name '*.safetensors' -o -name '*.bin' -o -name '*.pt' -o -name '*.pth' \) -print
+    (exit 0, 0 lines)
+  model weight files in the inputs                                                                 []  == expected
+
+== E3. input_skip (E2-I13)
+  E2-I13 entry (text of interpretations.py, staged): {"id": "E2-I13", "status": PENDING, "where": "data.check_inputs (skip), pipeline.Run, smoke report",
+     "protocol": "E2 0 (MMLU all/test parquet: 第 10 步之前只允许求 sha256 与读文件尾的行数)",
+     "text": "The CPU smoke test and the scenario tests run without the MMLU test parquet (it is neither downloaded nor read on the CPU host); in smoke mode only, data.check_inputs skips the input key d2_test_source and the smoke records that name the inputs record the skip in their field input_skip (the data-auditor, work commit 1 round 1: not under the word 'deviation'). Formal mode refuses any skip.",
+     "reason": "The Owner's task forbids reading any TEST on the CPU host; the file is a TEST source."}
+  records with input_skip: 31 ; distinct values:
+      24 x ["d2_test_source"]
+       7 x {"note": "E2-I13: smoke only", "skipped": ["d2_test_source"]}
+  input_skip values other than d2_test_source, or in a non-smoke record                            []  == expected
+  normal step1_record input_skip                                                                   {'note': 'E2-I13: smoke only', 'skipped': ['d2_test_source']}  == expected
+  normal step1_record data_generation.input_sha256.d2_test_source (not hashed, not read)           None  == expected
+  declined step1_record input_skip                                                                 {'note': 'E2-I13: smoke only', 'skipped': ['d2_test_source']}  == expected
+  declined step1_record data_generation.input_sha256.d2_test_source (not hashed, not read)         None  == expected
+  no_forgetting step1_record input_skip                                                            {'note': 'E2-I13: smoke only', 'skipped': ['d2_test_source']}  == expected
+  no_forgetting step1_record data_generation.input_sha256.d2_test_source (not hashed, not read)    None  == expected
+  reports/impl/wc1_smoke.txt:13: $ (time PYTHONPATH= $S/venv/bin/python metrix/e2/run_e2.py smoke --eval-units 2 --inputs $S/inputs --work $S/smoke_r2 --skip-input d2_test_source) > $S/smoke_r2.log 2>&1
+  reports/impl/wc1_gpu_trial_smoke.txt:11: $ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python metrix/e2/run_e2.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --work /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 --skip-input d2_test_source
+  reports/impl/wc1_gpu_trial_smoke.txt:18: $ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python metrix/e2/run_e2.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --work /tmp/claude-0/s/126974184287/scratchpad/gt_smoke_r2 --skip-input d2_test_source
+  --skip-input only in smoke commands ('run_e2.py smoke' or 'gpu-trial --smoke')                   []  == expected
+  E2-I13 text names the field input_skip (round-1 wording observation)                             True  == expected
+  records naming the inputs (key input_sha256): 7
+  records naming the inputs without an input_skip field                                            []  == expected
+
+== E4. the synthetic TEST stage (normal) holds no TEST content
+  st10_record label / synthetic: SMOKE — NOT A RESULT / SYNTHETIC — made-up per-unit values of the smoke test (the E2 message, part C5); no TEST data exists or was read; not a result
+  st10_record synthetic_units: sha256 of the synthetic unit lists, not of TEST files
+  st10 files test_qa.jsonl = sha256(canonical JSONL of the N QA units {fact_id, template_id})      5e7ee118392e05f4d188e2f71c2f8f5c073526738844d1893a7845eaa4c4587d  == expected
+  st10 files general_test.jsonl = sha256(canonical JSONL of the N D1 units {domain, doc_id, n_w})  a739a1ab133c65c5c98be11033c320dd72695ac0dc0b929fa2bc7dae6f0d69e3  == expected
+  st10 files d2_test.jsonl = sha256(canonical JSONL of the N D2 units {item})                      fbeccfd7a2f4139c00a19e7a7d7cc37ebd3dad635ae42db0303c2945e05744f9  == expected
+  QA unit keys (no question text)                                                                  ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']  == expected
+  QA units = each fact x the v1b TEST templates of its relation (template ids only)                [{'fact_id': 'E2-L-capital-nat-01', 'template_id': 'capital.TEST.1'}, {'fact_id': 'E2-L-capital-nat-01', 'temp...  == expected
+  test_details labels (label, synthetic prefix)                                                    [('SMOKE — NOT A RESULT', 'SYNTHETIC')]  == expected
+  trial test_code_path files (DEV files in place of TEST files)                                    {'d1': 'general_dev.jsonl', 'd2': 'd2_dev.jsonl', 'qa': 'dev_qa.jsonl'}  == expected
+
+== E6. the smoke's TEST-generator refusal wrote neither --out nor the stop file
+  declined clone: no smoke report (last pushed commit is the drill input)
+  no_forgetting clone smoke/smoke_report.json: no refusals (stop ST25 before step 10; steps 10-11 not run)
+  no_forgetting: a smoke report without refusals has a stop before step 10                         ST25  == expected
+  reports/impl/wc1_smoke/smoke_report.json: returncode 1, reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code (', --out /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/step10_refused_out, --stop-record /tmp/claude-0/s/126974184287/scratchpad/smoke_r2/step10_refused_stop.json
+  reports/impl/wc1_smoke/smoke_report.json: refused / out_exists / stop_record_exists              (True, False, False)  == expected
+  reports/impl/wc1_smoke/smoke_report.json: command has --out and --stop-record (the stop record is required) (True, True)  == expected
+  reports/impl/wc1_smoke/smoke_report.json: returncode != 0, stdout RESULT: FAIL                   (True, 'RESULT: FAIL')  == expected
+  reports/impl/wc1_smoke/smoke_report.json: --out and --stop-record paths absent on disk now       (False, False)  == expected
+  normal clone smoke/smoke_report.json: returncode 1, reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code (', --out /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal/step10_refused_out, --stop-record /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal/step10_refused_stop.json
+  normal clone smoke/smoke_report.json: refused / out_exists / stop_record_exists                  (True, False, False)  == expected
+  normal clone smoke/smoke_report.json: command has --out and --stop-record (the stop record is required) (True, True)  == expected
+  normal clone smoke/smoke_report.json: returncode != 0, stdout RESULT: FAIL                       (True, 'RESULT: FAIL')  == expected
+  normal clone smoke/smoke_report.json: --out and --stop-record paths absent on disk now           (False, False)  == expected
+  normal clone experiment_record_steps10-12_20261206T103111Z.json Actual.smoke_refusals: returncode 1, reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code (', --out /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal/step10_refused_out, --stop-record /tmp/claude-0/s/126974184287/scratchpad/drills_r2/normal/step10_refused_stop.json
+  normal clone experiment_record_steps10-12_20261206T103111Z.json Actual.smoke_refusals: refused / out_exists / stop_record_exists (True, False, False)  == expected
+  normal clone experiment_record_steps10-12_20261206T103111Z.json Actual.smoke_refusals: command has --out and --stop-record (the stop record is required) (True, True)  == expected
+  normal clone experiment_record_steps10-12_20261206T103111Z.json Actual.smoke_refusals: returncode != 0, stdout RESULT: FAIL (True, 'RESULT: FAIL')  == expected
+  normal clone experiment_record_steps10-12_20261206T103111Z.json Actual.smoke_refusals: --out and --stop-record paths absent on disk now (False, False)  == expected
+
+== E5. eval_sets.jsonl rows by prefix only
+  row counts by prefix: {'books/dev': 100, 'books/test': 200, 'c4/dev': 100, 'c4/test': 200, 'fineweb/dev': 100, 'fineweb/test': 200, 'wikitext/dev': 100, 'wikitext/test': 200}
+  prefix counts = step1_record data_generation.eval_sets_rows_by_domain_split                      {'fineweb/dev': 100, 'c4/dev': 100, 'wikitext/dev': 100, 'books/dev': 100, 'fineweb/test': 200, 'c4/test': 200...  == expected
+
+  comparisons 46 ; mismatches 0
+
+ITEM E RESULT: ALL EQUAL
