@@ -225,3 +225,59 @@ data-auditor 第 2 轮结论 PASS(A–E 全部一致,三个演练不一致 0、�
 其中以证据处理的 2 条(RL-m10、RL-X7),无需处理的 1 条(RL-m14);其余 21 条未修或如实报告。
 
 此前登记、由本补丁解决的:IM-M2 = IM2-M1(E2-I7:裁决为 (a) 并实现)、IM2-m1(E2-I4 的文字按代码改写)、IM2-m2(NOT_REACHED 比较的 DEV 值改为在标记之前核对,B 1)。仍未解决的:IM2-m3 = IM2-DA-o1 = RL-m11(有不可比较做法时的端到端 TEST 路径没有在冒烟或演练中执行)。
+
+## 7. 试跑显存补丁(Owner 消息 `tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md`;工作提交 `a6cac7307d1147d37544e90de76796ad8aea61f8`)
+
+- **审查对象:** 暂存树 `33f2fb4699b39115e15fea97589f1394bff79929`。
+- **原文:**
+  - `reviews/tree-33f2fb4699b3/code-reviewer_r1.md`(PASS:BLOCKER 0、MAJOR 0、MINOR 9);
+  - `reviews/tree-33f2fb4699b3/data-auditor_r1.md`(PASS:A–E 五项全部一致;说明 4 条)。
+- **处理规则:** Owner 消息 C 部分第 5 项,只修 BLOCKER 与实质性 MAJOR,其余登记。本节的摘要不替代原文。
+- **报告:** `reports/TRIAL_MEMORY_PATCH_REPORT.md`。
+
+### 7.1 code-reviewer 第 1 轮(9 条 MINOR;编号按原文的出现顺序)
+
+| 编号 | 原文位置 | 摘要 | 处理 |
+|---|---|---|---|
+| TM-m1 | `pipeline.py:1279`;`train.py:382、389、174-175` | 预检评测窗口的 `memory_reserved_at_start` 不在评测真正开始时读取:它是检查事件末尾重置峰值计数器时的值,之后还有两次清缓存。只是记录字段,不影响判定 | 代码未改;字段含义(重置时的值)写进 RUNBOOK 第 5.2 节与报告 |
+| TM-m2 | `train.py:189-205`;`compute.py:213-222` | 两处写法不一致:`_memory_end` 总写这个键(可为 None),`memory_peaks` 在 None 时省略它;`_memory_start` 另读了一次 `memory_reserved`,与 `compute.memory_reserved` 重复。CUDA 上两处都有值,没有影响 | 未修 |
+| TM-m3 | `tests/test_trial_memory.py:308-314` | 测试 (3) 对预检窗口只直接调用 `CP.memory_peaks`,没有经过 `Run.reset_peaks`、`preflight_probe` 的 `start`、`step2` 的传参;这段接线在上 GPU 之前从未带着非 None 的值跑过。B 3 不在 C 1 的测试要求之内 | 未修;报告写明(重做试跑与预检的记录是首次实测) |
+| TM-m4 | `tests/test_trial_memory.py:263、271` | `FakeCuda.resets` 只递增、从不断言,是死字段 | 未修 |
+| TM-m5 | `evaluate.py:150-151` | `next_token_logprobs` 的说明写着 `tests/test_evaluate.py`;E2 没有这个文件,它在 `metrix/e1-v1b/tests/`(以及 `e1-v1/tests/`) | 未修(说明文字) |
+| TM-m6 | `reports/trial_memory/diag_batch_load.py:22`;`excess_check.py:30-31`;`st11_margin.py:65-66` | 诊断脚本硬编码了词表大小、k 与正式集合的规模;这些数与诊断输出的条数一致,结论不受影响 | 未修 |
+| TM-m7 | `reports/trial_memory/diag_batch_load.py:94-99` | v1b 一侧的替换函数去掉了 v1b `check_inputs` 对输入键集合的核对(其余输入照常哈希);只是诊断脚本 | 未修 |
+| TM-m8 | `tests/test_trial_memory.py:233-254`;`compare_a35dff1_smoke_model.py` | 逐元素相等只在 CPU 上做;CPU 上 `release_device_cache` 是空操作,所以这项比较能检出批次、顺序、padding、dtype、公式的改变,但回答不了「CUDA 上逐批 `empty_cache` 是否改变数值」。按 Owner 的指定(CPU 冒烟模型)。重做试跑中 E1、Z (ii) 是 GPU 上的间接守卫 | 未修;报告写明这一局限 |
+| TM-m9 | `reviews/tree-33f2fb4699b3/code_subtrees.txt` | 没有「a35dff1 与 HEAD 的 `src` 相同」的原始输出 | **已补证据**:`reviews/tree-33f2fb4699b3/a35dff1_src_identity.txt`(a35dff1、试跑的 a102bd4、HEAD 8455bae 的 `src`、`run_e2.py`、`tests` 子树哈希相同,`git diff --stat` 为空;试跑记录的 `code_commit` 为 a102bd4) |
+
+### 7.2 data-auditor 第 1 轮的说明(结论 PASS;不计入一致性判断)
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| TM-DA-o1 | `data-auditor_r1.md`(说明) | auditor 自己的脚本有两处 bug,修好后才做最终运行,提交的 stdout 都来自修好的版本:<br>- 脚本 C 第一次把 `Trial.base` 与 `D.generate` 误判为前向调用;<br>- 脚本 DE 第一次的路径归一化漏掉了 venv 与 inputs | 如实报告 |
+| TM-DA-o2 | 同上 | 只在 CUDA 上执行的分支(`empty_cache` 与 `memory_reserved` 的记录)在 CPU 上返回 None,只做了静态核对 | 同 TM-m3、TM-m8:重做试跑是第一次实测 |
+| TM-DA-o3 | 同上 | TEST-code-path 的 reserved 为 62.20 GB,在线下,但比 v1b 多 26.7 GB;它同样经过 `_score_parts`,在补丁范围之内 | 无需处理;报告第 11 节列出预计值 |
+| TM-DA-o4 | 同上 | 冒烟中两条 TEST 命令在补丁前后都在第一道守卫(代码未提交)处被拒绝;更深的 TEST 闸门没有变,是静态核对的结论 | 如实报告。已提交的代码上,两条命令被下一道守卫拒绝(`selection_freeze_record.json` 未提交;`reports/trial_memory/committed_test_refusal.txt`) |
+
+### 7.3 Executor 自己发现的出入
+
+| 编号 | 内容 | 处理 |
+|---|---|---|
+| TM-X1 | `RUNBOOK_A100_E2.md` 的改动在审查之前就写好了。审查期间它放在仓库之外,使被审查的树保持干净;文档提交时用 `cp` 放回 | 如实报告(`reports/trial_memory/docs_runbook.txt` 的开头) |
+| TM-X2 | 冒烟运行时所在的树 `ae86561e…`,其 `tests/` 子树与被审查的树不同:之后 `tests/test_trial_memory.py` 的 trial_target 测试加了打印。`src/` 与 `run_e2.py` 相同,冒烟也不运行测试 | 如实报告(`reviews/tree-33f2fb4699b3/code_subtrees.txt`) |
+| TM-X3 | 诊断与比较脚本的第一版各有一处错误,都在修正后才做记录的运行:<br>- `excess_check.py` 取的是缓存估计最大的部分,不是 allocated 峰值所在的部分,所以 v1b 对不上;<br>- `compare_a35dff1_smoke_model.py` 对 E2 不使用的 S 映射报 KeyError | 如实报告 |
+| TM-X4 | 工作提交与文档提交的推送输出没有重定向到文件。`reports/pushes/trialmem_wc_push.txt`、`trialmem_docs_push.txt` 是照抄会话中打印的输出 | 如实报告 |
+
+### 7.4 合计
+
+| 来源 | 条数 | 其中提请 Review Gate 注意 |
+|---|---|---|
+| 7.1 code-reviewer 第 1 轮(TM-m1 至 m9) | 9 | 2(TM-m3、TM-m8;Executor 的意见:不需要在重做之前处理,报告第 14 节) |
+| 7.2 data-auditor 第 1 轮的说明(TM-DA-o1 至 o4) | 4 | — |
+| 7.3 Executor 自己发现的出入(TM-X1 至 X4) | 4 | — |
+| 合计 | **17** | **2** |
+
+各条的处理:
+- 以证据处理的 1 条:TM-m9。
+- 写进文档的 1 条:TM-m1,写在 RUNBOOK 第 5.2 节。
+- 无需处理的 1 条:TM-DA-o3。
+- 其余 14 条未修,或如实报告。
