@@ -18,17 +18,14 @@ Metrix 是独立子项目。根目录 `CLAUDE.md`(Mythos 宪章 v2.0)第 1 节�
 
 ## 2. 当前阶段
 
-- E1 Pilot,状态:E1-PILOT 已完成：PASS（PIPELINE_QUALIFIED），2026-11-28；结果见 metrix/e1-pilot/reports/PILOT_FINAL_REPORT.md（出处：Review Gate 裁决，Owner 批准，2026-11-28；原因：正式运行与报告完成；作用范围：永久）
-- 分支:metrix-e1-pilot-protocol-v1
-- 基线:leotree2020/OpenMythos mythos-idea-thermo-v1 @ 61d3c76705b28cc2ee334abc5bf1baaac4fc30dc
-- 模型:Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
-- 工作目录:metrix/e1-pilot/。metrix/ 以外只允许:根目录 CLAUDE.md 第 6 节、.claude/agents/ 下的两个 subagent 文件。
+- E1-V1B 已结束（最终状态 PASS，2026-12-06）；E2 准备中。（出处：Owner 批准，2026-12-06 10:34 JST（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
 
 ## 3. 硬性禁止(收到 PROTOCOL_FROZEN 之前)
 
 - 不训练、不评测、不生成或读取 TEST 数据。
 - 不在 CPU 环境加载真实模型权重。CPU 只做模板、tokenizer、哈希、泄漏检查,以及用随机初始化的同构小模型做冒烟测试。
 - 汇报时写明实际运行环境(主机名或环境类型),不要笼统称为「本地」。
+- 第 11 节 b 款的 SANDBOX 是本节「PROTOCOL_FROZEN 之前不训练、不评测」的唯一例外；「不生成 TEST」没有例外。（出处：Owner 批准，2026-12-06 10:34 JST（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
 
 ## 4. 算力
 
@@ -37,7 +34,7 @@ Metrix 是独立子项目。根目录 `CLAUDE.md`(Mythos 宪章 v2.0)第 1 节�
 
 ## 5. 自动审查循环
 
-1. 每次提交前调用 `code-reviewer`。
+1. 每次提交前调用 `code-reviewer`，范围按第 11 节 c 款。（出处：Owner 批准，2026-12-06 10:34 JST（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
 2. 改动涉及数据、split、候选集、打分或评测代码时,再调用 `data-auditor`。
 3. 任一结论为 BLOCK:修复后重新调用。不得跳过审查,不得改写或摘要替代审查原文。
 4. 连续 3 轮未 PASS:停止,提交当前状态与全部审查原始输出,等待 Review Gate。
@@ -74,3 +71,12 @@ PROTOCOL_FROZEN 的发出与修改、租用 GPU、生成或评测 TEST、删除�
 - `code-reviewer`:已验证（2026-11-21 盲测 3/3 检出、0 误报；每类仅 1 个样本，PASS 仍须附原始输出）。
 - `data-auditor`:「待验证」。2026-11-21 的盲测只测了 code-reviewer;埋入已知 bug 的检出率测试通过前,其 PASS 仅作参考。
 - 以上两条的出处：Review Gate 第 5 轮裁决。（出处：Review Gate 第 6 轮裁决，Owner 批准，本阶段，2026-11-22 03:25:59 UTC）
+
+## 11. 提速规则与 SANDBOX
+
+（出处：Owner 批准的提速四条，2026-12-05 16:53 JST；写入本文件经 Owner 2026-12-06 10:34 JST 批准（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
+
+- a. E1 到 E1-V1B 为止，不再修改；之后的阶段从 E2 开始。
+- b. SANDBOX（探索实验）：目录 metrix/sandbox/<编号>/；不写协议，不送审查；单次 GPU 时间以 60 分钟为限，由脚本强制；只用 TRAIN 与 DEV，任何时候都不生成、不读取 TEST；不修改任何已冻结的文件与已有的结果记录；结果不参与任何 Gate，不进入任何正式结论，只用于决定是否、怎样做正式实验；每个输出文件的开头写明「SANDBOX：不是证据」；每次 SANDBOX 须有 Owner 的批准原文入库（metrix/sandbox/<编号>/OWNER_MESSAGE.md）之后才可运行。
+- c. 审查范围：只有影响数据、split、候选集、指标、门槛、打分、统计或可复现性的代码改动才送 code-reviewer 与 data-auditor；纯文档、证据提交、报告与 SANDBOX 不送审。
+- d. 指令形式：给 Executor 的指令写成可独立跑完的一整段任务，中间只在指令写明的停点停下。
