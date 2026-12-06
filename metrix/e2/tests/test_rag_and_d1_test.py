@@ -12,9 +12,14 @@
             the termination check's layout checks of the ST10 record and the TEST result hold; a window triggering L8
             and L6 is recorded as L8;
         (2) a domain with fewer than 60 kept windows: ST10 (BLOCKED) with the per-domain values in the stop, written
-            by test_data.write_stop_record into the stop file the pipeline's experiment record reads.
+            by test_data.write_stop_record into the stop file the pipeline's experiment record reads; E2-I7 reading
+            (a) (implementation-ruling patch part A item 3, C item 1): the st10 record of that stop
+            (testgate.st10_stop_record) holds only the stop and the per-domain values -- no TEST text, no hash -- and
+            passes the termination check's layout check of that record (termination.st10_stop_problems), which
+            flags any other field. (The commit, the push and the refusal of a second generation: test_testgate.py.)
 """
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -26,6 +31,7 @@ from metrix_e2 import mode as M
 from metrix_e2 import rag as RG
 from metrix_e2 import termination as TM
 from metrix_e2 import test_data as TD
+from metrix_e2 import testgate as TG
 from metrix_e2.errors import ImplementationFail
 
 # ------------------------------------------------------------------------------------------------ RAG
@@ -138,6 +144,23 @@ def test_d1_test_domain_below_60_kept_is_st10(contract, tmp_path):
     s = json.loads(stop_file.read_text(encoding="utf-8"))
     assert (s["kind"], s["code"], s["status"]) == ("test_generate_stop", "ST10", "BLOCKED")
     assert s["d1_test"]["domains"][doms[1]]["excluded_positions"] == list(range(first, first + 16))
+    # E2-I7 (a): the st10 record of this stop holds only the stop and the per-domain values
+    assert TG.is_d1_test_stop(e)
+    rec = TG.st10_stop_record(contract, e)
+    assert sorted(rec) == ["d1_test", "stop"] and sorted(rec["d1_test"]) == ["domains"]
+    assert rec["stop"] == {"code": "ST10", "reason": str(e)[len("ST10 -> BLOCKED: "):]}
+    assert rec["d1_test"]["domains"] == e.info["domains"]
+    assert all(sorted(v) == sorted(TG.D1_TEST_DOMAIN_KEYS) for v in rec["d1_test"]["domains"].values())
+    text = json.dumps(rec)
+    assert "made up window" not in text and " ".join(ANCHOR.split()[:13]) not in text
+    assert not re.search(r"[0-9a-f]{40}", text)
+    stop = {"code": "ST10", "step": 10, "status": "BLOCKED"}
+    records = [{"file": "results/experiment_record_steps10-12.json", "actual": {},
+                "stop": dict(stop, d1_test=s["d1_test"])}]
+    assert TM.st10_stop_problems(rec, contract, stop, records) == []
+    assert any("only ['d1_test', 'stop'] are allowed" in p["problem"]
+               for p in TM.st10_stop_problems(dict(rec, files={}), contract, stop, records))
+    assert any("not ST10 at step 10" in p["problem"] for p in TM.st10_stop_problems(rec, contract, None, records))
     # 60 kept is enough: 15 hits leave 60
     kept, info = core(contract, {k: v for k, v in marks.items() if k[1] < first + 15})
     assert info["domains"][doms[1]]["kept"] == 60

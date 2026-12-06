@@ -16,6 +16,12 @@ presence and layouts:
     or L6 each), kept + excluded = rows; exclusions.D1 equals d1_test's excluded counts; the data-auditor's
     audit/st10_test_counts.json holds its L6 and L8 counts (D1, D2) for the TEST files the ST10 record names (V1-I24
     kept);
+  - the st10 record of the ST10 of the D1 TEST exclusion (E2-I7 reading (a), implementation-ruling patch part A
+    item 3; st10_stop_problems): only {"stop": {code ST10, reason}, "d1_test": {"domains"}} with per domain the rows
+    (75), kept, excluded and the excluded positions and reasons (no TEST file, no hash), at least one domain with fewer
+    than 60 kept; the run's early end is ST10 at step 10 and the experiment record's stop holds the same per-domain
+    values; its other reported fields (files, v1b_regeneration, counts, exclusions, test_load) are NOT_PRODUCED; an
+    ST10 of the D1 TEST exclusion without this record is a problem;
   - the TEST result: d1_windows per domain equals the ST10 record's kept count (formal; the smoke evaluates the first
     eval_units kept windows: at most the kept count); every NOT_REACHED comparison of the primary family holds TEST
     values NOT_PRODUCED and the DEV values, no interval and no word (protocol 10.2);
@@ -130,6 +136,9 @@ def _json(path):
 AUDITOR_COUNTS_VALUE = "TEST-part counts of the data-auditor (V1-I24)"
 TEST_LOAD_VALUE = "TEST memory pre-check values (V1-I35) in the ST10 record"
 D1_TEST_VALUE = "D1 TEST per domain: kept, excluded and the excluded positions (protocol 4.2; E2-I7)"
+ST10_STOP_VALUE = "the st10 record of the ST10 of the D1 TEST exclusion (E2-I7 (a))"
+ST10_STOP_KEYS = ["d1_test", "stop"]
+ST10_STOP_STEP = 10
 COMPARISONS_VALUE = "TEST primary family: NOT_REACHED comparisons (protocol 10.2)"
 
 
@@ -138,6 +147,100 @@ def test_load_problems(rec):
         return []                     # reported by the field check of reported_values
     return [{"value": TEST_LOAD_VALUE, "problem": "st10_record.json: test_load %s" % p}
             for p in R.test_load_problems(rec["test_load"])]
+
+
+D1_DOMAIN_KEYS = ("rows", "kept", "excluded", "excluded_positions", "excluded_reasons")
+
+
+def domain_problems(d, v, first, last, minimum=None):
+    """One domain's D1 TEST values (rows, kept, excluded, the excluded positions and reasons): the problems. With
+    `minimum` (the st10 record of a completed generation) fewer kept windows is a problem as well."""
+    out = []
+    if not isinstance(v, dict) or any(k not in v for k in D1_DOMAIN_KEYS):
+        return ["domain %s lacks %s" % (d, [k for k in D1_DOMAIN_KEYS if not isinstance(v, dict) or k not in v])]
+    pos, why = v["excluded_positions"], v["excluded_reasons"]
+    if v["rows"] != last - first + 1:
+        out.append("domain %s: %r rows, positions %d-%d are %d" % (d, v["rows"], first, last, last - first + 1))
+    if v["kept"] + v["excluded"] != v["rows"]:
+        out.append("domain %s: kept %r + excluded %r != rows %r" % (d, v["kept"], v["excluded"], v["rows"]))
+    if minimum is not None and v["kept"] < minimum:
+        out.append("domain %s: %r kept windows, fewer than %d (ST10 should have stopped)" % (d, v["kept"], minimum))
+    if not (isinstance(pos, list) and pos == sorted(pos) and len(set(pos)) == len(pos) == v["excluded"]
+            and all(type(p) is int and first <= p <= last for p in pos)):
+        out.append("domain %s: excluded positions %r do not match excluded %r within %d-%d" % (d, pos, v["excluded"],
+                                                                                               first, last))
+    elif not (isinstance(why, dict) and sorted(why) == sorted(str(p) for p in pos)
+              and all(x in D1_REASONS for x in why.values())):
+        out.append("domain %s: excluded reasons %r are not one L8 / L6 per excluded position" % (d, why))
+    return out
+
+
+def is_st10_stop_record(rec):
+    """The st10 record of the D1 TEST stop (E2-I7 (a)): a JSON object with a "stop" (a full st10 record has none)."""
+    return isinstance(rec, dict) and "stop" in rec
+
+
+def st10_stop_problems(rec, contract, stop, records):
+    """The st10 record of the ST10 of the D1 TEST exclusion (module docstring). `stop`: the early end of case (a)
+    (early_stop()); `records`: the experiment records (experiment_stops()). Returns the problems."""
+    out = []
+
+    def bad(msg):
+        out.append({"value": ST10_STOP_VALUE, "problem": "st10_record.json: %s" % msg})
+    first, last = contract.damage.d1_test_positions
+    minimum = contract.damage.d1_test_min
+    if sorted(rec) != ST10_STOP_KEYS:
+        bad("holds %s; only %s are allowed (no TEST file, no hash)" % (sorted(rec), ST10_STOP_KEYS))
+    st = rec.get("stop")
+    if not (isinstance(st, dict) and sorted(st) == ["code", "reason"] and st["code"] == "ST10"
+            and isinstance(st["reason"], str) and st["reason"]):
+        bad("stop %r is not {code: ST10, reason}" % (st,))
+    info = rec.get("d1_test")
+    doms = info.get("domains") if isinstance(info, dict) else None
+    if not (isinstance(info, dict) and sorted(info) == ["domains"] and isinstance(doms, dict)):
+        bad("d1_test is not {domains: per-domain values}")
+        return out
+    want = sorted(contract.v1b.evaluation.d1_domains)
+    if sorted(doms) != want:
+        bad("domains %s, the protocol takes %s" % (sorted(doms), want))
+    for d, v in sorted(doms.items()):
+        if isinstance(v, dict) and sorted(v) != sorted(D1_DOMAIN_KEYS):
+            bad("domain %s holds %s; only %s are allowed" % (d, sorted(v), list(D1_DOMAIN_KEYS)))
+            continue
+        if isinstance(v, dict) and not all(type(v[k]) is int for k in ("rows", "kept", "excluded")):
+            bad("domain %s: rows, kept and excluded are not integers" % d)
+            continue
+        for msg in domain_problems(d, v, first, last):
+            bad(msg)
+    if not any(isinstance(v, dict) and type(v.get("kept")) is int and v["kept"] < minimum for v in doms.values()):
+        bad("no domain has fewer than %d kept windows: not the record of an ST10" % minimum)
+    if stop is None or stop.get("code") != "ST10" or stop.get("step") != ST10_STOP_STEP:
+        bad("the run's early end is %s, not ST10 at step %d" % (
+            None if stop is None else "%s at step %s" % (stop.get("code"), stop.get("step")), ST10_STOP_STEP))
+    hits = [x for x in records if x["stop"] is not None and x["stop"].get("code") == "ST10"
+            and x["stop"].get("step") == ST10_STOP_STEP]
+    got = [((x["stop"].get("d1_test") or {}).get("domains") if isinstance(x["stop"].get("d1_test"), dict) else None)
+           for x in hits]
+    if got != [doms]:
+        bad("the experiment record's ST10 stop does not hold the same per-domain values (%d records)" % len(hits))
+    return out
+
+
+def d1_test_stop_without_record(root, records, contract):
+    """E2-I7 (a): an ST10 at step 10 whose stop holds a D1 TEST domain with fewer than 60 kept windows requires the
+    st10 record of that stop."""
+    minimum = contract.damage.d1_test_min
+    for x in records:
+        s = x["stop"]
+        info = s.get("d1_test") if s is not None and s.get("code") == "ST10" else None
+        doms = info.get("domains") if isinstance(info, dict) else None
+        if isinstance(doms, dict) and any(isinstance(v, dict) and type(v.get("kept")) is int and v["kept"] < minimum
+                                          for v in doms.values()):
+            rec = _json(Path(root) / ST10_REL)
+            if not is_st10_stop_record(rec):
+                return [{"value": ST10_STOP_VALUE, "problem": "%s: ST10 of the D1 TEST exclusion without the st10 "
+                         "record of that stop (%s)" % (x["file"], ST10_REL)}]
+    return []
 
 
 def d1_test_problems(rec, contract):
@@ -158,24 +261,8 @@ def d1_test_problems(rec, contract):
     if info.get("positions") != [first, last]:
         bad("d1_test positions %r, the protocol takes [%d, %d]" % (info.get("positions"), first, last))
     for d, v in sorted(doms.items()):
-        keys = ("rows", "kept", "excluded", "excluded_positions", "excluded_reasons")
-        if not isinstance(v, dict) or any(k not in v for k in keys):
-            bad("domain %s lacks %s" % (d, [k for k in keys if not isinstance(v, dict) or k not in v]))
-            continue
-        pos, why = v["excluded_positions"], v["excluded_reasons"]
-        if v["rows"] != last - first + 1:
-            bad("domain %s: %r rows, positions %d-%d are %d" % (d, v["rows"], first, last, last - first + 1))
-        if v["kept"] + v["excluded"] != v["rows"]:
-            bad("domain %s: kept %r + excluded %r != rows %r" % (d, v["kept"], v["excluded"], v["rows"]))
-        if v["kept"] < minimum:
-            bad("domain %s: %r kept windows, fewer than %d (ST10 should have stopped)" % (d, v["kept"], minimum))
-        if not (isinstance(pos, list) and pos == sorted(pos) and len(set(pos)) == len(pos) == v["excluded"]
-                and all(type(p) is int and first <= p <= last for p in pos)):
-            bad("domain %s: excluded positions %r do not match excluded %r within %d-%d" % (d, pos, v["excluded"],
-                                                                                            first, last))
-        elif not (isinstance(why, dict) and sorted(why) == sorted(str(p) for p in pos)
-                  and all(x in D1_REASONS for x in why.values())):
-            bad("domain %s: excluded reasons %r are not one L8 / L6 per excluded position" % (d, why))
+        for msg in domain_problems(d, v, first, last, minimum):
+            bad(msg)
     if info.get("kept_total") != sum(v.get("kept", 0) for v in doms.values() if isinstance(v, dict)):
         bad("d1_test kept_total %r is not the sum of the domains' kept" % info.get("kept_total"))
     ex = (rec.get("exclusions") or {}).get("D1") if isinstance(rec.get("exclusions"), dict) else None
@@ -475,6 +562,15 @@ def check(fz, root, include_auditor=False):
                              "stop_step": stop["step"], "stop_code": stop["code"], "stop_status": stop["status"],
                              "case": case, "reason": reason})
 
+    def gone_field(value, rel, f):
+        """E2-I7 (a): a field the st10 record of the D1 TEST stop does not hold."""
+        not_produced.append({"value": value, "file": "%s: %s" % (rel, f), "status": NOT_PRODUCED,
+                             "step": ST10_STOP_STEP, "stop_step": (stop or {}).get("step"),
+                             "stop_code": (stop or {}).get("code"), "stop_status": (stop or {}).get("status"),
+                             "case": case, "reason": "ST10 of the D1 TEST exclusion at step 10 (a domain with fewer "
+                             "than 60 kept windows; E2-I7 (a)): the st10 record holds only the stop and the "
+                             "per-domain values"})
+
     for e in R.reported_entries(fz):
         is_auditor = any(f.startswith(AUDITOR_PREFIX) for f in e["files"])
         if is_auditor and not include_auditor:
@@ -520,6 +616,11 @@ def check(fz, root, include_auditor=False):
                 if obj is None:
                     problems.append({"value": e["value"], "problem": "%s does not parse" % rel})
                     continue
+                if rel == ST10_REL and is_st10_stop_record(obj):
+                    for f in fields:
+                        if f != "d1_test":
+                            gone_field(e["value"], rel, f)
+                    fields = [f for f in fields if f == "d1_test"]
                 missing = [f for f in fields if not isinstance(obj, dict) or f not in obj]
                 if missing:
                     problems.append({"value": e["value"], "problem": "%s lacks the fields %s" % (rel, missing)})
@@ -527,10 +628,14 @@ def check(fz, root, include_auditor=False):
     st10 = root / ST10_REL
     if st10.is_file():
         rec = _json(st10)
-        problems += auditor_counts_problems(root, rec)
-        problems += test_load_problems(rec)
-        problems += d1_test_problems(rec, contract)
-        problems += d1_windows_problems(root, rec)
+        if is_st10_stop_record(rec):
+            problems += st10_stop_problems(rec, contract, stop if case == "a" else None, records)
+        else:
+            problems += auditor_counts_problems(root, rec)
+            problems += test_load_problems(rec)
+            problems += d1_test_problems(rec, contract)
+            problems += d1_windows_problems(root, rec)
+    problems += d1_test_stop_without_record(root, records, contract)
     problems += comparisons_problems(root)
     problems += test_details_problems(root, len(contract.v1b.evaluation.d2_letters))
     ok = PASS_EARLY_STOP if (stop is not None or not_run or early_ends) else "PASS"

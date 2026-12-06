@@ -31,7 +31,7 @@ NEW_NOTES = {
     "src/metrix_e2/contract_e2.py": "E2 的协议数值(ARM_SPACE.json 等四个 JSON 与协议正文)",
     "src/metrix_e2/damage_e2.py": "E2 4.2:v1b TEST 的重新生成、D1 TEST 第 125–199 行与排除(E2-I7)、D2 TEST",
     "src/metrix_e2/frozen_e2.py": "E2 的冻结文件与 PROTOCOL_FROZEN(ST12 (2))",
-    "src/metrix_e2/interpretations.py": "E2-I1..I13(PENDING)与 v1/v1b 解释的沿用判定;v1b 原文件保留为 interpretations_v1b.py",
+    "src/metrix_e2/interpretations.py": "E2-I1..I13(Review Gate 2026-12-06 裁决:ACCEPTED,E2-I4、E2-I7 的文字改写,见 tasks/E2_IMPL_RULING_OWNER_MESSAGE.md)与 v1/v1b 解释的沿用判定;v1b 原文件保留为 interpretations_v1b.py",
     "src/metrix_e2/metrics.py": "E2 第 10、11.1、11.3 节的全部量",
     "src/metrix_e2/rag.py": "E2 第 8 节 RAG",
     "src/metrix_e2/stops.py": "E2 11.2 的停止码(含 ST23–ST27);v1b 原文件保留为 stops_v1b.py",

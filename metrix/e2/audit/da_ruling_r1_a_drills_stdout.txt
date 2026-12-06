@@ -1,0 +1,285 @@
+data-auditor ruling patch r1 item A (termination-check drills: normal, st10_d1); host vm ; python 3.13.18 ; CPU only, standard library; no model weights; no TEST data
+repository HEAD 8d0c5d2bcab9f0d9d60767eca0ff588ce2f809ed ; staged tree (git write-tree on a scratch copy of the index) a542453dcd22c26491703db4d74f88988086b8b4
+
+==============================================================================================================
+DRILL normal (expected PASS)
+==============================================================================================================
+
+== normal: G. fresh clone of the bundle (only the pushed branch metrix-e2)
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2/reports/ruling/drills/normal.bundle
+    425a76a1a52160d5d71b79dda6df6c836f765d60 refs/heads/metrix-e2
+  clone HEAD 425a76a1a52160d5d71b79dda6df6c836f765d60 ; refs ['refs/heads/metrix-e2', 'refs/remotes/origin/metrix-e2'] ; commits 36 ; git status --porcelain: ''
+  LABEL.txt: SMOKE — NOT A RESULT / the CPU smoke test of METRIX E2 (run_e2.py, 20261206T121544Z)
+
+== normal: A1. ARM_SPACE.json reported_values: every file and field
+  [0] metrix/e2/gpu_trial/trial_record.json, gpu_clock.json | field: trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file
+  [1] metrix/e2/results/step1_record.json | field: files, batches, leakage, d1_dev, device
+  [2] metrix/e2/results/preflight_record.json | field: preflight
+  [3] metrix/e2/results/n_dev_record.json | field: summary, units, pn
+  [4] metrix/e2/results/rag_dev_record.json | field: summary, retrieval, units
+  [5] metrix/e2/results/runs/<run>.json | field: start, checks, stop, evaluation, cost, draws, z
+  [6] metrix/e2/results/selection_freeze_record.json | field: statuses, not_run, equality, early_stop, dev_values, test_checkpoints
+  [7] metrix/e2/results/st10_record.json | field: files, v1b_regeneration, counts, exclusions, d1_test, test_load
+  [8] metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/ | field: summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final
+  [9] metrix/e2/results/gpu_clock.json, device_ledger.json | field: whole file
+  [10] metrix/e2/audit/termination_check.* | field: result
+  [11] metrix/e2/results/experiment_record_*.json | field: template
+  st10 record: a completed generation's record
+  [10] metrix/e2/audit/termination_check.*: this drill check is the termination check; its result is written to metrix/e2/audit/da_ruling_r1_drill_normal.json (not a record of the clone)
+  missing so far: 0 ; NOT_PRODUCED: 0
+
+== normal: A2a. step 1 record (batches, file references), preflight estimate
+  recomputed preflight estimate 1.150689 h (record 1.150689 h), ST11 bound 9.625 h
+
+== normal: A2b. N DEV (PN) and RAG DEV summaries from the per-unit values
+  N DEV: Acq1 0 Acq2 0 learned 0 unread 1/8 Acc_CB 1/4; PN holds False (smoke: ST2 recorded as 'would stop')
+  RAG DEV summary: facts {'batch1': 2, 'batch2': 2, 'unread': 4}, missing (of the evaluated set) {'batch1': 0, 'batch2': 0, 'unread': 0} == record {'batch1': 0, 'batch2': 0, 'unread': 0}; for reference, facts of the full lists (120/120/80) without a Score: {'batch1': 118, 'batch2': 118, 'unread': 76} (the smoke reduction, not a dropped fact)
+
+== normal: A2c. every run record (checks, schedule, stop, evaluation, cost, draws, Z)
+  F-stage1-101   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  F-stage1-202   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  F-stage1-303   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  Z-101          compared   52, mismatches 0
+  Z-202          compared   52, mismatches 0
+  Z-303          compared   52, mismatches 0
+  F-seq-101      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-seq-202      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-seq-303      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-rep4-101     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep4-202     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep4-303     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep1-101     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-rep1-202     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-rep1-303     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-cons-101     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  F-cons-202     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  F-cons-303     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  A-stage1-101   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-stage1-202   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-stage1-303   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-seq-101      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  A-seq-202      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  A-seq-303      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+
+== normal: A2d. arm statuses, NOT_RUN, ST25, TEST list, equality (selection freeze record)
+  recomputed comparable: {'F-stage1': True, 'A-stage1': True, 'F-seq': True, 'F-rep4': True, 'F-rep1': True, 'F-cons': True, 'A-seq': True}
+  recomputed mean DEV forgetting 21/80 (bound 1/10): ST25 does not fire
+  recomputed TEST list: 21 checkpoints (+ N and RAG)
+
+== normal: A2e. DEV quantities of protocol 10 (selection freeze record dev_values)
+  cost F-seq   mean: steps 21.0, sentences 168.0, new 168.0, replay 0.0, stage3 0.0
+  cost F-rep4  mean: steps 27.0, sentences 216.0, new 108.0, replay 108.0, stage3 0.0
+  cost F-rep1  mean: steps 24.0, sentences 192.0, new 168.0, replay 24.0, stage3 0.0
+  cost F-cons  mean: steps 33.0, sentences 264.0, new 168.0, replay 0.0, stage3 96.0
+  cost A-seq   mean: steps 21.0, sentences 168.0, new 168.0, replay 0.0, stage3 0.0
+  DEV words (secondary, not conclusions): {'F-rep4-F-seq:R': 'non-inferior', 'F-rep1-F-seq:R': 'non-inferior', 'A-seq-F-seq:R': 'superior', 'F-cons-F-seq:Acq2': 'non-inferior'}
+
+== normal: A2f. ST10 record (D1 TEST exclusions) and the TEST result (synthetic TEST stage)
+  recomputed D1 TEST: kept {'books': 74, 'c4': 74, 'fineweb': 75, 'wikitext': 75}, total 298; excluded books@131 (L8), c4@160 (L6)
+  recomputed TEST: T1 lower -0.277778 (holds False), T3 holds False, words {'F-rep4-F-seq:R': 'MATCH_FAILED', 'F-rep1-F-seq:R': 'MATCH_FAILED', 'A-seq-F-seq:R': 'MATCH_FAILED', 'F-cons-F-seq:Acq2': 'inconclusive'}, final status PIPELINE_NOT_QUALIFIED
+
+== normal: A2g. GPU trial (E1, decision), experiment records (protocol constants, status)
+  experiment_record_steps1-9_20261206T121544Z.json: Status 'NOT_TESTED'; Statistical plan {"bootstrap_seed": 20261130, "ci95": [2.5, 97.5], "ci_primary": [0.625, 99.375], "d2_items": 700, "n_boot": 10000, "note": "E2 protocol 10.2 (four primary comparisons, Bonferroni: 98.75%, percentiles 0.625 and 99.375; 95% elsewhere); D2 700 items (DEV = TEST); bootstrap replicates and seed as v1b", "strata": ["natural", "random"]}
+  experiment_record_steps10-12_20261206T121544Z.json: Status 'NOT_TESTED'; Statistical plan {"bootstrap_seed": 20261130, "ci95": [2.5, 97.5], "ci_primary": [0.625, 99.375], "d2_items": 700, "n_boot": 10000, "note": "E2 protocol 10.2 (four primary comparisons, Bonferroni: 98.75%, percentiles 0.625 and 99.375; 95% elsewhere); D2 700 items (DEV = TEST); bootstrap replicates and seed as v1b", "strata": ["natural", "random"]}
+
+-- normal summary by group:
+  [G clone] compared 8, mismatches 0
+  [step1 batches] compared 8, mismatches 0
+  [step1 file references] compared 7, mismatches 0
+  [step1 leakage DEV] compared 11, mismatches 0
+  [preflight estimate (protocol 13 formula)] compared 22, mismatches 0
+  [N DEV] compared 57, mismatches 0
+  [RAG DEV] compared 40, mismatches 0
+  [run F-stage1-101] compared 144, mismatches 0
+  [run F-stage1-202] compared 144, mismatches 0
+  [run F-stage1-303] compared 144, mismatches 0
+  [run Z-101] compared 52, mismatches 0
+  [run Z-202] compared 52, mismatches 0
+  [run Z-303] compared 52, mismatches 0
+  [run F-seq-101] compared 160, mismatches 0
+  [run F-seq-202] compared 160, mismatches 0
+  [run F-seq-303] compared 160, mismatches 0
+  [run F-rep4-101] compared 290, mismatches 0
+  [run F-rep4-202] compared 290, mismatches 0
+  [run F-rep4-303] compared 290, mismatches 0
+  [run F-rep1-101] compared 285, mismatches 0
+  [run F-rep1-202] compared 285, mismatches 0
+  [run F-rep1-303] compared 285, mismatches 0
+  [run F-cons-101] compared 145, mismatches 0
+  [run F-cons-202] compared 145, mismatches 0
+  [run F-cons-303] compared 145, mismatches 0
+  [run A-stage1-101] compared 144, mismatches 0
+  [run A-stage1-202] compared 144, mismatches 0
+  [run A-stage1-303] compared 144, mismatches 0
+  [run A-seq-101] compared 160, mismatches 0
+  [run A-seq-202] compared 160, mismatches 0
+  [run A-seq-303] compared 160, mismatches 0
+  [selection freeze: runs] compared 181, mismatches 0
+  [selection freeze: statuses and comparability] compared 52, mismatches 0
+  [selection freeze: NOT_RUN] compared 1, mismatches 0
+  [ST25 forgetting (protocol 11.2)] compared 12, mismatches 0
+  [selection freeze: TEST list (protocol 9)] compared 64, mismatches 0
+  [selection freeze: equality E2, E3] compared 56, mismatches 0
+  [selection freeze: rag summary (with missing) and top-level cost] compared 13, mismatches 0
+  [selection freeze: draws] compared 365, mismatches 0
+  [selection freeze: dev_values] compared 3797, mismatches 0
+  [selection freeze: top-level cost (protocol 10.5)] compared 230, mismatches 0
+  [ST10 record: D1 TEST] compared 32, mismatches 0
+  [ST10 record: counts and memory pre-check] compared 9, mismatches 0
+  [TEST result: models and units] compared 122, mismatches 0
+  [TEST result: d1_windows (smoke: first eval_units kept windows per domain)] compared 89, mismatches 0
+  [TEST result: summaries] compared 1965, mismatches 0
+  [TEST result: protocol 10] compared 3776, mismatches 0
+  [TEST result: T1, T3, final status (protocol 11)] compared 51, mismatches 0
+  [GPU trial] compared 13, mismatches 0
+  [experiment records: protocol constants] compared 34, mismatches 0
+-- normal: result PASS (expected PASS); compared 15155, mismatches 0, missing 0, NOT_PRODUCED 0, NOT_RUN 0; clone HEAD 425a76a1a52160d5d71b79dda6df6c836f765d60
+
+==============================================================================================================
+DRILL st10_d1 (expected PASS_EARLY_STOP)
+==============================================================================================================
+
+== st10_d1: G. fresh clone of the bundle (only the pushed branch metrix-e2)
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2/reports/ruling/drills/st10_d1.bundle
+    97dabb6bf5e0e016fb5ec88ec386b45bdb8ebf09 refs/heads/metrix-e2
+  clone HEAD 97dabb6bf5e0e016fb5ec88ec386b45bdb8ebf09 ; refs ['refs/heads/metrix-e2', 'refs/remotes/origin/metrix-e2'] ; commits 35 ; git status --porcelain: ''
+  LABEL.txt: SMOKE — NOT A RESULT / the CPU smoke test of METRIX E2 (run_e2.py, 20261206T122456Z)
+
+== st10_d1: A1. ARM_SPACE.json reported_values: every file and field
+  [0] metrix/e2/gpu_trial/trial_record.json, gpu_clock.json | field: trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file
+  [1] metrix/e2/results/step1_record.json | field: files, batches, leakage, d1_dev, device
+  [2] metrix/e2/results/preflight_record.json | field: preflight
+  [3] metrix/e2/results/n_dev_record.json | field: summary, units, pn
+  [4] metrix/e2/results/rag_dev_record.json | field: summary, retrieval, units
+  [5] metrix/e2/results/runs/<run>.json | field: start, checks, stop, evaluation, cost, draws, z
+  [6] metrix/e2/results/selection_freeze_record.json | field: statuses, not_run, equality, early_stop, dev_values, test_checkpoints
+  [7] metrix/e2/results/st10_record.json | field: files, v1b_regeneration, counts, exclusions, d1_test, test_load
+  [8] metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/ | field: summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final
+  [9] metrix/e2/results/gpu_clock.json, device_ledger.json | field: whole file
+  [10] metrix/e2/audit/termination_check.* | field: result
+  [11] metrix/e2/results/experiment_record_*.json | field: template
+  st10 record: the record of the D1 TEST stop (E2-I7 (a)); keys ['d1_test', 'stop']
+  [10] metrix/e2/audit/termination_check.*: this drill check is the termination check; its result is written to metrix/e2/audit/da_ruling_r1_drill_st10_d1.json (not a record of the clone)
+  missing so far: 0 ; NOT_PRODUCED: 7
+    NOT_PRODUCED {'item': '[7] results/st10_record.json: files', 'step': 'step 10', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+    NOT_PRODUCED {'item': '[7] results/st10_record.json: v1b_regeneration', 'step': 'step 10', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+    NOT_PRODUCED {'item': '[7] results/st10_record.json: counts', 'step': 'step 10', 'reason': "stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated; the data-auditor's TEST-part counts audit/st10_test_counts.json were not made either"}
+    NOT_PRODUCED {'item': '[7] results/st10_record.json: exclusions', 'step': 'step 10', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+    NOT_PRODUCED {'item': '[7] results/st10_record.json: test_load', 'step': 'step 10', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+    NOT_PRODUCED {'item': '[8] results/test_evaluation_result.json (step 11: TEST evaluation, protocol 10 and 11 TEST values, final status)', 'step': 'step 11', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+    NOT_PRODUCED {'item': '[8] results/test_details/ (step 11: per-model TEST units)', 'step': 'step 11', 'reason': 'stop ST10 at step 10 (BLOCKED): a D1 TEST domain keeps fewer than 60 windows (protocol 4.2, 11.2 ST10; E2-I7 (a): the st10 record holds only the stop and the per-domain values); TEST not generated in full and not evaluated'}
+
+== st10_d1: A2a. step 1 record (batches, file references), preflight estimate
+  recomputed preflight estimate 0.660476 h (record 0.660476 h), ST11 bound 9.625 h
+
+== st10_d1: A2b. N DEV (PN) and RAG DEV summaries from the per-unit values
+  N DEV: Acq1 0 Acq2 0 learned 0 unread 1/8 Acc_CB 1/4; PN holds False (smoke: ST2 recorded as 'would stop')
+  eval_units 2 (staged make_drill_inputs.py, line 'EVAL_UNITS = 2'; the clone has no smoke report)
+  RAG DEV summary: facts {'batch1': 2, 'batch2': 2, 'unread': 4}, missing (of the evaluated set) {'batch1': 0, 'batch2': 0, 'unread': 0} == record {'batch1': 0, 'batch2': 0, 'unread': 0}; for reference, facts of the full lists (120/120/80) without a Score: {'batch1': 118, 'batch2': 118, 'unread': 76} (the smoke reduction, not a dropped fact)
+
+== st10_d1: A2c. every run record (checks, schedule, stop, evaluation, cost, draws, Z)
+  F-stage1-101   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  F-stage1-202   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  F-stage1-303   compared  144, mismatches 0; recomputed: a0 4/15, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  Z-101          compared   52, mismatches 0
+  Z-202          compared   52, mismatches 0
+  Z-303          compared   52, mismatches 0
+  F-seq-101      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-seq-202      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-seq-303      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  F-rep4-101     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep4-202     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep4-303     compared  290, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24, 27], s* 27, REACHED
+  F-rep1-101     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-rep1-202     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-rep1-303     compared  285, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21, 24], s* 24, REACHED
+  F-cons-101     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  F-cons-202     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  F-cons-303     compared  145, mismatches 0; recomputed: a0 133/240, checks at [3, 6, 9, 12], s* 12, REACHED
+  A-stage1-101   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-stage1-202   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-stage1-303   compared  144, mismatches 0; recomputed: a0 7/24, checks at [12, 24, 27, 30, 33], s* 33, REACHED
+  A-seq-101      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  A-seq-202      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+  A-seq-303      compared  160, mismatches 0; recomputed: a0 1/6, checks at [3, 6, 9, 12, 15, 18, 21], s* 21, REACHED
+
+== st10_d1: A2d. arm statuses, NOT_RUN, ST25, TEST list, equality (selection freeze record)
+  recomputed comparable: {'F-stage1': True, 'A-stage1': True, 'F-seq': True, 'F-rep4': True, 'F-rep1': True, 'F-cons': True, 'A-seq': True}
+  recomputed mean DEV forgetting 21/80 (bound 1/10): ST25 does not fire
+  recomputed TEST list: 21 checkpoints (+ N and RAG)
+
+== st10_d1: A2e. DEV quantities of protocol 10 (selection freeze record dev_values)
+  cost F-seq   mean: steps 21.0, sentences 168.0, new 168.0, replay 0.0, stage3 0.0
+  cost F-rep4  mean: steps 27.0, sentences 216.0, new 108.0, replay 108.0, stage3 0.0
+  cost F-rep1  mean: steps 24.0, sentences 192.0, new 168.0, replay 24.0, stage3 0.0
+  cost F-cons  mean: steps 33.0, sentences 264.0, new 168.0, replay 0.0, stage3 96.0
+  cost A-seq   mean: steps 21.0, sentences 168.0, new 168.0, replay 0.0, stage3 0.0
+  DEV words (secondary, not conclusions): {'F-rep4-F-seq:R': 'non-inferior', 'F-rep1-F-seq:R': 'non-inferior', 'A-seq-F-seq:R': 'superior', 'F-cons-F-seq:Acq2': 'non-inferior'}
+
+== st10_d1: A2f'. the st10 record of the D1 TEST stop (E2-I7 (a)), the steps 10-12 experiment record, the stop file, the commit
+  recomputed D1 TEST (drill rule): kept {'books': 75, 'c4': 59, 'fineweb': 75, 'wikitext': 75}, total 284; excluded c4@125..140 (L6); short {'c4': 59}; record reason "D1 TEST: kept windows {'c4': 59}, fewer than 60 in a domain (protocol 4.2)"
+  stop file /tmp/claude-0/s/777108280449/scratchpad/drills_r1/st10_d1/test_generate_stop_20261206T122456Z.json
+  st10 commit 3f061faa9b92cf3b152f404a0cb7c589b51ffe10: metrix: E2 ST10 record (protocol 12 TEST step 10: ST10, a D1 TEST domain with fewer than 60 kept windows; only the stop and the per-domain values, E2-I7 (a))
+
+== st10_d1: A2g. GPU trial (E1, decision), experiment records (protocol constants, status)
+  experiment_record_steps1-9_20261206T122456Z.json: Status 'NOT_TESTED'; Statistical plan {"bootstrap_seed": 20261130, "ci95": [2.5, 97.5], "ci_primary": [0.625, 99.375], "d2_items": 700, "n_boot": 10000, "note": "E2 protocol 10.2 (four primary comparisons, Bonferroni: 98.75%, percentiles 0.625 and 99.375; 95% elsewhere); D2 700 items (DEV = TEST); bootstrap replicates and seed as v1b", "strata": ["natural", "random"]}
+  experiment_record_steps10-12_20261206T122456Z.json: Status 'BLOCKED'; Statistical plan {"bootstrap_seed": 20261130, "ci95": [2.5, 97.5], "ci_primary": [0.625, 99.375], "d2_items": 700, "n_boot": 10000, "note": "E2 protocol 10.2 (four primary comparisons, Bonferroni: 98.75%, percentiles 0.625 and 99.375; 95% elsewhere); D2 700 items (DEV = TEST); bootstrap replicates and seed as v1b", "strata": ["natural", "random"]}
+
+-- st10_d1 summary by group:
+  [G clone] compared 8, mismatches 0
+  [presence: E2-I7 (a) record and step 11 absent] compared 8, mismatches 0
+  [step1 batches] compared 8, mismatches 0
+  [step1 file references] compared 7, mismatches 0
+  [step1 leakage DEV] compared 11, mismatches 0
+  [preflight estimate (protocol 13 formula)] compared 22, mismatches 0
+  [N DEV] compared 57, mismatches 0
+  [RAG DEV] compared 40, mismatches 0
+  [run F-stage1-101] compared 144, mismatches 0
+  [run F-stage1-202] compared 144, mismatches 0
+  [run F-stage1-303] compared 144, mismatches 0
+  [run Z-101] compared 52, mismatches 0
+  [run Z-202] compared 52, mismatches 0
+  [run Z-303] compared 52, mismatches 0
+  [run F-seq-101] compared 160, mismatches 0
+  [run F-seq-202] compared 160, mismatches 0
+  [run F-seq-303] compared 160, mismatches 0
+  [run F-rep4-101] compared 290, mismatches 0
+  [run F-rep4-202] compared 290, mismatches 0
+  [run F-rep4-303] compared 290, mismatches 0
+  [run F-rep1-101] compared 285, mismatches 0
+  [run F-rep1-202] compared 285, mismatches 0
+  [run F-rep1-303] compared 285, mismatches 0
+  [run F-cons-101] compared 145, mismatches 0
+  [run F-cons-202] compared 145, mismatches 0
+  [run F-cons-303] compared 145, mismatches 0
+  [run A-stage1-101] compared 144, mismatches 0
+  [run A-stage1-202] compared 144, mismatches 0
+  [run A-stage1-303] compared 144, mismatches 0
+  [run A-seq-101] compared 160, mismatches 0
+  [run A-seq-202] compared 160, mismatches 0
+  [run A-seq-303] compared 160, mismatches 0
+  [selection freeze: runs] compared 181, mismatches 0
+  [selection freeze: statuses and comparability] compared 52, mismatches 0
+  [selection freeze: NOT_RUN] compared 1, mismatches 0
+  [ST25 forgetting (protocol 11.2)] compared 12, mismatches 0
+  [selection freeze: TEST list (protocol 9)] compared 64, mismatches 0
+  [selection freeze: equality E2, E3] compared 56, mismatches 0
+  [selection freeze: rag summary (with missing) and top-level cost] compared 13, mismatches 0
+  [selection freeze: draws] compared 365, mismatches 0
+  [selection freeze: dev_values] compared 3797, mismatches 0
+  [selection freeze: top-level cost (protocol 10.5)] compared 230, mismatches 0
+  [E2-I7 (a) st10 record: layout] compared 14, mismatches 0
+  [E2-I7 (a) st10 record: no TEST file, no hash, no TEST text] compared 6, mismatches 0
+  [E2-I7 (a) st10 record: per-domain values recomputed (drill rule: c4 rows 125-140 by L6)] compared 56, mismatches 0
+  [E2-I7 (a) st10 record = steps 10-12 experiment record] compared 130, mismatches 0
+  [E2-I7 (a) st10 record = the stop file in <work> (supplementary; outside the clone)] compared 63, mismatches 0
+  [E2-I7 (a) st10 record: one commit of its own, pushed] compared 8, mismatches 0
+  [E2-I7 (a): step 11 not executed] compared 4, mismatches 0
+  [GPU trial] compared 13, mismatches 0
+  [experiment records: protocol constants] compared 34, mismatches 0
+-- st10_d1: result PASS_EARLY_STOP (expected PASS_EARLY_STOP); compared 9400, mismatches 0, missing 0, NOT_PRODUCED 7, NOT_RUN 0; clone HEAD 97dabb6bf5e0e016fb5ec88ec386b45bdb8ebf09
+
+==============================================================================================================
+DRILL normal         result PASS             expected PASS             compared 15155 mismatches   0 missing 0 not_produced 0 not_run 0 clone_head 425a76a1a52160d5d71b79dda6df6c836f765d60
+DRILL st10_d1        result PASS_EARLY_STOP  expected PASS_EARLY_STOP  compared  9400 mismatches   0 missing 0 not_produced 7 not_run 0 clone_head 97dabb6bf5e0e016fb5ec88ec386b45bdb8ebf09
+ITEM A RESULT: BOTH AS EXPECTED

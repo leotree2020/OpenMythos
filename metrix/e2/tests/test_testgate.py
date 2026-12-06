@@ -2,9 +2,11 @@
 code-reviewer work commit 1 round 1, MAJOR 3: the command-level refusals of the smoke test stop at the first check,
 code_commit; these tests reach the later defenses). testgate.py, test_data.py, leakage.verify_authorization.
 
-  - In the current state (E2-I1 to E2-I13 PENDING) every TEST path refuses with the PENDING reason: the authorization,
-    the authorization's re-check and the TEST builders; the two commands (the TEST generator and run_e2.py
-    test-evaluate) as subprocesses refuse and write nothing (in the real repository, read only).
+  - In the current state (E2-I1 to E2-I13 ruled ACCEPTED by Review Gate on 2026-12-06: pending() is empty; no selection
+    freeze record and no approval in this repository) every TEST path refuses with a TEST-path refusal (the reason is
+    not presupposed): the authorization, the authorization's re-check and the TEST builders; the two commands (the
+    TEST generator and run_e2.py test-evaluate) as subprocesses refuse and write nothing (in the real repository; the
+    authorization fetches the remote branch, nothing else is written).
   - With artificial TEST rows in a throw-away git repository (the E2, v1b and v1 frozen files of this repository in the
     working tree, the freeze commits borrowed from this repository's objects through objects/info/alternates (read
     only), a bare remote named leotree2020/OpenMythos.git, the branch metrix-e2; the PENDING check replaced in this
@@ -15,13 +17,21 @@ code_commit; these tests reach the later defenses). testgate.py, test_data.py, l
     TEST evaluated once; a marker without a result is BLOCKED.
   - Between the marker and the result nothing fetches (IB-24); N's hash in the marker must be the pushed N DEV
     record's (IB-47); the checkout must be the remote branch's latest commit.
+  - Implementation-ruling patch (Owner message metrix/e2/tasks/E2_IMPL_RULING_OWNER_MESSAGE.md) part B item 3: a
+    selection freeze record without the DEV values of a NOT_REACHED comparison is refused before the TEST marker (the
+    authorization, the TEST generator, begin_test_evaluation) and nothing is written; a complete record passes; every
+    other item the evaluation reads after the marker is named when missing (testgate.test_inputs_problems). Part C item
+    1 (E2-I7 (a)): the ST10 of a D1 TEST domain with fewer than 60 kept windows writes, commits and pushes the st10
+    record with only the stop and the per-domain values, and a second TEST generation is then refused.
 The real repository and its remote are never written. No TEST data of E2 is generated or read.
 
 New file, modelled on metrix/e1-v1b/tests/test_testgate.py (commit b76a77d; SUBMISSION_NOTE.md): the box carries the
 E2 frozen files as well, the records are E2's (the selection freeze record only; no Gate 0 or Gate D record) and the
 marker's models are E2's.
 """
+import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -29,18 +39,23 @@ import pytest
 
 from conftest import E2, SRC, tiny_model
 from metrix_e2 import approvals as AP
+from metrix_e2 import contract_e2 as CE
+from metrix_e2 import damage_data as DD
 from metrix_e2 import frozen as FZ
 from metrix_e2 import frozen_e2 as FE
 from metrix_e2 import interpretations as INT
 from metrix_e2 import leakage as LK
+from metrix_e2 import metrics as MT
+from metrix_e2 import pipeline as P
 from metrix_e2 import stops as STP
+from metrix_e2 import synthetic as SY
+from metrix_e2 import termination as TM
 from metrix_e2 import test_data as TD
 from metrix_e2 import testgate as TG
 from metrix_e2 import train as T
 from metrix_e2.errors import ApprovalRefused, ImplementationFail, ProtocolStop
 
 GIT_ID = ["-c", "user.name=metrix-test", "-c", "user.email=metrix-test@invalid", "-c", "commit.gpgsign=false"]
-PENDING_RE = "interpretations not yet ruled by Review Gate: E2-I1, "
 
 
 def git(repo, *args):
@@ -56,15 +71,16 @@ def results_status(root):
 # ------------------------------------------------------------------------------------------- current state
 
 def test_current_state_refuses_every_test_path(fz):
-    """E2-I1 to E2-I13 are PENDING: the authorization and its re-check refuse with the PENDING reason first; a TEST
-    builder without an authorization refuses."""
-    assert INT.pending()
-    with pytest.raises(ImplementationFail, match=PENDING_RE):
+    """E2-I1 to E2-I13 are ruled (pending() is empty), and this repository holds no pushed selection freeze record:
+    the authorization and its re-check refuse with a TEST-path refusal (which one is not presupposed: the checkout, the
+    fetch or the missing record); a TEST builder without an authorization refuses."""
+    assert INT.pending() == [] and INT.pending_problem() is None
+    with pytest.raises(ProtocolStop, match="TEST path refused: "):
         TG.authorize(fz, fz.repo_root)
     a = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)
-    with pytest.raises(ImplementationFail, match=PENDING_RE):
+    with pytest.raises(ProtocolStop, match="TEST path refused: "):
         LK.verify_authorization(a, fz)
-    with pytest.raises(ImplementationFail, match=PENDING_RE):
+    with pytest.raises(ProtocolStop, match="TEST path refused: "):
         TG.verify(a, fz)
     with pytest.raises(ImplementationFail, match="no TestAuthorization"):
         TD.build_test_qa(fz, [], None)
@@ -72,19 +88,20 @@ def test_current_state_refuses_every_test_path(fz):
 
 def test_current_state_commands_refuse_and_write_nothing(fz, tmp_path):
     """The two TEST commands as the RUNBOOK runs them refuse (RESULT: FAIL) and write nothing: no TEST file, no stop
-    file, nothing under metrix/e2/results/ of the real repository. With uncommitted code the first check (code_commit)
-    refuses; with the code committed the authorization refuses because of the PENDING interpretations."""
+    file, nothing under metrix/e2/results/ of the real repository. The refusal is one the smoke test accepts
+    (pipeline.refusal_reason: a known refusal, not a crash); which one is not presupposed (with uncommitted code the
+    first check, code_commit; with the code committed a TEST-path refusal)."""
     before = results_status(fz.repo_root)
     env = dict(__import__("os").environ, PYTHONPATH=str(SRC))
     gen = subprocess.run([sys.executable, "-m", "metrix_e2.test_data", "--inputs", str(tmp_path), "--data",
                           str(tmp_path), "--out", str(tmp_path / "out"), "--stop-record", str(tmp_path / "stop.json")],
                          capture_output=True, text=True, env=env, cwd=str(fz.repo_root))
     assert gen.returncode != 0 and gen.stdout.rstrip().endswith("RESULT: FAIL"), gen.stdout + gen.stderr
-    assert "uncommitted changes in the code" in gen.stdout + gen.stderr or PENDING_RE in gen.stdout + gen.stderr
+    assert P.refusal_reason(gen.returncode, gen.stdout, gen.stderr)[0], gen.stdout + gen.stderr
     ev = subprocess.run([sys.executable, str(E2 / "run_e2.py"), "test-evaluate", "--inputs", str(tmp_path), "--work",
                          str(tmp_path / "work")], capture_output=True, text=True, env=env, cwd=str(fz.repo_root))
     assert ev.returncode != 0 and ev.stdout.rstrip().endswith("RESULT: FAIL"), ev.stdout + ev.stderr
-    assert "uncommitted changes in the code" in ev.stdout + ev.stderr or PENDING_RE in ev.stdout + ev.stderr
+    assert P.refusal_reason(ev.returncode, ev.stdout, ev.stderr)[0], ev.stdout + ev.stderr
     assert not (tmp_path / "out").exists() and not (tmp_path / "stop.json").exists()
     assert not any(n in TG.TEST_FILES for n in (p.name for p in tmp_path.rglob("*")))
     assert results_status(fz.repo_root) == before
@@ -140,23 +157,56 @@ def _h(i):
 
 
 N_SHA = T.state_sha256(tiny_model())           # the base model of these tests (tiny_model() with seed 0)
-CK = (("F-stage1-101", 33, _h(1), ()), ("F-seq-101", 21, _h(2), ("F-cons-101",)))
+SEEDS = (101, 202, 303)
+# Protocol 9's TEST list when F-seq and F-cons are comparable (F-cons's end is F-seq's: an alias, E2-I3), the other
+# arms not: F's stage 1 and F-seq for every seed.
+CK = tuple(x for i, s in enumerate(SEEDS) for x in (("F-stage1-%d" % s, 33, _h(2 * i + 1), ()),
+                                                    ("F-seq-%d" % s, 21, _h(2 * i + 2), ("F-cons-%d" % s,))))
+# ... and F-rep1 comparable as well (its draws are read on TEST).
+CK_REP1 = CK + tuple(("F-rep1-%d" % s, 24, _h(7 + i), ()) for i, s in enumerate(SEEDS))
+BATCH1 = ["f1", "f2"]
+
+
+def _use(run):
+    key, seed = run.rsplit("-", 1)
+    return {"key": key, "seed": int(seed), "run": run}
+
+
+def freeze_content(fzb, test_list):
+    """A complete selection freeze record for the TEST list `test_list` ((run, step, state_sha256, aliases)): every
+    stage-1 or arm key whose seeds the list holds comparable, the others not; the DEV values of each comparison
+    NOT_REACHED on TEST; the cost of every comparable arm; F-rep1's draws over BATCH1."""
+    contract = CE.load(fzb)
+    entries = [{"run": r, "step": s, "state_sha256": h, "aliases": list(al), "uses": [_use(x) for x in (r,) + al]}
+               for r, s, h, al in test_list]
+    uses = {(u["key"], u["seed"]) for x in entries for u in x["uses"]}
+    comparable = {k: all((k, s) in uses for s in SEEDS) for k in MT.STAGE1 + MT.ARMS}
+    fam = []
+    for x, y, metric, batch in contract.metrics.family:
+        name = "R" if metric == "R" else "Acq%d" % batch
+        c = {"X": x, "Y": y, "metric": name, "batch": batch}
+        fam.append(dict(c, status="COMPARED", word="inconclusive") if comparable[x] and comparable[y] else
+                   dict(c, status="NOT_REACHED", word=None, dev_values={x: {}, y: {}}))
+    cost = {a: {"seeds": {str(s): {k: 1 for k in MT.COST_MEAN_KEYS} for s in SEEDS}, "mean": None}
+            for a in MT.ARMS if comparable[a]}
+    return {"statuses": dict({k: {"comparable": v, "seeds": {}} for k, v in comparable.items()}, Z={"seeds": {}}),
+            "dev_values": {"comparisons": fam}, "test_checkpoints": entries, "cost": cost,
+            "draws": {str(s): {f: 1 for f in BATCH1} for s in SEEDS if ("F-rep1", s) in uses}}
 
 
 def records(fzb, test_list=CK, n_sha=N_SHA, stop=None):
-    """The pushed records TEST needs (E2-I8): the selection freeze record (the TEST list `test_list` of (run, step,
-    state_sha256, aliases), the early stop `stop`), the N DEV record with N's state_sha256 (IB-47) and the run records
-    of the TEST list's runs (their checkpoint at the step)."""
+    """The pushed records TEST needs (E2-I8): the selection freeze record (freeze_content of the TEST list `test_list`
+    of (run, step, state_sha256, aliases), the early stop `stop`), the N DEV record with N's state_sha256 (IB-47) and
+    the run records of the TEST list's runs (their checkpoint at the step, with a path and its size)."""
     rec = lambda kind, **f: dict({"kind": kind, "mode": "formal", "label": None, "frozen_commit": fzb.record.commit}, **f)
-    out = {TG.SELECTION_REL: rec("selection_freeze", statuses={}, not_run=[], equality=[], dev_values={},
-                                 early_stop={"stop": stop}, test_checkpoints=[
-                                     {"run": r, "step": s, "state_sha256": h, "aliases": list(al), "uses": []}
-                                     for r, s, h, al in test_list]),
+    out = {TG.SELECTION_REL: rec("selection_freeze", not_run=[], equality=[], early_stop={"stop": stop},
+                                 **freeze_content(fzb, test_list)),
            TG.N_DEV_REL: rec("n_dev", state_sha256=n_sha, summary={}, units={})}
     for r, s, h, _ in test_list:
         rel = "%s/runs/%s.json" % (TG.RESULTS, r)
         prev = out.get(rel, rec("run", checks=[], checkpoints=[]))
-        out[rel] = dict(prev, checkpoints=prev["checkpoints"] + [{"step": s, "state_sha256": h}])
+        out[rel] = dict(prev, checkpoints=prev["checkpoints"] + [
+            {"step": s, "state_sha256": h, "path": "/nonexistent/%s-%d.pt" % (r, s), "bytes": 1}])
     return out
 
 
@@ -265,7 +315,7 @@ def test_st10_record_once_marker_and_evaluated_once(box, contract):
     s = TG.begin_test_evaluation(fzb, contract, a, FAKE, N_SHA, root, sleep=lambda s: None)
     assert git(root, "show", "--name-only", "--format=", "HEAD").split() == [TG.MARKER_REL]   # the marker alone
     models = json.loads((root / TG.MARKER_REL).read_text(encoding="utf-8"))["models"]
-    assert set(models) == {"N", TG.RAG_NAME, "F-stage1-101@33", "F-seq-101@21"}
+    assert set(models) == {"N", TG.RAG_NAME} | {TG.model_name(r, s) for r, s, _, _ in CK}
     assert models["N"] == {"state_sha256": N_SHA, "parts": list(TG.N_PARTS)}
     assert models[TG.RAG_NAME] == {"state_sha256": N_SHA, "parts": list(TG.RAG_PARTS), "rag": True}
     assert models["F-seq-101@21"] == {"state_sha256": _h(2), "parts": list(TG.CHECKPOINT_PARTS),
@@ -404,3 +454,154 @@ def test_counts_layout():
     assert not TG._counts_ok({"L3a": 0, "L3b": 0, "L4": 0, "L5": 0, "L6": 0, "L8": {"D1": 1, "D2": 0}})
     assert not TG._counts_ok({"L3a": True, "L3b": 0, "L4": 0, "L5": 0, "L6": {"D1": 0, "D2": 0},
                               "L8": {"D1": 0, "D2": 0}})
+
+
+# --------------------------------------------- implementation-ruling patch: part B (before the marker), part C1
+
+NR_DEV = ("dev_values.comparisons: the comparison F-rep4-F-seq R is NOT_REACHED on TEST and has no single NOT_REACHED "
+          "DEV comparison with dev_values")
+
+
+def test_missing_not_reached_dev_value_refused_before_the_marker(box, contract, tmp_path):
+    """Part B item 3 (1): the selection freeze record lacks the DEV values of one NOT_REACHED comparison. The
+    authorization, the TEST generator and begin_test_evaluation (with an authorization bound to this record and
+    approval, as the authorization would give without the check) refuse before anything is generated or written, and
+    name the missing item: no marker, no ST10 record, no --out, no stop file, no commit, a clean working tree."""
+    root, fzb = box
+    recs = records(fzb)
+    sel = recs[TG.SELECTION_REL]
+    nr = [c for c in sel["dev_values"]["comparisons"] if c["status"] == "NOT_REACHED"]
+    assert [(c["X"], c["Y"]) for c in nr] == [("F-rep4", "F-seq"), ("F-rep1", "F-seq"), ("A-seq", "F-seq")]
+    del nr[0]["dev_values"]
+    put(root, AP.APPROVALS_REL + "/02_test_generation.md", approval("02", "test_generation"))
+    put(root, AP.APPROVALS_REL + "/03_test_evaluation.md", approval("03", "test_evaluation"))
+    for rel, r in recs.items():
+        put(root, rel, r)
+    head = git(root, "rev-parse", "HEAD")
+    with pytest.raises(ImplementationFail, match=re.escape(NR_DEV)):
+        TG.authorize(fzb, root)
+    args = argparse.Namespace(inputs=str(tmp_path / "inputs"), data=str(tmp_path / "data"), out=str(tmp_path / "out"),
+                              stop_record=str(tmp_path / "stop.json"))
+    with pytest.raises(ImplementationFail, match=re.escape(NR_DEV)):
+        TD.generate_test(args, fzb)
+    tip = TG.check_checkout(fzb, root)
+    sel_sha = TG._records(fzb, root, tip)["selection_freeze"][1]
+    appr = AP.require(root, AP.EVENT_TEST_GENERATION, fzb.branch, TG.REMOTE)
+    a = LK.TestAuthorization(fzb.record.commit, sel_sha, appr.sha256)
+    with pytest.raises(ImplementationFail, match=re.escape(NR_DEV)):
+        TG.begin_test_evaluation(fzb, contract, a, FAKE, N_SHA, root, sleep=lambda s: None, batch1=BATCH1)
+    assert not (root / TG.MARKER_REL).exists() and not (root / TG.ST10_RECORD_REL).exists()
+    assert git(root, "rev-parse", "HEAD") == head and git(root, "ls-remote", "origin", fzb.branch).split()[0] == head
+    assert git(root, "status", "--porcelain", "--untracked-files=all") == ""
+    assert not (tmp_path / "out").exists() and not (tmp_path / "stop.json").exists()
+
+
+def test_complete_record_passes_the_check_before_the_marker(box, contract):
+    """Part B item 3 (2): with the complete record (and the batch-1 facts) the check finds nothing; the authorization
+    and begin_test_evaluation go on and the marker is committed alone."""
+    root, fzb = box
+    a = _st10_ready(root, fzb)
+    tip = TG.check_checkout(fzb, root)
+    assert TG.test_inputs_problems(fzb, root, tip, records(fzb)[TG.SELECTION_REL], BATCH1) == []
+    assert TG.check_test_inputs(fzb, root, BATCH1) == records(fzb)[TG.SELECTION_REL]
+    TG.begin_test_evaluation(fzb, contract, a, FAKE, N_SHA, root, sleep=lambda s: None, batch1=BATCH1)
+    assert git(root, "show", "--name-only", "--format=", "HEAD").split() == [TG.MARKER_REL]
+
+
+def _drop(path):
+    def f(sel, runs):
+        obj = sel if path[0] == "sel" else runs[path[0]]
+        for k in path[1:-1]:
+            obj = obj[k]
+        del obj[path[-1]]
+    return f
+
+
+def _cut_use(sel, runs):
+    x = [c for c in sel["test_checkpoints"] if c["run"] == "F-seq-202"][0]
+    x["uses"] = [u for u in x["uses"] if u["key"] != "F-cons"]
+
+
+def _cut_fact(sel, runs):
+    del sel["draws"]["101"]["f2"]
+
+
+RUN_REL = "%s/runs/F-rep1-303.json" % TG.RESULTS
+
+
+@pytest.mark.parametrize("change, want", [
+    (_drop(("sel", "statuses", "F-rep4")), "statuses.F-rep4.comparable missing"),
+    (_drop(("sel", "test_checkpoints", 0, "state_sha256")), "test_checkpoints[0] (F-stage1-101@33): state_sha256 missing"),
+    (_cut_use, "the uses miss [('F-cons', 202)] and add []"),
+    (_drop((RUN_REL, "checkpoints", 0, "path")), "checkpoint path missing"),
+    (_drop((RUN_REL, "checkpoints", 0, "bytes")), "checkpoint bytes missing"),
+    (_drop(("sel", "draws", "202")), "draws.202 missing (F-rep1 seed 202 is in the TEST list)"),
+    (_cut_fact, "draws.101 lacks 1 facts of batch 1 (first f2)"),
+    (_drop(("sel", "cost", "F-seq", "seeds", "303", "gpu_seconds_save")),
+     "cost.F-seq.seeds.303 lacks the numbers ['gpu_seconds_save']"),
+    (_drop(("sel", "cost", "F-rep1", "seeds", "101")), "cost.F-rep1 lacks seeds [101] (the arm is comparable)"),
+    (_drop(("sel", "dev_values", "comparisons")), "dev_values.comparisons missing")])
+def test_each_missing_item_is_named(box, change, want):
+    """Part B item 1: each item the TEST evaluation reads after the marker, removed from a complete record (F-seq,
+    F-cons and F-rep1 comparable), is named by the check before the marker."""
+    root, fzb = box
+    recs = records(fzb, test_list=CK_REP1)
+    sel = recs[TG.SELECTION_REL]
+    assert {(c["X"], c["status"]) for c in sel["dev_values"]["comparisons"]} == {
+        ("F-rep4", "NOT_REACHED"), ("F-rep1", "COMPARED"), ("A-seq", "NOT_REACHED"), ("F-cons", "COMPARED")}
+    for rel, r in recs.items():
+        put(root, rel, r)
+    assert TG.test_inputs_problems(fzb, root, TG.check_checkout(fzb, root), sel, BATCH1) == []
+    before = json.loads(json.dumps(recs))
+    change(sel, recs)
+    for rel, r in recs.items():
+        if rel != TG.SELECTION_REL and r != before[rel]:
+            put(root, rel, r)
+    problems = TG.test_inputs_problems(fzb, root, TG.check_checkout(fzb, root), sel, BATCH1)
+    assert any(want in p for p in problems), problems
+
+
+def test_d1_test_stop_writes_only_the_stop_record_and_refuses_a_second_generation(box, contract, tmp_path):
+    """Part C item 1 (E2-I7 (a)): a D1 TEST domain keeps 59 windows (16 L6 exclusions in c4) -> ST10. The stop file
+    and the st10 record are written; the st10 record holds only the stop and the per-domain values (no TEST text, no
+    hash), is committed alone and pushed; a second TEST generation is refused (TEST is generated once) and writes
+    nothing."""
+    root, fzb = box
+    ready(root, fzb)
+    excl = tuple((1, 125 + k, "L6") for k in range(16))
+    with pytest.raises(DD.ST10Error) as ei:
+        SY.synthetic_d1_test(contract, excl)
+    e = ei.value
+    assert e.info["domains"]["c4"]["kept"] == 59
+    stop = tmp_path / "stop.json"
+    TD.record_stop(stop, e, fzb)
+    s = json.loads(stop.read_text(encoding="utf-8"))
+    assert (s["code"], s["status"], s["d1_test"]) == ("ST10", "BLOCKED", e.info)
+    text = (root / TG.ST10_RECORD_REL).read_text(encoding="utf-8")
+    rec = json.loads(text)
+    assert sorted(rec) == ["d1_test", "stop"] and sorted(rec["d1_test"]) == ["domains"]
+    assert rec["stop"] == {"code": "ST10", "reason": "D1 TEST: kept windows {'c4': 59}, fewer than 60 in a domain "
+                                                     "(protocol 4.2)"}
+    assert rec["d1_test"]["domains"] == e.info["domains"]
+    assert all(sorted(v) == sorted(TG.D1_TEST_DOMAIN_KEYS) for v in rec["d1_test"]["domains"].values())
+    assert "synthetic window" not in text and not re.search(r"[0-9a-f]{40}", text)
+    head = git(root, "rev-parse", "HEAD")
+    assert git(root, "show", "--name-only", "--format=", "HEAD").split() == [TG.ST10_RECORD_REL]
+    assert git(root, "ls-remote", "origin", fzb.branch).split()[0] == head
+    assert git(root, "status", "--porcelain", "--untracked-files=all") == ""
+    with pytest.raises(ImplementationFail, match="TEST is generated once"):
+        TG.refuse_if_st10_record(fzb, root)
+    args = argparse.Namespace(inputs=str(tmp_path / "inputs"), data=str(tmp_path / "data"),
+                              out=str(tmp_path / "out2"), stop_record=str(tmp_path / "stop2.json"))
+    with pytest.raises(ImplementationFail, match="TEST is generated once"):
+        TD.generate_test(args, fzb)
+    assert not (tmp_path / "out2").exists() and not (tmp_path / "stop2.json").exists()
+    assert git(root, "rev-parse", "HEAD") == head
+    # the termination check reads it as the record of the early end by ST10 at step 10
+    records_ = [{"file": "results/experiment_record_steps10-12.json", "actual": {},
+                 "stop": {"code": "ST10", "status": "BLOCKED", "step": 10, "d1_test": s["d1_test"]}}]
+    assert TM.st10_stop_problems(rec, contract, {"code": "ST10", "step": 10}, records_) == []
+    # the TEST evaluation's ST10 gate refuses it: it is not the record of a completed TEST generation
+    a = TG.authorize(fzb, root)
+    with pytest.raises(ImplementationFail, match="is not the formal ST10 record"):
+        TG.st10_check(fzb, contract, a, TG.rows_hashes_of(FAKE), root)

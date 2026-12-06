@@ -17,12 +17,21 @@ themselves are the data-auditor's, with its own script, on fresh clones of the t
                  forgetting is (196 - 175)/240 = 7/80 < 1/10 and ST25 stops the run at the end of segment 3; segments
                  4-7 do not run (NOT_RUN), step 9 still runs with an empty TEST list; final status NO_FORGETTING
                  (E2 11.2 ST25; 14 case (a): PASS_EARLY_STOP).
+  st10_d1        (implementation-ruling patch, Owner message metrix/e2/tasks/E2_IMPL_RULING_OWNER_MESSAGE.md part C
+                 item 4; E2-I7 (a)) segments 1-8 and the experiment record of steps 1-9 as in declined; then step 10
+                 stopping with the ST10 of the D1 TEST exclusion: made-up D1 TEST rows (synthetic.synthetic_d1_test,
+                 no TEST data) with 16 windows of c4 excluded by L6 (59 kept) go through damage_e2.d1_test_core, which
+                 raises ST10; the generator's stop handling (test_data.record_stop: the stop file, and the st10 record
+                 with only the stop and the per-domain values, committed and pushed) and the experiment record of
+                 steps 10-12 as test-generate writes it (pipeline.record_test_generate_stop). E2 14 case (a): ST10 at
+                 step 10, PASS_EARLY_STOP; steps 11-12 NOT_PRODUCED; the st10 record's other fields NOT_PRODUCED.
 
 The run setup of declined is that of the command smoke (pipeline.run_smoke: init_smoke_repo, the GPU trial on the CPU,
 the designed check values) followed by the formal run's stop handling (pipeline.run_formal); the formal command itself
 cannot run in smoke mode (it needs the pushed gpu_rental approval of the real repository).
 
-  python metrix/e2/reports/impl/drills/make_drill_inputs.py --inputs DIR --out DIR     (prints one line per drill)
+  python metrix/e2/reports/impl/drills/make_drill_inputs.py --inputs DIR --out DIR [--drills normal,st10_d1]
+      (prints one line per drill; default: normal, declined, no_forgetting)
 
 New file (modelled on metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py, commit b76a77d: v1b's st21 drill is
 replaced by no_forgetting; the eval-unit option and the skipped MMLU test parquet are E2's, E2-I13).
@@ -37,17 +46,22 @@ E2 = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(E2 / "src"))
 
 from metrix_e2 import approvals as AP  # noqa: E402
+from metrix_e2 import contract_e2 as CE  # noqa: E402
+from metrix_e2 import damage_data as DD  # noqa: E402
 from metrix_e2 import frozen_e2 as FE  # noqa: E402
 from metrix_e2 import mode as M  # noqa: E402
 from metrix_e2 import pipeline as P  # noqa: E402
 from metrix_e2 import synthetic as SY  # noqa: E402
 from metrix_e2 import termination as TM  # noqa: E402
+from metrix_e2 import test_data as TD  # noqa: E402
 from metrix_e2 import testgate as TG  # noqa: E402
 from metrix_e2.errors import ProtocolStop  # noqa: E402
 
 EVAL_UNITS = 2
 SKIP = ("d2_test_source",)            # E2-I13: the MMLU test parquet is neither downloaded nor read on the CPU host
 NO_FORGETTING = {"F-seq.stage2": lambda q: (196 - q, 40 + 8 * q)}
+ST10_D1_EXCLUSIONS = tuple((1, 125 + k, "L6") for k in range(16))     # c4: 16 windows excluded, 59 kept
+DRILLS = ("normal", "declined", "no_forgetting", "st10_d1")
 DECLINED = "\n".join([
     "# 02_test_declined", "", "| 项 | 值 |", "|---|---|", "| 序号 | 02 |",
     "| 事件 | test_declined(演练输入:Owner 不批准 TEST 生成与评测) |",
@@ -89,6 +103,18 @@ def push_declined(r):
         subprocess.run(["git", "-C", str(r.out_root), *P.SMOKE_GIT, *args], check=True, capture_output=True)
 
 
+def st10_d1(r):
+    """The step-10 stop of the drill st10_d1 (module docstring) on the Run `r` after its steps 1-9."""
+    try:
+        SY.synthetic_d1_test(CE.load(r.fz), ST10_D1_EXCLUSIONS)
+    except DD.ST10Error as e:
+        stop_file = r.work / ("test_generate_stop_%s.json" % r.started)
+        TD.record_stop(stop_file, e, r.fz, r.out_root)
+        P.record_test_generate_stop(r, json.loads(stop_file.read_text(encoding="utf-8")))
+        return
+    raise SystemExit("st10_d1: the D1 TEST exclusion did not stop with ST10")
+
+
 def summary(name, repo, fz):
     """The drill's repository, remote and heads, and the Executor's self-check on it (termination.check; for the
     record only: the drill is the data-auditor's own check)."""
@@ -106,30 +132,43 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--inputs", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--drills", default="normal,declined,no_forgetting")
     a = ap.parse_args(argv)
+    drills = a.drills.split(",")
+    if not drills or any(d not in DRILLS for d in drills):
+        raise SystemExit("--drills: a comma-separated list of %s" % ", ".join(DRILLS))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=False)
     fz = FE.load()
     rows = []
-    cmd = [sys.executable, str(E2 / "run_e2.py"), "smoke", "--eval-units", str(EVAL_UNITS), "--inputs", a.inputs,
-           "--work", str(out / "normal")] + [x for s in SKIP for x in ("--skip-input", s)]
-    rc = subprocess.run(cmd, cwd=str(E2.parents[1]), capture_output=True, text=True)
-    (out / "normal_smoke_stdout.txt").write_text(rc.stdout + rc.stderr, encoding="utf-8")
-    print("normal: run_e2.py smoke exit %d; last line %r" % (rc.returncode, rc.stdout.rstrip().splitlines()[-1]))
-    if rc.returncode != 0:
-        raise SystemExit("normal: the smoke run failed")
-    rows.append(summary("normal", out / "normal" / P.SMOKE_REPO_DIR, fz))
-    r, stop = formal_like(a.inputs, out / "declined")
-    if stop is not None:
-        raise SystemExit("declined: unexpected stop %r" % stop)
-    push_declined(r)
-    rows.append(summary("declined", r.out_root, r.fz))
-    r = new_run(a.inputs, out / "no_forgetting", NO_FORGETTING)
-    ok, status = P.run_smoke(r, SY)
-    rep = json.loads((r.out_root / FE.E2_REL / "smoke" / "smoke_report.json").read_text(encoding="utf-8"))
-    if ok or status != "NO_FORGETTING" or (rep.get("stop") or {}).get("code") != "ST25":
-        raise SystemExit("no_forgetting: expected ST25 / NO_FORGETTING, got %r %r" % (status, rep.get("stop")))
-    rows.append(summary("no_forgetting", r.out_root, r.fz))
+    if "normal" in drills:
+        cmd = [sys.executable, str(E2 / "run_e2.py"), "smoke", "--eval-units", str(EVAL_UNITS), "--inputs", a.inputs,
+               "--work", str(out / "normal")] + [x for s in SKIP for x in ("--skip-input", s)]
+        rc = subprocess.run(cmd, cwd=str(E2.parents[1]), capture_output=True, text=True)
+        (out / "normal_smoke_stdout.txt").write_text(rc.stdout + rc.stderr, encoding="utf-8")
+        print("normal: run_e2.py smoke exit %d; last line %r" % (rc.returncode, rc.stdout.rstrip().splitlines()[-1]))
+        if rc.returncode != 0:
+            raise SystemExit("normal: the smoke run failed")
+        rows.append(summary("normal", out / "normal" / P.SMOKE_REPO_DIR, fz))
+    if "declined" in drills:
+        r, stop = formal_like(a.inputs, out / "declined")
+        if stop is not None:
+            raise SystemExit("declined: unexpected stop %r" % stop)
+        push_declined(r)
+        rows.append(summary("declined", r.out_root, r.fz))
+    if "no_forgetting" in drills:
+        r = new_run(a.inputs, out / "no_forgetting", NO_FORGETTING)
+        ok, status = P.run_smoke(r, SY)
+        rep = json.loads((r.out_root / FE.E2_REL / "smoke" / "smoke_report.json").read_text(encoding="utf-8"))
+        if ok or status != "NO_FORGETTING" or (rep.get("stop") or {}).get("code") != "ST25":
+            raise SystemExit("no_forgetting: expected ST25 / NO_FORGETTING, got %r %r" % (status, rep.get("stop")))
+        rows.append(summary("no_forgetting", r.out_root, r.fz))
+    if "st10_d1" in drills:
+        r, stop = formal_like(a.inputs, out / "st10_d1")
+        if stop is not None:
+            raise SystemExit("st10_d1: unexpected stop %r" % stop)
+        st10_d1(r)
+        rows.append(summary("st10_d1", r.out_root, r.fz))
     for x in rows:
         print(json.dumps(x, sort_keys=True))
     return 0

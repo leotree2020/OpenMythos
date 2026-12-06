@@ -364,6 +364,12 @@ def d1_windows(sd):
     return out
 
 
+# 10.5: the numeric fields of a cost whose three seeds' mean cost() reports (testgate.test_inputs_problems checks them
+# before the TEST marker).
+COST_MEAN_KEYS = ("steps", "sentences", "new_sentences", "replay_sentences", "stage3_sentences",
+                  "gpu_seconds_train_and_checks", "gpu_seconds_evaluation", "gpu_seconds_save", "gpu_seconds_reload")
+
+
 def cost(contract, sd):
     """10.5: per (arm, seed) the cost the caller collected, and the three seeds' mean of the numeric fields."""
     out = {}
@@ -371,9 +377,7 @@ def cost(contract, sd):
         per = sd.cost.get(x, {})
         mean = None
         if per and all(s in per for s in contract.seeds):
-            keys = ("steps", "sentences", "new_sentences", "replay_sentences", "stage3_sentences",
-                    "gpu_seconds_train_and_checks", "gpu_seconds_evaluation", "gpu_seconds_save", "gpu_seconds_reload")
-            mean = {k: sum(per[s][k] for s in contract.seeds) / len(contract.seeds) for k in keys}
+            mean = {k: sum(per[s][k] for s in contract.seeds) / len(contract.seeds) for k in COST_MEAN_KEYS}
         out[x] = {"seeds": per, "mean": mean}
     return out
 

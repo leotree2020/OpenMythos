@@ -16,6 +16,14 @@ E2-I8) and refuses one that names a stop code or has an empty TEST list; the ST1
 (files, v1b_regeneration, counts, exclusions, d1_test, test_load; ARM_SPACE.json reported_values[7]); the models
 (test_models: N, RAG, the TEST list's checkpoints with their aliases; E2-I3, E2-I8).
 
+Implementation-ruling patch (Owner message metrix/e2/tasks/E2_IMPL_RULING_OWNER_MESSAGE.md, 2026-12-06): part B item 1,
+before the TEST marker (and before TEST is generated) every field the TEST evaluation reads after the marker from the
+selection freeze record and the run records exists and parses (test_inputs_problems; authorize, check_test_inputs,
+begin_test_evaluation); otherwise refused, naming each missing item. The read after the marker
+(pipeline.test_result_content) is unchanged (part B item 2). Part A item 3 (E2-I7 reading (a)): the ST10 of the D1 TEST
+exclusion (a domain with fewer than 60 kept windows) writes results/st10_record.json with only the stop and the
+per-domain values (st10_stop_record, write_st10_stop_record); refuse_if_st10_record then refuses a second generation.
+
 What the gate guards against (C1 ruling of the Pilot, kept): an Executor who follows the rules and the RUNBOOK
 evaluating TEST twice by accident, or evaluating TEST while ST10 does not hold. Deliberate tampering by someone with
 write access is left to GitHub's branch protection and the review records.
@@ -38,10 +46,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import approvals as AP
+from . import contract_e2 as CE
 from . import frozen as FZ
 from . import frozen_e2 as FE
 from . import interpretations as INT
 from . import leakage as LK
+from . import metrics as MT
 from . import record as R
 from . import stops as STP
 from .errors import ImplementationFail, ProtocolStop
@@ -238,13 +248,16 @@ def _records(fz, root, tip):
 
 
 def authorize(fz, repo_root):
-    """E2 12 step 10: build the TestAuthorization (module docstring). Raises on any missing precondition."""
+    """E2 12 step 10: build the TestAuthorization (module docstring). Raises on any missing precondition; the content
+    the TEST evaluation reads after the marker is checked here too (require_test_inputs, without the batch-1 facts:
+    test_data and test-evaluate repeat it with them once the data directory is read)."""
     root = Path(repo_root)
     problem = INT.pending_problem()
     if problem:
         raise _refuse(problem)
     tip = check_checkout(fz, root)
     recs = _records(fz, root, tip)
+    require_test_inputs(fz, root, tip, recs["selection_freeze"][0])
     appr = AP.require(root, AP.EVENT_TEST_GENERATION, fz.branch, REMOTE)
     return LK.TestAuthorization(fz.record.commit, recs["selection_freeze"][1], appr.sha256)
 
@@ -279,10 +292,195 @@ def auth_fields(a):
     return {"selection_record_sha256": a.selection_record_sha256, "approval_sha256": a.approval_sha256}
 
 
+# ---------------------------------------------------------------------- the content read after the TEST marker
+
+def _int_key(k):
+    try:
+        return int(k)
+    except (TypeError, ValueError):
+        return None
+
+
+def _number(v):
+    return type(v) in (int, float)
+
+
+def test_list_uses(contract, comparable):
+    """Protocol 9, the TEST list (pipeline.test_checkpoints): {(key, seed)} the TEST list's "uses" must name, from
+    `comparable` ({key: bool}): F's stage 1 for every seed, every comparable arm for every seed, A's stage 1 for every
+    seed when A-seq is comparable."""
+    seeds = list(contract.seeds)
+    keys = ["F-stage1"] + [a for a in MT.ARMS if comparable.get(a)] + (["A-stage1"] if comparable.get("A-seq") else [])
+    return {(k, s) for k in keys for s in seeds}
+
+
+def test_inputs_problems(fz, repo_root, tip, freeze, batch1=None, mode_name="formal"):
+    """Implementation-ruling patch part B item 1: every field the TEST evaluation reads after the TEST marker from the
+    selection freeze record `freeze` and from the pushed run records (at `tip`) exists and parses. What is read after
+    the marker (pipeline.test_evaluate and test_result_content, metrics.compute on TEST): the TEST list's checkpoints
+    (run, step, state_sha256, aliases, uses: {key, seed}) and each one's run-record checkpoint (step, state_sha256
+    equal to the list's, path, bytes; pipeline.checkpoint_of, Run.reload); statuses (comparable of every stage-1 and arm
+    key; protocol 9 fixes the uses from them); dev_values.comparisons (for every comparison of the primary family with a
+    side not TEST-full, its single NOT_REACHED DEV comparison with dev_values, exactly as metrics._dev_values_of reads
+    it); draws (seed keys; for every F-rep1 seed of the TEST list a {fact_id: times drawn} map, covering `batch1` when
+    given; metrics.f_rep1_groups); cost (per arm {"seeds": {seed: cost}}; every comparable arm with all seeds; every
+    arm with all seeds the numeric fields of metrics.COST_MEAN_KEYS). Returns the problems (empty: complete)."""
+    out = []
+    contract = CE.load(fz)
+    seeds = list(contract.seeds)
+    keys = MT.STAGE1 + MT.ARMS
+    # statuses
+    st = freeze.get("statuses")
+    comparable = {}
+    if not isinstance(st, dict):
+        out.append("statuses missing")
+    else:
+        extra = sorted(k for k in st if k != "Z" and k not in keys)
+        if extra:
+            out.append("statuses: unknown keys %s" % extra)
+        for k in keys:
+            v = st.get(k)
+            if not (isinstance(v, dict) and type(v.get("comparable")) is bool):
+                out.append("statuses.%s.comparable missing" % k)
+            else:
+                comparable[k] = v["comparable"]
+    # the TEST list and the run records
+    uses = {}
+    names = set()
+    ck = freeze.get("test_checkpoints")
+    for i, x in enumerate(ck if isinstance(ck, list) else []):
+        where = "test_checkpoints[%d]" % i
+        if not (isinstance(x, dict) and isinstance(x.get("run"), str) and x["run"] and type(x.get("step")) is int):
+            out.append("%s: run or step missing" % where)
+            continue
+        name = model_name(x["run"], x["step"])
+        where = "%s (%s)" % (where, name)
+        if name in names:
+            out.append("%s: listed twice" % where)
+        names.add(name)
+        sha = x.get("state_sha256")
+        if not FZ.HEX64.fullmatch(str(sha or "")):
+            out.append("%s: state_sha256 missing" % where)
+        al = x.get("aliases")
+        if not (isinstance(al, list) and all(isinstance(a, str) for a in al)):
+            out.append("%s: aliases is not a list of run names" % where)
+        us = x.get("uses")
+        if not (isinstance(us, list) and us):
+            out.append("%s: uses missing or empty" % where)
+        for u in us if isinstance(us, list) else []:
+            if not (isinstance(u, dict) and u.get("key") in keys and type(u.get("seed")) is int
+                    and u["seed"] in seeds):
+                out.append("%s: use %r is not {key: a stage-1 or arm key, seed: a seed of the protocol}" % (where, u))
+            elif (u["key"], u["seed"]) in uses:
+                out.append("%s: %s seed %d is read from two checkpoints" % (where, u["key"], u["seed"]))
+            else:
+                uses[(u["key"], u["seed"])] = name
+        rel = "%s/runs/%s.json" % (RESULTS, x["run"])
+        try:
+            rec, _ = _pushed(fz, repo_root, rel, "run", tip, mode_name)
+        except ImplementationFail as e:
+            out.append("%s: run record %s" % (where, e))
+            continue
+        hits = [c for c in rec.get("checkpoints") or [] if isinstance(c, dict) and c.get("step") == x["step"]]
+        if len(hits) != 1:
+            out.append("%s: %s has %d checkpoints of step %d, not one" % (where, rel, len(hits), x["step"]))
+            continue
+        c = hits[0]
+        if not FZ.HEX64.fullmatch(str(c.get("state_sha256") or "")) or c.get("state_sha256") != sha:
+            out.append("%s: %s state_sha256 %r is not the TEST list's" % (where, rel, c.get("state_sha256")))
+        if not (isinstance(c.get("path"), str) and c["path"]):
+            out.append("%s: %s checkpoint path missing" % (where, rel))
+        if not (type(c.get("bytes")) is int and c["bytes"] >= 0):
+            out.append("%s: %s checkpoint bytes missing" % (where, rel))
+    if len(comparable) == len(keys):
+        want = test_list_uses(contract, comparable)
+        if set(uses) != want:
+            out.append("test_checkpoints: the uses miss %s and add %s against protocol 9's TEST list" % (
+                sorted(want - set(uses)), sorted(set(uses) - want)))
+    # the primary family: the DEV values of every comparison NOT_REACHED on TEST
+    dv = freeze.get("dev_values")
+    fam = dv.get("comparisons") if isinstance(dv, dict) else None
+    if not isinstance(fam, list):
+        out.append("dev_values.comparisons missing")
+    else:
+        sd = MT.SplitData("TEST", [], {}, {}, ends={k: {s: None for s in seeds if (k, s) in uses} for k in keys},
+                          comparable=comparable)
+        for x, y, metric, batch in contract.metrics.family:
+            name = "R" if metric == "R" else "Acq%d" % batch
+            if MT.full(sd, x, contract) and MT.full(sd, y, contract):
+                continue
+            try:
+                MT._dev_values_of(fam, x, y, name)
+            except ImplementationFail:
+                out.append("dev_values.comparisons: the comparison %s-%s %s is NOT_REACHED on TEST and has no single "
+                           "NOT_REACHED DEV comparison with dev_values" % (x, y, name))
+    # F-rep1's draws
+    dr = freeze.get("draws")
+    if dr is not None and not isinstance(dr, dict):
+        out.append("draws is not a map of seeds")
+        dr = {}
+    dr = {_int_key(s): d for s, d in (dr or {}).items()}
+    if None in dr:
+        out.append("draws: a key is not a seed")
+    for s in seeds:
+        if ("F-rep1", s) not in uses:
+            continue
+        d = dr.get(s)
+        if not (isinstance(d, dict) and all(type(n) is int and n >= 0 for n in d.values())):
+            out.append("draws.%d missing (F-rep1 seed %d is in the TEST list)" % (s, s))
+        elif batch1 is not None:
+            gap = [f for f in batch1 if f not in d]
+            if gap:
+                out.append("draws.%d lacks %d facts of batch 1 (first %s)" % (s, len(gap), gap[0]))
+    # the cost
+    cost = freeze.get("cost")
+    if cost is not None and not isinstance(cost, dict):
+        out.append("cost is not a map of arms")
+        cost = {}
+    for arm, per in (cost or {}).items():
+        sv = per.get("seeds", {}) if isinstance(per, dict) else None
+        if not isinstance(sv, dict) or any(_int_key(s) is None for s in sv):
+            out.append("cost.%s.seeds is not a map of seeds" % arm)
+    for arm in MT.ARMS:
+        per = (cost or {}).get(arm)
+        sv = per.get("seeds") if isinstance(per, dict) else None
+        sv = {_int_key(s): v for s, v in sv.items()} if isinstance(sv, dict) else {}
+        if comparable.get(arm) and not all(s in sv for s in seeds):
+            out.append("cost.%s lacks seeds %s (the arm is comparable)" % (arm, [s for s in seeds if s not in sv]))
+        if all(s in sv for s in seeds):
+            for s in seeds:
+                v = sv[s]
+                bad = [k for k in MT.COST_MEAN_KEYS if not (isinstance(v, dict) and _number(v.get(k)))]
+                if bad:
+                    out.append("cost.%s.seeds.%d lacks the numbers %s" % (arm, s, bad))
+    return out
+
+
+def require_test_inputs(fz, repo_root, tip, freeze, batch1=None, mode_name="formal"):
+    """Refuse (no stop code; nothing written) when test_inputs_problems finds anything, naming every missing item."""
+    problems = test_inputs_problems(fz, repo_root, tip, freeze, batch1, mode_name)
+    if problems:
+        raise _refuse("%s lacks what the TEST evaluation reads after the TEST marker (implementation-ruling patch "
+                      "part B item 1): %s" % (SELECTION_REL, "; ".join(problems)))
+
+
+def check_test_inputs(fz, repo_root, batch1=None, mode_name="formal"):
+    """require_test_inputs on the pushed selection freeze record at the remote branch's latest commit (fetched now),
+    with the batch-1 facts (test_data after reading the data directory; pipeline.test_evaluate; the smoke's synthetic
+    TEST stage with `mode_name` "smoke"). Returns the record."""
+    root = Path(repo_root)
+    tip = check_checkout(fz, root)
+    sel, _ = _pushed(fz, root, SELECTION_REL, "selection_freeze", tip, mode_name)
+    require_test_inputs(fz, root, tip, sel, batch1, mode_name)
+    return sel
+
+
 # ------------------------------------------------------------------------------------------------- ST10 record
 
 def refuse_if_st10_record(fz, repo_root):
-    """TEST is generated once: refused when an ST10 record exists (working tree or the remote branch's latest commit)."""
+    """TEST is generated once: refused when an ST10 record exists (working tree or the remote branch's latest commit),
+    the full record of a completed generation or the record of the D1 TEST stop (st10_stop_record; E2-I7 (a): the TEST
+    source rows were read once)."""
     where = _where(repo_root, ST10_RECORD_REL, check_checkout(fz, repo_root))
     if where:
         raise ImplementationFail("%s exists (%s): TEST is generated once" % (ST10_RECORD_REL, ", ".join(where)))
@@ -316,6 +514,67 @@ def write_st10_record(fz, authorization, report, test_files, exclusions, d1_test
                       repo_root):
     rec = st10_record(fz, authorization, report, test_files, exclusions, d1_test, v1b_regeneration, test_load,
                       repo_root)
+    path = Path(repo_root) / ST10_RECORD_REL
+    if path.exists():
+        raise ImplementationFail("%s exists; TEST is generated once" % ST10_RECORD_REL)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(rec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return path, rec
+
+
+D1_TEST_DOMAIN_KEYS = ("rows", "kept", "excluded", "excluded_positions", "excluded_reasons")
+D1_TEST_REASONS = ("L8", "L6")
+
+
+def is_d1_test_stop(e):
+    """The ST10 of the D1 TEST exclusion (damage_e2.d1_test_core: a domain with fewer than the minimum kept windows; its
+    per-domain values in e.info). The other ST10 of step 10 carry no such values."""
+    info = getattr(e, "info", None)
+    return getattr(e, "stop", None) == "ST10" and isinstance(info, dict) and isinstance(info.get("domains"), dict)
+
+
+def st10_stop_record(contract, e):
+    """E2-I7 reading (a) (implementation-ruling patch part A item 3): the content of results/st10_record.json after
+    the ST10 of the D1 TEST exclusion -- only {"stop": {"code": "ST10", "reason"}, "d1_test": {"domains": {domain:
+    {rows, kept, excluded, excluded_positions, excluded_reasons}}}}; no TEST file, no hash, no TEST text. The values
+    are copied from e.info after checking they are counts, positions within the D1 TEST positions and the reasons L8 /
+    L6 (an ImplementationFail otherwise); the reason is composed from them (the generator's ST10 message)."""
+    if not is_d1_test_stop(e):
+        raise ImplementationFail("not the ST10 of the D1 TEST exclusion: %s" % (getattr(e, "stop", None),))
+    doms = list(contract.v1b.evaluation.d1_domains)
+    first, last = contract.damage.d1_test_positions
+    minimum = contract.damage.d1_test_min
+    src = e.info["domains"]
+    if sorted(src) != sorted(doms):
+        raise ImplementationFail("D1 TEST stop: domains %s, the protocol takes %s" % (sorted(src), sorted(doms)))
+    out = {}
+    for d in doms:
+        v = src[d]
+        ok = isinstance(v, dict) and sorted(v) == sorted(D1_TEST_DOMAIN_KEYS)
+        if ok:
+            rows, kept, excl, pos, why = (v[k] for k in D1_TEST_DOMAIN_KEYS)
+            ok = (all(type(n) is int and n >= 0 for n in (rows, kept, excl)) and rows == last - first + 1
+                  and kept + excl == rows and isinstance(pos, list) and len(pos) == excl
+                  and all(type(p) is int and first <= p <= last for p in pos) and pos == sorted(set(pos))
+                  and isinstance(why, dict) and sorted(why) == sorted(str(p) for p in pos)
+                  and all(why[str(p)] in D1_TEST_REASONS for p in pos))
+        if not ok:
+            raise ImplementationFail("D1 TEST stop: the values of domain %s are not rows, kept, excluded and the "
+                                     "excluded positions %d-%d with a reason L8 / L6" % (d, first, last))
+        out[d] = {"rows": rows, "kept": kept, "excluded": excl, "excluded_positions": list(pos),
+                  "excluded_reasons": {str(p): why[str(p)] for p in pos}}
+    short = {d: v["kept"] for d, v in out.items() if v["kept"] < minimum}
+    if not short:
+        raise ImplementationFail("D1 TEST stop: no domain has fewer than %d kept windows" % minimum)
+    return {"stop": {"code": "ST10", "reason": "D1 TEST: kept windows %s, fewer than %d in a domain (protocol 4.2)" % (
+                short, minimum)},
+            "d1_test": {"domains": out}}
+
+
+def write_st10_stop_record(contract, e, repo_root):
+    """Write st10_stop_record() to results/st10_record.json (refused when the file exists: TEST is generated once).
+    The caller (test_data.record_stop) commits and pushes it."""
+    rec = st10_stop_record(contract, e)
     path = Path(repo_root) / ST10_RECORD_REL
     if path.exists():
         raise ImplementationFail("%s exists; TEST is generated once" % ST10_RECORD_REL)
@@ -450,14 +709,18 @@ def test_models(fz, contract, root, tip, selection, base_model_sha256, mode_name
     return models
 
 
-def begin_test_evaluation(fz, contract, authorization, data, base_model_sha256, repo_root, retries=4, sleep=None):
-    """Start the single TEST evaluation: no marker or result; the authorization; the pushed approval of
+def begin_test_evaluation(fz, contract, authorization, data, base_model_sha256, repo_root, retries=4, sleep=None,
+                          batch1=None):
+    """Start the single TEST evaluation: no marker or result; the authorization; the content the evaluation reads
+    after the marker (require_test_inputs on the selection freeze record the authorization is bound to, with the
+    batch-1 facts `batch1` when given; implementation-ruling patch part B item 1); the pushed approval of
     test_evaluation; the ST10 gate for the TEST rows in `data`; the models of test_models() from the pushed records;
     the commit and push preconditions; then the marker is written, committed alone and pushed. Returns the
     TestSession."""
     root = Path(repo_root)
     refuse_if_marker(fz, root)
     recs = verify(authorization, fz, root)
+    require_test_inputs(fz, root, check_checkout(fz, root), recs["selection_freeze"][0], batch1)
     appr = AP.require(root, AP.EVENT_TEST_EVALUATION, fz.branch, REMOTE)
     rows_hashes = rows_hashes_of(data)
     st10_sha, aud_sha = st10_check(fz, contract, authorization, rows_hashes, root)

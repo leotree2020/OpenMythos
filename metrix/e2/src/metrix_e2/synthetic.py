@@ -28,7 +28,9 @@ are made up here).
    audit/st10_test_counts.json, results/test_details/, results/test_evaluation_result.json -- are written from
    synthetic per-unit values for exactly the models the smoke's selection freeze record and run records give
    (testgate.test_models on the smoke repository: N, RAG and the TEST list's checkpoints; N's hash checked against the
-   pushed N DEV record, IB-47), through the same computation as the formal step 11 (pipeline.test_result_content:
+   pushed N DEV record, IB-47), after the check that the smoke's selection freeze record and run records hold every
+   field the evaluation reads after the TEST marker (testgate.check_test_inputs; implementation-ruling patch part B
+   item 1), through the same computation as the formal step 11 (pipeline.test_result_content:
    protocol 10, 11.1, 11.3). The D1 TEST windows go through the exclusion of protocol 4.2 (damage_e2.d1_test_core, the
    function build_d1_test calls) with made-up rows at positions 125-199 of which two trigger an exclusion (one L8, one
    L6): the ST10 record's d1_test and exclusions hold the per-domain kept and excluded counts and the excluded
@@ -167,12 +169,14 @@ def synthetic_test_load():
             "note": "made-up values in the layout of test_data.test_load_values (no TEST data)"}
 
 
-def synthetic_d1_test(contract):
+def synthetic_d1_test(contract, exclusions=SYNTHETIC_EXCLUSIONS):
     """Made-up D1 TEST rows at positions 125-199 of each domain put through damage_e2.d1_test_core (module docstring,
-    part 2): returns (kept windows, the per-domain exclusion values)."""
+    part 2) with the exclusions `exclusions` ((domain index, position, reason)): returns (kept windows, the
+    per-domain exclusion values); with fewer than 60 kept in a domain d1_test_core raises its ST10 (the drill of
+    E2-I7 (a))."""
     doms = contract.v1b.evaluation.d1_domains
     first, last = contract.damage.d1_test_positions
-    hits = {(doms[i], pos): why for i, pos, why in SYNTHETIC_EXCLUSIONS}
+    hits = {(doms[i], pos): why for i, pos, why in exclusions}
     rows = {d: [(pos, {"position": pos, "reason": hits.get((d, pos))}) for pos in range(first, last + 1)]
             for d in doms}
 
@@ -193,6 +197,7 @@ def test_stage(run, P):
     if not run.mode.smoke:
         raise ValueError("the synthetic TEST stage is part of the smoke test only")
     fz, contract, root = run.fz, run.contract, run.out_root
+    TG.check_test_inputs(fz, root, run.eval_batches["batch1"], mode_name="smoke")
     tip = TG.check_checkout(fz, root)
     freeze, _ = R.pushed_record(root, TG.SELECTION_REL, "selection_freeze", fz.record.commit, tip, "smoke")
     models = TG.test_models(fz, contract, root, tip, freeze, run.n_sha, mode_name="smoke")

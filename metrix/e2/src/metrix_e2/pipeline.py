@@ -2055,8 +2055,10 @@ def test_evaluate(r):
     """Step 11 (formal): the TEST evaluation once, with every defense of v1b. Before the marker: the code committed,
     the continuity checks, no result or marker (read-only), the TEST authorization (testgate.authorize: no
     interpretation PENDING, fetched, the pushed selection freeze record without a stop and with a non-empty TEST
-    list, the approval of test_generation), ST12 (data.verify), ST8, the TEST rows, the committed records step 11
-    reads; the TEST memory pre-check (V1-I35); then on the CPU with the GPU clock not open: N loaded and its
+    list, the approval of test_generation, every field the evaluation reads after the marker:
+    testgate.require_test_inputs), ST12 (data.verify), ST8, the same content check with the batch-1 facts
+    (testgate.check_test_inputs; implementation-ruling patch part B item 1; begin_test_evaluation repeats it), the TEST
+    rows, the committed records step 11 reads; the TEST memory pre-check (V1-I35); then on the CPU with the GPU clock not open: N loaded and its
     state_sha256, the marker's models (testgate.test_models: N, RAG, the TEST list's checkpoints; N's hash against the
     pushed N DEV record, IB-47), the checkpoint files and every checkpoint's state_sha256 recomputed; then the ST7
     look-ahead (ST9; the GPU clock opens), N loaded on the GPU with the CPU's state_sha256.
@@ -2073,6 +2075,7 @@ def test_evaluate(r):
     D.verify(r.fz, r.inputs, r.data_dir)            # ST12 (after the refusals without a stop code: V1-I32)
     r.device_info = r.device_check()
     r.load_data()
+    TG.check_test_inputs(r.fz, r.root, r.eval_batches["batch1"])     # refused before the marker (part B item 1)
     tdir = r.work / TEST_DIR
     data = dict(r.rows, **{n: FZ.read_jsonl(tdir / n) for n in D.TEST_FILES})
     test_load_precheck(r, data)
@@ -2099,7 +2102,8 @@ def test_evaluate(r):
         if gpu_sha != base_sha:
             raise ProtocolStop(None, "BLOCKED", "TEST not started (no marker written): N loaded on the device has "
                                "state_sha256 %s, on the CPU %s; report to the Owner" % (gpu_sha, base_sha))
-        session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root)
+        session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root,
+                                           batch1=r.eval_batches["batch1"])
         r.log("TEST marker committed and pushed (%s); %d models, each evaluated once" % (session.marker_commit,
                                                                                          len(models)))
         test = {"fz": r.fz, "contract": r.contract, "authorization": auth, "session": session, "repo_root": r.root}
@@ -2163,7 +2167,8 @@ def run_test_generate(r):
     When the generator stopped with a stop code (it wrote the stop file: ST10 -- the v1b regeneration, a D1 TEST
     domain with fewer than 60 kept windows, D2 TEST short, a v1b row in 125-199 --, ST12), the experiment record of
     steps 10-12 is written and committed with the stop's status and the per-domain exclusions (TEST not evaluated;
-    IC-50, V1-I32, E2-I7). A refusal without a stop code leaves the log only. Returns the generator's exit code."""
+    IC-50, V1-I32, E2-I7; record_test_generate_stop). A refusal without a stop code leaves the log only. Returns the
+    generator's exit code."""
     if not r.mode.formal:
         raise ImplementationFail("TEST is generated in formal mode only")
     r.code_commit = TG.code_commit(r.root)
@@ -2173,16 +2178,34 @@ def run_test_generate(r):
     r.log("running %s" % " ".join(cmd))
     rc = subprocess.run(cmd, cwd=str(r.root), check=False, env=subprocess_env()).returncode
     if stop_file.exists():
-        s = json.loads(stop_file.read_text(encoding="utf-8"))
-        stop = {"code": s["code"], "status": s["status"], "message": s["message"], "step": TEST_GENERATE_STEP,
-                "d1_test": s.get("d1_test")}
-        present = sorted(n for n in TG.TEST_FILES if (r.work / TEST_DIR / n).exists())
-        r.log("STOP at step 10 (stop %s; TEST not evaluated): %s" % (s["code"], s["message"]))
-        final_record(r, "steps10-12", s["status"], {"stopped": s["message"], "test_begun": False,
-                                                    "test_files_present": present, "records_written": [],
-                                                    "d1_test": s.get("d1_test")},
-                     "report to the Owner (stop %s at step 10; TEST is not evaluated)" % s["code"], stop)
+        record_test_generate_stop(r, json.loads(stop_file.read_text(encoding="utf-8")))
     return rc
+
+
+def st10_stop_record_written(r):
+    """E2-I7 (a): whether the generator wrote the st10 record of the D1 TEST stop (only the stop and the per-domain
+    values: its keys are exactly "stop" and "d1_test") into r.out_root."""
+    p = r.out_root / TG.ST10_RECORD_REL
+    try:
+        rec = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+    except ValueError:
+        return False
+    return isinstance(rec, dict) and sorted(rec) == ["d1_test", "stop"]
+
+
+def record_test_generate_stop(r, s):
+    """The experiment record of steps 10-12 after the generator's stop file `s` (run_test_generate): the stop with its
+    status, step 10 and the per-domain exclusions (d1_test); TEST not evaluated. "records_written" names the st10
+    record of the D1 TEST stop when the generator wrote it (E2-I7 (a); the termination check then requires it)."""
+    stop = {"code": s["code"], "status": s["status"], "message": s["message"], "step": TEST_GENERATE_STEP,
+            "d1_test": s.get("d1_test")}
+    present = sorted(n for n in TG.TEST_FILES if (r.work / TEST_DIR / n).exists())
+    written = [TG.ST10_RECORD_REL] if s.get("d1_test") and st10_stop_record_written(r) else []
+    r.log("STOP at step 10 (stop %s; TEST not evaluated): %s" % (s["code"], s["message"]))
+    final_record(r, "steps10-12", s["status"], {"stopped": s["message"], "test_begun": False,
+                                                "test_files_present": present, "records_written": written,
+                                                "d1_test": s.get("d1_test")},
+                 "report to the Owner (stop %s at step 10; TEST is not evaluated)" % s["code"], stop)
 
 
 def run_test_evaluate(r):
