@@ -99,3 +99,73 @@ code-reviewer 第 1 轮 (g) 第 14 项(Z 对批 2 的核对与参数相等、次
 | 合计 | **41** |
 
 其中内容重复的:DA1-o2 = CR1-m2;DA2-o1 与 CR2-m6 同一处;DA2-o2 = DA1-o3;DA1-o5 与 X-3 同一处;DA2-o3 与 X-4 同一处。
+
+## 5. 实现阶段(原消息 C 部分;工作提交 1)
+
+工作提交 1 的两轮审查:第 1 轮暂存树 `9237bfba7cc21ce11f3f073cb5ac4d9baeeac0d4`(`reviews/tree-9237bfba7cc2/`),第 2 轮暂存树 `6675008bbb461014453ef00e3df49af5c4f86c77`(`reviews/tree-6675008bbb46/`;工作提交 1 `463be098ac6593af15a53a9609558da2eb78c0f2`)。第 1 轮的修正在送审第 2 轮之前并入暂存树(v1b 的做法),第 2 轮审查的就是提交的树。下表只列**未修**或**交 Review Gate** 的条目;已修的条目与修法见 `reports/IMPL_REPORT.md` 第 3 节。
+
+### 5.1 code-reviewer 第 1 轮(PASS;4 MAJOR、13 MINOR)
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| IM-M2 | `code-reviewer_r1.md:16` | MAJOR(不确定,交 Review Gate):某领域保留的 D1 TEST 窗口 < 60 时(ST10),每个领域的排除数与位置不写入 `results/st10_record.json`;协议第 4.2 节写「记录每个领域的排除数与被排除行的位置(`results/st10_record.json`)」 | 采用 code-reviewer 给的 (b):`--stop-record` 改为必填,值在停止文件与第 10–12 步的实验记录中(已提交并推送);E2-I7 写明读法与另一读法 (a)(这个 ST10 上也写只含计数与位置的 `st10_record.json`);**交 Review Gate 二选一**。E2-I7 为 PENDING 时 TEST 的两条命令拒绝 |
+| IM-m1 | `code-reviewer_r1.md:26` | 检查前后「不变」的运行时防线比较 `_version` 与 RNG 状态,不是逐位哈希;E1 测试中的检查是一次 probe 前向 | 未改(code-reviewer:可以接受)。段 T 在 A100 上用真实检查核对 E1(带检查与不带检查的 state_sha256 相等;不成立即 ST20) |
+| IM-m7 | `code-reviewer_r1.md:38` | `interpretations.applies()` 没有调用者 | 未改(删函数不影响任何结果;留到下一次代码改动) |
+| IM-m11 | `code-reviewer_r1.md:46` | 正式模式下逐段字节复制 `gpu_clock.json` 与 `device_ledger.json` 的分支没有测试或冒烟走到 | 未改;上机后第 2 步(预检)之后的第一个段结束时第一次执行;终止前核对确认两个文件存在(实现报告第 10 节) |
+| IM-m13 | `code-reviewer_r1.md:50` | `contract_e2` 中 `ci_primary`、`Trial`、`word_pattern` 在正则全匹配之后写死 | 未改(数值不会偏离协议:全匹配失败即拒绝运行) |
+
+### 5.2 data-auditor 第 1 轮(BLOCK,已修)的观察
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| IM-DA1-o1 | `data-auditor_r1.md`(A 项「有限之处」) | Z (ii) 的逐题候选分数没有存档,只有逐题是否相等与 max_abs_diff | 未改(E2-I6 的记录写法;Review Gate 裁决 E2-I6 时可要求存档) |
+| IM-DA1-o2 | 同上(D 项) | 训练代码是否把日志中的行送进前向,唯一证据是日志本身 | 未改(固有限制;E1–E4 的相等性核对覆盖训练本身) |
+| IM-DA1-o3 | 同上(A 项) | NOT_PRODUCED 的计数粒度:Executor 4 项(`test_evaluation_result.json` 与 `test_details/` 分列),data-auditor 3 项(reported_values[8] 为一项) | 如实报告,不改 |
+
+### 5.3 code-reviewer 第 2 轮(PASS;0 BLOCKER、1 MAJOR、9 MINOR)
+
+第 2 轮是最后一轮(原消息 C 部分第 8 项:各最多 2 轮);没有 BLOCKER,审查后的修正提交没有使用。下列各条都没有改代码(改代码须再经审查),只登记或以证据回应。
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| IM2-M1 | `code-reviewer_r2.md:57` | MAJOR(不确定,交 Review Gate):同 IM-M2(E2-I7);code-reviewer 判断它是对协议未写明之处的读法、不是矛盾,但协议第 4.2 节的括号字面上更支持 (a) | 同 IM-M2:**交 Review Gate 二选一**;不另计 |
+| IM2-m1 | `code-reviewer_r2.md:59` | E2-I4 的文字只写一次 t_reload,代码(`pipeline.py:504`)对 Z 按 2 × t_reload 前瞻;Review Gate 要裁决的文字与代码不一致 | 未改。**提请 Review Gate**:裁决 E2-I4 时按代码的写法(Z:2 × t_reload)确定文字;落入代码时一并改文字 |
+| IM2-m2 | `code-reviewer_r2.md:61` | TEST 上 NOT_REACHED 比较的 DEV 值在 TEST 标记与评测之后才读;缺少或不唯一时 `ImplementationFail` → BLOCKED,唯一一次 TEST 就此用掉(按构造两边一致,风险低) | 未改;建议的预检(标记之前用选择冻结记录的 statuses 核对 `dev_values.comparisons`)留到下一次代码改动 |
+| IM2-m3 | `code-reviewer_r2.md:63` | 终止前核对只查 NOT_REACHED 比较有没有 `dev_values`,不查它是否等于选择冻结记录中的值;没有「有不可比较做法 + 合成 TEST + 终止前核对」的端到端测试 | 未改 |
+| IM2-m4 | `code-reviewer_r2.md:65` | E2-I7 的 ST10 路径:终止前核对不检查第 10–12 步实验记录的 `d1_test`;`run_test_generate` 的这条写入路径只在正式模式执行,没有测试 | 未改;与 IM-M2 的裁决一并处理 |
+| IM2-m5 | `code-reviewer_r2.md:67` | `tests/test_testgate.py` 的说明“代码提交后由 PENDING 拒绝”对生成器不完全成立(先 fetch、HEAD 须等于远端、`push --dry-run`);模块说明写 “read only”,而生成器会在真实仓库中 fetch(写 `FETCH_HEAD`) | 措辞未改。命令级的 PENDING 拒绝在工作提交 1 推送之后、在真实仓库中对已提交的代码取证:`reports/impl/wc1_test_refusal.txt` |
+| IM2-m6 | `code-reviewer_r2.md:69` | `statistical_plan` 在实验记录的写入路径中可能抛 `ImplementationFail`(D2 的 DEV ≠ TEST 题数;冻结常数,应在加载契约时核对);`ci95` 报告用 `c.metrics.ci95`、计算用 `metrics.CI95`,同一个数两个来源 | 未改(两处数值相同:[2.5, 97.5];D2 700 = 700) |
+| IM2-m7 | `code-reviewer_r2.md:71` | `rag.summary` 的 `missing` 只记录、不强制;参数 `strata` 未用 | 未改 |
+| IM2-m8 | `code-reviewer_r2.md:73` | 措辞:`SUBMISSION_NOTE.md` 说明写 `stops_v1b.py` 是“原样保留的 v1b 模块”,表中为“改写 +3 −0”;`tests/test_testgate.py` 自称 “New file”,表中为“改写” | 未改(表是生成的,判定以表为准) |
+| IM2-m9 | `code-reviewer_r2.md:75` | 证据树对比的 pathspec 不含 `metrix/e2/.gitignore`(冒烟把它复制进冒烟仓库) | 已补证据:`reviews/tree-6675008bbb46/after_cr_r2_gitignore_check.txt`(`227588d7`、`c210a96f` 与被审查的树中 `.gitignore` 的 blob 相同,`66c96781…`) |
+
+### 5.4 data-auditor 第 2 轮
+
+data-auditor 第 2 轮结论 PASS(A–E 全部一致,三个演练不一致 0、缺项 0)。下列是它的说明(原文“说明(都不构成不一致)”一节与各项的“无法复算的部分”):
+
+| 编号 | 原文位置 | 内容 | 处理 |
+|---|---|---|---|
+| IM2-DA-o1 | `data-auditor_r2.md`(A 项、说明) | TEST 上 NOT_REACHED 比较的新写法,三个演练都没有覆盖到(normal 七个做法都可比较;另两个没有 TEST 阶段) | 与 IM2-m3 同一处;未改 |
+| IM2-DA-o2 | 同上(说明) | `gpu_trial/trial_record.json` 的 `rag_dev` 只存问句数,没有逐题分数,其中的准确率无法复算(不在 reported_values 中) | 未改(段 T 的记录不构成任何结论;正式的 RAG DEV 值在 `results/rag_dev_record.json`,逐题入库) |
+| IM2-DA-o3 | 同上(A 项、D 项) | NOT_PRODUCED 的计数 Executor 4、data-auditor 3(同 IM-DA1-o3);训练代码是否把日志中的行送进前向、每步的 fact_tokens 与 loss、GPU 秒数只能核对内部加总(同 IM-DA1-o2) | 如实报告;不另计(与第 1 轮相同) |
+
+### 5.5 Executor 自己发现的出入
+
+| 编号 | 内容 | 处理 |
+|---|---|---|
+| IM-X1 | 第 1 轮的运行证据记下的暂存树是 `cc1ee74f…`,被审查的是 `9237bfba…`,两者的差别没有入库证明(code-reviewer 第 1 轮 MAJOR 4) | 第 2 轮的 `step0_tools.txt` 对每个证据文件记下的树与被审查的树,在该运行执行的代码上做 `git diff`(空) |
+| IM-X2 | 第 2 轮的第一次证据运行把 pytest、冒烟、gpu-trial 冒烟与演练输入同时运行(10:31 UTC);10:38 UTC 再启动一次 pytest 之后,冒烟与 gpu-trial 冒烟被系统终止(exit=137),第一次的 pytest 有 1 个失败(场景 2 断言的段序列没有包含新调用的 `begin_segment("1")`;测试已改,并在场景 1、4 也断言段序列) | 冒烟与 gpu-trial 冒烟改为依次重跑,入库的证据是重跑的结果;第一次尝试的经过与当时保留的输出尾部:`reports/impl/wc1_r2_first_attempt.txt`;演练输入是这次尝试中跑完的那一次(开始时暂存树 `c210a96f`,与被审查的树只差 `tests/test_scenarios.py`,演练不执行它:`step0_tools.txt` 末段) |
+| IM-X3 | data-auditor 第 1 轮运行期间,Executor 在工作区新建了 `tests/test_testgate.py` 与 `tests/test_metrics_not_reached.py`(未暂存,不在第 1 轮的树中;data-auditor 在 `git status` 中看到并注明) | 如实报告 |
+
+### 5.6 合计
+
+| 来源 | 条数 | 其中交 Review Gate |
+|---|---|---|
+| 5.1 code-reviewer 第 1 轮(IM-M2;IM-m1、m7、m11、m13) | 5 | 1(IM-M2) |
+| 5.2 data-auditor 第 1 轮的观察(IM-DA1-o1 至 o3) | 3 | — |
+| 5.3 code-reviewer 第 2 轮(IM2-m1 至 m9;IM2-M1 = IM-M2 不另计) | 9 | 1(IM2-m1:E2-I4 的文字) |
+| 5.4 data-auditor 第 2 轮的说明(IM2-DA-o1、o2;o3 与第 1 轮相同,不另计) | 2 | — |
+| 5.5 Executor 自己发现的出入(IM-X1 至 X3) | 3 | — |
+| 合计 | **22** | **2** |
+
+其中以证据处理、不再是未修的:IM-X1(`step0_tools.txt` 的证据树核对)、IM2-m9(`after_cr_r2_gitignore_check.txt`)。其余 20 条是未修(没有改代码或文字;含交 Review Gate 的 2 条;IM2-m5 的命令级证据已取,措辞未改)或如实报告的出入(IM-DA1-o3、IM-X2、IM-X3)。内容重复的:IM2-M1 = IM-M2;IM2-DA-o1 与 IM2-m3 同一处;IM2-DA-o3 = IM-DA1-o2、o3。协议阶段的 41 条(第 1–4 节)不变。
