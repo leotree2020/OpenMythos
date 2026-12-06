@@ -27,6 +27,8 @@ SB1(`metrix/sandbox/sb1/`,SANDBOX,单个种子 707,A100 80GB PCIe,`results/sb1_s
 
 SB1 与本协议的不同(SB1 的值因此不能直接搬用):SB1 用 v1b 的数据与 v1b 的批 1 / 批 2;只有一个种子;到达后另训练 60 步;复习只做了 4 + 4;没有 F-rep1、F-cons、Z 与 RAG。
 
+**检查间隔与超调的余量**(SB1 的读法,不是证据;`results/sb1_result.json` 各臂的 checks):两次粗检(12 步)之间的上升在阶段 2 很大:F-seq 第 24 → 36 步 Acq2 由 9/80 升到 17/30(+0.454),A-seq 由 53/240 升到 11/15(+0.513);阶段 1 较慢(F 由 3/8 到 1/2,+0.125;A 由 113/240 到 7/12,+0.113)。细检阶段 SB1 每 6 步检查一次:F-seq 阶段 2 第 36–54 步每 6 步上升 +0.083、+0.092、+0.096,A-seq 第 36–42 步 +0.075。因此:阶段 2 中某次粗检的 a 若在 0.35 以上而低于 0.50,下一次粗检可能已高于 0.85(OVERSHOOT);细检每 3 步的上升若接近 0.05,τ_OS = 0.05 的余量很薄。OVERSHOOT 使该做法不可比较;发生在 F-seq 上时为 ST26,整个实验停止、不生成 TEST。检查间隔(Task Order 三.4)与 τ_OS(v1b 第 6.4 节)是给定的,本协议不改;SB1 只有一个种子,发生的概率没有估计。是否接受这一风险由 Review Gate 决定(第 15 节)。
+
 ## 0. 标识、出处与环境
 
 | 项 | 值 |
@@ -40,7 +42,7 @@ SB1 与本协议的不同(SB1 的值因此不能直接搬用):SB1 用 v1b 的数
 - **模型与输入约定、依赖、库版本**:沿用 v1b 第 0 节,不变(`Qwen/Qwen3-1.7B` @ `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`;打分输入、D2 打分输入、torch 2.11.0、transformers 5.22.2;依赖锁定沿用 v1b 的 `requirements.lock`)。
 - **种子**:`DATA_SEED = 20261206`(新;Task Order 三.2);`CANDIDATE_SEED = 20261129`、`BOOTSTRAP_SEED = 20261130`、`TRAIN_SEEDS = [101, 202, 303]`、`TRIAL_SEED = 909` 沿用 v1b。`rng_rule` 沿用 v1b 第 0 节。全部 purpose 列在 `DATA_MANIFEST.json: seeds.purposes`(第 5.3 节的数据流)。结果不好不得换种子。
 - **环境、哈希、checkpoint 的 `state_sha256`、Pilot 解释的适用、确定性设置**:沿用 v1b 第 0 节,不变(一张 A100 80GB,PCIe 或 SXM4;GPU 试跑与正式运行在同一台机器上;`torch.use_deterministic_algorithms(True)`、关闭 TF32、`CUBLAS_WORKSPACE_CONFIG=:4096:8`)。
-- **“读取 TEST 数据”的定义**:沿用 v1 第 0 节的定义,适用于本协议的 TEST 来源,并补充(第 4 节):(1)`eval_sets.jsonl` 中 `split == "test"` 的行:第 12 节第 1 步之前一律只按行首字节计数;第 1 步只解码 E2 DEV 池的行(每个领域 test 行中的第 165–199 个,0 起编号);其余 test 行(Pilot、v1b 的 TEST 行与 E2 TEST 池)只在第 12 节第 9 步(TEST 生成,Owner 批准之后)解码。(2)MMLU 的 `all/test` parquet:第 9 步之前只允许对整个文件求 sha256 与读文件尾的行数。(3)v1b 的 TEST 记录(`metrix/e1-v1b/results/test_details/` 等逐单位 TEST 值)不读取。
+- **“读取 TEST 数据”的定义**:沿用 v1 第 0 节的定义,适用于本协议的 TEST 来源,并补充(第 4 节):(1)`eval_sets.jsonl` 中 `split == "test"` 的行:只按行首字节计数,只有两种情形例外:E2 DEV 池的行(每个领域 test 行中的第 165–199 个,0 起编号)只在生成 `general_dev.jsonl` 时解码(第 4.2 节“D1 DEV 的解码时机”:(甲)冻结之前经批准一次;(乙)第 12 节段 T 与第 1 步);其余 test 行(Pilot、v1b 的 TEST 行与 E2 TEST 池)只在第 12 节第 10 步(TEST 生成,Owner 批准之后)解码。E2 DEV 池的行在来源文件中属于 test 划分,在 E2 中是 DEV:这是对 v1 第 0 节定义的补充(请 Review Gate 确认,第 15 节)。(2)MMLU 的 `all/test` parquet:第 10 步之前只允许对整个文件求 sha256 与读文件尾的行数。(3)v1b 的 TEST 记录(`metrix/e1-v1b/results/test_details/` 等逐单位 TEST 值)不读取。
 - **复用的 v1b 冻结值**:模板(32 个)、锚文本、候选规则、损伤来源(D1 的 `eval_sets.jsonl`、D2 的 MMLU)及其文件哈希、V1 数据的参考哈希,以 v1b 冻结提交下的三个复制的 JSON 为准;本协议的四个 JSON 引用它们,不复制。
 
 ## 1. 问题、方向依据与 Non-claims
@@ -102,7 +104,7 @@ SB1 与本协议的不同(SB1 的值因此不能直接搬用):SB1 用 v1b 的数
 
 ### 2.4 生成的文件
 
-非 TEST:`facts.jsonl`、`train_F.jsonl`、`dev_qa.jsonl`、`candidates.json`、`anchor_text.jsonl`、`general_dev.jsonl`(D1 DEV)、`d2_dev.jsonl`(D2 DEV)。TEST(第 12 节第 9 步才允许生成):`test_qa.jsonl`、`general_test.jsonl`(D1 TEST)、`d2_test.jsonl`(D2 TEST)。字段与生成规则沿用 v1(`metrix/e1-v1b/DATA_MANIFEST.json: files` 的格式),参考哈希见本目录 `DATA_MANIFEST.json: files` 与 `DAMAGE_MANIFEST.json`;第 12 节第 1 步生成的文件的规范化 SHA-256 必须等于参考哈希,否则 ST12(`general_dev.jsonl` 的参考哈希为待决字段,第 15 节)。
+非 TEST:`facts.jsonl`、`train_F.jsonl`、`dev_qa.jsonl`、`candidates.json`、`anchor_text.jsonl`、`general_dev.jsonl`(D1 DEV)、`d2_dev.jsonl`(D2 DEV)。TEST(第 12 节第 10 步才允许生成):`test_qa.jsonl`、`general_test.jsonl`(D1 TEST)、`d2_test.jsonl`(D2 TEST)。字段与生成规则沿用 v1(`metrix/e1-v1b/DATA_MANIFEST.json: files` 的格式),参考哈希见本目录 `DATA_MANIFEST.json: files` 与 `DAMAGE_MANIFEST.json`;第 12 节第 1 步生成的文件的规范化 SHA-256 必须等于参考哈希,否则 ST12(`general_dev.jsonl` 的参考哈希为待决字段,第 15 节)。
 
 ## 3. Split 与泄漏契约
 
@@ -132,15 +134,15 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 | 集合 | 来源与可用量(撰写时) | E2 的规则 | E2 的数量 |
 |---|---|---|---|
 | D1 DEV `general_dev.jsonl` | `eval_sets.jsonl`(v1b 的来源与哈希)。`split == "dev"` 每个领域 100 行,全部是 v1 DEV(Pilot DEV 为其前 25 行),可用 0。`split == "test"` 每个领域 200 行:第 0–24 行为 Pilot TEST;v1b TEST 为第 25 行起保留的前 100 个窗口(没有排除时即第 25–124 行);其余 75 行(第 125–199 行)从未被任何 TEST 或 DEV 使用(v1b 有排除时,v1b TEST 会延伸到第 125 行之后,见下面的核对)。**E2 DEV 池 = 第 165–199 行(每个领域 35 行)**;E2 TEST 池 = 第 125–164 行(每个领域 40 行) | 每个领域,DEV 池的行按文件顺序;窗口同 v1;依次排除触发 L8(E2 字符串)、触发 L6、id 序列与某个 V1 DEV 窗口相同的窗口;取前 30 个;不足 30 → ST1 | 每个领域 30,共 120(v1b 为每个领域 100) |
-| D1 TEST `general_test.jsonl` | 同上 | 第 9 步先按 v1 第 7.2 节的规则重新生成 v1b 的 `general_test.jsonl`(用 V1 字符串、锚文本与 V1 DEV 窗口),其 SHA-256 必须等于 `cbbc5b56…`(否则 ST10),得到 v1b TEST 用过的行;核对 E2 DEV 池与这些行不相交(相交 → ST10)。然后每个领域,TEST 池的行按文件顺序;依次排除 v1b TEST 用过的行、触发 L8、触发 L6、id 序列与某个 E2 DEV、V1 DEV 或 v1b TEST 窗口相同的窗口;取前 30 个;不足 30 → ST10 | 每个领域 30,共 120 |
+| D1 TEST `general_test.jsonl` | 同上 | 第 10 步先按 v1 第 7.2 节的规则重新生成 v1b 的 `general_test.jsonl`(用 V1 字符串、锚文本与 V1 DEV 窗口),其 SHA-256 必须等于 `cbbc5b56…`(否则 ST10),得到 v1b TEST 用过的行;核对 E2 DEV 池与这些行不相交(相交 → ST10)。然后每个领域,TEST 池的行按文件顺序;依次排除 v1b TEST 用过的行、触发 L8、触发 L6、id 序列与某个 E2 DEV、V1 DEV 或 v1b TEST 窗口相同的窗口;取前 30 个;不足 30 → ST10 | 每个领域 30,共 120 |
 | D2 DEV `d2_dev.jsonl` | MMLU `all/validation`(v1b 的 revision 与哈希)1,531 行;v1 DEV(= v1b DEV)用了 800 行(`metrix/e1-v1b` 的 `d2_dev.jsonl`,SHA-256 `f40c146a…`,其 `source_row`),可用 731 行 | 行号 0..1530 用 `rng_rule(20261206, "d2:mmlu:validation:order")` 做一次 `shuffle`;按此顺序依次跳过 v1 DEV 的行,排除不是恰好 4 个选项或答案不在 0–3 的题、触发 L8(E2 字符串)、触发 L6、题面与某个 V1 DEV 题面相同的题;取前 700 题;记录格式沿用 v1 | 700(v1b 为 800)。撰写时:731 行中排除 2 题(题面与 V1 DEV 题面相同),合格 729,取 700(用到打乱顺序的第 1,465 位);规范化 SHA-256 `977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a`;L6 0,L8 0 |
-| D2 TEST `d2_test.jsonl` | MMLU `all/test`(v1b 的 revision 与哈希)14,042 行(文件尾的行数,v1 记录);v1b TEST 用了 800 题,可用至多 13,242 行 | 第 9 步先按 v1 第 7.2 节重新生成 v1b 的 `d2_test.jsonl`,其 SHA-256 必须等于 `d55fae41…`(否则 ST10),得到其 `source_row` 与题面。行号 0..14041 用 `rng_rule(20261206, "d2:mmlu:test:order")` 做一次 `shuffle`;依次跳过 v1b TEST 的行,排除不是恰好 4 个选项或答案不在 0–3 的题、触发 L8、触发 L6、题面与某个 E2 DEV、V1 DEV 或 v1b TEST 题面相同的题;取前 700 题;不足 → ST10 | 700 |
+| D2 TEST `d2_test.jsonl` | MMLU `all/test`(v1b 的 revision 与哈希)14,042 行(文件尾的行数,v1 记录);v1b TEST 用了 800 题,可用至多 13,242 行 | 第 10 步先按 v1 第 7.2 节重新生成 v1b 的 `d2_test.jsonl`,其 SHA-256 必须等于 `d55fae41…`(否则 ST10),得到其 `source_row` 与题面。行号 0..14041 用 `rng_rule(20261206, "d2:mmlu:test:order")` 做一次 `shuffle`;依次跳过 v1b TEST 的行,排除不是恰好 4 个选项或答案不在 0–3 的题、触发 L8、触发 L6、题面与某个 E2 DEV、V1 DEV 或 v1b TEST 题面相同的题;取前 700 题;不足 → ST10 | 700 |
 
-**缩小的理由**(Task Order 三.3:不足以维持 v1b 的规模时如实写出):D1 的来源只剩每个领域 75 行没有用过,v1b 的规模(DEV、TEST 各 100)无法维持;每个领域 DEV、TEST 各取 30,TEST 池留 10 行、DEV 池留 5 行的余量,用于排除与 v1b TEST 可能的延伸(v1b 每个领域排除超过 15 个窗口时 E2 TEST 才可能不足)。D2 DEV 只剩 731 行,取 700(余 31 行用于排除)。DEV 与 TEST 数量相同(沿用 v1 第 7.2 节的理由)。精度:D2 700 题时 `Acc_D2` 的抽样标准误约 0.019(正确率 0.5 时);E2 中损伤只报告点估计与区间,不设门槛。
+**缩小的理由**(Task Order 三.3:不足以维持 v1b 的规模时如实写出):D1 的来源只剩每个领域 75 行没有用过,v1b 的规模(DEV、TEST 各 100)无法维持;每个领域 DEV、TEST 各取 30,TEST 池留 10 行、DEV 池留 5 行的余量,用于排除与 v1b TEST 可能的延伸(TEST 池余 10 行:v1b 在某个领域排除的窗口数与 E2 TEST 自身的排除数之和超过 10 时,E2 TEST 才可能不足 30,ST10)。D2 DEV 只剩 731 行,取 700(余 31 行用于排除)。DEV 与 TEST 数量相同(沿用 v1 第 7.2 节的理由)。精度:D2 700 题时 `Acc_D2` 的抽样标准误约 0.019(正确率 0.5 时);E2 中损伤只报告点估计与区间,不设门槛。
 
-**D1 DEV 的解码时机**:E2 DEV 池的行属于 `eval_sets.jsonl` 的 test 划分,撰写时只计数,没有解码,因此 `general_dev.jsonl` 的参考哈希没有给出(第 15 节待决字段)。两个可选做法,请 Review Gate 决定:(甲)冻结之前,经批准由 Executor 解码 E2 DEV 池并写入参考哈希,data-auditor 独立复算;(乙)第 12 节第 1 步生成 `general_dev.jsonl`,其 SHA-256 写入 `results/step1_record.json`,之后的各步以该值为参考(ST12),data-auditor 在段 1 结束时独立复算。本草案按(乙)写第 12 节。
+**D1 DEV 的解码时机**:E2 DEV 池的行属于 `eval_sets.jsonl` 的 test 划分,撰写时只计数,没有解码,因此 `general_dev.jsonl` 的参考哈希没有给出(第 15 节待决字段)。两个可选做法,请 Review Gate 决定:(甲)冻结之前,经批准由 Executor 解码 E2 DEV 池、生成 `general_dev.jsonl`,把其规范化 SHA-256 作为参考哈希写入 `DATA_MANIFEST.json`,data-auditor 独立复算;段 T 与第 1 步都与该值比对(不等 → ST20、ST12)。(乙)冻结之前不解码;段 T 按本节的规则第一次生成 `general_dev.jsonl`,其规范化 SHA-256 写入 `gpu_trial/trial_record.json`(段 T 的“哈希必须等于参考值”对其余文件照常适用,对这个文件只记录);换机器重做的试跑必须得到同一个值(不等 → ST20);第 1 步重新生成,其 SHA-256 必须等于试跑记录中的值(不等 → ST12),写入 `results/step1_record.json`,之后各步以该值为参考(ST12);data-auditor 在段 1 结束时独立复算。本草案按(乙)写第 0 节、第 12 节与 ST12、ST20。
 
-**v1b TEST 的重新生成**:第 9 步为确定 v1b TEST 用过的行而重新生成 v1b 的两个 TEST 文件,要解码 v1b 的 TEST 行;这在 E2 的 TEST 生成步骤内、Owner 对 E2 TEST 生成的批准入库之后进行,只用于排除,生成的 v1b 文件只与 v1b 的记录比对哈希,不评测(请 Review Gate 确认这一做法,报告)。
+**v1b TEST 的重新生成**:第 10 步为确定 v1b TEST 用过的行而重新生成 v1b 的两个 TEST 文件,要解码 v1b 的 TEST 行;这在 E2 的 TEST 生成步骤内、Owner 对 E2 TEST 生成的批准入库之后进行,只用于排除,生成的 v1b 文件只与 v1b 的记录比对哈希,不评测(请 Review Gate 确认这一做法,报告)。
 
 ## 5. 做法、阶段与数据流
 
@@ -192,6 +194,8 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 
 每个阶段的**目标批**:阶段 1、3 为批 1(a = Acq1),阶段 2 为批 2(a = Acq2)。检查步 q(阶段内步号)分两段:q ∈ {12, 24, 36, …},直到某次检查第一次出现 a ≥ 0.50(该步记为 q0);之后每 3 步一次(q0 + 3, q0 + 6, …),直到停止;转入之后 a 即使回落到 0.50 以下也保持每 3 步。0.50 = 120/240 按精确有理数判定。
 
+**阶段开始时的 a**(Task Order 三.4「当前目标批的 a < 0.50 时每 12 步,之后每 3 步」在第 0 步的读法):a_0 = 起点参数上目标批的检查值,取已有的记录,不另打分:阶段 1 为 N 在段 1 完整 DEV 评测中的 Acq1;阶段 2 为同一种子阶段 1 终点检查的 Acq2;阶段 3 为同一种子 F-seq 终点检查的 Acq1(起点 checkpoint 与这些检查的参数相同,第 7 节 E2、E3)。a_0 ≥ 0.50 时该阶段从一开始就每 3 步检查(q = 3, 6, 9, …);否则如上从 q = 12 开始。按 SB1(第 S 节),预计只有 F-cons 的阶段 3 会出现 a_0 ≥ 0.50(SB1 中 F-seq 终点的 Acq1 为 29/48)。这一读法请 Review Gate 确认(第 15 节)。
+
 ### 6.3 到达与停止(沿用 v1b 第 6.4 节第 1–4、9 条,t 只取 0.80)
 
 对每个阶段:
@@ -200,7 +204,8 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 2. **NEVER**:到 S_max 的检查仍没有 a_q ≥ 0.80 → 该阶段为 NOT_REACHED,原因 NEVER;不保存 checkpoint,不做完整评测。
 3. **超调容差**:τ_OS = 0.05;a_{s\*} − 0.80 > 0.05(即 a_{s\*} > 204/240)→ NOT_REACHED,原因 OVERSHOOT;checkpoint 照常保存、照常做完整 DEV 评测并记录,不参与比较。
 4. 其余情形为 **REACHED**。
-5. 只用检查的值 a_q 判定;损伤的数值不参与;完整评测重新算出的 Acq1、Acq2 与检查值并列记录,只报告(v1b 第 6.4 节第 8 条)。
+5. **起点已到达**:a_0 ≥ 0.80(第 6.2 节)→ 该阶段训练 0 步,s\* = 0,终点 = 起点 checkpoint,状态 REACHED(没有训练,超调容差不适用);不另保存 checkpoint、不另做完整评测,记录引用起点的记录(F-cons 的阶段 3:F-seq 的终点)。这一读法请 Review Gate 确认(第 15 节)。
+6. 只用检查的值 a_q 判定;损伤的数值不参与;完整评测重新算出的 Acq1、Acq2 与检查值并列记录,只报告(v1b 第 6.4 节第 8 条)。
 
 **种子与做法的状态**:一个种子在一种做法中为 REACHED,当且仅当该做法在该种子上的每个阶段都为 REACHED(F-seq、F-rep4、F-rep1:共用的 F 阶段 1 与各自的阶段 2;F-cons:共用的 F 阶段 1、F-seq 的阶段 2 与自己的阶段 3;A-seq:A 的阶段 1 与阶段 2)。三个种子都为 REACHED,该做法才**可比较**。
 
@@ -226,13 +231,13 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
   - 提示拼接:user 回合的内容 = 4 句按名次依次各接一个 `"\n"`,再接一个 `"\n"`,再接问句原文,即 `d_1 + "\n" + d_2 + "\n" + d_3 + "\n" + d_4 + "\n" + "\n" + q`;之后与原方式完全相同(v1 第 0 节的问答输入:chat template、单个 user 回合、不加 system prompt、`add_generation_prompt=true`、`enable_thinking=false`;助手回合以 `The answer is` 开头,只对 `" " + c` 打分;4 个候选与 `candidates.json` 相同)。
   - 报告(只报告):RAG 在 DEV 与 TEST 上的 Acq1、Acq2 与 unread 的准确率。RAG 的 D1、D2 损伤**按定义为 0**(参数不变,D1、D2 的输入不经检索),不测量。
   - 撰写时(只检索,不用模型;自查第 8 部分):DEV 的 480 个 learned 问句中,本 fact 的训练句排第 1 的 480 个、在前 4 句中的 480 个;640 个问句中有 618 个在第 4 名处有并列(按库序号决定);拼接后的输入 token 数为原方式的 2.76 倍(κ,第 13 节)。
-- **Z(阴性对照,不进任何比较)**:每个种子,从 F 阶段 1 的 checkpoint 出发(重载,核对 E2),按 F-seq 阶段 2 的流程(新优化器、warmup、该种子批 2 的流、检查)以 learning rate 0 训练 30 步;在第 12、24 步(第 6.2 节的检查步)与第 30 步各做一次检查。条件:(i)第 30 步之后每个参数张量与阶段 1 checkpoint 的对应张量数值相等(`torch.equal`;−0.0 与 +0.0 视为相等);(ii)三次检查中 240 个批 1 DEV 问句(Acq1)的逐题打分结果(答对与否)与阶段 1 终点检查的逐题结果逐个相等,批 2 的 240 问同样;候选分数的最大绝对差只报告。任一不满足 → ST24。Z 不保存 checkpoint,不做完整评测。
+- **Z(阴性对照,不进任何比较)**:每个种子,从 F 阶段 1 的 checkpoint 出发(重载,核对 E2),按 F-seq 阶段 2 的流程(新优化器、warmup、该种子批 2 的流、检查)以 learning rate 0 训练 30 步;在第 12、24 步(第 6.2 节的检查步)与第 30 步各做一次检查。条件:(i)第 30 步之后每个参数张量与阶段 1 checkpoint 的对应张量数值相等(`torch.equal`;−0.0 与 +0.0 视为相等);(ii)三次检查中,批 1 的 240 个 DEV 问句(Acq1)每题 4 个候选的分数(FP32 的 s_QA)与阶段 1 终点检查的对应分数逐值相等(`==`;−0.0 与 +0.0 视为相等),批 2 的 240 问同样;由此逐题对错、Acq1 与 Acq2 也相等(Task Order 三.7「逐题打分…逐值相等」)。依据:参数逐值相等((i))、打分的代码路径与确定性设置相同时打分是确定的;v1b 的重载复评 G0.8 在同样设置下三个 checkpoint 的候选分数最大差为 0.0(`metrix/e1-v1b/results/gate0_record.json: values.G0.8`)。任一不满足 → ST24。Z 不保存 checkpoint,不做完整评测。
 
 ## 9. 评测
 
 - **完整评测**(DEV;Task Order 三.8):DEV-QA 的批 1(Acq1)、批 2(Acq2)与 unread(80 条 fact,160 问)的准确率;D1 DEV(`D1-all`、`D1-diff`、`D1-same` 与逐领域值);D2 DEV;D2c。不做 TRAIN 闭卷(N 除外)、EM。
 - **时机**:N(段 1);每个种子 F 的阶段 1 终点与 A 的阶段 1 终点(各一次,第 6.3 节第 1 条当场);每个终点(F-seq、F-rep4、F-rep1 的阶段 2,F-cons 的阶段 3,A-seq 的阶段 2;当场)。RAG 只做 DEV-QA(第 8 节)。
-- **TEST**:选择冻结记录提交并推送、Owner 批准入库之后,按第 12 节第 9、10 步只生成一次、只评一次;TEST 标记与“只评一次”的闸门沿用 v1b 第 9.5 节与第 10 节第 11 步(含显存前置核对 V1-I35)。TEST 评测的内容与 DEV 的完整评测相同(TEST-QA:每条 fact 3 问;批 1、批 2 各 360 问,unread 240 问;D1 TEST、D2 TEST、D2c);N 另做 TRAIN 闭卷;RAG 只做 TEST-QA。
+- **TEST**:选择冻结记录提交并推送、Owner 批准入库之后,按第 12 节第 10 步只生成一次、第 11 步只评一次;TEST 标记与“只评一次”的闸门沿用 v1b 第 9.5 节与第 10 节第 11 步(含显存前置核对 V1-I35)。TEST 评测的内容与 DEV 的完整评测相同(TEST-QA:每条 fact 3 问;批 1、批 2 各 360 问,unread 240 问;D1 TEST、D2 TEST、D2c);N 另做 TRAIN 闭卷;RAG 只做 TEST-QA。
 - **TEST 清单**(写入选择冻结记录):N;RAG;F 的 3 个阶段 1 checkpoint;每个可比较做法的 3 个终点 checkpoint;A-seq 可比较时另加 A 的 3 个阶段 1 checkpoint。不可比较做法的 checkpoint 不列入(与 v1b 第 6.8 节第 4 条同一做法)。每项写明运行名、做法、种子、阶段、停止步与 `state_sha256`。
 
 ## 10. 指标、比较与结论词
@@ -255,7 +260,8 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
   - **inferior**:hi < −m_R,且三个 Δ_s 都 < −m_R;
   - **inconclusive**:其余情形。
   四者互斥且穷尽。要求三个种子的点估计同方向,是因为 bootstrap 只对 fact 重抽,不包含种子之间的变化(v1 第 7.3、9.4 节的理由)。
-- 一方不可比较的比较记为 NOT_REACHED;匹配失败记为 MATCH_FAILED(第 10.3 节);两者都照常计算并报告数值,不给结论词。
+- 一方不可比较的比较记为 NOT_REACHED:只报告已有的 DEV 值(NOT_RUN 的种子没有值),TEST 值列为 NOT_PRODUCED(不可比较做法的 checkpoint 不进 TEST 清单,第 9 节)。匹配失败记为 MATCH_FAILED(第 10.3 节):照常计算并报告 TEST 数值。两者都不给结论词。
+- **F-cons 的读法**:F-cons 的终点由阶段 3 的停止规则决定,它在 DEV 上的终点 Acq1 按构造在 [0.80, 0.85] 之内(REACHED),或等于 F-seq 的终点(第 6.3 节第 5 条);因此 R(F-cons) − R(F-seq) 为正主要来自构造。F-cons 的信息在于代价(阶段 3 的步数,第 10.5 节)与批 2 的保持(第 10.3 节 F-cons 的 Acq2 差)。
 
 ### 10.3 学习量匹配(TEST)
 
@@ -301,9 +307,9 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 - ST2:第 12 节第 3 步 PN 不满足 → 停;不训练;PIPELINE_NOT_QUALIFIED;TEST 不生成。
 - ST7:上限为 H(第 15 节待决字段;建议 12.5 小时)。ST11:界限为 0.875 × H,估算按第 13 节的公式(正式运行以预检实测值代入)。
 - ST10:范围为本协议第 3、4 节的 TEST 部分:L3a–L5、L6、L8 的 TEST 部分超限或两份计算不一致;D1、D2 TEST 不足;重新生成的 v1b TEST 文件的哈希不等于 v1b 的记录;E2 DEV 池与 v1b TEST 用过的行相交。
-- ST12:比对范围 (1) 本协议第 2、4 节与四个 JSON 列出的输入文件 sha256 与生成文件的参考哈希(含第 2.1 节 Pilot、V1 facts 的哈希;`general_dev.jsonl` 按第 4.2 节(乙)以 `results/step1_record.json` 中的值为准);(2) 本版冻结提交下本协议文件与四个 JSON 的原始字节哈希,以及 v1b 冻结提交 `cad9de8e…` 下的 v1b 协议与三个复制的 JSON、v1 冻结提交 `9a19e70e…` 下的 v1 协议的原始字节哈希,用 `git cat-file` 读取,与工作区逐字节比对。
+- ST12:比对范围 (1) 本协议第 2、4 节与四个 JSON 列出的输入文件 sha256 与生成文件的参考哈希(含第 2.1 节 Pilot、V1 facts 的哈希;`general_dev.jsonl` 按第 4.2 节“D1 DEV 的解码时机”:(甲)为冻结的参考哈希;(乙)第 1 步与段 T 的记录比对,之后以 `results/step1_record.json` 中的值为准);(2) 本版冻结提交下本协议文件与四个 JSON 的原始字节哈希,以及 v1b 冻结提交 `cad9de8e…` 下的 v1b 协议与三个复制的 JSON、v1 冻结提交 `9a19e70e…` 下的 v1 协议的原始字节哈希,用 `git cat-file` 读取,与工作区逐字节比对。
 - ST13:`results/selection_freeze_record.json` 提交并推送之前生成或读取任何 TEST → IMPLEMENTATION_FAIL。
-- ST20:第 12 节段 T 的判定不通过(沿用 v1b ST20,另加 E1 不相等)。
+- ST20:第 12 节段 T 的判定不通过(沿用 v1b ST20,另加:E1 不相等;(乙)下换机器重做的试跑生成的 `general_dev.jsonl` 与首次试跑记录的 SHA-256 不等;(甲)下它与冻结的参考哈希不等)。
 
 新增:
 
@@ -330,8 +336,8 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 
 每段结束时把该段的全部记录(含每次检查的阶段、步数 q、Acq1、Acq2 与 240 条 learned fact 的 Score)提交并推送,然后才进入下一段;Review Gate 在段间查看只是第二道核对,程序不等待(沿用 v1b 第 10 节第 b 款)。做法的顺序与种子顺序固定如下。
 
-- **段 T(GPU 试跑;不属于正式运行;不计入 H;上限 0.5 小时)**:在 Owner 对租卡与 H 的批准入库之后、段 1 之前,在将用于正式运行的同一台机器上;数据与试跑规则沿用 v1b 第 10 节第 T 步(真实模型、真实的非 TEST 数据,哈希必须等于参考值;不生成、不读取 TEST;每一部分的显存与秒数记录;判定线 `max_memory_reserved` > 0.80 × 总显存;同一台机器上只做一次,换机器重做须 Owner 批准入库)。种子 909。内容:F 阶段 1 训练 12 步(第 6、12 步检查;第 12 步强制保存 + 完整 DEV 评测);同一阶段 1 从新加载的 base 再训练 12 步(不检查),核对 E1;从阶段 1 checkpoint 重载(E2)后,F-seq、F-rep4、F-rep1 的阶段 2 与 Z(learning rate 0)各 12 步(第 6、12 步检查;Z 核对第 8 节 (i)(ii));F-seq 的试跑终点强制保存 + 完整 DEV 评测;从它重载后 F-cons 的阶段 3 训练 12 步(第 6、12 步检查);A 的阶段 1 训练 12 步(第 6、12 步检查,强制保存 + 完整 DEV 评测)、重载后 A 的阶段 2 训练 12 步(第 6、12 步检查);base 上的 RAG DEV 评测;重载 F-seq 的试跑终点,按 TEST 评测的代码路径评测一次(DEV 文件代替 TEST 文件,不写 TEST 标记)。记录 `gpu_trial/trial_record.json` 与 `gpu_trial/gpu_clock.json`(不是结果)。
-- **段 1**(第 1–3 步):1. 环境与出处;GPU 检查与设备全名、主机名的核对(沿用 v1b 第 10 节第 1 步);在 CPU 上生成第 2.4 节的非 TEST 文件,核对参考哈希(ST12);L1–L8 的 DEV 部分(ST1)。记录 `results/step1_record.json`。2. 预检(ST11):F、A 各前 20 步计时(阶段 1 的流),计时 base 加载、一次完整 DEV 评测、一次保存与重载(含 `state_sha256`)、F 与 A 各一次检查(t_chk 取两者的最大值)与一次当场完整评测的显存(> 0.80 × 总显存 → BLOCKED,沿用 V1-I34);按第 13 节公式估算。记录 `results/preflight_record.json`。3. N 的完整 DEV 评测与 TRAIN 闭卷;PN(ST2);RAG 的 DEV 评测。记录 `results/n_dev_record.json`、`results/rag_dev_record.json`。
+- **段 T(GPU 试跑;不属于正式运行;不计入 H;上限 0.5 小时)**:在 Owner 对租卡与 H 的批准入库之后、段 1 之前,在将用于正式运行的同一台机器上;数据与试跑规则沿用 v1b 第 10 节第 T 步(真实模型、真实的非 TEST 数据,哈希必须等于参考值,`general_dev.jsonl` 按第 4.2 节“D1 DEV 的解码时机”;不生成、不读取 TEST;每一部分的显存与秒数记录;判定线 `max_memory_reserved` > 0.80 × 总显存;同一台机器上只做一次,换机器重做须 Owner 批准入库)。种子 909。内容:F 阶段 1 训练 12 步(第 6、12 步检查;第 12 步强制保存 + 完整 DEV 评测);同一阶段 1 从新加载的 base 再训练 12 步(不检查),核对 E1;从阶段 1 checkpoint 重载(E2)后,F-seq、F-rep4、F-rep1 的阶段 2 与 Z(learning rate 0)各 12 步(第 6、12 步检查;Z 核对第 8 节 (i)(ii));F-seq 的试跑终点强制保存 + 完整 DEV 评测;从它重载后 F-cons 的阶段 3 训练 12 步(第 6、12 步检查);A 的阶段 1 训练 12 步(第 6、12 步检查,强制保存 + 完整 DEV 评测)、重载后 A 的阶段 2 训练 12 步(第 6、12 步检查);base 上的 RAG DEV 评测;重载 F-seq 的试跑终点,按 TEST 评测的代码路径评测一次(DEV 文件代替 TEST 文件,不写 TEST 标记)。记录 `gpu_trial/trial_record.json` 与 `gpu_trial/gpu_clock.json`(不是结果)。
+- **段 1**(第 1–3 步):1. 环境与出处;GPU 检查与设备全名、主机名的核对(沿用 v1b 第 10 节第 1 步);在 CPU 上生成第 2.4 节的非 TEST 文件,核对参考哈希(ST12;`general_dev.jsonl` 按第 4.2 节“D1 DEV 的解码时机”);L1–L8 的 DEV 部分(ST1)。记录 `results/step1_record.json`。2. 预检(ST11):F、A 各前 20 步计时(阶段 1 的流),计时 base 加载、一次完整 DEV 评测、一次保存与重载(含 `state_sha256`)、F 与 A 各一次检查(t_chk 取两者的最大值)与一次当场完整评测的显存(> 0.80 × 总显存 → BLOCKED,沿用 V1-I34);按第 13 节公式估算。记录 `results/preflight_record.json`。3. N 的完整 DEV 评测与 TRAIN 闭卷;PN(ST2);RAG 的 DEV 评测。记录 `results/n_dev_record.json`、`results/rag_dev_record.json`。
 - **段 2**(第 4 步):F 的阶段 1 与 Z,按种子 101、202、303 的顺序;每个种子先阶段 1(ST23),再 Z(ST24)。记录 `results/runs/F-stage1-<seed>.json`、`results/runs/Z-<seed>.json`。
 - **段 3**(第 5 步):F-seq 的阶段 2,三个种子(ST26;段末 ST25)。
 - **段 4**(第 6 步):F-rep4。**段 5**(第 7 步):F-rep1(含取到次数)。**段 6**(第 8 步):F-cons 的阶段 3。各段内按种子 101、202、303;做法内提前结束按第 6.3 节。
@@ -349,24 +355,24 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 
   E = [ G + n_load·t_load + n_reload·t_reload + n_save·t_save + n_F·t_F + n_A·t_A + n_chk·t_chk + n_ev·t_ev + n_rag_dev·κ·t_ev + n_test·1.26·t_ev + n_rag_test·1.5·κ·t_ev ] / 3600
 
-- **上限**(每次训练都在第 12 步的检查就转入每 3 步,并训练到 S_max:每次的检查次数 1 + (S_max − 12)/3,S_max = 240 时 77、360 时 117;Z 30 步 3 次检查;做法内提前结束与停止码都不使常数调小):n_load 14(N 1、F 阶段 1 3、A 9(模型与两个阶段的 base 副本)、TEST 的 N 1)、n_reload 39(段 2–7 共 18、TEST 21)、n_save 21、n_F 4050、n_A 1440、n_chk 1746、n_ev 22、n_rag_dev 1、n_test 22(N 与 21 个 checkpoint)、n_rag_test 1。
-- **预期值**(按 SB1 的步数,只供参考,不进任何门槛,不用于 ST11):每次训练的步数与检查次数取第 S 节的 SB1 值(F 阶段 1 78 步 17 次;F-seq 54 步 9 次;F-rep4 126 步 30 次;A 阶段 1 60 步 11 次;A-seq 42 步 5 次);F-rep1 与 F-cons 没有 SB1 数据,分别假定 63 步 12 次(读到与 F-seq 相同数量的批 2 句子)与 78 步 17 次(同 F 阶段 1);保存、重载、评测与 TEST 取上限。
+- **上限**(每次训练的起点都有 a_0 ≥ 0.50(第 6.2 节),从第 3 步起每 3 步检查,并训练到 S_max:每次的检查次数 S_max/3,S_max = 240 时 80、360 时 120;Z 30 步 3 次检查;做法内提前结束与停止码都不使常数调小):n_load 14(N 1、F 阶段 1 3、A 9(模型与两个阶段的 base 副本)、TEST 的 N 1)、n_reload 39(段 2–7 共 18、TEST 21)、n_save 21、n_F 4050、n_A 1440、n_chk 1809、n_ev 22、n_rag_dev 1、n_test 22(N 与 21 个 checkpoint)、n_rag_test 1。
+- **预期值**(按 SB1 的步数,只供参考,不进任何门槛,不用于 ST11):每次训练的步数与检查次数取第 S 节的 SB1 值(F 阶段 1 78 步 17 次;F-seq 54 步 9 次;F-rep4 126 步 30 次;A 阶段 1 60 步 11 次;A-seq 42 步 5 次);F-rep1 与 F-cons 没有 SB1 数据,分别假定 63 步 12 次(读到与 F-seq 相同数量的批 2 句子)与 78 步 26 次(步数同 F 阶段 1;SB1 中 F-seq 终点的 Acq1 为 29/48 ≥ 0.50,按第 6.2 节从第 3 步起每 3 步检查);保存、重载、评测与 TEST 取上限。
 
   | 段 | 上限(小时) | 预期(小时) |
   |---|---|---|
   | 段 1(预检 G、N、RAG) | 0.321 | 0.321 |
-  | 段 2(F 阶段 1 × 3 + Z × 3) | 1.248 | 0.424 |
-  | 段 3(F-seq) | 1.199 | 0.264 |
-  | 段 4(F-rep4) | 1.751 | 0.555 |
-  | 段 5(F-rep1) | 1.199 | 0.305 |
-  | 段 6(F-cons) | 1.199 | 0.374 |
-  | 段 7(A-seq) | 2.451 | 0.508 |
+  | 段 2(F 阶段 1 × 3 + Z × 3) | 1.288 | 0.424 |
+  | 段 3(F-seq) | 1.239 | 0.264 |
+  | 段 4(F-rep4) | 1.790 | 0.555 |
+  | 段 5(F-rep1) | 1.239 | 0.305 |
+  | 段 6(F-cons) | 1.239 | 0.494 |
+  | 段 7(A-seq) | 2.530 | 0.508 |
   | 段 8(选择冻结记录) | 0 | 0 |
   | TEST(Owner 批准之后) | 1.204 | 1.204 |
-  | 合计(计入 H) | **10.571** | **3.955** |
+  | 合计(计入 H) | **10.850** | **4.075** |
 
-  上限中学习量检查占 73.1%。预期值 3.96 小时在 Review Gate 粗算的 3.5–4.5 小时之内。
-- **H(待决字段;第 15 节)**:建议值 = 使上限 ≤ 0.875 × H 的最小值,向上取到 0.5 小时:10.571 / 0.875 = 12.081 → **H = 12.5 小时**(ST11 界限 10.9375 小时,余量 0.367 小时)。在该 H 下,其它常数如 v1b 时上限达到界限的 t_chk 为 16.69 秒(v1b 实测 15.93 秒)。
+  上限中学习量检查占 73.8%。预期值 4.07 小时在 Review Gate 粗算的 3.5–4.5 小时之内。
+- **H(待决字段;第 15 节)**:建议值 = 使上限 ≤ 0.875 × H 的最小值,向上取到 0.5 小时:10.850 / 0.875 = 12.400 → **H = 12.5 小时**(ST11 界限 10.9375 小时,余量 0.088 小时)。在该 H 下,其它常数如 v1b 时上限达到界限的 t_chk 为 16.11 秒(v1b 实测 15.93 秒,高 1.1% 即达到):余量很薄,预检实测的 t_chk 或其它常数略高于 v1b 的值就会触发 ST11;请 Review Gate 在决定 H 时考虑(第 15 节)。
 - **GPU 试跑(段 T)**:估计 0.380 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径评测),不计入 H,上限 0.5 小时(ST20)。
 - **磁盘**:完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A-seq 各 3)、预检 1 个、试跑 3 个,共 172.0 GB;建议租用 **≥ 250 GB**(× 1.2,向上取到 50 GB)。ST18 不变。
 
@@ -378,10 +384,18 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 
 | # | 字段 | 撰写时的值 | 建议 |
 |---|---|---|---|
-| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | 上限估算 10.571 小时;预期 3.955 小时(第 13 节) | **12.5 小时**(第 13 节的规则;Task Order 三.12) |
+| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | 上限估算 10.850 小时;预期 4.075 小时(第 13 节) | **12.5 小时**(第 13 节的规则;Task Order 三.12);该值下 ST11 的余量只有 0.088 小时(第 13 节) |
 | 2 | D1 DEV `general_dev.jsonl` 的参考哈希 | 撰写时未解码 E2 DEV 池(第 4.2 节) | 第 4.2 节(甲)或(乙),请 Review Gate 决定;本草案按(乙) |
 
 磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛。其余数值都已给出:DATA_SEED 20261206;两批的规则与清单;检查间隔 12 / 3、转入界限 0.50、停止水平 0.80、τ_OS 0.05;S_max 240 / 360;复习比例 4 + 4、7 + 1;Z 的 30 步;m_R 0.05;匹配容差 0.05;98.75% 与 95% 区间;阳性对照界限 0.10;T1 下界 0.30;PN / T3 的范围;损伤评测集的规模;试跑上限 0.5 小时与显存判定线 0.80。
+
+**交 Review Gate 决定或确认的读法与风险**(正文各处已写明):
+
+1. 第 0 节:E2 DEV 池取自来源文件 test 划分的行,这是对 v1 第 0 节“读取 TEST 数据”定义的补充;第 4.2 节 D1 DEV 的解码时机(甲)或(乙)(上表第 2 项)。
+2. 第 4.2 节:v1b 的 TEST 文件在 E2 的第 10 步重新生成并按 SHA-256 核对,只用于排除。
+3. 第 S 节:粗检 12 步与 τ_OS = 0.05 在阶段 2 的超调风险(F-seq 超调即 ST26,整个实验停止)。
+4. 第 6.2、6.3 节:a_0 的读法(a_0 ≥ 0.50 时从第 3 步起每 3 步检查;a_0 ≥ 0.80 时训练 0 步、REACHED);第 10.2 节 F-cons 的读法。
+5. 第 13 节:H = 12.5 小时时 ST11 的余量只有 0.088 小时。
 
 ## 16. 治理
 
@@ -394,3 +408,4 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用 
 | 版本 | 时间 | 提交 | 节 | 改动 | 原因 |
 |---|---|---|---|---|---|
 | e2(草案) | 草案提交的提交时间 | 草案提交(hash 见之后的报告) | 全部 | 初稿(METRIX-E2 协议撰写 Task Order V1.0 第一至第三部分) | Task Order V1.0 |
+| e2(草案修订 1) | 修订提交的提交时间 | 修订提交(hash 见之后的报告) | S、0、2.4、4.2、6.2、6.3、8、9、10.2、11.2(ST12、ST20)、12、13、15 | 段 T 与 D1 DEV 的解码时机(两种做法都可执行);TEST 生成与评测的步号统一为第 10、11 步;Z 的条件 (ii) 改为候选分数逐值相等;检查间隔的超调余量;a_0 的读法与“起点已到达”;NOT_REACHED 的报告值与 F-cons 的读法;上限按 a_0 ≥ 0.50 重算(第 13 节的数字);第 4.2 节余量的算术(15 → 10);交 Review Gate 决定的事项 | 第 1 轮审查:code-reviewer 的 BLOCKER 1 条、MAJOR 5 条,data-auditor 的不一致 1 条(`reviews/commit-dc1cb9f95cdf/`) |

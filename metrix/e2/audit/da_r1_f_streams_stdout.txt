@@ -1,0 +1,59 @@
+purposes (DATA_MANIFEST): TRAIN_SEED, 'e2:replay:batch1:<k>' (batch-1 rows; 4 per step for F-rep4, 1 for F-rep1) | TRAIN_SEED, 'e2:stage2:order:<k>' (batch-2 rows; 8 per step for F-seq, F-cons (= F-seq), A-seq and Z; 4 for F-rep4; 7 for F-rep1)
+stream rule (DATA_MANIFEST): for n rows and m rows per step: the permutations P_k = rng_rule(seed, purpose with <k> = k).shuffle(list(range(n))), k = 1, 2, ..., joined; step s (from 1 within the stage) takes stream positions (s - 1) * m .. s * m - 1 (protocol 5.3); with m dividing n this is interpretation B3
+
+  seed 101
+    F-rep1 after  60 steps: facts by draws       {0: 60, 1: 60}  == protocol 5.3 / Executor
+    F-rep1 after 120 steps: facts by draws       {1: 120}  == protocol 5.3 / Executor
+    F-rep1 after 240 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after  60 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after 120 steps: facts by draws       {4: 120}  == protocol 5.3 / Executor
+    F-rep4 after 240 steps: facts by draws       {8: 120}  == protocol 5.3 / Executor
+    F-rep4 after 360 steps: facts by draws       {12: 120}  == protocol 5.3 / Executor
+    F-rep1 replay rows == first 240 positions of the F-rep4 replay stream: True
+    F-rep1 batch-2 part: steps with a repeated row 0  == protocol 5.3 / Executor
+      steps: [] ; batch-2 rows by draws after 240 steps: {14: 120}
+      steps crossing a permutation boundary: 12
+
+  seed 202
+    F-rep1 after  60 steps: facts by draws       {0: 60, 1: 60}  == protocol 5.3 / Executor
+    F-rep1 after 120 steps: facts by draws       {1: 120}  == protocol 5.3 / Executor
+    F-rep1 after 240 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after  60 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after 120 steps: facts by draws       {4: 120}  == protocol 5.3 / Executor
+    F-rep4 after 240 steps: facts by draws       {8: 120}  == protocol 5.3 / Executor
+    F-rep4 after 360 steps: facts by draws       {12: 120}  == protocol 5.3 / Executor
+    F-rep1 replay rows == first 240 positions of the F-rep4 replay stream: True
+    F-rep1 batch-2 part: steps with a repeated row 0  == protocol 5.3 / Executor
+      steps: [] ; batch-2 rows by draws after 240 steps: {14: 120}
+      steps crossing a permutation boundary: 12
+
+  seed 303
+    F-rep1 after  60 steps: facts by draws       {0: 60, 1: 60}  == protocol 5.3 / Executor
+    F-rep1 after 120 steps: facts by draws       {1: 120}  == protocol 5.3 / Executor
+    F-rep1 after 240 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after  60 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after 120 steps: facts by draws       {4: 120}  == protocol 5.3 / Executor
+    F-rep4 after 240 steps: facts by draws       {8: 120}  == protocol 5.3 / Executor
+    F-rep4 after 360 steps: facts by draws       {12: 120}  == protocol 5.3 / Executor
+    F-rep1 replay rows == first 240 positions of the F-rep4 replay stream: True
+    F-rep1 batch-2 part: steps with a repeated row 0  == protocol 5.3 / Executor
+      steps: [] ; batch-2 rows by draws after 240 steps: {14: 120}
+      steps crossing a permutation boundary: 12
+
+  seed 909
+    F-rep1 after  60 steps: facts by draws       {0: 60, 1: 60}  == protocol 5.3 / Executor
+    F-rep1 after 120 steps: facts by draws       {1: 120}  == protocol 5.3 / Executor
+    F-rep1 after 240 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after  60 steps: facts by draws       {2: 120}  == protocol 5.3 / Executor
+    F-rep4 after 120 steps: facts by draws       {4: 120}  == protocol 5.3 / Executor
+    F-rep4 after 240 steps: facts by draws       {8: 120}  == protocol 5.3 / Executor
+    F-rep4 after 360 steps: facts by draws       {12: 120}  == protocol 5.3 / Executor
+    F-rep1 replay rows == first 240 positions of the F-rep4 replay stream: True
+    F-rep1 batch-2 part: steps with a repeated row 1  == protocol 5.3 / Executor
+      steps: [69] ; batch-2 rows by draws after 240 steps: {14: 120}
+      steps crossing a permutation boundary: 12
+    F-rep1: batch-1 facts drawn by step 60 in all three seeds (101, 202, 303) 18  == protocol 5.3 / Executor
+    (each seed draws [60, 60, 60] ; expected under independence 120/8 = 15)
+    common fact_ids: ['E2-L-capital-nat-01', 'E2-L-capital-nat-17', 'E2-L-capital-rnd-11', 'E2-L-capital-rnd-13', 'E2-L-currency-nat-11', 'E2-L-currency-nat-19', 'E2-L-currency-rnd-01', 'E2-L-currency-rnd-07', 'E2-L-currency-rnd-09', 'E2-L-currency-rnd-25', 'E2-L-founder-nat-13', 'E2-L-founder-nat-23', 'E2-L-founder-rnd-11', 'E2-L-founder-rnd-21', 'E2-L-river-nat-05', 'E2-L-river-nat-07', 'E2-L-river-nat-27', 'E2-L-river-rnd-27']
+
+ITEM F RESULT: ALL EQUAL

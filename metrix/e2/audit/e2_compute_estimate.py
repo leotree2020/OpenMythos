@@ -33,17 +33,18 @@ EXPECTED = {
     "F-rep4": (126, 30, "SB1 F-replay (4 + 4) stage 2: a >= 0.50 first at 48, Acq2 >= 0.80 first at 126"),
     "F-rep1": (63, 12, "no SB1 run; assumption: reached when it has read as many batch-2 sentences as F-seq "
                        "(54 x 8 = 432; 432 / 7 = 61.7 -> next check step 63), a >= 0.50 first at 36"),
-    "F-cons": (78, 17, "no SB1 run; assumption: stage 3 takes as long as F stage 1 (78 steps, 17 checks)"),
+    "F-cons": (78, 26, "no SB1 run; assumption: stage 3 takes as many steps as F stage 1 (78); SB1's F-seq end Acq1 "
+                       "29/48 >= 0.50, so a check every 3 steps from step 3 (protocol 6.2): 26 checks"),
     "A-stage1": (60, 11, "SB1 A stage 1: a >= 0.50 first at 36, Acq1 >= 0.80 first at 60"),
     "A-seq": (42, 5, "SB1 A-seq stage 2: a >= 0.50 first at 36, Acq2 >= 0.80 first at 42"),
 }
 
 
 def max_checks(s_max):
-    """Upper bound of the checks of one training run: the first check (step 12) already has a >= 0.50, then every 3
-    steps to S_max: 1 + (S_max - 12) / 3."""
-    assert (s_max - COARSE) % FINE == 0
-    return 1 + (s_max - COARSE) // FINE
+    """Upper bound of the checks of one training run: the stage starts with a_0 >= 0.50 (protocol 6.2), so a check
+    every 3 steps from step 3 to S_max: S_max / 3 (more than 1 + (S_max - 12) / 3 when the first check is at step 12)."""
+    assert s_max % FINE == 0 and s_max % COARSE == 0
+    return s_max // FINE
 
 
 def segment_terms(steps, checks):
@@ -92,7 +93,7 @@ def main():
     ex_steps = {k: v[0] for k, v in EXPECTED.items()}
     ex_checks = {k: v[1] for k, v in EXPECTED.items()}
     print()
-    print("Per training run (upper bound: to S_max, every check after the first at step 12 every 3 steps):")
+    print("Per training run (upper bound: to S_max, a check every 3 steps from step 3):")
     for k in S_MAX:
         print("  %-9s upper %3d steps, %3d checks | expected %3d steps, %2d checks  (%s)" % (
             k, up_steps[k], up_checks[k], ex_steps[k], ex_checks[k], EXPECTED[k][2]))

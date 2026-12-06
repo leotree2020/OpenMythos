@@ -1,0 +1,19 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E2 协议草案的第 2 轮数据审计（最多 2 轮；这是最后一轮）。当前阶段 E2：目录 metrix/e2/，协议文件 metrix/e2/METRIX_E2_PROTOCOL.md（草案，未冻结；没有 PROTOCOL_FROZEN）。本阶段你的 audit 目录是 metrix/e2/audit/：你的脚本与输出只写在这里，文件名以 da_r2_ 开头；不写其它任何位置。仓库根目录 /home/user/OpenMythos。被审查的是暂存树 6c0c94020f942348e77196d8808a991c440995a8（git write-tree；HEAD 仍为 dc1cb9f95cdf222e900434833bf0b41497fdf616，工作区与该暂存树相同）。
+
+依据：Task Order 原文 metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md（第五部分：data-auditor 独立重算第四部分的全部数字）。你的第 1 轮报告原文：metrix/e2/reviews/commit-dc1cb9f95cdf/data-auditor_r1.md（结论 BLOCK：第 4.2 节「超过 15 个窗口」应为 10；其余 A–H 全部一致）；你第 1 轮的脚本与完整 stdout 在 metrix/e2/audit/da_r1_*（是你自己的代码，本轮可以复用或改写）。同一提交的 code-reviewer 第 1 轮报告：metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1.md。
+
+本轮的改动（交付物 diff：metrix/e2/reviews/tree-6c0c94020f94/review_input_r1_to_r2.diff），与数字有关的是：
+1. 第 4.2 节「缩小的理由」改为「TEST 池余 10 行：v1b 在某个领域排除的窗口数与 E2 TEST 自身的排除数之和超过 10 时，E2 TEST 才可能不足 30，ST10」。
+2. 检查规则新增「阶段开始时的 a」（第 6.2 节）：a_0 ≥ 0.50 时该阶段从第 3 步起每 3 步检查；第 6.3 节第 5 条：a_0 ≥ 0.80 时训练 0 步。因此第 13 节的上限改为每次训练最多 S_max/3 次检查（S_max 240 → 80 次，360 → 120 次；Z 仍为 30 步 3 次），F-cons 的预期改为 78 步 26 次（SB1 中 F-seq 终点的 Acq1 为 29/48 ≥ 0.50）；e2_compute_estimate.py 与其 stdout 重录：上限 10.850 小时、预期 4.075 小时、检查占 73.8%、H 12.5、ST11 余量 0.088 小时、达到界限的 t_chk 16.11 秒；协议第 13、15 节与 ARM_SPACE.json compute 相应改写。
+3. 其余改动不涉及数据与哈希：DATA_MANIFEST.json 只改了 files.general_dev.jsonl.pending 的文字；SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 未改；e2_selfcheck.py、e2_selfcheck_stdout.txt、e2_selfcheck_values.json 未改。
+
+独立性、环境、输入与 TEST 的限制与第 1 轮相同：不得 import、调用或复制 Executor 的检查代码（metrix/e2/audit/e2_selfcheck.py、e2_compute_estimate.py、v1b 包的 leakage.py 与 frozen.py 的 check_* 函数、v1 / v1b 的 audit 脚本）；Python /tmp/claude-0/s/640774189447/scratchpad/venv/bin/python，运行时用 -B；输入 /tmp/claude-0/s/640774189447/scratchpad/inputs/ 与仓库中的 eval_sets.jsonl；只加载 tokenizer，不加载模型权重；不联网；不打开 MMLU test parquet；eval_sets.jsonl 中 split 为 "test" 的行只按行首计数、不解码；不打开任何 test_details、TEST 数据文件或 TEST 逐项记录。
+
+请独立复算并与 Executor 的值逐项比对（每项给出执行的命令、原始输出、是否一致、不一致时的差异）：
+E'. 第 4.2 节新文字的算术（池的位置与大小、余量 10）与第 1 轮 E 项的计数仍然一致。
+G'. Task Order 三.12 的全部数字按新的检查规则重算：每次训练的上限步数与检查次数（a_0 ≥ 0.50 时从第 3 步起每 3 步；请同时核对 S_max/3 确实是第 6.2 节新规则下检查次数的最大值）、预期步数与检查次数（含 F-cons 78 步 26 次，并按 sb1_result.json 核对 F-seq 终点的 Acq1 29/48）、分段的上限与预期 GPU 小时、合计、检查所占比例、H 的建议值、ST11 的界限与余量、达到界限的 t_chk、GPU 试跑、磁盘；与 e2_compute_estimate_stdout.txt、协议第 13、15 节与 ARM_SPACE.json compute 中的数字比对。
+A'. 四个 JSON 与协议中的全部哈希（数据文件、两批、D2 DEV、复用的冻结文件）与第 1 轮核对过的值相同（暂存树中的文件，与 dc1cb9f9 中的文件逐值比较即可，另用你第 1 轮的复算值核对）。
+
+最后附运行后的 `git status --short` 原始输出。把每个脚本的完整 stdout 存为 metrix/e2/audit/da_r2_<名>_stdout.txt。

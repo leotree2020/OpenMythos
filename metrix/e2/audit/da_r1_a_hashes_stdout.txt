@@ -1,0 +1,82 @@
+data-auditor r1 item A; host vm ; python 3.13.18 ; CPU only, tokenizer only
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+  transformers 5.22.2 tokenizers 0.23.3 pyarrow 26.0.1
+
+== A0. frozen protocol / JSON bytes (git show <commit>:<path> | sha256) vs E2 DATA_MANIFEST.reused_frozen_files
+  v1b@cad9de8 METRIX_E1V1B_PROTOCOL.md                       827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435  == expected
+  v1b@cad9de8 DATA_MANIFEST.json                             2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  == expected
+  v1b@cad9de8 SPLIT_MANIFEST.json                            667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  == expected
+  v1b@cad9de8 DAMAGE_MANIFEST.json                           5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  == expected
+  v1b@cad9de8 TARGET_SPACE.json                              0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808  == expected
+  v1@9a19e70 METRIX_E1V1_PROTOCOL.md                         df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  == expected
+  worktree bytes == frozen bytes: METRIX_E1V1B_PROTOCOL.md   True  == expected
+  worktree bytes == frozen bytes: DATA_MANIFEST.json         True  == expected
+  worktree bytes == frozen bytes: SPLIT_MANIFEST.json        True  == expected
+  worktree bytes == frozen bytes: DAMAGE_MANIFEST.json       True  == expected
+  worktree bytes == frozen bytes: TARGET_SPACE.json          True  == expected
+
+== A1. input files sha256 vs frozen v1b values (read from the copied JSONs at cad9de8)
+  qwen_tokenizer/tokenizer.json                              aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  == expected
+  qwen_tokenizer/tokenizer_config.json                       d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101  == expected
+  qwen_tokenizer/vocab.json                                  ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  == expected
+  qwen_tokenizer/merges.txt                                  8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  == expected
+  other files in qwen_tokenizer/ (besides .cache): []
+  anchor parquet shard_00000.parquet                         6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22  == expected
+  parcae tokenizer.json                                      e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77  == expected
+  eval_sets.jsonl (repo)                                     8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155  == expected
+  eval_sets.jsonl worktree bytes == HEAD blob                True  == expected
+  MMLU all/validation parquet                                66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef  == expected
+  MMLU all/test parquet: not present, not downloaded, not opened (TEST)
+  E2 DAMAGE_MANIFEST d1.source sha256 text: eval_sets.jsonl of the v1b manifest (sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155)
+
+== A2. templates: normalization of SPLIT_MANIFEST.template_freeze, recomputed
+  templates                                                  32  == expected
+  templates whose normalized text / sha256 differ from manifest 0  == expected
+  template_set_sha256                                        2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f  == expected
+  E2 SPLIT_MANIFEST reused_frozen_files.templates: metrix/e1-v1b/SPLIT_MANIFEST.json templates and template_freeze at the v1b freeze commit (32 templates; template_set_sha256 2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f), unchanged
+  E2 SPLIT_MANIFEST cites the same template_set_sha256       True  == expected
+
+== A3. anchor text, Pilot facts, V1 facts and V1 files regenerated (own code) vs v1b reference hashes
+  anchor_text.jsonl canonical                                2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  == expected
+  anchor decoded texts canonical                             8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408  == expected
+  Pilot facts (fact list) canonical                          406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97  == expected
+  V1 facts (fact list) canonical                             0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4  == expected
+  V1 facts.jsonl canonical                                   4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9  == expected
+  V1 train_F.jsonl canonical                                 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511  == expected
+  V1 dev_qa.jsonl canonical                                  39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce  == expected
+  V1 candidates.json canonical                               79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3  == expected
+  V1 general_dev.jsonl canonical                             e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == expected
+   V1 general_dev windows 400 excluded {'L8': 0, 'L6': 0}
+  V1 d2_dev.jsonl canonical                                  f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  == expected
+   V1 d2_dev items 800 excluded {'format': 0, 'L8': 0, 'L6': 0} rows visited 800
+  Pilot facts / strings                                      (160, 320)  == expected
+  V1 facts / strings                                         (320, 640)  == expected
+
+== A4. E2 facts (DATA_SEED 20261206, prefix E2, accepted set pre-seeded with Pilot 320 + V1 640 strings)
+  facts 320 learned 240 unread 80 strings 640 distinct 640 distinct (lowercase) 640
+  E2 facts (fact list) canonical vs DATA_MANIFEST.facts_canonical_sha256 ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb  == expected
+  E2 facts.jsonl canonical                                   87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  == expected
+  E2 train_F.jsonl canonical                                 374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096  == expected
+  E2 dev_qa.jsonl canonical                                  d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa  == expected
+  E2 candidates.json canonical                               9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d  == expected
+  E2 anchor_text.jsonl canonical                             2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  == expected
+  E2 anchor decoded texts canonical                          8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408  == expected
+  E2 preseed hashes cited (Pilot)                            406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97  == expected
+  E2 preseed hashes cited (V1)                               0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4  == expected
+  rows train_F / dev_qa / candidates                         (240, 640, 320)  == expected
+  draws per cell (own count; answer_draws = draws of the restarted acceptance stream):
+    capital/natural   mine entity   89 answer  233 target [3, 3] | manifest   89  233 [3, 3]  same
+    capital/random    mine entity   40 answer   81 target [6, 6] | manifest   40   81 [6, 6]  same
+    currency/natural  mine entity   84 answer  199 target [3, 3] | manifest   84  199 [3, 3]  same
+    currency/random   mine entity   42 answer   97 target [5, 5] | manifest   42   97 [5, 5]  same
+    founder/natural   mine entity   95 answer  288 target [3, 3] | manifest   95  288 [3, 3]  same
+    founder/random    mine entity   41 answer   83 target [5, 5] | manifest   41   83 [5, 5]  same
+    river/natural     mine entity  116 answer  324 target [3, 3] | manifest  116  324 [3, 3]  same
+    river/random      mine entity   41 answer   79 target [6, 6] | manifest   41   79 [6, 6]  same
+  entity draws 40-116, answer draws 79-324 (protocol 2.1: entity 40-116, answer 79-324)
+  second generation of E2 facts identical                    True  == expected
+  (V1 regenerated: entity draws 40-83, answer draws 80-270; v1 2.2 says 40-83, 80-270)
+
+  cache for my later scripts (scratchpad, not evidence): /tmp/claude-0/s/640774189447/scratchpad/da_r1_cache.json
+
+ITEM A RESULT: ALL EQUAL

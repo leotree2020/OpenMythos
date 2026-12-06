@@ -1,0 +1,42 @@
+== E1. D1 (eval_sets.jsonl; row prefix only)
+  lines 1200 ; lines whose prefix does not match the v1 section 0 regex: 0
+  rows by (domain, split): {('books', 'dev'): 100, ('books', 'test'): 200, ('c4', 'dev'): 100, ('c4', 'test'): 200, ('fineweb', 'dev'): 100, ('fineweb', 'test'): 200, ('wikitext', 'dev'): 100, ('wikitext', 'test'): 200}
+  books     dev rows 100 (Pilot DEV 25, v1/v1b DEV 100, free 0); test rows 200: Pilot TEST 25 (0-24), v1b TEST 100 (25-124 if none excluded), free 75 (125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); pools disjoint True; pools inside free True; pools cover free True
+  c4        dev rows 100 (Pilot DEV 25, v1/v1b DEV 100, free 0); test rows 200: Pilot TEST 25 (0-24), v1b TEST 100 (25-124 if none excluded), free 75 (125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); pools disjoint True; pools inside free True; pools cover free True
+  fineweb   dev rows 100 (Pilot DEV 25, v1/v1b DEV 100, free 0); test rows 200: Pilot TEST 25 (0-24), v1b TEST 100 (25-124 if none excluded), free 75 (125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); pools disjoint True; pools inside free True; pools cover free True
+  wikitext  dev rows 100 (Pilot DEV 25, v1/v1b DEV 100, free 0); test rows 200: Pilot TEST 25 (0-24), v1b TEST 100 (25-124 if none excluded), free 75 (125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); pools disjoint True; pools inside free True; pools cover free True
+  DEV pool size per domain                                       35  == Executor/manifest
+  TEST pool size per domain                                      40  == Executor/manifest
+  DEV / TEST windows per domain (protocol 4.2)                   (30, 30)  == Executor/manifest
+  slack: DEV pool 35 - 30 = 5 rows; TEST pool 40 - 30 = 10 rows
+  worst-case arithmetic: E2 TEST pool short of 30 (no own exclusion) when v1b excluded x > 10 windows in a domain; v1b TEST reaches the E2 DEV pool (165) when x > 40
+  v1b exclusions per domain above which E2 TEST can be short (protocol 4.2 text: 15) 10  MISMATCH; Executor/manifest: 15
+  E2 DEV pool rows (test split) not decoded: L6 / L8 / equal-to-V1-DEV exclusions and general_dev sha256 are deferred by the protocol to step 1 (option (b)); not recomputable in this round by design
+
+== E2. D2 DEV (MMLU all/validation)
+  validation rows                                                1531  == Executor/manifest
+  V1 DEV rows (my regenerated v1b d2_dev, sha f40c146a...)       800  == Executor/manifest
+  free rows                                                      731  == Executor/manifest
+  sequential exclusion counts over the whole order: {'skip_v1_dev_row': 800, 'prompt_equal_to_v1_dev_prompt': 2}
+  independent counts over the 731 free rows: {'not_4_options_or_bad_answer': 0, 'L8_E2_string': 0, 'L6': 0, 'prompt_equal_to_v1_dev_prompt': 2}
+  exclusions among free rows (non-zero categories)               {'prompt_equal_to_v1_dev_prompt': 2}  == Executor/manifest
+  eligible after all exclusions                                  729  == Executor/manifest
+  E2 d2_dev items                                                700  == Executor/manifest
+  last order position used: 0-based index 1464, i.e. the 1465-th position of the shuffled order
+  last order position used (manifest value read as 1-based)      1465  == Executor/manifest
+  E2 d2_dev.jsonl canonical sha256                               977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == Executor/manifest
+  E2 DATA_MANIFEST files.d2_dev.jsonl reference                  977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == Executor/manifest
+  L6 D2 DEV (distinct shared word 13-grams with anchor)          0  == Executor/manifest
+  L8 D2 DEV (units with an E2 string as a whole word)            0  == Executor/manifest
+    (extra: L8 regex variant 0 ; L8 with the V1 strings 0 ; with the Pilot strings 0 )
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    (report only: shared Qwen token-id 13-grams between anchor ids and D2 DEV prompt ids: 0 )
+  E2 D2 DEV rows ∩ V1 DEV rows                                   0  == Executor/manifest
+  E2 D2 DEV prompts ∩ V1 DEV prompts                             0  == Executor/manifest
+  E2 D2 DEV distinct source rows                                 700  == Executor/manifest
+  subjects in E2 D2 DEV: 57 ; answer letters: {'A': 182, 'B': 168, 'C': 185, 'D': 165}
+  D2 TEST rows (frozen v1 manifest footer count)                 14042  == Executor/manifest
+  D2 TEST free rows upper bound (14042 - 800 v1b TEST)           13242  == Executor/manifest
+  D2 TEST parquet: not opened; v1b TEST rows identified only at step 10 (protocol 4.2)
+
+ITEM E RESULT: MISMATCHES: v1b exclusions per domain above which E2 TEST can be short (protocol 4.2 text: 15)

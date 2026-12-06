@@ -1,0 +1,75 @@
+== E'1. eval_sets.jsonl rows by row prefix only (v1 section 0 regex); no test row decoded
+  lines whose prefix does not match                                  0  == protocol/manifest
+  rows by (domain, split): {('books', 'dev'): 100, ('books', 'test'): 200, ('c4', 'dev'): 100, ('c4', 'test'): 200, ('fineweb', 'dev'): 100, ('fineweb', 'test'): 200, ('wikitext', 'dev'): 100, ('wikitext', 'test'): 200}
+  books     dev 100, test 200; free test rows 75 (125-199); TEST pool 125-164 (40), DEV pool 165-199 (35); disjoint True; pools == free rows True  ok
+  c4        dev 100, test 200; free test rows 75 (125-199); TEST pool 125-164 (40), DEV pool 165-199 (35); disjoint True; pools == free rows True  ok
+  fineweb   dev 100, test 200; free test rows 75 (125-199); TEST pool 125-164 (40), DEV pool 165-199 (35); disjoint True; pools == free rows True  ok
+  wikitext  dev 100, test 200; free test rows 75 (125-199); TEST pool 125-164 (40), DEV pool 165-199 (35); disjoint True; pools == free rows True  ok
+  DAMAGE_MANIFEST d1.test.pool_positions                             [125, 164]  == protocol/manifest
+  DAMAGE_MANIFEST d1.dev.pool_positions                              [165, 199]  == protocol/manifest
+  DAMAGE_MANIFEST pool rows per domain (TEST, DEV)                   (40, 35)  == protocol/manifest
+  DAMAGE_MANIFEST windows per domain (TEST, DEV)                     (30, 30)  == protocol/manifest
+
+== E'2. the numbers written in protocol 4.2 (staged tree)
+  free rows        其余 75 行(第 125–199 行)
+  DEV pool         E2 DEV 池 = 第 165–199 行(每个领域 35 行)
+  TEST pool        E2 TEST 池 = 第 125–164 行(每个领域 40 行)
+  Pilot TEST rows  第 0–24 行为 Pilot TEST
+  v1b TEST rows    没有排除时即第 25–124 行
+  per-domain take  每个领域 DEV、TEST 各取 30
+  slack            TEST 池留 10 行、DEV 池留 5 行的余量
+  new sentence     TEST 池余 10 行:v1b 在某个领域排除的窗口数与 E2 TEST 自身的排除数之和超过 10 时,E2 TEST 才可能不足 30,ST10
+  free rows (count, first, last)                                     (75, 125, 199)  == protocol/manifest
+  DEV pool (first, last, size)                                       (165, 199, 35)  == protocol/manifest
+  TEST pool (first, last, size)                                      (125, 164, 40)  == protocol/manifest
+  Pilot TEST rows                                                    (0, 24)  == protocol/manifest
+  v1b TEST rows without exclusion                                    (25, 124)  == protocol/manifest
+  windows per domain                                                 (30,)  == protocol/manifest
+  slack (TEST, DEV) = pool - 30                                      (10, 5)  == protocol/manifest
+  new sentence (slack, threshold, need)                              (10, 10, 30)  == protocol/manifest
+  old '15' sentence gone from 4.2                                    False  == protocol/manifest
+  (round-1 text, for reference: (v1b 每个领域排除超过 15 个窗口时 E2 TEST 才可能不足) )
+
+== E'3. the new sentence by exhaustive enumeration (one domain)
+  cases enumerated 53956; x in 0..75, k (v1b exclusions at rows >= 125) in 0..min(x, span), e (E2 own exclusions)
+  cases with E2 TEST short of 30 although x + e <= 10                []  == protocol/manifest
+  cases with x + e = 11 and exactly 29 left (the bound is tight): 12, e.g. [(0, 0, 11), (1, 0, 10), (2, 0, 9)]
+  the threshold 10 is attained (some x + e = 11 gives 29)            True  == protocol/manifest
+  smallest x reaching the E2 DEV pool (row 165): 124 + x >= 165      41  == protocol/manifest
+  DEV pool: own exclusions above which DEV is short (ST1)            5  == protocol/manifest
+
+== E'4. 4.2 / DAMAGE_MANIFEST counts vs my round-1 item E and a fresh D2 DEV recomputation
+  round-1 line present: validation rows                              True  == protocol/manifest
+  round-1 line present: V1 DEV rows (my regenerated v1b d2_dev, sha  True  == protocol/manifest
+  round-1 line present: free rows                                    True  == protocol/manifest
+  round-1 line present: eligible after all exclusions                True  == protocol/manifest
+  round-1 line present: E2 d2_dev items                              True  == protocol/manifest
+  round-1 line present: last order position used (manifest value rea True  == protocol/manifest
+  round-1 line present: 977d45060e284a561d8e76dc75c326f1e8df31e9e9b2 True  == protocol/manifest
+  round-1 line present: D2 TEST rows (frozen v1 manifest footer coun True  == protocol/manifest
+  round-1 line present: D2 TEST free rows upper bound (14042 - 800 v True  == protocol/manifest
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+  validation rows                                                    1531  == protocol/manifest
+  V1 DEV rows                                                        800  == protocol/manifest
+  free rows                                                          731  == protocol/manifest
+  sequential exclusions over the whole shuffled order: {'skip_v1_dev_row': 800, 'prompt_equal_to_v1_dev_prompt': 2}
+  exclusions among free rows (non-zero)                              {'prompt_equal_to_v1_dev_prompt': 2}  == protocol/manifest
+  eligible                                                           729  == protocol/manifest
+  items                                                              700  == protocol/manifest
+  last shuffled position used (1-based)                              1465  == protocol/manifest
+  E2 d2_dev.jsonl canonical sha256                                   977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == protocol/manifest
+  D2 TEST free rows upper bound                                      13242  == protocol/manifest
+  protocol 4.2 contains '1,531 行' (1531)                             True  == protocol/manifest
+  protocol 4.2 contains '可用 731 行' (731)                             True  == protocol/manifest
+  protocol 4.2 contains '排除 2 题' (2)                                 True  == protocol/manifest
+  protocol 4.2 contains '合格 729' (729)                               True  == protocol/manifest
+  protocol 4.2 contains '取 700' (700)                                True  == protocol/manifest
+  protocol 4.2 contains '第 1,465 位' (1465)                           True  == protocol/manifest
+  protocol 4.2 contains '14,042 行' (14042)                           True  == protocol/manifest
+  protocol 4.2 contains '可用至多 13,242 行' (13242)                      True  == protocol/manifest
+  protocol 4.2 contains '977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a' (sha) True  == protocol/manifest
+  protocol 4.2 contains '余 31 行用于排除' (731 - 700)                     True  == protocol/manifest
+  protocol 4.2 contains 'L6 0,L8 0' (0, 0)                           True  == protocol/manifest
+  731 - 700 = 31                                                     31  == protocol/manifest
+
+ITEM E' RESULT: ALL EQUAL

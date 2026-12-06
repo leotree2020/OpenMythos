@@ -1,0 +1,101 @@
+== B. batches (protocol 2.3 rule, own implementation)
+  batch 1 list == SPLIT_MANIFEST batches.batch1                      True  == Executor/manifest/protocol
+  batch 2 list == SPLIT_MANIFEST batches.batch2                      True  == Executor/manifest/protocol
+  batch1 sha256 (canonical JSON of the list)                         16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == Executor/manifest/protocol
+  batch2 sha256 (canonical JSON of the list)                         a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == Executor/manifest/protocol
+  sizes                                                              (120, 120)  == Executor/manifest/protocol
+  intersection                                                       0  == Executor/manifest/protocol
+  union size                                                         240  == Executor/manifest/protocol
+  union == the 240 learned fact_ids                                  True  == Executor/manifest/protocol
+  batch1 composition (stratum/relation)                              {'natural/capital': 15, 'natural/currency': 15, 'natural/founder': 15, 'natural/river': 15, 'random/capital': 15, 'random/currency': 15, 'random/founder': 15, 'random/river': 15}  == Executor/manifest/protocol
+  batch2 composition (stratum/relation)                              {'natural/capital': 15, 'natural/currency': 15, 'natural/founder': 15, 'natural/river': 15, 'random/capital': 15, 'random/currency': 15, 'random/founder': 15, 'random/river': 15}  == Executor/manifest/protocol
+  same composition                                                   True  == Executor/manifest/protocol
+  each cell's 30 learned facts contiguous in facts.jsonl             True  == Executor/manifest/protocol
+  train_F rows of batch 1 / batch 2                                  (120, 120)  == Executor/manifest/protocol
+  batch row order == batch list order                                True  == Executor/manifest/protocol
+  cross-batch distractors, batch1 facts per count                    {'0': 17, '1': 39, '2': 45, '3': 19}  == Executor/manifest/protocol
+  cross-batch distractors, batch2 facts per count                    {'0': 9, '1': 56, '2': 41, '3': 14}  == Executor/manifest/protocol
+  rule applied to the V1 facts vs SB1 batches (Task Order: 'SB1 rule'):
+     V1 batch1 sha256 == SB1 batch1 sha256                           8feb82b7dc525f223cd8873f99daa9b0ece5fdc953e69c55fc380c2c4c86a203  == Executor/manifest/protocol
+     V1 batch2 sha256 == SB1 batch2 sha256                           7ff8de77a2af438783f0ce0ff842bcd1d3a5be7f8c0245910c19d4530f6255e6  == Executor/manifest/protocol
+
+== C. fact-level overlap of E2 with Pilot and V1 (protocol 2.2 / L7 = v1 2.7 (a)(b)(c))
+  vs Pilot (160 facts):
+     (a) E2 strings equal (lowercase) to a ref string                0  == Executor/manifest/protocol
+     (b) E2 strings triggering reject_if vs a same-stratum ref string 0  == Executor/manifest/protocol
+       (extra: vs ref strings of any stratum 0; natural with full Levenshtein <= 1: 0)
+     (c) fact_id intersection                                        0  == Executor/manifest/protocol
+     identical (entity, relation, answer) triples                    0  == Executor/manifest/protocol
+       (extra: triples equal case-insensitively 0; (entity, answer) pairs equal case-insensitively 0)
+     case-sensitive equal strings                                    0  == Executor/manifest/protocol
+     E2 entities equal (lowercase) to a ref string                   0  == Executor/manifest/protocol
+     E2 answers equal (lowercase) to a ref string                    0  == Executor/manifest/protocol
+       (extra: entity-entity lowercase overlap 0; answer-answer lowercase overlap 0)
+     L7-style total a+b+c                                            0  == Executor/manifest/protocol
+  vs V1 (v1 and v1b) (320 facts):
+     (a) E2 strings equal (lowercase) to a ref string                0  == Executor/manifest/protocol
+     (b) E2 strings triggering reject_if vs a same-stratum ref string 0  == Executor/manifest/protocol
+       (extra: vs ref strings of any stratum 0; natural with full Levenshtein <= 1: 0)
+     (c) fact_id intersection                                        0  == Executor/manifest/protocol
+     identical (entity, relation, answer) triples                    0  == Executor/manifest/protocol
+       (extra: triples equal case-insensitively 0; (entity, answer) pairs equal case-insensitively 0)
+     case-sensitive equal strings                                    0  == Executor/manifest/protocol
+     E2 entities equal (lowercase) to a ref string                   0  == Executor/manifest/protocol
+     E2 answers equal (lowercase) to a ref string                    0  == Executor/manifest/protocol
+       (extra: entity-entity lowercase overlap 0; answer-answer lowercase overlap 0)
+     L7-style total a+b+c                                            0  == Executor/manifest/protocol
+  L7 = sum of the six (vs SPLIT_MANIFEST leakage_checks.L7 total)    0  == Executor/manifest/protocol
+  L7 vs_V1 (a,b,c)                                                   (0, 0, 0)  == Executor/manifest/protocol
+  L7 vs_Pilot (a,b,c)                                                (0, 0, 0)  == Executor/manifest/protocol
+  E2 fact_ids all start with 'E2-'                                   True  == Executor/manifest/protocol
+
+== D. DEV leakage L1-L5 (L6, L8 for D2 DEV in item E), candidate feasibility, splits
+  template sets: {'TRAIN': 4, 'DEV': 8, 'TEST': 12, 'Y': 8}
+  L1 duplicate normalized_sha256 across sets                         0  == Executor/manifest/protocol
+  L2 max Jaccard of word 4-grams across sets                         0.2  == Executor/manifest/protocol
+     max pair: ('capital.DEV.1', 'capital.TRAIN.1')
+  L3a unread strings (160) occurrences in train_F + anchor_text      (160, 0)  == Executor/manifest/protocol
+     per corpus: {'train_F': 0, 'anchor_text': 0}
+  L3b learned answers (240) occurrences in anchor_text               (240, 0)  == Executor/manifest/protocol
+     (extra: all 640 E2 strings in anchor_text, case-insensitive substring: 0 )
+  L4 DEV questions (640) found verbatim in train_F / anchor_text     (640, 0)  == Executor/manifest/protocol
+     (extra: case-insensitive: 0 )
+  L5 learned/unread fact_id intersection + duplicate strings         0  == Executor/manifest/protocol
+     (extra: duplicates after lowercasing: 0 ; fact_ids distinct: 320 )
+  Executor selfcheck section 5 values: {'L1': 0, 'L2': 0.2, 'L3a': 0, 'L3b': 0, 'L4': 0, 'L5': 0}
+
+  candidate feasibility: cells = (relation, stratum, exposure, K_st of the answer)
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    ('capital', 'natural', 'learned', 3): answers 30, candidates per fact (pool) 29
+    ('capital', 'natural', 'unread', 3): answers 10, candidates per fact (pool) 9
+    ('capital', 'random', 'learned', 6): answers 30, candidates per fact (pool) 29
+    ('capital', 'random', 'unread', 6): answers 10, candidates per fact (pool) 9
+    ('currency', 'natural', 'learned', 3): answers 30, candidates per fact (pool) 29
+    ('currency', 'natural', 'unread', 3): answers 10, candidates per fact (pool) 9
+    ('currency', 'random', 'learned', 5): answers 30, candidates per fact (pool) 29
+    ('currency', 'random', 'unread', 5): answers 10, candidates per fact (pool) 9
+    ('founder', 'natural', 'learned', 3): answers 30, candidates per fact (pool) 29
+    ('founder', 'natural', 'unread', 3): answers 10, candidates per fact (pool) 9
+    ('founder', 'random', 'learned', 5): answers 30, candidates per fact (pool) 29
+    ('founder', 'random', 'unread', 5): answers 10, candidates per fact (pool) 9
+    ('river', 'natural', 'learned', 3): answers 30, candidates per fact (pool) 29
+    ('river', 'natural', 'unread', 3): answers 10, candidates per fact (pool) 9
+    ('river', 'random', 'learned', 6): answers 30, candidates per fact (pool) 29
+    ('river', 'random', 'unread', 6): answers 10, candidates per fact (pool) 9
+    number of cells 16; min answers per cell 10; min pool per fact 9; cells with fewer than 4 answers: []
+    (K_st, K_qa) per (relation, stratum): [('capital', 'natural', 3, 3), ('capital', 'random', 6, 6), ('currency', 'natural', 3, 3), ('currency', 'random', 5, 5), ('founder', 'natural', 3, 3), ('founder', 'random', 5, 5), ('river', 'natural', 3, 3), ('river', 'random', 6, 6)]
+    candidate lists violating the four constraints / distinctness: 0
+    exposure-matching violations on train_F (case-insensitive substring count / whole-word count): 0 / 0 (Executor selfcheck: 0)
+
+  splits / counts
+  per (relation, stratum): learned 30 and unread 10                  True  == Executor/manifest/protocol
+  learned / unread                                                   (240, 80)  == Executor/manifest/protocol
+  learned ∩ unread                                                   0  == Executor/manifest/protocol
+  train_F: one row per learned fact, none for unread                 (True, 1, 0)  == Executor/manifest/protocol
+  dev_qa: two questions per fact (320 facts)                         (320, {2})  == Executor/manifest/protocol
+  train_F templates all TRAIN / dev_qa templates all DEV             ({'TRAIN'}, {'DEV'})  == Executor/manifest/protocol
+  batch1 ∩ unread, batch2 ∩ unread                                   (0, 0)  == Executor/manifest/protocol
+  E2 fact_ids ∩ (Pilot ∪ V1) fact_ids                                0  == Executor/manifest/protocol
+  TEST split: not generated in this round (test_qa.jsonl only at protocol 12 step 10)
+
+ITEMS B/C/D RESULT: ALL EQUAL

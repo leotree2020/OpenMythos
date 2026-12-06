@@ -171,11 +171,12 @@
   "coarse_interval_steps": 12,
   "fine_threshold": "1/2",
   "fine_interval_steps": 3,
-  "schedule": "q in {12, 24, ...} until the first check with a >= 0.50 (q0); then q0 + 3, q0 + 6, ... until the stop, also if a falls back below 0.50",
+  "schedule": "a0 >= 1/2: q in {3, 6, 9, ...} from the start; otherwise q in {12, 24, ...} until the first check with a >= 0.50 (q0), then q0 + 3, q0 + 6, ... until the stop, also if a falls back below 0.50",
   "stop_level": "4/5",
   "overshoot_tolerance": "1/20",
-  "rule": "s* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVER: no such check up to S_max; OVERSHOOT: a(s*) - 0.80 > 0.05; otherwise REACHED (v1b 6.4 items 1-4, 9 with t = 0.80)",
-  "decisions_use": "check values only; no damage value"
+  "rule": "s* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVER: no such check up to S_max; OVERSHOOT: a(s*) - 0.80 > 0.05; otherwise REACHED (v1b 6.4 items 1-4, 9 with t = 0.80); a0 >= 4/5: the stage trains 0 steps, s* = 0, end = start checkpoint, REACHED (no training, the overshoot tolerance does not apply), no new save or full evaluation (protocol 6.3 item 5)",
+  "decisions_use": "check values only; no damage value",
+  "a0": "the target batch's check value at the start parameters, from existing records (no new scoring): stage 1 N's Acq1 in its segment-1 full DEV evaluation; stage 2 the Acq2 of the seed's stage-1 end-point check; stage 3 the Acq1 of the seed's F-seq end-point check (protocol 6.2)"
  },
  "arm_status": {
   "seed": "REACHED iff every stage of the arm on that seed is REACHED",
@@ -229,11 +230,11 @@
    ],
    "conditions": [
     "after step 30 every parameter tensor equals the F-stage1 checkpoint's (torch.equal; -0.0 equals +0.0)",
-    "at each of the three checks the per-question correctness of the 240 batch-1 DEV questions equals that of the F-stage1 end-point check, one by one; the same for the 240 batch-2 questions"
+    "at each of the three checks the 4 candidate scores (FP32 s_QA) of each of the 240 batch-1 DEV questions equal those of the F-stage1 end-point check value by value (==; -0.0 equals +0.0); the same for the 240 batch-2 questions; hence also per-question correctness, Acq1 and Acq2 (Task Order 3.7)"
    ],
-   "report_only": "maximum absolute difference of the candidate scores",
    "on_failure": "ST24",
-   "saved": false
+   "saved": false,
+   "basis": "parameters equal (condition 1), the same scoring code path and deterministic settings; v1b reload re-evaluation G0.8 under the same settings: maximum candidate-score difference 0.0 for the three checkpoints (metrix/e1-v1b/results/gate0_record.json values.G0.8)"
   }
  },
  "evaluation": {
@@ -267,9 +268,10 @@
     "inconclusive": "otherwise"
    },
    "status_words": {
-    "NOT_REACHED": "either arm not comparable",
-    "MATCH_FAILED": "matching failed"
-   }
+    "NOT_REACHED": "either arm not comparable: only the existing DEV values are reported (NOT_RUN seeds have none); TEST values NOT_PRODUCED (not comparable arms are not in the TEST list); no word",
+    "MATCH_FAILED": "matching failed (metrics.matching): TEST values computed and reported; no word"
+   },
+   "F-cons_reading": "F-cons's end point is set by its stage-3 stopping rule: its DEV end Acq1 is in [0.80, 0.85] by construction (REACHED) or equals the F-seq end point (s* = 0); a positive R(F-cons) - R(F-seq) is mainly by construction; its information is the cost (stage-3 steps) and the batch-2 retention (F-cons Acq2 difference)"
   },
   "matching": {
    "arms": [
@@ -305,7 +307,9 @@
   "ST25": "end of segment 3: mean over the three seeds of [Acq1(F-stage1 end check) - Acq1(F-seq end check)] < 1/10 (exact) -> stop; NO_FORGETTING; no TEST",
   "ST26": "F-seq not comparable -> stop; NOT_REACHED; no TEST",
   "ST27": "equality check E2 or E3 fails -> stop; IMPLEMENTATION_FAIL; no TEST",
-  "dev_only": "ST23-ST26 and the arm early end use check values (DEV) only, by program"
+  "dev_only": "ST23-ST26 and the arm early end use check values (DEV) only, by program",
+  "ST12": "hash comparisons of protocol 11.2; general_dev.jsonl per protocol 4.2: option (a) the frozen reference, option (b) step 1 against the segment-T record, then results/step1_record.json",
+  "ST20": "segment T not passed (v1b ST20), also: E1 unequal; option (b): a redone trial's general_dev.jsonl sha256 differs from the first trial record; option (a): it differs from the frozen reference"
  },
  "final_status": {
   "rule": "ST2, or T1 / T3 not met -> PIPELINE_NOT_QUALIFIED; ST23, ST26 -> NOT_REACHED; ST25 -> NO_FORGETTING; ST24, ST27 -> IMPLEMENTATION_FAIL; otherwise at least one primary comparison with a word -> PASS listing the four words or statuses; none -> NOT_REACHED if any is NOT_REACHED, else MATCH_FAILED"
@@ -323,7 +327,7 @@
    "8",
    "TEST"
   ],
-  "T": "GPU trial, seed 909, not part of the formal run, not counted in H, limit 0.5 h, memory line 0.80 x total; F stage 1 12 steps (checks 6, 12; forced save + full DEV evaluation); E1 rerun; F-seq, F-rep4, F-rep1 stage 2 and Z 12 steps each from the reloaded stage-1 checkpoint; F-seq trial end forced save + full DEV evaluation; F-cons stage 3 12 steps; A stage 1 (forced save + full DEV evaluation) and A stage 2 12 steps each; RAG DEV evaluation; TEST code path on the reloaded F-seq trial end with DEV files",
+  "T": "GPU trial, seed 909, not part of the formal run, not counted in H, limit 0.5 h, memory line 0.80 x total; F stage 1 12 steps (checks 6, 12; forced save + full DEV evaluation); E1 rerun; F-seq, F-rep4, F-rep1 stage 2 and Z 12 steps each from the reloaded stage-1 checkpoint; F-seq trial end forced save + full DEV evaluation; F-cons stage 3 12 steps; A stage 1 (forced save + full DEV evaluation) and A stage 2 12 steps each; RAG DEV evaluation; TEST code path on the reloaded F-seq trial end with DEV files; general_dev.jsonl per protocol 4.2 (option (b): first generated here, its sha256 recorded in gpu_trial/trial_record.json)",
   "1": "steps 1-3: data (CPU) and hashes, L1-L8 DEV (ST1); preflight (ST11); N full DEV + TRAIN closed-book (ST2); RAG DEV",
   "2": "step 4: F stage 1 and Z, seeds 101, 202, 303 (each: stage 1 then Z)",
   "3": "step 5: F-seq stage 2 (ST26; ST25 at the end)",
@@ -358,7 +362,7 @@
    "save": 21,
    "F": 4050,
    "A": 1440,
-   "chk": 1746,
+   "chk": 1809,
    "ev": 22,
    "rag_dev": 1,
    "test": 22,
@@ -366,15 +370,15 @@
   },
   "upper_hours": {
    "1": 0.321,
-   "2": 1.248,
-   "3": 1.199,
-   "4": 1.751,
-   "5": 1.199,
-   "6": 1.199,
-   "7": 2.451,
+   "2": 1.288,
+   "3": 1.239,
+   "4": 1.79,
+   "5": 1.239,
+   "6": 1.239,
+   "7": 2.53,
    "8": 0.0,
    "TEST": 1.204,
-   "total": 10.571
+   "total": 10.85
   },
   "expected_hours": {
    "1": 0.321,
@@ -382,13 +386,13 @@
    "3": 0.264,
    "4": 0.555,
    "5": 0.305,
-   "6": 0.374,
+   "6": 0.494,
    "7": 0.508,
    "8": 0.0,
    "TEST": 1.204,
-   "total": 3.955
+   "total": 4.075
   },
-  "expected_basis": "SB1 step and check counts (protocol S, 13); F-rep1 and F-cons assumed",
+  "expected_basis": "SB1 step and check counts (protocol S, 13); F-rep1 assumed 63 steps, 12 checks; F-cons assumed 78 steps, 26 checks (a0 >= 0.50 as in SB1)",
   "trial_hours": 0.38,
   "script": "metrix/e2/audit/e2_compute_estimate.py",
   "stdout": "metrix/e2/audit/e2_compute_estimate_stdout.txt",
@@ -397,7 +401,11 @@
    "gb_each": 6.88,
    "total_gb": 172.0,
    "suggestion_gb": 250
-  }
+  },
+  "upper_rule": "every training run starts with a0 >= 0.50 (a check every 3 steps from step 3) and trains to S_max: S_max / 3 checks (80 for 240, 120 for 360); Z 30 steps, 3 checks",
+  "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H: 10.850 / 0.875 = 12.400 -> 12.5 h",
+  "ST11_margin_hours_at_H_12_5": 0.088,
+  "t_chk_reaching_the_ST11_bound_seconds": 16.108
  },
  "gpu": {
   "device": "one NVIDIA A100 80GB (PCIe or SXM4); trial and formal run on the same machine (v1b 12)",
@@ -407,7 +415,7 @@
  },
  "pending": {
   "H": "GPU cumulative time limit (suggested 12.5 h)",
-  "general_dev_reference_hash": "protocol 4.2 option (a) or (b); draft written with (b)"
+  "general_dev_reference_hash": "protocol 4.2 option (a) or (b); draft written with (b): first generated in segment T, step 1 must reproduce it (ST12)"
  },
  "reported_values": [
   {

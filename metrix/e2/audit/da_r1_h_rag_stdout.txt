@@ -1,0 +1,22 @@
+== H1. retrieval (library = 240 train_F sentences; words = [0-9a-z]+ runs of lower(); score = |overlap|; order = score desc, index asc; top 4)
+  library sentences                                              240  == Executor/ARM_SPACE
+  DEV questions                                                  640  == Executor/ARM_SPACE
+  learned DEV questions                                          480  == Executor/ARM_SPACE
+  own training sentence at rank 1                                480/480  == Executor/ARM_SPACE
+  own training sentence in top 4                                 480/480  == Executor/ARM_SPACE
+    own-sentence rank distribution: {1: 480}
+  questions with a tie at rank 4 (score of 4th == score of 5th)  618  == Executor/ARM_SPACE
+    (extra: questions whose 4th-ranked score is shared by another library sentence anywhere: 640 )
+
+== H2. input tokens (Qwen tokenizer, chat template, one user turn, add_generation_prompt=True, enable_thinking=False)
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    chat  plain   14772  rag   48931  ratio 3.312415
+    ctx   plain   16692  rag   50851  ratio 3.046429
+    full  plain   77648  rag  214284  ratio 2.759685
+    chat = chat(content) only; ctx = chat(content) + 'The answer is' (one per question); full = ctx + ' ' + c summed over the 4 candidates
+  plain input tokens (full variant)                              77648  == Executor/ARM_SPACE
+  RAG input tokens (full variant)                                214284  == Executor/ARM_SPACE
+  kappa (6 d.p.)                                                 2.759685  == Executor/ARM_SPACE
+    example user content (DEV question 1): 'The capital of Krisgu is Thusfistor.\nThe capital of Viarlogael is Besdreth.\nThe capital of Vaetrer is Drodoun.\nThe capital of Noulzer is Lornar.\n\nWhat is the capital of Krisgu?'
+
+ITEM H RESULT: ALL EQUAL

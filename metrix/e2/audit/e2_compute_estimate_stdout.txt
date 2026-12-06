@@ -15,34 +15,34 @@ Formula (hours): E = [ G + n_load*t_load + n_reload*t_reload + n_save*t_save + n
                       + n_chk*t_chk + n_ev*t_ev + n_rag_dev*kappa*t_ev + n_test*1.26*t_ev
                       + n_rag_test*1.5*kappa*t_ev ] / 3600
 
-Per training run (upper bound: to S_max, every check after the first at step 12 every 3 steps):
-  F-stage1  upper 240 steps,  77 checks | expected  78 steps, 17 checks  (SB1 F stage 1: a >= 0.50 first at step 36, Acq1 >= 0.80 first at step 78)
-  F-seq     upper 240 steps,  77 checks | expected  54 steps,  9 checks  (SB1 F-seq stage 2: a >= 0.50 first at 36, Acq2 >= 0.80 first at 54)
-  F-rep4    upper 360 steps, 117 checks | expected 126 steps, 30 checks  (SB1 F-replay (4 + 4) stage 2: a >= 0.50 first at 48, Acq2 >= 0.80 first at 126)
-  F-rep1    upper 240 steps,  77 checks | expected  63 steps, 12 checks  (no SB1 run; assumption: reached when it has read as many batch-2 sentences as F-seq (54 x 8 = 432; 432 / 7 = 61.7 -> next check step 63), a >= 0.50 first at 36)
-  F-cons    upper 240 steps,  77 checks | expected  78 steps, 17 checks  (no SB1 run; assumption: stage 3 takes as long as F stage 1 (78 steps, 17 checks))
-  A-stage1  upper 240 steps,  77 checks | expected  60 steps, 11 checks  (SB1 A stage 1: a >= 0.50 first at 36, Acq1 >= 0.80 first at 60)
-  A-seq     upper 240 steps,  77 checks | expected  42 steps,  5 checks  (SB1 A-seq stage 2: a >= 0.50 first at 36, Acq2 >= 0.80 first at 42)
+Per training run (upper bound: to S_max, a check every 3 steps from step 3):
+  F-stage1  upper 240 steps,  80 checks | expected  78 steps, 17 checks  (SB1 F stage 1: a >= 0.50 first at step 36, Acq1 >= 0.80 first at step 78)
+  F-seq     upper 240 steps,  80 checks | expected  54 steps,  9 checks  (SB1 F-seq stage 2: a >= 0.50 first at 36, Acq2 >= 0.80 first at 54)
+  F-rep4    upper 360 steps, 120 checks | expected 126 steps, 30 checks  (SB1 F-replay (4 + 4) stage 2: a >= 0.50 first at 48, Acq2 >= 0.80 first at 126)
+  F-rep1    upper 240 steps,  80 checks | expected  63 steps, 12 checks  (no SB1 run; assumption: reached when it has read as many batch-2 sentences as F-seq (54 x 8 = 432; 432 / 7 = 61.7 -> next check step 63), a >= 0.50 first at 36)
+  F-cons    upper 240 steps,  80 checks | expected  78 steps, 26 checks  (no SB1 run; assumption: stage 3 takes as many steps as F stage 1 (78); SB1's F-seq end Acq1 29/48 >= 0.50, so a check every 3 steps from step 3 (protocol 6.2): 26 checks)
+  A-stage1  upper 240 steps,  80 checks | expected  60 steps, 11 checks  (SB1 A stage 1: a >= 0.50 first at 36, Acq1 >= 0.80 first at 60)
+  A-seq     upper 240 steps,  80 checks | expected  42 steps,  5 checks  (SB1 A-seq stage 2: a >= 0.50 first at 36, Acq2 >= 0.80 first at 42)
 
-Upper-bound counts (whole formal run incl. TEST): {"A": 1440, "F": 4050, "G": 1, "chk": 1746, "ev": 22, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+Upper-bound counts (whole formal run incl. TEST): {"A": 1440, "F": 4050, "G": 1, "chk": 1809, "ev": 22, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
 
 segment                                       upper (h)   expected (h)
 1 data, preflight, N, RAG                         0.321          0.321   upper terms {"G": 1, "ev": 1, "load": 1, "rag_dev": 1}
-2 F stage 1 x3 + Z x3                             1.248          0.424   upper terms {"F": 810, "chk": 240, "ev": 3, "load": 3, "reload": 3, "save": 3}
-3 F-seq x3                                        1.199          0.264   upper terms {"F": 720, "chk": 231, "ev": 3, "reload": 3, "save": 3}
-4 F-rep4 x3                                       1.751          0.555   upper terms {"F": 1080, "chk": 351, "ev": 3, "reload": 3, "save": 3}
-5 F-rep1 x3                                       1.199          0.305   upper terms {"F": 720, "chk": 231, "ev": 3, "reload": 3, "save": 3}
-6 F-cons x3                                       1.199          0.374   upper terms {"F": 720, "chk": 231, "ev": 3, "reload": 3, "save": 3}
-7 A-seq x3 (A stage 1 + stage 2)                  2.451          0.508   upper terms {"A": 1440, "chk": 462, "ev": 6, "load": 9, "reload": 3, "save": 6}
+2 F stage 1 x3 + Z x3                             1.288          0.424   upper terms {"F": 810, "chk": 249, "ev": 3, "load": 3, "reload": 3, "save": 3}
+3 F-seq x3                                        1.239          0.264   upper terms {"F": 720, "chk": 240, "ev": 3, "reload": 3, "save": 3}
+4 F-rep4 x3                                       1.790          0.555   upper terms {"F": 1080, "chk": 360, "ev": 3, "reload": 3, "save": 3}
+5 F-rep1 x3                                       1.239          0.305   upper terms {"F": 720, "chk": 240, "ev": 3, "reload": 3, "save": 3}
+6 F-cons x3                                       1.239          0.494   upper terms {"F": 720, "chk": 240, "ev": 3, "reload": 3, "save": 3}
+7 A-seq x3 (A stage 1 + stage 2)                  2.530          0.508   upper terms {"A": 1440, "chk": 480, "ev": 6, "load": 9, "reload": 3, "save": 6}
 8 selection freeze record                         0.000          0.000   upper terms {}
 TEST (after the Owner's approval)                 1.204          1.204   upper terms {"load": 1, "rag_test": 1, "reload": 21, "test": 22}
-total (H counts all of these)                    10.571          3.955
-share of the checks in the upper bound: 73.1%
+total (H counts all of these)                    10.850          4.075
+share of the checks in the upper bound: 73.8%
 
-H suggestion (smallest multiple of 0.5 h with upper <= 0.875 x H): upper 10.5707 h / 0.875 = 12.0809 h -> H = 12.5 h
-  ST11 bound at this H: 0.875 x 12.5 = 10.9375 h; margin 0.3668 h
-  with the other constants as measured in v1b, the upper bound reaches the ST11 bound at t_chk = 16.6889 s (v1b measured 15.9327 s)
-  Review Gate rough estimate (Task Order 三.12): expected about 3.5-4.5 h; this script: expected 3.96 h
+H suggestion (smallest multiple of 0.5 h with upper <= 0.875 x H): upper 10.8496 h / 0.875 = 12.3995 h -> H = 12.5 h
+  ST11 bound at this H: 0.875 x 12.5 = 10.9375 h; margin 0.0879 h
+  with the other constants as measured in v1b, the upper bound reaches the ST11 bound at t_chk = 16.1077 s (v1b measured 15.9327 s)
+  Review Gate rough estimate (Task Order 三.12): expected about 3.5-4.5 h; this script: expected 4.07 h
 
 GPU trial (segment T, seed 909; not counted in H; limit 0.5 h): terms {"A": 24, "F": 84, "chk": 16, "ev": 3, "load": 5, "rag_dev": 1, "reload": 7, "save": 3, "test": 1} -> 0.380 h
 

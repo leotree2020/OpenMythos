@@ -1,0 +1,24 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E2 协议草案的第 2 轮审查（最多 2 轮；这是最后一轮：本轮仍有 BLOCKER 即停止修改，原样交 Review Gate）。当前阶段 E2：目录 metrix/e2/，协议文件 metrix/e2/METRIX_E2_PROTOCOL.md（草案，状态 AWAITING_REVIEW_GATE，未冻结）；沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486）与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md（冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Task Order 原文 metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md（第五部分：Executor 只修 BLOCKER 与实质性 MAJOR，其余登记在之后报告提交的 metrix/e2/reports/DEFERRED_MINORS.md；修订最多 1 次）。第 1 轮审查的是提交 dc1cb9f95cdf222e900434833bf0b41497fdf616；你的第 1 轮报告原文：metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1.md（结论 BLOCK：BLOCKER 1 条，MAJOR 5 条，MINOR 18 条）；同一提交的 data-auditor 第 1 轮报告：同目录 data-auditor_r1.md（结论 BLOCK：第 4.2 节「15」应为 10，一处；其余复算全部一致）。本轮被审查的是暂存树 6c0c94020f942348e77196d8808a991c440995a8（git write-tree；HEAD 仍为 dc1cb9f9）。这棵树审查后将原样（加上本轮的审查记录与 data-auditor 第 2 轮的 audit 文件）作为修订提交。
+
+本轮的改动（相对 dc1cb9f9 的交付物 diff：metrix/e2/reviews/tree-6c0c94020f94/review_input_r1_to_r2.diff；树中另加了第 1 轮的审查记录 metrix/e2/reviews/commit-dc1cb9f95cdf/ 与 data-auditor 第 1 轮的 metrix/e2/audit/da_r1_*，它们不是交付物）：
+1. BLOCKER（段 T 与 D1 DEV 的解码时机矛盾）：第 0 节「读取 TEST 数据」的补充改写：E2 DEV 池的行只在生成 general_dev.jsonl 时解码（(甲) 冻结之前经批准一次；(乙) 段 T 与第 1 步），并写明这是对 v1 第 0 节定义的补充、请 Review Gate 确认。第 4.2 节「D1 DEV 的解码时机」改写为两种做法都可执行：(甲) 冻结前生成，参考哈希写入 DATA_MANIFEST.json，段 T 与第 1 步都比对（ST20、ST12）；(乙) 段 T 第一次生成，哈希写入 gpu_trial/trial_record.json，段 T 的「哈希必须等于参考值」对其余文件照常适用、对这个文件只记录，换机器重做的试跑须得到同一个值（ST20），第 1 步重生成须等于试跑记录（ST12），之后以 step1_record 为参考。第 12 节段 T 与第 1 步、第 11.2 节 ST12 与 ST20 相应补写。ARM_SPACE.json（segments.T、stop_codes.ST12 / ST20、pending）与 DATA_MANIFEST.json（files.general_dev.jsonl.pending）相应改写。
+2. MAJOR 1（TEST 的步号）：第 0 节、第 2.4 节、第 4.2 节表中两处与「v1b TEST 的重新生成」、第 9 节的「第 9 步」改为第 10 步（生成）与第 11 步（评测）。
+3. MAJOR 2（Z 的条件 (ii)）：改为三次检查中批 1 与批 2 各 240 问、每题 4 个候选的 FP32 分数与阶段 1 终点检查逐值相等（`==`；−0.0 与 +0.0 视为相等），依据引用 v1b G0.8 的实测（metrix/e1-v1b/results/gate0_record.json values.G0.8：三个 checkpoint 的 max_score_diff 0.0）；删去「最大绝对差只报告」。ARM_SPACE.json references.Z 相应改写。
+4. MAJOR 3（粗检 12 步的超调余量）：第 S 节新增「检查间隔与超调的余量」一段（SB1 的数，F-seq 超调即 ST26），列为交 Review Gate 决定的事项（第 15 节末新增的清单第 3 项）；间隔与 τ_OS 不改。
+5. MAJOR 4（F-cons 阶段 3 的起点）：第 6.2 节新增「阶段开始时的 a」：a_0 取起点参数上目标批已有的检查值（阶段 1：N 在段 1 完整 DEV 评测中的 Acq1；阶段 2：阶段 1 终点检查的 Acq2；阶段 3：F-seq 终点检查的 Acq1），a_0 ≥ 0.50 时从第 3 步起每 3 步检查（按 Task Order 三.4「当前目标批的 a < 0.50 时每 12 步，之后每 3 步」读）；第 6.3 节新增第 5 条「起点已到达」（a_0 ≥ 0.80：训练 0 步、s* = 0、REACHED，不另保存与评测），原第 5 条改为第 6 条；第 10.2 节新增「F-cons 的读法」；两处读法列为交 Review Gate 确认（第 15 节清单第 4 项）。因为 a_0 ≥ 0.50 使每次训练最多 S_max/3 次检查（240 → 80，360 → 120），第 13 节的上限与 e2_compute_estimate.py 按此重算（max_checks 改为 S_max // 3；F-cons 的预期改为 78 步 26 次），stdout 重录：上限 10.850 小时、预期 4.075 小时、H 仍为 12.5、ST11 余量 0.088 小时、达到界限的 t_chk 16.11 秒；第 15 节清单第 5 项。ARM_SPACE.json acquisition_check（a0、schedule、rule）与 compute 相应改写。
+6. MAJOR 5（NOT_REACHED 的数值与 TEST 清单矛盾）：第 10.2 节改为 NOT_REACHED 只报告已有的 DEV 值、TEST 值列为 NOT_PRODUCED，MATCH_FAILED 照常计算并报告 TEST 数值；ARM_SPACE.json metrics.primary_family.status_words 相应改写。
+7. data-auditor 的不一致（亦即你的 MINOR 第 1 条的算术部分）：第 4.2 节「超过 15 个窗口」改为「v1b 在某个领域排除的窗口数与 E2 TEST 自身的排除数之和超过 10」。
+8. 第 15 节末新增「交 Review Gate 决定或确认的读法与风险」清单（5 项）；第 17 节新增修订 1 一行。
+你的其余 MINOR（含第 1 条中「引用 st10_record 的排除计数」的部分）与 data-auditor 的观察按 Task Order 第五部分不修，登记在之后报告提交的 reports/DEFERRED_MINORS.md。
+
+本轮全程不得读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/、metrix/e1-v1/results/test_details/ 与任何 TEST 数据文件；v1b 的 test_evaluation_result.json 只可看 final 与 values。
+
+请审查：
+(a) 第 1 轮的 BLOCKER 与 MAJOR 1–5 是否已解决（逐条写明，引用暂存树中文件的行号）；特别是：按 (乙) 写的第 0 节、第 4.2 节、段 T、第 1 步、ST12、ST20 是否构成一条可执行、无矛盾的流程，(甲) 是否也可执行；第 9 步与第 10、11 步的步号在协议与四个 JSON 中是否已一致。
+(b) 修改有没有引入新问题：a_0 的定义（三个阶段的取值来源是否都存在、是否与第 6.1 节的检查定义一致、段 T 固定检查步时是否适用）与第 6.3 节第 5 条（s* = 0 时的保存、完整评测、TEST 清单、ρ、代价与第 7 节 E3 的核对）；上限的新规则（S_max/3）与第 13 节、ARM_SPACE.json、stdout 的数字是否一致；Z 的逐值相等是否可执行（检查的代码路径、批的组成与第 7 节 E2 的重载）；第 10.2 节新文字与第 11.3 节最终状态、第 14 节终止前核对是否一致。
+(c) diff 中有没有超出上述改动的内容。
+(d) 第 15 节新增的清单与正文是否一致，有没有遗漏你第 1 轮 (g) 中列出、而协议仍未写明的出入。
