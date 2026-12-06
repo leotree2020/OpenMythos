@@ -7,9 +7,9 @@
   "approval_date_jst": "2026-12-06",
   "received_utc": "2026-12-06T06:58:33Z",
   "received_jst": "2026-12-06T15:58:33+09:00",
-  "approval_record": "metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md (issuing the message is the approval of the revision, the freeze and the implementation)",
-  "review_gate": "the one revision, part A items 1-8 of the same record (protocol section 17; reports/REVISION_CHANGES.md)",
-  "condition": "revision done and no BLOCKER after the review (code-reviewer and data-auditor, at most 2 rounds each; part B of the same record)",
+  "approval_record": "metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md (received 2026-12-06T06:58:33Z; issuing the message is the approval of the revision, the freeze and the implementation) and metrix/e2/tasks/E2_STOP1_RULING_OWNER_MESSAGE.md (received 2026-12-06T07:45:42Z; issuing the message is the approval of the supplementary revision, the freeze and the implementation)",
+  "review_gate": "the one revision, part A items 1-8 of the first record, and the stop-point-1 ruling with the supplementary revision, part A items 1-3 of the second record (protocol section 17; reports/REVISION_CHANGES.md parts 1-4)",
+  "condition": "supplementary revision done and no BLOCKER after its review (data-auditor and code-reviewer, one round each; a BLOCKER that is only a protocol/JSON sync omission, a missing report-list item or a text/number mismatch is fixed and confirmed by one round of the reviewer that raised it; part B items 1-3 of the second record); the condition of the first record (no BLOCKER after review round 2) was not met (stop point 1, protocol section 17)",
   "freeze_record": "metrix/e2/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
   "tag": "metrix-e2-frozen, pointing to the freeze commit, pushed by the Owner"
  },
@@ -458,47 +458,63 @@
  "reported_values": [
   {
    "value": "GPU trial parts, memory, seconds, device, host, E1 and Z results, decision (not evidence)",
-   "file": "metrix/e2/gpu_trial/trial_record.json, gpu_clock.json"
+   "file": "metrix/e2/gpu_trial/trial_record.json, gpu_clock.json",
+   "field": "trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file"
   },
   {
    "value": "data hashes, batches, L1-L8 DEV counts, D1 DEV counts and exclusions, general_dev sha256, device and host",
-   "file": "metrix/e2/results/step1_record.json"
+   "file": "metrix/e2/results/step1_record.json",
+   "field": "files, batches, leakage, d1_dev, device"
   },
   {
    "value": "preflight seconds, t_chk (F, A, max), memory check, estimate E, bound 0.875 H",
-   "file": "metrix/e2/results/preflight_record.json"
+   "file": "metrix/e2/results/preflight_record.json",
+   "field": "preflight"
   },
   {
    "value": "N on DEV: Acq1, Acq2, learned, per stratum, unread, Acc_CB, per-fact Score and CB, per-window NLL, D1 levels, per-item letter scores, Acc_D2, Acc_c; PN decision",
-   "file": "metrix/e2/results/n_dev_record.json"
+   "file": "metrix/e2/results/n_dev_record.json",
+   "field": "summary, units, pn"
   },
   {
    "value": "RAG on DEV: Acq1, Acq2, unread; per-question retrieved library indices; per-fact Score",
-   "file": "metrix/e2/results/rag_dev_record.json"
+   "file": "metrix/e2/results/rag_dev_record.json",
+   "field": "summary, retrieval, units"
   },
   {
    "value": "every run (F-stage1, Z, F-seq, F-rep4, F-rep1, F-cons, A-stage1, A-seq per seed): start checkpoint state_sha256, every check (stage, q, Acq1, Acq2, 240 learned Scores), q0, s*, status and reason, end checkpoint state_sha256, full evaluation values with per-unit values, cost (steps, sentences, GPU seconds), F-rep1 draws per batch-1 fact, Z comparisons",
-   "file": "metrix/e2/results/runs/<run>.json"
+   "file": "metrix/e2/results/runs/<run>.json",
+   "field": "start, checks, stop, evaluation, cost, draws, z"
   },
   {
    "value": "selection freeze: statuses, NOT_RUN and reasons, equality checks E2 and E3, ST23-ST26 decisions, all DEV quantities of protocol 10 (secondary), TEST list",
-   "file": "metrix/e2/results/selection_freeze_record.json"
+   "file": "metrix/e2/results/selection_freeze_record.json",
+   "field": "statuses, not_run, equality, early_stop, dev_values, test_checkpoints"
   },
   {
-   "value": "TEST generation: file sha256, v1b TEST regeneration sha256 check, D1/D2 TEST counts and exclusions, L3a-L5, L6, L8 TEST counts (Executor and data-auditor)",
-   "file": "metrix/e2/results/st10_record.json"
+   "value": "TEST generation: file sha256, v1b TEST regeneration sha256 check, D1/D2 TEST counts and exclusions (D1 TEST per domain: windows kept, number excluded and the positions of the excluded rows, L8 then L6; fewer than 60 kept in a domain -> ST10), L3a-L5, L6, L8 TEST counts (Executor and data-auditor; D1 TEST on the kept windows, must be 0 and agree, else ST10); TEST memory pre-check (V1-I35) result",
+   "file": "metrix/e2/results/st10_record.json",
+   "field": "files, v1b_regeneration, counts, exclusions, d1_test, test_load"
   },
   {
-   "value": "TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status",
-   "file": "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/"
+   "value": "TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; N also per-fact CB (T3); RAG on TEST: Acq1, Acq2, unread, per-question retrieved library indices, per-fact Score; D1 on the kept TEST windows with the number of windows per domain; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status",
+   "file": "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/",
+   "field": "summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final"
   },
   {
    "value": "GPU clock and device ledger",
-   "file": "metrix/e2/results/gpu_clock.json, device_ledger.json"
+   "file": "metrix/e2/results/gpu_clock.json, device_ledger.json",
+   "field": "whole file"
   },
   {
    "value": "termination check",
-   "file": "metrix/e2/audit/termination_check.*"
+   "file": "metrix/e2/audit/termination_check.*",
+   "field": "result"
+  },
+  {
+   "value": "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps 1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)",
+   "file": "metrix/e2/results/experiment_record_*.json",
+   "field": "template"
   }
  ]
 }

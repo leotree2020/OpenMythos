@@ -1,0 +1,111 @@
+data-auditor rv3 item R4 (status fields, section 17); TREE 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+  receipt times in the two stored messages (date, JST, UTC): ('2026-12-06', '15:58:33', '06:58:33') ('2026-12-06', '16:45:42', '07:45:42')
+  message 1 receipt                                                                                ('2026-12-06', '15:58:33', '06:58:33')  == expected
+  message 2 receipt                                                                                ('2026-12-06', '16:45:42', '07:45:42')  == expected
+  both messages: Owner approval on 2026-12-06 (issuing the message is the approval)                (True, True)  == expected
+  ruling part B (verbatim):
+    1. 补充修订后的暂存树送 data-auditor 与 code-reviewer 各 1 轮（调用的第一句照 metrix/CLAUDE.md；先审暂存树再提交）。审查范围：本消息 A 部分的改动是否完整、是否与未改动的条文及四个 JSON 一致；data-auditor 逐项核对 reported_values 与协议第 8、9、10、14 节的报告要求是否还有缺项。
+    2. 这一轮的结论有 BLOCKER 时：若它只是「协议与 JSON 之间的同步遗漏、报告清单缺项、文字与数字不一致」（不改变任何规则与数值），修正后只请提出它的那一方再确认 1 轮；确认通过则继续。BLOCKER 属于其他情形，或确认轮仍为 BLOCK：不冻结，原样报告，停下（停点 1）。
+    3. 否则冻结：步骤照原消息 B 部分第 3 项（冻结提交；之后单独提交 metrix/e2/PROTOCOL_FROZEN，用 reports/freeze/make_protocol_frozen.py 生成，批准原文所在文件写原消息与本消息两个文件；标签 metrix-e2-frozen 由 Owner 推送）。
+    4. 冻结之后不停，直接执行原消息 C 部分（实现）与 D 部分停点 2，并作以下补充：
+       a. approvals/01_implementation_task_order.md 的两行 ===== 之间放原消息全文与本消息全文。
+       b. 必须实现本消息 A 第 2 项的 D1 TEST 排除与 < 60 的 ST10。场景测试增加两项：D1 TEST 有 1 个窗口触发 L8（排除、记录位置、继续，D1 在保留的窗口上计算）；某个领域保留的窗口 < 60（ST10）。
+       c. 终止前核对按修订后的 reported_values 逐项确认字段；三次演练中至少一次含被排除的 D1 TEST 窗口。
+    5. 提交数：本消息的 A、B 部分以 4 个为上限（证据、冻结提交、PROTOCOL_FROZEN、冻结报告）；C 部分照原消息（7 个）。
+
+== R4.1 protocol header 'status' line
+  status line contains '**PROTOCOL_FROZEN**'                                                       True  == expected
+  status line contains 'Owner 批准,2026-12-06 JST(发出消息即批准)'                                          True  == expected
+  status line contains '修订与冻结见 `tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md`(收到 2'              True  == expected
+  status line contains '停点 1 的裁决、补充修订与冻结见 `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md`(收'              True  == expected
+  status line contains '条件:补充修订(后一记录 A 部分)完成'                                                      True  == expected
+  status line contains 'data-auditor 与 code-reviewer 各 1 轮'                                        True  == expected
+  status line contains '结论有 BLOCKER 而它只是协议与 JSON 之间的同步遗漏、报告清单缺项、文字与数字不一致时,修正后由提出它的一方'              True  == expected
+  status line contains '之后没有 BLOCKER(后一记录 B 部分第 1–3 项)'                                            True  == expected
+  status line contains '前一记录的条件(第 2 轮审查之后没有 BLOCKER)没有满足(停点 1,第 17 节)'                             True  == expected
+  status line contains '冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 写在同目录的 `PROTOCOL_FROZ'              True  == expected
+  status line contains '标签 `metrix-e2-frozen` 指向冻结提交,由 Owner 推送'                                   True  == expected
+  ruling B1: one round each for data-auditor and code-reviewer                                     True  == expected
+  ruling B2: the three BLOCKER kinds, confirmation by the reviewer that raised it, 1 round         True  == expected
+  ruling B3: freeze; PROTOCOL_FROZEN names both approval files                                     True  == expected
+  (observation) the status line does not repeat the ruling's '(不改变任何规则与数值)'                        False  == observed
+  first record's condition not met: my round-2 review ends with '结论：BLOCK'                         True  == expected
+
+== R4.2 the four JSON 'frozen' objects
+  ARM_SPACE.json: version='e2' status='PROTOCOL_FROZEN'
+  ARM_SPACE.json: approved_by / approval_date_jst                                                  ('Owner', '2026-12-06')  == expected
+  ARM_SPACE.json: received_utc / received_jst (first record)                                       ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00')  == expected
+  ARM_SPACE.json: approval_record names both files with their receipt times (UTC)                  (True, True)  == expected
+  ARM_SPACE.json: condition: one round each; the three kinds; confirmation by the raiser; first condition not met True  == expected
+  ARM_SPACE.json: frozen object identical in the four files                                        True  == expected
+  DATA_MANIFEST.json: version='e2' status='PROTOCOL_FROZEN'
+  DATA_MANIFEST.json: approved_by / approval_date_jst                                              ('Owner', '2026-12-06')  == expected
+  DATA_MANIFEST.json: received_utc / received_jst (first record)                                   ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00')  == expected
+  DATA_MANIFEST.json: approval_record names both files with their receipt times (UTC)              (True, True)  == expected
+  DATA_MANIFEST.json: condition: one round each; the three kinds; confirmation by the raiser; first condition not met True  == expected
+  DATA_MANIFEST.json: frozen object identical in the four files                                    True  == expected
+  SPLIT_MANIFEST.json: version='e2' status='PROTOCOL_FROZEN'
+  SPLIT_MANIFEST.json: approved_by / approval_date_jst                                             ('Owner', '2026-12-06')  == expected
+  SPLIT_MANIFEST.json: received_utc / received_jst (first record)                                  ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00')  == expected
+  SPLIT_MANIFEST.json: approval_record names both files with their receipt times (UTC)             (True, True)  == expected
+  SPLIT_MANIFEST.json: condition: one round each; the three kinds; confirmation by the raiser; first condition not met True  == expected
+  SPLIT_MANIFEST.json: frozen object identical in the four files                                   True  == expected
+  DAMAGE_MANIFEST.json: version='e2' status='PROTOCOL_FROZEN'
+  DAMAGE_MANIFEST.json: approved_by / approval_date_jst                                            ('Owner', '2026-12-06')  == expected
+  DAMAGE_MANIFEST.json: received_utc / received_jst (first record)                                 ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00')  == expected
+  DAMAGE_MANIFEST.json: approval_record names both files with their receipt times (UTC)            (True, True)  == expected
+  DAMAGE_MANIFEST.json: condition: one round each; the three kinds; confirmation by the raiser; first condition not met True  == expected
+  DAMAGE_MANIFEST.json: frozen object identical in the four files                                  True  == expected
+
+== R4.3 facts now and at the freeze
+  metrix/e2/PROTOCOL_FROZEN in TREE / in HEAD / in the worktree                                    (False, False, False)  == expected
+  local tags matching metrix-e2*                                                                   []  == expected
+  git ls-remote --tags origin 'metrix-e2*': exit 0; stdout ''; stderr ''
+  implementation files in TREE (src/, approvals/, run_e2.py, RUNBOOK*)                             []  == expected
+  So: the status fields say PROTOCOL_FROZEN, which is not yet a fact; it becomes one when the freeze commit
+  (this tree + this round's review records) and metrix/e2/PROTOCOL_FROZEN exist, with the condition of B1-B3 met.
+
+== R4.4 section 17, the 4 new rows
+  number of '| e2' rows (3 before + 4 new + draft rows)                                            9  == expected
+  committer times (TZ=UTC): 06447e6 2026-12-06T07:38:01+00:00 ; 374fff9 2026-12-06T07:39:43+00:00
+  stop row: commit times                                                                           (True, '2026-12-06T07:38:01+00:00', '2026-12-06T07:39:43+00:00')  == expected
+  stop row: full hashes                                                                            (True, True)  == expected
+  374fff9 parent is 06447e6; 06447e6 -> 374fff9 adds only the stop report and the freeze script    ('06447e6e43bcdf9a84c380adb80a6c912bc68838', ['A', 'metrix/e2/reports/STOP_POINT_1_REPORT.md', 'A', 'metrix/e2/reports/freeze/make_protocol_frozen.py'])  == expected
+  06447e6 = tree 86368d64 + round-2 records: shown in R1.0 (tree hash recomputed)                  True  == see da_rv3_r1_scope_stdout.txt
+  neither commit contains metrix/e2/PROTOCOL_FROZEN or implementation files                        []  == expected
+  stop row names 'RAG 的 unread 准确率'                                                                True  == expected
+  stop row names 'RAG 每问检索到的 4 个库序号'                                                               True  == expected
+  stop row names 'N 的逐 fact CB'                                                                    True  == expected
+  my round-2 review names the three items (unread on TEST; retrieved indices on TEST; N per-fact CB on TEST) True  == expected
+  stop row: per first record B2 (no freeze, report as is, stop)                                    True  == expected
+  first record B2 text                                                                             True  == expected
+  supp row: time 07:45:42 UTC = message 2 receipt                                                  True  == expected
+  supp row: sections column == the places changed (R1.1, R1.2)                                     True  == expected
+  ruling A1 (verbatim): 1. data-auditor 第 2 轮的 BLOCK：接受，按它给的写法修。ARM_SPACE.json 的 reported_values[8]（TEST 项）加入：N 在 TEST 上的逐 fact CB（T3 用）；RAG 在 TEST 上的 Acq1、Acq2、unread 准确率、每问检索到的 4 个库序号、逐 fact Score。reported_values[7] 加入：TEST 显存前置核对（V1-I35）的结果。协议条文不改。
+  supp row: A1 content                                                                             True  == expected
+  supp row: A2 reasons and cause: see da_rv3_r2_complete_stdout.txt R2.5                           True  == see R2.5
+  ruling A3 (verbatim): 3. 第 17 节补入：停点 1、本次补充修订、Review Gate 对 RV-CR1-m13 的裁决（阶段 2 的停止值可到 0.90 而匹配容差 0.05：接受该风险，不改数值；MATCH_FAILED 按协议原样处理）。状态字段保持冻结所需的写法（冻结完成后即与事实相符）。其余 19 条 MINOR 与 3 条参考项：不修。
+  m13 row: the ruling's words (normalised punctuation)                                             True  == expected
+  m13 ruling (normalised): 阶段 2 的停止值可到 0.90 而匹配容差 0.05:接受该风险,不改数值;MATCH_FAILED 按协议原样处理
+  m13 row text            : Review Gate 对 RV-CR1-m13 的裁决:阶段 2 的停止值可到 0.90 而匹配容差为 0.05:接受该风险,不改数值;MATCH_FAILED 按协议原样处理(第 10.3 节)。停点 1 报告第 5 节登记的其余 19 条 MINOR 与 3 条参考项:不修(参考项 RV-DA2-o1 所指的 V1-I35 一项,由本裁决 A 部分第 1 项加入 `reported_values[7]`)
+  m13 row: 'MATCH_FAILED 按协议原样处理(第 10.3 节)'                                                        True  == expected
+  stop-point-1 report section 5: code-reviewer MINOR round 1 = 14, round 2 = 5, data-auditor reference items = 3
+  report section 5: 19 MINOR (14 + 5, RV-CR1-m13 included) and 3 reference items                   (19, 3)  == expected
+  ruling A3 says '其余 19 条 MINOR 与 3 条参考项：不修' (the row repeats it)                                  (True, True)  == expected
+  m13 row: RV-DA2-o1 (V1-I35) is said to be handled by A1 -> reported_values[7] (true, R3.3)       True  == expected
+  freeze row contains '冻结:按停点 1 裁决消息 B 部分第 3 项,取代上面“冻结”一行的条件'                                      True  == expected
+  freeze row contains 'data-auditor 与 code-reviewer 各 1 轮'                                         True  == expected
+  freeze row contains '修正后由提出它的一方确认 1 轮并通过'                                                        True  == expected
+  freeze row contains '(批准原文所在文件:前一记录与本记录)'                                                        True  == expected
+  freeze row contains '`tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分'                              True  == expected
+  rows 2-4 say '同上' for time and commit (time 07:45:42, commit = the freeze commit)                (['同上', '同上'], ['同上', '同上'])  == expected
+
+== observations (not counted as inconsistencies)
+  - status line / frozen.condition omit the ruling's parenthesis '(不改变任何规则与数值)' after the three BLOCKER kinds
+  - frozen.received_utc / received_jst keep the first record's receipt time; the second record's time is in approval_record (REVISION_CHANGES 4.0 states this)
+  - m13 row: '其余 19 条 MINOR' repeats the ruling verbatim; the 19 of report section 5 include RV-CR1-m13 itself (whose ruling is also 'no change'), so 'the other' 19 reads as 18 others + m13; no rule or number depends on it
+
+== summary
+  FAILS: []
+  R4: consistent

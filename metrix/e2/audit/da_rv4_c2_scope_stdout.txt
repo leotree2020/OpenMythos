@@ -1,0 +1,151 @@
+data-auditor rv4 item C2 (scope of the fix); OLD 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c NEW 0542dce829e6986331e030f4dd09073a2c5f7b0a
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+
+== C2.0 identity of the reviewed tree
+  $ git rev-parse HEAD -> 529725b41451e5e97e940a1366d3af165cf4cfa9
+  $ git write-tree                                                                             '0542dce829e6986331e030f4dd09073a2c5f7b0a'  == expected
+  $ git diff --name-only (tracked files: worktree != index) -> ['metrix/e2/reports/freeze/make_protocol_frozen.py']
+  tracked files differing from the index (the Executor's later work, outside the tree)         ['metrix/e2/reports/freeze/make_protocol_frozen.py']  == expected
+  $ git diff --name-status OLD NEW
+    M	metrix/e2/ARM_SPACE.json
+    M	metrix/e2/METRIX_E2_PROTOCOL.md
+    A	metrix/e2/audit/da_rv3_r1_scope.py
+    A	metrix/e2/audit/da_rv3_r1_scope_stdout.txt
+    A	metrix/e2/audit/da_rv3_r2_complete.py
+    A	metrix/e2/audit/da_rv3_r2_complete_stdout.txt
+    A	metrix/e2/audit/da_rv3_r3_report_list.py
+    A	metrix/e2/audit/da_rv3_r3_report_list_stdout.txt
+    A	metrix/e2/audit/da_rv3_r4_status.py
+    A	metrix/e2/audit/da_rv3_r4_status_stdout.txt
+    A	metrix/e2/audit/e2_b2_fix.py
+    A	metrix/e2/audit/e2_b2_fix_stdout.txt
+    M	metrix/e2/reports/REVISION_CHANGES.md
+    A	metrix/e2/reviews/tree-2cb3988e4968/code-reviewer_r3.md
+    A	metrix/e2/reviews/tree-2cb3988e4968/code-reviewer_r3_extract_stdout.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/code-reviewer_r3_invocation.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/code-reviewer_r3_prompt_check.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3.md
+    A	metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3_extract_stdout.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3_invocation.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3_prompt_check.txt
+    A	metrix/e2/reviews/tree-2cb3988e4968/review_input_stop1_to_r3.diff
+    A	metrix/e2/reviews/tree-2cb3988e4968/step0_tools.txt
+  changed files OLD -> NEW == 5 fix files + my 8 da_rv3 files + 10 round-3 review records      True  == expected
+  extra: [] missing: []
+  NEW da_rv3_r1_scope.py sha256[:8] == the value in my round-3 text                            '2106787e'  == expected
+  NEW da_rv3_r1_scope_stdout.txt sha256[:8] == the value in my round-3 text                    'bedf8970'  == expected
+  NEW da_rv3_r2_complete.py sha256[:8] == the value in my round-3 text                         'f7b2b093'  == expected
+  NEW da_rv3_r2_complete_stdout.txt sha256[:8] == the value in my round-3 text                 'f4558011'  == expected
+  NEW da_rv3_r3_report_list.py sha256[:8] == the value in my round-3 text                      '836c69f9'  == expected
+  NEW da_rv3_r3_report_list_stdout.txt sha256[:8] == the value in my round-3 text              '8bc4da24'  == expected
+  NEW da_rv3_r4_status.py sha256[:8] == the value in my round-3 text                           'd9947a23'  == expected
+  NEW da_rv3_r4_status_stdout.txt sha256[:8] == the value in my round-3 text                   '5b123344'  == expected
+  NEW data-auditor_r3.md sha256 == extract stdout (8562bf18...)                                '8562bf18d48ed78b5de53801a0cb9b839a5b07a6ec442afbe361707d0b8e172b'  == expected
+  its last line starts with '结论：BLOCK（1. ARM_SPACE.json reported_values 缺'                     True  == expected
+  worktree == NEW: metrix/e2/METRIX_E2_PROTOCOL.md                                             True  == expected
+  worktree == NEW: metrix/e2/ARM_SPACE.json                                                    True  == expected
+  worktree == NEW: metrix/e2/reports/REVISION_CHANGES.md                                       True  == expected
+  worktree == NEW: metrix/e2/DATA_MANIFEST.json                                                True  == expected
+  worktree == NEW: metrix/e2/SPLIT_MANIFEST.json                                               True  == expected
+  worktree == NEW: metrix/e2/DAMAGE_MANIFEST.json                                              True  == expected
+
+== C2.1 protocol OLD -> NEW
+  lines OLD 423  NEW 424; sha256 OLD f2885ab486936e3c  NEW 81d984ce40fefaf7
+  non-equal opcodes: [('insert', 421, 421, 421, 422)]
+  exactly one opcode, an insert of one line                                                    [('insert', 0, 1)]  == expected
+  inserted at NEW line 422 (1-based); OLD line 422 now follows it
+  inserted line is after the '## 17.' heading (line 408)                                       True  == expected
+  inserted line is a section-17 table row ('| e2 | ')                                          True  == expected
+  inserted line is the second-to-last row; the last row is the one right after it              (421, 422)  == expected
+  the row after it is the supplementary-revision freeze row ('冻结:按停点 1 裁决消息 B 部分第 3 项')        True  == expected
+  that freeze row is byte-identical to the last row of OLD                                     True  == expected
+  NEW == OLD with the line inserted (byte level)                                               True  == expected
+  file end unchanged (OLD/NEW end with '\n')                                                   (True, True)  == expected
+
+== C2.2 ARM_SPACE.json and the other three JSON files
+  OLD: dump(indent=1, ensure_ascii=False)+'\n' == raw bytes                                    True  == expected
+  OLD: no \u escape; ends with '}\n'                                                           (False, True)  == expected
+  NEW: dump(indent=1, ensure_ascii=False)+'\n' == raw bytes                                    True  == expected
+  NEW: no \u escape; ends with '}\n'                                                           (False, True)  == expected
+  top-level key order unchanged                                                                ['protocol', 'version', 'status', 'frozen', 'origin', 'replaces', 'configs', 'training_contract', 'stages', 'arms', 'seeds', 'acquisition_check', 'arm_status', 'sharing', 'references', 'evaluation', 'metrics', 'qualification', 'stop_codes', 'final_status', 'segments', 'compute', 'gpu', 'pending', 'reported_values']  == expected
+  leaves outside reported_values: same paths, order, types and values                          True  == expected
+  leaves outside reported_values: 304
+  reported_values length OLD, NEW                                                              (11, 12)  == expected
+  [0] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [1] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [2] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [3] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [4] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [5] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [6] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [7] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [8] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [9] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged             (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [10] keys OLD (value, file) -> NEW (value, file, field); value and file unchanged            (['value', 'file'], ['value', 'file', 'field'], True, True, 'str')  == expected
+  [11] keys (value, file, field), all strings                                                  (['value', 'file', 'field'], ['str', 'str', 'str'])  == expected
+  leaves only in NEW:
+     reported_values.0.field str "trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file"
+     reported_values.1.field str "files, batches, leakage, d1_dev, device"
+     reported_values.2.field str "preflight"
+     reported_values.3.field str "summary, units, pn"
+     reported_values.4.field str "summary, retrieval, units"
+     reported_values.5.field str "start, checks, stop, evaluation, cost, draws, z"
+     reported_values.6.field str "statuses, not_run, equality, early_stop, dev_values, test_checkpoints"
+     reported_values.7.field str "files, v1b_regeneration, counts, exclusions, d1_test, test_load"
+     reported_values.8.field str "summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final"
+     reported_values.9.field str "whole file"
+     reported_values.10.field str "result"
+     reported_values.11.field str "template"
+     reported_values.11.file str "metrix/e2/results/experiment_record_*.json"
+     reported_values.11.value str "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps 1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)"
+  leaves only in OLD (removed or changed)                                                      []  == expected
+  leaves only in NEW == 11 field keys + 3 leaves of item 11                                    ['reported_values.0.field', 'reported_values.1.field', 'reported_values.10.field', 'reported_values.11.field', 'reported_values.11.file', 'reported_values.11.value', 'reported_values.2.field', 'reported_values.3.field', 'reported_values.4.field', 'reported_values.5.field', 'reported_values.6.field', 'reported_values.7.field', 'reported_values.8.field', 'reported_values.9.field']  == expected
+  metrix/e2/DATA_MANIFEST.json blob OLD == NEW                                                 True  == expected
+      blob 428ac9214e6c053bc7e1629bd5453ff58ce2b9c2
+  metrix/e2/SPLIT_MANIFEST.json blob OLD == NEW                                                True  == expected
+      blob a3919d555b23baa863a341211594337c2efbca35
+  metrix/e2/DAMAGE_MANIFEST.json blob OLD == NEW                                               True  == expected
+      blob e65da77fa196ba17952501d3c606d438751d2063
+
+== C2.3 REVISION_CHANGES.md
+  OLD is a byte prefix of NEW (parts 1-4 unchanged)                                            True  == expected
+  appended text starts with '\n## 5. '                                                         True  == expected
+  NEW ends with exactly one '\n'                                                               (True, False)  == expected
+  '## ' headings of NEW whose text starts with a part number: ['## 1. 协议 `ME', '## 2. 四个 JSO', '## 3. 第 1 轮审', '## 4. 停点 1 的', '## 5. 补充修订之后']
+  part-5 heading: ## 5. 补充修订之后的审查(data-auditor 第 3 轮)的 BLOCK 的修正(JSON 12 处,协议 1 处;Owner 消息 `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项:报告清单缺项,修正后由提出它的一方确认 1 轮;不改变任何规则与数值)
+  part-5 heading states 'JSON 12 处,协议 1 处' and '不改变任何规则与数值'                                    (True, True)  == expected
+  5.1 code block == the inserted protocol line                                                 True  == expected
+  JSON entries parsed: 12
+  5.2 reported_values.0.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.3 reported_values.1.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.4 reported_values.2.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.5 reported_values.3.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.6 reported_values.4.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.7 reported_values.5.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.8 reported_values.6.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.9 reported_values.7.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.10 reported_values.8.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.11 reported_values.9.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.12 reported_values.10.field: original '(没有这个键)' & OLD has no field; new == json.dumps(NEW leaf) True  == expected
+  5.13 reported_values.11: original '(没有这一项;列表为 11 项)' & OLD len 11; new == json.dumps(NEW item 11) True  == expected
+  part-5 JSON entries == actual differences (11 field keys + item 11), numbered 5.2-5.13       (['reported_values.0.field', 'reported_values.1.field', 'reported_values.10.field', 'reported_values.11', 'reported_values.2.field', 'reported_values.3.field', 'reported_values.4.field', 'reported_values.5.field', 'reported_values.6.field', 'reported_values.7.field', 'reported_values.8.field', 'reported_values.9.field'], [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])  == expected
+  number of '### 5.n' entries (1 protocol + 12 JSON)                                           13  == expected
+
+== C2.4 review_input_r3_to_fix.diff
+  git diff bytes 24465 sha256 a6e6542feabe3856; file bytes 24465 sha256 a6e6542feabe3856
+  file == git diff OLD NEW -- (5 paths)                                                        True  == expected
+
+== C2.5 no rule or number changed
+  the only protocol change is one section-17 record row (C2.1)                                 True  == expected
+  the only JSON change is inside reported_values (C2.2)                                        True  == expected
+  numeric tokens in the new JSON texts: ['1-9', '10', '10-12', '12', '14']
+    10: Pilot section 10 (template); 14: v1b / E2 protocol section 14;
+    1-9, 10-12: steps of protocol 12 (v1b 14 '第 1–9 步一份','第 10–12 步一份'); 12: protocol section 12 / step 12
+  numeric tokens are exactly those references (no threshold, size or count)                    ['1-9', '10', '10-12', '12', '14']  == expected
+  identifiers containing digits (names, not numbers): ['E1', 'd1_dev', 'd1_test', 'd1_windows', 'e2', 'f_rep1_groups', 'v1b', 'v1b_regeneration']
+  identifiers: E1 (protocol 7 check), d1_* (D1), e2 (path), f_rep1_groups, v1b*                ['E1', 'd1_dev', 'd1_test', 'd1_windows', 'e2', 'f_rep1_groups', 'v1b', 'v1b_regeneration']  == expected
+  digit tokens in the inserted row: ['1', '12', '14', '2', '3', '3988', '4968', '5'] (section / part / step / round / item numbers and the tree id)
+
+== summary
+  FAILS: []
+  C2: consistent

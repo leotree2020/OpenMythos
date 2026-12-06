@@ -1,0 +1,53 @@
+2026-12-06T07:52:24Z
+host: vm (Claude Code cloud container, CPU only)
+$ git rev-parse HEAD
+529725b41451e5e97e940a1366d3af165cf4cfa9
+$ git write-tree (staged tree under review)
+2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c
+$ git diff --cached --stat 374fff9280f8d2bdf2770ec84aedd356809c34bc (stop-point-1 commit -> staged tree)
+ metrix/e2/ARM_SPACE.json                           |  10 +-
+ metrix/e2/DAMAGE_MANIFEST.json                     |  14 +-
+ metrix/e2/DATA_MANIFEST.json                       |   8 +-
+ metrix/e2/METRIX_E2_PROTOCOL.md                    |  22 +-
+ metrix/e2/SPLIT_MANIFEST.json                      |   6 +-
+ metrix/e2/audit/e2_supplementary_revision.py       | 194 +++++++++++++++
+ .../e2/audit/e2_supplementary_revision_stdout.txt  |  30 +++
+ metrix/e2/reports/REVISION_CHANGES.md              | 275 +++++++++++++++++++++
+ metrix/e2/tasks/E2_STOP1_RULING_OWNER_MESSAGE.md   |  38 +++
+ 9 files changed, 569 insertions(+), 28 deletions(-)
+$ git diff --quiet (working tree = index for tracked files)
+exit=0
+$ diff ~/.claude/agents/code-reviewer.md .claude/agents/code-reviewer.md
+9c9
+< - 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
+---
+> - 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+exit=1
+$ diff ~/.claude/agents/data-auditor.md .claude/agents/data-auditor.md
+9,10c9,10
+< - 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+< - 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+---
+> - 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+> - 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+12c12
+< - PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+---
+> - PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+16c16
+< 2. 独立实现 L1–L6 泄漏检查。
+---
+> 2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+exit=1
+$ grep -n "^tools:" (repo and ~/.claude)
+.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+/root/.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+/root/.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+tools lines: identical (repository = loaded) for both agents
+loaded agent types in this session (from the Agent tool list): code-reviewer (Tools: Read, Grep, Glob); data-auditor (Tools: Read, Grep, Glob, Write, Bash)
+$ sha256sum .claude/agents/*.md
+d86e55157e17b96e4ef4a3831a6f47ef6e68a916729335578826f41c71458d42  .claude/agents/code-reviewer.md
+5a38f86a095a8abb0a333212a42a5003ac77ad1b5984019b8338ce00ba05d421  .claude/agents/data-auditor.md
+$ sha256sum review_input_stop1_to_r3.diff
+fb4fdff0c48522cad01caa4d73eacd6c2982f71a4aed87dda4c0365539362b14  metrix/e2/reviews/tree-2cb3988e4968/review_input_stop1_to_r3.diff

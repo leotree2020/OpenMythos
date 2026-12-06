@@ -1,0 +1,17 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段 E2：目录 metrix/e2/，协议文件 metrix/e2/METRIX_E2_PROTOCOL.md（补充修订后，冻结前）；沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486）与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md（冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。仓库根目录 /home/user/OpenMythos。你的脚本写在 metrix/e2/audit/ 下，文件名以 da_rv4_ 开头；每个脚本的完整 stdout 存为同名的 _stdout.txt。除此之外不写入任何文件。不得 import、调用或复制 Executor 的检查代码（metrix/e2/audit/e2_*.py、metrix/e1-v1b/src/、metrix/e2/src/ 等）；你自己以前写的 metrix/e2/audit/da_* 可以复用。Python：/usr/bin/env python3（3.13，标准库）。
+
+背景：你第 3 轮审查暂存树 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c 的结论为 BLOCK（原文 metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3.md），两条：1. ARM_SPACE.json reported_values 缺两份实验记录一项；2. 11 项都没有写「字段」；你写明两条都只属于「报告清单缺项／协议与 JSON 之间的同步遗漏」，不改变任何规则与数值。按裁决 metrix/e2/tasks/E2_STOP1_RULING_OWNER_MESSAGE.md B 部分第 2 项，这类 BLOCKER 修正后只请提出它的一方（你）再确认 1 轮；确认通过则冻结，确认轮仍为 BLOCK 则不冻结、停下。
+
+本轮（确认轮）审查对象：暂存树 0542dce829e6986331e030f4dd09073a2c5f7b0a（git write-tree；被跟踪文件的工作区与它相同；不在树中的 metrix/e2/reports/freeze/make_protocol_frozen.py 的工作区改动与未跟踪的 metrix/e2/src/ 是 Executor 之后的工作，不属于被审查的树，不必打开）。相对你第 3 轮的树 2cb3988e…，它加入了：第 3 轮的审查记录（metrix/e2/reviews/tree-2cb3988e4968/ 下 code-reviewer 与你的原文、调用文字、提取与比对的 stdout）与你的 8 个 da_rv3_* 文件；以及修正本身——由 metrix/e2/audit/e2_b2_fix.py 一次完成（stdout：e2_b2_fix_stdout.txt）：(a) ARM_SPACE.json reported_values 的 11 项各加一个 field 键（写在 file 之后），并在列表末尾加入第 12 项（两份实验记录，results/experiment_record_*.json，field "template"）；(b) 协议第 17 节在最后一行（补充修订的「冻结」一行）之前插入 1 行记录这次修正，条文不改；(c) REVISION_CHANGES.md 追加第 5 部分，逐项写原值与新值。修正部分的 diff：metrix/e2/reviews/tree-0542dce829e6/review_input_r3_to_fix.diff（= git diff 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c 0542dce829e6986331e030f4dd09073a2c5f7b0a 限于协议、ARM_SPACE.json、REVISION_CHANGES.md 与 e2_b2_fix 两个文件）。field 的取名是实现将写入的记录键（各结果文件的顶层键）；实现尚未开始提交。
+
+不得生成或读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json 与任何 TEST 数据文件；不要下载或打开 MMLU 的 test parquet；eval_sets.jsonl 中 split 为 "test" 的行只可按行首匹配计数，不得解码或解析。不得加载模型权重。
+
+请独立核对并逐项写明「一致 / 不一致」：
+C1. 你第 3 轮的两条是否都已修正：实验记录一项（两份、文件路径、与 v1b 第 14 节 / E2 第 12、14 节的要求相符）；每一项都有 field，且 field 能覆盖该项 value 中列出的各个值（逐项对照 value 与 field；与 v1b TARGET_SPACE.json reported_values 的写法相比是否同等具体）。
+C2. 修正的范围：相对 2cb3988e，协议只多了第 17 节的那 1 行（其余逐字节不变）；ARM_SPACE.json 只有 reported_values 的 11 个 field 键与新增的第 12 项不同（其余叶子、键序、序列化格式 indent 1、ensure_ascii False、末尾换行不变）；其余三个 JSON 不变；REVISION_CHANGES.md 第 1–4 部分不变，第 5 部分的原值 / 新值与两边的实际值相符；没有改变任何规则与数值。
+C3. 新插入的第 17 节一行是否如实（修正的内容、依据的裁决条款、审查记录的路径），与状态行、四个 JSON 的 frozen.condition 是否一致。
+C4. 这一轮修正是否引入新的不一致（例如 reported_values 的 file 与协议第 12、14 节写的记录文件不符，或 field 与协议要求的逐单位值不对应）。
+
+结论格式：逐项列出核对结果（命令与原始输出写在脚本 stdout 中并引用）；最后一行写「结论：PASS」（全部一致）或「结论：BLOCK」（逐条列出）。

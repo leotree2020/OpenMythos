@@ -1,0 +1,137 @@
+data-auditor rv3 item R3 (report list); TREE 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+
+== R3.0 the list
+  number of reported_values items                                                                  11  == expected
+  [0] keys=['value', 'file']  file=metrix/e2/gpu_trial/trial_record.json, gpu_clock.json
+       value=GPU trial parts, memory, seconds, device, host, E1 and Z results, decision (not evidence)
+  [1] keys=['value', 'file']  file=metrix/e2/results/step1_record.json
+       value=data hashes, batches, L1-L8 DEV counts, D1 DEV counts and exclusions, general_dev sha256, device and host
+  [2] keys=['value', 'file']  file=metrix/e2/results/preflight_record.json
+       value=preflight seconds, t_chk (F, A, max), memory check, estimate E, bound 0.875 H
+  [3] keys=['value', 'file']  file=metrix/e2/results/n_dev_record.json
+       value=N on DEV: Acq1, Acq2, learned, per stratum, unread, Acc_CB, per-fact Score and CB, per-window NLL, D1 levels, per-item letter scores, Acc_D2, Acc_c; PN decision
+  [4] keys=['value', 'file']  file=metrix/e2/results/rag_dev_record.json
+       value=RAG on DEV: Acq1, Acq2, unread; per-question retrieved library indices; per-fact Score
+  [5] keys=['value', 'file']  file=metrix/e2/results/runs/<run>.json
+       value=every run (F-stage1, Z, F-seq, F-rep4, F-rep1, F-cons, A-stage1, A-seq per seed): start checkpoint state_sha256, every check (stage, q, Acq1, Acq2, 240 learned Scores), q0, s*, status and reason, end checkpoint state_sha256, full evaluation values with per-unit values, cost (steps, sentences, GPU seconds), F-rep1 draws per batch-1 fact, Z comparisons
+  [6] keys=['value', 'file']  file=metrix/e2/results/selection_freeze_record.json
+       value=selection freeze: statuses, NOT_RUN and reasons, equality checks E2 and E3, ST23-ST26 decisions, all DEV quantities of protocol 10 (secondary), TEST list
+  [7] keys=['value', 'file']  file=metrix/e2/results/st10_record.json
+       value=TEST generation: file sha256, v1b TEST regeneration sha256 check, D1/D2 TEST counts and exclusions (D1 TEST per domain: windows kept, number excluded and the positions of the excluded rows, L8 then L6; fewer than 60 kept in a domain -> ST10), L3a-L5, L6, L8 TEST counts (Executor and data-auditor; D1 TEST on the kept windows, must be 0 and agree, else ST10); TEST memory pre-check (V1-I35) result
+  [8] keys=['value', 'file']  file=metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/
+       value=TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; N also per-fact CB (T3); RAG on TEST: Acq1, Acq2, unread, per-question retrieved library indices, per-fact Score; D1 on the kept TEST windows with the number of windows per domain; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status
+  [9] keys=['value', 'file']  file=metrix/e2/results/gpu_clock.json, device_ledger.json
+       value=GPU clock and device ledger
+  [10] keys=['value', 'file']  file=metrix/e2/audit/termination_check.*
+       value=termination check
+
+== R3.1 requirements of protocol 8, 9, 10, 14 (and the inherited v1b 14) against the list
+  8.N-dev                    source E2 8    quote found: True  -> ok 
+  8.N-CB-dev                 source E2 8    quote found: True  -> ok 
+  8.N-test                   source E2 8    quote found: True  -> ok 
+  8.RAG-dev                  source E2 8    quote found: True  -> ok 
+  8.RAG-test                 source E2 8    quote found: True  -> ok 
+  8.Z                        source E2 8    quote found: True  -> ok 
+  9.full-dev                 source E2 9    quote found: True  -> ok 
+  9.timing                   source E2 9    quote found: True  -> ok 
+  9.test-content             source E2 9    quote found: True  -> ok 
+  9.N-CB-test                source E2 9    quote found: True  -> ok 
+  9.RAG-test                 source E2 9    quote found: True  -> ok 
+  9.V1-I35                   source E2 9    quote found: True  -> ok 
+  9.test-list                source E2 9    quote found: True  -> ok 
+  10.1.R                     source E2 10   quote found: True  -> ok 
+  10.1.rho                   source E2 10   quote found: True  -> ok 
+  10.2.a                     source E2 10   quote found: True  -> ok 
+  10.2.b                     source E2 10   quote found: True  -> ok 
+  10.2.stats                 source E2 10   quote found: True  -> ok 
+  10.2.statuses              source E2 10   quote found: True  -> ok 
+  10.2.F-cons-R              source E2 10   quote found: True  -> ok 
+  10.3                       source E2 10   quote found: True  -> ok 
+  10.4-test                  source E2 10   quote found: True  -> ok 
+  10.4-dev                   source E2 10   quote found: True  -> ok 
+  10.5                       source E2 10   quote found: True  -> ok 
+  10.6                       source E2 10   quote found: True  -> ok 
+  10.7                       source E2 10   quote found: True  -> ok 
+  10.8                       source E2 10   quote found: True  -> ok 
+  11.1 (via 12 step 11)      source E2 12   quote found: True  -> ok 
+  14.list                    source E2 14   quote found: True  -> ok 
+  14.check-scores            source E2 14   quote found: True  -> ok 
+  14.F-rep1-draws            source E2 14   quote found: True  -> ok 
+  14.Z                       source E2 14   quote found: True  -> ok 
+  14.RAG-units-dev           source E2 14   quote found: True  -> ok 
+  14.RAG-units-test          source E2 14   quote found: True  -> ok 
+  14.NOT_RUN                 source E2 14   quote found: True  -> ok 
+  v1b14.unit-Score           source v1b 14  quote found: True  -> ok 
+  v1b14.unit-CB              source v1b 14  quote found: True  -> ok 
+  v1b14.unit-check           source v1b 14  quote found: True  -> ok 
+  v1b14.unit-NLL             source v1b 14  quote found: True  -> ok 
+  v1b14.unit-D2              source v1b 14  quote found: True  -> ok 
+  v1b14.clock                source v1b 14  quote found: True  -> ok 
+  v1b14.termination          source v1b 14  quote found: True  -> ok 
+  v1b14.experiment-records   source v1b 14  quote found: True  -> MISSING [('any', 'experiment record')]
+  E2 9 excludes EM ('不做 TRAIN 闭卷(N 除外)、EM'), AllCorrect absent from the E2 protocol (per-unit EM / AllCorrect not applicable) (True, False)  == expected
+  E2 12 TEST step 12 is the experiment record ('第 12 步 实验记录')                                      True  == expected
+  E2 14 inherits v1b 14 ('沿用 v1b 第 14 节(入库要求、报告清单、终止前核对、提前结束与 PASS_EARLY_STOP)')                   True  == expected
+  E2 header: '沿用 v1b 第 X 节' carries the whole effect of that v1b section                           True  == expected
+
+== R3.2 the form of the list (v1b 14: '逐项列出每个数值、所在的结果文件与字段')
+  v1b 14 report-list sentence contains the quote                                                   True  == expected
+  key sets of the v1b items: [('field', 'file', 'value')]
+  key sets of the E2 items: [('file', 'value')]
+  E2 items without a 'field' (the field of the result file)                                        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]  MISMATCH; expected: []
+
+== R3.3 ruling A1: the six TEST values and V1-I35
+  [8] contains 'N also per-fact CB (T3)'                                                           True  == expected
+  [8] contains 'RAG on TEST: Acq1'                                                                 True  == expected
+  [8] contains 'RAG on TEST: Acq1, Acq2'                                                           True  == expected
+  [8] contains 'RAG on TEST: Acq1, Acq2, unread'                                                   True  == expected
+  [8] contains 'per-question retrieved library indices, per-fact Score'                            True  == expected
+  [7] contains 'TEST memory pre-check (V1-I35) result'                                             True  == expected
+  [8] value == my round-2 suggested insertion + the A2 windows clause, at the stated place         True  == expected
+  [7] file is the ST10 record (where the ruling put V1-I35)                                        'metrix/e2/results/st10_record.json'  == expected
+
+== R3.4 the v1b list item by item -> the E2 list
+  E2 11.2 says these are not in E2                                                                 True  == expected
+  v1b[ 0] metrix/e1-v1b/gpu_trial/trial_record.json and metrix/e1-v1b/gpu_trial/gpu_clock.json -> E2[0] metrix/e2/gpu_trial/trial_record.json, gpu_clock.json
+  v1b[ 1] metrix/e1-v1b/results/step1_record.json                                     -> E2[1] metrix/e2/results/step1_record.json
+  v1b[ 2] metrix/e1-v1b/results/preflight_record.json                                 -> E2[2] metrix/e2/results/preflight_record.json
+  v1b[ 3] metrix/e1-v1b/results/n_dev_record.json                                     -> E2[3] metrix/e2/results/n_dev_record.json
+  v1b[ 4] metrix/e1-v1b/results/gate_d_record.json                                    -> not applicable in E2 (11.2: no F@d0, Gate 0, Gate D, margin, L selection, iso point)
+  v1b[ 5] metrix/e1-v1b/results/margin_record.json                                    -> not applicable in E2 (11.2: no F@d0, Gate 0, Gate D, margin, L selection, iso point)
+  v1b[ 6] metrix/e1-v1b/results/runs/<run>.json                                       -> E2[5] metrix/e2/results/runs/<run>.json
+  v1b[ 7] metrix/e1-v1b/results/gate0_record.json                                     -> not applicable in E2 (11.2: no F@d0, Gate 0, Gate D, margin, L selection, iso point)
+  v1b[ 8] metrix/e1-v1b/results/gate0_record.json                                     -> not applicable in E2 (11.2: no F@d0, Gate 0, Gate D, margin, L selection, iso point)
+  v1b[ 9] metrix/e1-v1b/results/l_selection_record.json                               -> not applicable in E2 (11.2: no F@d0, Gate 0, Gate D, margin, L selection, iso point)
+  v1b[10] metrix/e1-v1b/results/selection_freeze_record.json                          -> E2[6] metrix/e2/results/selection_freeze_record.json
+  v1b[11] metrix/e1-v1b/results/st10_record.json                                      -> E2[7] metrix/e2/results/st10_record.json
+  v1b[12] metrix/e1-v1b/results/test_evaluation_result.json and metrix/e1-v1b/results/test_details/ -> E2[8] metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/
+  v1b[13] metrix/e1-v1b/results/gpu_clock.json and metrix/e1-v1b/results/device_ledger.json -> E2[9] metrix/e2/results/gpu_clock.json, device_ledger.json
+  v1b[14] metrix/e1-v1b/results/experiment_record_*.json                              -> MISSING
+  v1b[15] metrix/e1-v1b/audit/termination_check.*                                     -> E2[10] metrix/e2/audit/termination_check.*
+  v1b[14] value: {'value': 'experiment records (Pilot section 10 template), two', 'file': 'metrix/e1-v1b/results/experiment_record_*.json', 'field': 'template'}
+
+== R3.5 result files named in protocol 12 (and 14) -> files of the list
+  gpu_trial/trial_record.json                named in protocol 12: True  in the list: True
+  gpu_trial/gpu_clock.json                   named in protocol 12: True  in the list: True
+  results/step1_record.json                  named in protocol 12: True  in the list: True
+  results/preflight_record.json              named in protocol 12: True  in the list: True
+  results/n_dev_record.json                  named in protocol 12: True  in the list: True
+  results/rag_dev_record.json                named in protocol 12: True  in the list: True
+  results/runs/                              named in protocol 12: True  in the list: True
+  results/selection_freeze_record.json       named in protocol 12: True  in the list: True
+  results/st10_record.json                   named in protocol 12: True  in the list: True
+  results/test_evaluation_result.json        named in protocol 12: True  in the list: True
+  an experiment-record file path is named anywhere in the E2 protocol or ARM_SPACE.json            False  MISMATCH; expected: True
+
+== R3.6 since when (information): the draft 7410a93 and the stop-point-1 commit 374fff9
+  7410a93: items 11; key sets [('file', 'value')]; an 'experiment record' item: False
+  374fff9: items 11; key sets [('file', 'value')]; an 'experiment record' item: False
+
+== findings (report-list omissions; none changes a rule or a number)
+   ('v1b14.experiment-records', 'v1b 14', '**实验记录模板**:沿用 Pilot 第 10 节(字段不可减);写两份', [('any', 'experiment record')])
+   ('list-form: field', 'v1b 14', '逐项列出每个数值、所在的结果文件与字段', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+
+== summary
+  FAILS: ["v1b14.experiment-records: [('any', 'experiment record')]", "E2 items without a 'field' (the field of the result file)", 'v1b[14] has no E2 counterpart', 'an experiment-record file path is named anywhere in the E2 protocol or ARM_SPACE.json']
+  R3: NOT consistent
