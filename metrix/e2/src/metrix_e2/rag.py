@@ -88,10 +88,9 @@ def evaluate(model, tok, data, ev, rag, mode, device, split="dev", test=None, ba
     sub = E.smoke_subset(data, mode, ev)
     library = Library(data["train_F.jsonl"], rag)
     qs, retrieval = rag_questions(library, questions)
-    E.release_device_cache(device)
+    E.release_device_cache(device)          # before the evaluation; score_qa releases after every batch (memory patch B)
     rows = E.score_qa(model, tok, qs, sub["candidates.json"], sub["facts.jsonl"], ev, device,
                       E.part_batch_sizes(batch_size)["qa"])
-    E.release_device_cache(device)
     return {"split": split, "parts": ["qa"], "qa": rows, "retrieval": retrieval}
 
 

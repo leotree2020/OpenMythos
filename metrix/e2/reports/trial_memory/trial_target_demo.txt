@@ -1,0 +1,41 @@
+# Trial memory patch, part C item 3: trial_target and require_trial_machine with the committed BLOCKED trial record of another host (tests/test_trial_memory.py::test_trial_target_after_the_blocked_trial in a throw-away repository with a bare remote; the record is this repository's metrix/e2/gpu_trial/trial_record.json, same bytes; the rule is not changed). Host vm (Claude Code cloud container, CPU only). 2026-12-06T19:13:27Z. HEAD 8455baea39ad25fd18aa6694de034770941da672; staged tree 9c88e763985d26555c7183a627c788a0c87c3bf5. pytest -rP prints the test's captured stdout. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ /tmp/claude-0/s/604568106465/scratchpad/venv/bin/python -m pytest -q -rP tests/test_trial_memory.py::test_trial_target_after_the_blocked_trial
+.                                                                        [100%]
+==================================== PASSES ====================================
+__________________ test_trial_target_after_the_blocked_trial ___________________
+----------------------------- Captured stdout call -----------------------------
+committed trial records: ['metrix/e2/gpu_trial/trial_record.json'] (decision BLOCKED, ST20; host 24561603b642, NVIDIA A100 80GB PCIe)
+trial_target on the same machine (24561603b642):
+  refused (ProtocolStop): BLOCKED: a GPU trial already ran on this machine (NVIDIA A100 80GB PCIe, 24561603b642): one trial per machine; no redo on the same machine (E2 12 segment T, ST20)
+trial_target on another machine (another-pod), no approval of gpu_trial_redo:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 0 pushed approvals of gpu_trial_redo at 2337d14427260189e044db10661693af2aed9d77; 1 needed (one per redo)
+the approval file metrix/e2/approvals/05_gpu_trial_redo.md (format of approvals/TEMPLATE.md):
+  | # 05_gpu_trial_redo
+  | 
+  | | 项 | 值 |
+  | |---|---|
+  | | 序号 | 05 |
+  | | 事件 | gpu_trial_redo(换机器后重做段 T) |
+  | | 收到时间(UTC) | 2026-12-07 01:02:03 UTC |
+  | | 收到时间(JST) | 2026-12-07 10:02:03 JST |
+  | | 条件 | 无 |
+  | 
+  | =====
+  | 
+  | Owner: 批准在另一台机器上重做 GPU 试跑。
+  | 
+  | =====
+trial_target on another-pod, the approval committed but not pushed:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 0 pushed approvals of gpu_trial_redo at 2337d14427260189e044db10661693af2aed9d77; 1 needed (one per redo)
+trial_target on another-pod, the approval pushed: target metrix/e2/gpu_trial/redo_01, redo 1
+require_trial_machine (step 1) on another-pod before any passing trial:
+  refused (ProtocolStop): BLOCKED: no passing GPU trial record is committed: step 1 needs segment T first (E2 12 segment T)
+require_trial_machine on another-pod after a passing redo_01 there (made up): accepted, record metrix/e2/gpu_trial/redo_01/trial_record.json
+require_trial_machine on 24561603b642 after the passing redo_01 on another-pod:
+  refused (ProtocolStop): BLOCKED: this machine (NVIDIA A100 80GB PCIe, 24561603b642) is not the one of the last passing GPU trial metrix/e2/gpu_trial/redo_01/trial_record.json (NVIDIA A100 80GB PCIe, another-pod): redo segment T here (approval gpu_trial_redo), then step 1
+trial_target on another-pod again:
+  refused (ProtocolStop): BLOCKED: a GPU trial already ran on this machine (NVIDIA A100 80GB PCIe, another-pod): one trial per machine; no redo on the same machine (E2 12 segment T, ST20)
+trial_target on a third machine (third-pod) with one pushed approval:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 1 pushed approvals of gpu_trial_redo at 751685f01397bab82f54dbfe6c931a6c9fefeea7; 2 needed (one per redo)
+1 passed in 2.74s
+exit=0

@@ -8,7 +8,7 @@
 - 不复制、照原路径使用的 v1b 文件:`metrix/e1-v1b/scripts/owner_setup_a100.sh`(A100 环境安装,不改;RUNBOOK_A100_E2.md)与 `metrix/e1-v1b/requirements.lock`(由该脚本读取)。
 - 不在本表中的文件:`reports/`(实现阶段的记录、命令输出与生成脚本,新写)、`reviews/`(审查原始输出)、`audit/`(data-auditor 的脚本与输出)、`approvals/`。
 
-合计:原样复制 7、改写 23、新写 11,共 41 个文件。
+合计:原样复制 7、改写 23、新写 12,共 42 个文件。
 
 | E2 文件(相对 `metrix/e2/`) | 方式 | 来源路径 | 来源 sha256 | 本文件 sha256 | 说明 |
 |---|---|---|---|---|---|
@@ -18,14 +18,14 @@
 | `src/metrix_e2/__init__.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/__init__.py` | `a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b` | `7169f1092b6c624c726a43e177e853de904c199d5e536a0e5aa4997b489d9a2d` | 行数 +10 −9 |
 | `src/metrix_e2/_cli.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/_cli.py` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` |  |
 | `src/metrix_e2/approvals.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/approvals.py` | `3195d5d379bb2632bac917ac1ebe7e9b5002793fa241351ea936abff4c08a39d` | `a25ac0af668bb3e21dcb845efc5f954663c110f6551ceae28b4d7924c87ae2d0` | 行数 +27 −27 |
-| `src/metrix_e2/compute.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/compute.py` | `83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082` | `f5d87b47d7bf15835f00019227a05569f4a43ac8163d4fbb35ab92b0c00e1e2e` | 行数 +63 −68 |
+| `src/metrix_e2/compute.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/compute.py` | `83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082` | `1f9f558ecc296676465e3049ccaa70b26d61eff4ee06078ea64b0c3d73010ec5` | 行数 +78 −71 |
 | `src/metrix_e2/contract.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/contract.py` | `e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972` | `e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972` |  |
 | `src/metrix_e2/contract_e2.py` | 新写 | — | — | `c428a113db9f67c9c9769bc46c1d76e850e849a26019a37321924139c64d6acb` | E2 的协议数值(ARM_SPACE.json 等四个 JSON 与协议正文) |
 | `src/metrix_e2/damage_data.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/damage_data.py` | `a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16` | `a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16` |  |
 | `src/metrix_e2/damage_e2.py` | 新写 | — | — | `92f6d7f3124c61fd1d2594455b75233af8f485404e0492155f62a7fe42d52cf4` | E2 4.2:v1b TEST 的重新生成、D1 TEST 第 125–199 行与排除(E2-I7)、D2 TEST |
 | `src/metrix_e2/data.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/data.py` | `3c1b05f374d476e8a8f15935ff16ba07f26737fdf652703f5639ab75bc0ace5c` | `d6d5f2797985437ecc558f28670eb3b480963ae0628d0170676f1dc5a3c95741` | 行数 +198 −163 |
 | `src/metrix_e2/errors.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/errors.py` | `7df8094591fab30090a820b06fd7a72bf98360cc9fe99ea1621cb6c7ac9852f5` | `21aa1d6e1679c4aeda36796b0ee317aa08331e0c81ee28b9557e3226acbbf89b` | 行数 +28 −21 |
-| `src/metrix_e2/evaluate.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/evaluate.py` | `ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec` | `f5e29f0723f5daf250ad0195eaf0fdd9c8b1c063f2817e63f4e81a3ac5c9ad8a` | 行数 +7 −6 |
+| `src/metrix_e2/evaluate.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/evaluate.py` | `ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec` | `2efb94adefe599e8f4ca559f9a0e84514e9e4272648d9ad1f5e0daa9b040407c` | 行数 +36 −23 |
 | `src/metrix_e2/frozen.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/frozen.py` | `bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9` | `bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9` |  |
 | `src/metrix_e2/frozen_e2.py` | 新写 | — | — | `cfb2ecc0beaa95ead2c4f4594e3fbb89f2b078d093f99ca86a6a300425e1e2db` | E2 的冻结文件与 PROTOCOL_FROZEN(ST12 (2)) |
 | `src/metrix_e2/interpretations.py` | 新写 | — | — | `51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f` | E2-I1..I13(Review Gate 2026-12-06 裁决:ACCEPTED,E2-I4、E2-I7 的文字改写,见 tasks/E2_IMPL_RULING_OWNER_MESSAGE.md)与 v1/v1b 解释的沿用判定;v1b 原文件保留为 interpretations_v1b.py |
@@ -35,8 +35,8 @@
 | `src/metrix_e2/mode.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/mode.py` | `90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782` | `e2fec5c0e5de6de0f467a29d06c0d8c5ab549244802a0660d90e4ea2a6d577f4` | 行数 +31 −50 |
 | `src/metrix_e2/models.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/models.py` | `6050549b0478bb72912371faa507680636bfc9f277b8fb8c5c027c10c07d91fc` | `f415804ada9603c3175b27fe06807a8d1152f1d5ef0892e25a543e31c470b14b` | 行数 +17 −16 |
 | `src/metrix_e2/names.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/names.py` | `f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4` | `f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4` |  |
-| `src/metrix_e2/pipeline.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/pipeline.py` | `af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a` | `5edf03cbf1590470b37d6ec469c69471f7a14c63203967941a4e036e482eee86` | 行数 +1423 −1202 |
-| `src/metrix_e2/rag.py` | 新写 | — | — | `a9c72d6682c6e0d84683024d28ffbc0b76a290d19fc3326361914194f5f5d6e4` | E2 第 8 节 RAG |
+| `src/metrix_e2/pipeline.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/pipeline.py` | `af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a` | `866f8486effef2a8ea3b1844293d738f26eb7e76b985a0a9b62b80aad0fae5b1` | 行数 +1440 −1211 |
+| `src/metrix_e2/rag.py` | 新写 | — | — | `8e9c20435429c71f7396a8d66a86d5a4642a7c9eeff68b24183b5c164bf6775e` | E2 第 8 节 RAG |
 | `src/metrix_e2/record.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/record.py` | `307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4` | `68a3f20ba46b3d1780275ba74cc63946d6886eee82b70e9f2ca2df985bf75e99` | 行数 +110 −56 |
 | `src/metrix_e2/stats.py` | 原样复制 | `metrix/e1-v1b/src/metrix_e1v1b/stats.py` | `e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606` | `e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606` |  |
 | `src/metrix_e2/stops.py` | 新写 | — | — | `33144963e1e5ca15f3c29dc6f08a887b448c4a36834637e29771661a696e30af` | E2 11.2 的停止码(含 ST23–ST27);v1b 原文件保留为 stops_v1b.py |
@@ -46,13 +46,14 @@
 | `src/metrix_e2/termination.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/termination.py` | `6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5` | `5b88875760e9c0adbb54cc235f52c17d8157fba2f02a8113bca8904587781a01` | 行数 +416 −202 |
 | `src/metrix_e2/test_data.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/test_data.py` | `7052b0c204e09aa21d5100d7b097fff7a0a1e4ffdffef9ea70f4b1f327ac3ddf` | `0a4c03727f0cb0d1bcab5d6c46cdbcacedb017b79ddb193b6ee60f097e9d32ee` | 行数 +103 −59 |
 | `src/metrix_e2/testgate.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/testgate.py` | `738046fd0d16f8fa8ae0373f0ba66a7765bfd4b498e0ed2f0215a1e2f4f337ad` | `ef7826582998f7c6654499b9df7b4912527151fd4f77d7baf6d5e26863f68f6a` | 行数 +368 −136 |
-| `src/metrix_e2/train.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/train.py` | `cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3` | `eb8b4873d31ff8a40b5c2670936079f3186ee59046726459fc9725425a06aeec` | 行数 +279 −471 |
+| `src/metrix_e2/train.py` | 改写 | `metrix/e1-v1b/src/metrix_e1v1b/train.py` | `cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3` | `29e1f6578fc453820d4142a6b34a32846703680b12dfaa09cf9beb8479d5ec8c` | 行数 +290 −478 |
 | `tests/conftest.py` | 改写 | `metrix/e1-v1b/tests/conftest.py` | `f1ed1d3eec705f35201e4e28bece255acf0849d9b7c8f7e583d7ea922a11b17a` | `8cbf9d88f8cbada15858ae7d6e010ef67e37b835f4aef056bdef1fbf87fc85fc` | 行数 +14 −76 |
 | `tests/test_equality.py` | 新写 | — | — | `f0e296d405d0c3e9935d329247f785e9a4f608e2fd3278545e651a474434f4e1` | C4:E1(有无检查 torch.equal)、E2、共享阶段 1 checkpoint 与从头训练 torch.equal、Z |
 | `tests/test_metrics_not_reached.py` | 新写 | — | — | `a0db26f09147e5081b6483f356256aec7b7e2ca901b3d33e56fb6220a4b84f55` | 协议 10.2:TEST 上不可比较的比较(NOT_PRODUCED 与 DEV 值;code-reviewer 工作提交 1 第 1 轮 MAJOR 1) |
 | `tests/test_rag_and_d1_test.py` | 新写 | — | — | `7c522d0489bc9181b6a62411e6d86e30fc08ffdfeb0f52f2ee5d4fc0988a3895` | C4:RAG 检索确定性;B4b 的两个 D1 TEST 测试 |
 | `tests/test_scenarios.py` | 改写 | `metrix/e1-v1b/tests/test_scenarios.py` | `abb140abc039bb3a742c05f4658596f5b929ec6320e693dc3250759dcd910427` | `6f63313b78a11616c47e2c7a5a65bff47ef4c621bd3e5aab14f7698c1fe071a6` | 行数 +318 −284 |
 | `tests/test_testgate.py` | 改写 | `metrix/e1-v1b/tests/test_testgate.py` | `a8b5cea923484d8969bd1f6521a7b7d4ff73f62abea81b04645258e2b0756066` | `55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318` | 行数 +397 −222 |
+| `tests/test_trial_memory.py` | 新写 | — | — | `83dab81179caa9b77f771a4a20b01ccd48f9931e75ab91fee6f7cf308b1436f2` | 试跑显存补丁 C 1、C 3(tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md):每批之后恰好释放一次;与 a35dff1 的代码分数逐元素相等;memory_reserved_at_start 只是记录字段;已有另一台机器的 BLOCKED 记录时的 trial_target |
 
 ## 未带入 E2 的 v1b 文件
 

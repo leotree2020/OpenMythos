@@ -1,0 +1,17 @@
+# Trial memory patch, part C item 1 (2): scores of the patched code (this checkout) and of the code of the work commit a35dff1 (git archive) on the CPU smoke model with the real non-TEST DEV data, element-wise. Host vm (Claude Code cloud container, CPU only; random initialisation, no weight file; no TEST: the MMLU test parquet is not opened, E2-I13). 2026-12-06T19:13:31Z. HEAD 8455baea39ad25fd18aa6694de034770941da672; staged tree 9c88e763985d26555c7183a627c788a0c87c3bf5. $S = /tmp/claude-0/s/604568106465/scratchpad (outside the repository). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ /tmp/claude-0/s/604568106465/scratchpad/venv/bin/python -I metrix/e2/reports/trial_memory/compare_a35dff1_smoke_model.py . /tmp/claude-0/s/604568106465/scratchpad/inputs 4
+smoke model: config.json sha256 1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197, overrides {"head_dim": 16, "hidden_size": 64, "intermediate_size": 128, "num_attention_heads": 4, "num_hidden_layers": 2, "num_key_value_heads": 2}, init seed 0, config_sha256 aacc05fc488142f8ad85cc9a08d020ce8fc39977d5e0da5e6afa69699dca65a5
+rows: {"anchor_text.jsonl": 512, "candidates.json": 320, "d2_dev.jsonl": 700, "dev_qa.jsonl": 640, "facts.jsonl": 320, "general_dev.jsonl": 400, "pilot_facts.jsonl": 160, "train_F.jsonl": 240, "v1_d2_dev.jsonl": 800, "v1_facts.jsonl": 320}; smoke eval units 4
+a35dff1 package: metrix_e2_a35dff1
+DEV evaluation of N (qa, cb, d1, d2)                    equal=True  float values compared 236  parts ['parts', 'qa', 'cb', 'd1', 'd2']
+DEV evaluation of a trained model (qa, d1, d2)          equal=True  float values compared 196  parts ['parts', 'qa', 'd1', 'd2']
+TEST code path on the DEV files (qa, em, cb, d1, d2)    equal=True  float values compared 236  parts ['parts', 'qa', 'cb', 'd1', 'd2', 'em']
+learning-quantity check                                 equal=True  float values compared 80  parts ['qa']
+RAG DEV evaluation                                      equal=True  float values compared 160  questions 32
+sequence_logprobs, 400 DEV-QA inputs, batch 16          equal=True  values compared 400
+sequence_logprobs, 24 D1 DEV windows, batch 4           equal=True  values compared 24
+next_token_logprobs, 40 D2 DEV contexts, batch 4        equal=True  values compared 160
+greedy_generate, 40 DEV-QA contexts, batch 8            equal=True  values compared 640
+model state unchanged: True
+RESULT: PASS
+exit=0

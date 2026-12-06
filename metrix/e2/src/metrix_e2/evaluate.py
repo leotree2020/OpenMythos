@@ -23,9 +23,19 @@ state_sha256), then the GPU, and claims the model once (testgate.claim_checkpoin
 
 Device memory (Review Gate ruling 2026-12-02, items 3 and 5; stage D, after the first formal run ran out of CUDA memory
 in next_token_logprobs at a dose point): no batch's tensors are kept while the next batch is computed, the device cache
-is released between the parts (release_device_cache), D2 applies log_softmax to each sample's last-position logits only
-(bitwise the former values); the TEST pre-check test_load_check compares the largest batch of each TEST part with
+is released before an evaluation (release_device_cache), D2 applies log_softmax to each sample's last-position logits
+only (bitwise the former values); the TEST pre-check test_load_check compares the largest batch of each TEST part with
 DEV's before the marker.
+
+E2 trial memory patch (Owner message metrix/e2/tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md, part B): the E2 GPU trial
+was BLOCKED (ST20) by max_memory_reserved, not by max_memory_allocated (the same as v1b's): the CUDA caching allocator
+kept the free blocks of earlier, smaller batches of a part when a later batch was larger than every free block (D2 DEV:
+its largest batch is batch 18 of 22, after three smaller new maxima; RAG DEV: 11 new maxima), so reserved grew by the
+sum of those blocks. Every batch loop (sequence_logprobs, next_token_logprobs, greedy_generate) now ends each batch by
+deleting the batch's tensors and calling release_device_cache exactly once, so the next batch starts from the live
+tensors only; the per-part releases after each part are therefore no longer needed (the release before an evaluation
+stays). The batches, their order, content and padding, the dtype and every formula are unchanged; on the CPU
+release_device_cache does nothing.
 
 Ported from metrix/e1-pilot/src/metrix_e1/evaluate.py (PROVENANCE.md); D2 and the E1-V1 evaluation contents are new.
 """
@@ -115,7 +125,8 @@ def _batches(items, pad_id, device, batch_size):
 def sequence_logprobs(model, items, pad_id, device, batch_size):
     """items: (ids, start). Returns [sum_{t >= start} log p(ids[t] | ids[<t])] (float32 log-probabilities, float64
     sums); right padding; float32, no autocast. D1, QA and CB: the computation is unchanged by the ruling of
-    2026-12-02 (item 3e); only the batch's tensors are released before the next batch (item 3b)."""
+    2026-12-02 (item 3e); only the batch's tensors are released before the next batch (item 3b), and the device cache
+    after every batch (trial memory patch, part B)."""
     out = []
     model.eval()
     with torch.no_grad(), _no_autocast(device):
@@ -125,7 +136,8 @@ def sequence_logprobs(model, items, pad_id, device, batch_size):
                 pos = torch.arange(start - 1, len(ids) - 1, device=logp.device)
                 tgt = torch.tensor(ids[start:], device=logp.device)
                 out.append(float(logp[i, pos, tgt].to(torch.float64).sum()))
-            del logp, x, m                  # no batch's log-probabilities kept while the next batch is computed (3b)
+            del logp, x, m, pos, tgt        # no batch's log-probabilities kept while the next batch is computed (3b)
+            release_device_cache(device)    # once per batch: the next batch starts from the live tensors only (B1)
     return out
 
 
@@ -134,8 +146,9 @@ def next_token_logprobs(model, contexts, token_ids, pad_id, device, batch_size):
     (D2: the four letters). Right padding; float32, no autocast. Review Gate ruling 2026-12-02, item 3c: the logits of
     each sample's last position are taken first (one row of the vocabulary per sample), then float() and log_softmax
     over the vocabulary, instead of log_softmax over every position of the batch; the batch's full logits are
-    released before log_softmax and nothing of a batch is kept into the next one (3b). The values are bitwise those
-    of the former computation (tests/test_evaluate.py keeps the former function and compares with torch.equal)."""
+    released before log_softmax and nothing of a batch is kept into the next one (3b); the device cache is released
+    after every batch (trial memory patch, part B). The values are bitwise those of the former computation
+    (tests/test_evaluate.py keeps the former function and compares with torch.equal)."""
     out = []
     model.eval()
     tid = torch.tensor(list(token_ids))
@@ -149,7 +162,8 @@ def next_token_logprobs(model, contexts, token_ids, pad_id, device, batch_size):
             logp = torch.log_softmax(z.float(), dim=-1)
             for i in range(len(chunk)):
                 out.append([float(v) for v in logp[i, tid.to(logp.device)].to(torch.float64)])
-            del z, logp
+            del z, logp, rows, last
+            release_device_cache(device)    # once per batch (trial memory patch, part B)
     return out
 
 
@@ -296,7 +310,8 @@ def _finite_argmax(logits):
 
 def greedy_generate(model, contexts, ev, device, batch_size=32):
     """Greedy decoding (argmax) of at most max_new_tokens tokens per context; stops at a stop id; left padding with
-    explicit position ids and a key-value cache; float32, no autocast."""
+    explicit position ids and a key-value cache; float32, no autocast. The device cache is released after every batch
+    (trial memory patch, part B)."""
     out = []
     stop = set(ev.stop_ids)
     model.eval()
@@ -332,6 +347,7 @@ def greedy_generate(model, contexts, ev, device, batch_size=32):
                 past, nxt = o.past_key_values, _finite_argmax(o.logits[:, -1].float())
             out += gen
             del o, past, nxt, x, m, pos     # nothing of a batch (logits, key-value cache) kept into the next one (3b)
+            release_device_cache(device)    # once per batch (trial memory patch, part B)
     return out
 
 
@@ -466,9 +482,8 @@ def acquisition_check(model, tok, data, ev, mode, device, batch_size=BATCH_SIZE)
     learned = [f["fact_id"] for f in facts if f["exposure"] == "learned"]
     keep = set(learned)
     questions = [q for q in data["dev_qa.jsonl"] if q["fact_id"] in keep]
-    release_device_cache(device)
+    release_device_cache(device)            # before the check; score_qa releases after every batch (part B)
     rows = score_qa(model, tok, questions, data["candidates.json"], facts, ev, device, part_batch_sizes(batch_size)["qa"])
-    release_device_cache(device)
     scores = S.fact_scores(rows)
     return {"qa": rows, "fact_scores": scores, "a_q": S.acc(scores, learned)}
 
@@ -527,25 +542,22 @@ def _score_parts(model, tok, data, templates, ev, device, split, files, parts, w
     facts, cands = data["facts.jsonl"], data["candidates.json"]
     bs = part_batch_sizes(batch_size)
     out = {"split": split, "parts": list(parts), "files": dict(files)}
-    release_device_cache(device)            # between the parts only Python values are kept (3b)
+    # Before the first part the device cache is released; between the parts only Python values are kept (3b) and every
+    # batch of every part ends with release_device_cache (trial memory patch, part B), so no release is added between
+    # the parts.
+    release_device_cache(device)
     if "qa" in parts:
         out["qa"] = score_qa(model, tok, data[files["qa"]], cands, facts, ev, device, bs["qa"])
-        release_device_cache(device)
     if "cb" in parts:
         out["cb"] = score_cb(model, tok, facts, cands, templates, ev, device, bs["cb"])
-        release_device_cache(device)
     if "d1" in parts:
         out["d1"] = general_nll(model, data[files["d1"]], ev, device, bs["d1"])
-        release_device_cache(device)
     if "d2" in parts:
         out["d2"] = score_d2(model, tok, data[files["d2"]], ev, device, bs["d2"])
-        release_device_cache(device)
     if "em" in parts:
         out["em"] = em(model, tok, data[files["qa"]], facts, ev, device, bs["em"])
-        release_device_cache(device)
     if with_s_mapping:
         out["s_mapping_qa"], out["s_mapping_cb"] = score_s_mapping(model, tok, facts, cands, templates,
                                                                    data[files["qa"]], data["train_S.jsonl"], ev,
                                                                    device, bs["qa"])
-        release_device_cache(device)
     return out

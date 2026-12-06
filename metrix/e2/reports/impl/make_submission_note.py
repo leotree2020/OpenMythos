@@ -38,6 +38,7 @@ NEW_NOTES = {
     "src/metrix_e2/streams.py": "E2 5.3 的训练流",
     "tests/test_equality.py": "C4:E1(有无检查 torch.equal)、E2、共享阶段 1 checkpoint 与从头训练 torch.equal、Z",
     "tests/test_rag_and_d1_test.py": "C4:RAG 检索确定性;B4b 的两个 D1 TEST 测试",
+    "tests/test_trial_memory.py": "试跑显存补丁 C 1、C 3(tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md):每批之后恰好释放一次;与 a35dff1 的代码分数逐元素相等;memory_reserved_at_start 只是记录字段;已有另一台机器的 BLOCKED 记录时的 trial_target",
     "tests/test_metrics_not_reached.py": "协议 10.2:TEST 上不可比较的比较(NOT_PRODUCED 与 DEV 值;code-reviewer 工作提交 1 "
                                          "第 1 轮 MAJOR 1)",
 }

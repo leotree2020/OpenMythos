@@ -450,10 +450,12 @@ class Run:
 
     def reset_peaks(self):
         """Reset the CUDA peak memory counters within the current step (the preflight's per-method windows, V1-I34);
+        returns memory_reserved at the reset (the window's start; trial memory patch, part B item 3), None on the CPU;
         the step's peak so far is kept for step_info."""
         st = self.steps[self.current_key]
         st["peak_before_reset"] = max(st.get("peak_before_reset", 0), CP.peak_memory_bytes(self.device))
         CP.reset_memory_peaks(self.device)
+        return CP.memory_reserved(self.device)
 
     # -- device and GPU time (ST7, ST8, ST9)
     def device_check(self):
@@ -952,7 +954,9 @@ def trial_target(r, here):
 
 class TrialParts:
     """The GPU trial's per-part measurements (E2-I10, V1B-I11): before a part the CUDA peak counters are reset (after
-    a synchronize), after it the peaks and the seconds are read (after a synchronize). On the CPU the peaks are None."""
+    a synchronize), after it the peaks and the seconds are read (after a synchronize). On the CPU the peaks are None.
+    Trial memory patch, part B item 3: the part's memory also holds memory_reserved at the reset
+    ("memory_reserved_at_start"; a record field, the ST20 memory check reads max_memory_reserved only)."""
 
     def __init__(self, device, clock, cap_seconds):
         self.device, self.clock, self.cap = device, clock, cap_seconds
@@ -961,11 +965,12 @@ class TrialParts:
     def run(self, name, fn, arm=None, step=None):
         CP.reset_memory_peaks(self.device)
         sync(self.device)
+        reserved0 = CP.memory_reserved(self.device)
         t0 = time.perf_counter()
         out = fn()
         sync(self.device)
         self.parts.append({"part": name, "arm": arm, "step": step, "seconds": time.perf_counter() - t0,
-                           "memory": CP.memory_peaks(self.device)})
+                           "memory": CP.memory_peaks(self.device, reserved0)})
         return out
 
     def add(self, name, seconds, memory, arm=None, step=None):
@@ -1253,28 +1258,31 @@ def step1(r):
     finish_step(r, "step1_record.json", "step1", rec, "step 1 record (non-TEST data hashes, L1-L8 DEV, machine)")
 
 
-def preflight_probe(r):
+def preflight_probe(r, steps_reserved0=None):
     """V1-I34 as protocol 12 step 2 states it: the on_event of a preflight run of F or A. train.train_stage calls it
     after the 20th step, first with "check" (one check, timed: its event seconds are the method's t_chk candidate),
     then with "preflight" (one full DEV evaluation, the in-training evaluation of an s*), each on the guarded event
     path. It reads the CUDA peaks of the model load and the steps, of the check and of the evaluation
-    (compute.memory_peaks, None on the CPU); the GPU clock is open."""
+    (compute.memory_peaks, None on the CPU); the GPU clock is open. Each window also holds memory_reserved at its
+    start (trial memory patch, part B item 3): `steps_reserved0` is the value at the caller's reset before the model
+    load; the check's and the evaluation's are taken at the resets here."""
     result = {}
+    start = {"steps": steps_reserved0}
 
     def probe(event):
         if event["kind"] == "check":
-            result["steps"] = CP.memory_peaks(r.device)
-            r.reset_peaks()
+            result["steps"] = CP.memory_peaks(r.device, start["steps"])
+            start["check"] = r.reset_peaks()
             out = E.acquisition_check(event["model"], r.tok, r.rows, r.contract.v1b.evaluation, r.mode, r.device)
             sync(r.device)
-            result["check"] = CP.memory_peaks(r.device)
-            r.reset_peaks()
+            result["check"] = CP.memory_peaks(r.device, start["check"])
+            start["evaluation"] = r.reset_peaks()
             sc = out["fact_scores"]
             return {"acq1": S.acc(sc, r.eval_batches["batch1"]), "acq2": S.acc(sc, r.eval_batches["batch2"])}
         if event["kind"] == "preflight":
             r.evaluate(event["model"])
             sync(r.device)
-            result["evaluation"] = CP.memory_peaks(r.device)
+            result["evaluation"] = CP.memory_peaks(r.device, start["evaluation"])
             result["step"] = event["step"]
             return {}
         raise ImplementationFail("preflight: unexpected event %r" % event["kind"])
@@ -1310,10 +1318,10 @@ def step2(r):
         spec = T.stage_spec(c, key, seed, run="preflight-%s" % method)
         gc.collect()
         E.release_device_cache(r.device)
-        r.reset_peaks()
+        reserved0 = r.reset_peaks()
         model = r.base_model()
         base = r.base_copy() if method == "A" else None
-        probe = preflight_probe(r)
+        probe = preflight_probe(r, reserved0)
         res = T.train_stage(model, r.seqs, spec, c, pmode, r.device, None, probe, base=base,
                             anchors=r.anchors if base is not None else None)
         per_step, mean = CP.step_seconds(res.log)

@@ -1,0 +1,60 @@
+# Trial memory patch, part A item 1: the diagnosis checked against the two committed GPU trial records (the cached blocks of earlier new-maximum batches predict reserved - allocated). Host vm (Claude Code cloud container, CPU only; reads committed files and diag_e2.json / diag_v1b.json; no model, no GPU, no TEST). 2026-12-06T19:07:37Z. HEAD 8455baea39ad25fd18aa6694de034770941da672; staged tree ae86561e652a3f794dff5ee9dfc83bf1598540b3. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ python3 -I metrix/e2/reports/trial_memory/excess_check.py .
+== E2 trial (24561603b642, NVIDIA A100 80GB PCIe): total 85.09 GB, bound 0.80 x total = 68.08 GB, decision BLOCKED
+== v1b trial (03c8e42e1167, NVIDIA A100 80GB PCIe): total 85.09 GB, bound 0.80 x total = 68.08 GB, decision PASS
+E2 full DEV evaluation    full DEV evaluation / qa     largest batch 16 (load  2368, k 2: 2.88 GB of logits); earlier new maxima [0, 5, 7] loads [1920, 2240, 2304] -> predicted excess 7.86 GB
+E2 full DEV evaluation    full DEV evaluation / d1     largest batch  0 (load  4096, k 2: 4.98 GB of logits); earlier new maxima [] loads [] -> predicted excess 0.00 GB
+E2 full DEV evaluation    full DEV evaluation / d2     largest batch 18 (load 24768, k 1: 15.05 GB of logits); earlier new maxima [0, 1, 3] loads [17120, 17632, 19552] -> predicted excess 33.00 GB
+    the allocated peak is in full DEV evaluation / d2 (the most logits bytes); its predicted excess 33.00 GB
+    trial-F-stage1               allocated 41.65 GB; reserved measured 76.17 GB, predicted 74.66 GB; measured excess 34.51 GB
+    trial-F-seq                  allocated 41.65 GB; reserved measured 76.35 GB, predicted 74.66 GB; measured excess 34.70 GB
+    trial-A-stage1               allocated 48.54 GB; reserved measured 83.43 GB, predicted 81.54 GB; measured excess 34.89 GB
+v1b full DEV evaluation    full DEV evaluation / qa     largest batch 15 (load  2432, k 2: 2.96 GB of logits); earlier new maxima [0, 1, 4, 5, 6] loads [1856, 1920, 1984, 2176, 2240] -> predicted excess 12.37 GB
+v1b full DEV evaluation    full DEV evaluation / d1     largest batch  0 (load  4096, k 2: 4.98 GB of logits); earlier new maxima [] loads [] -> predicted excess 0.00 GB
+v1b full DEV evaluation    full DEV evaluation / d2     largest batch  1 (load 24992, k 1: 15.19 GB of logits); earlier new maxima [0] loads [13152] -> predicted excess 7.99 GB
+v1b full DEV evaluation    full DEV evaluation / cb     largest batch 14 (load  1280, k 2: 1.56 GB of logits); earlier new maxima [0, 1, 5, 6] loads [768, 1024, 1152, 1216] -> predicted excess 5.06 GB
+    the allocated peak is in full DEV evaluation / d2 (the most logits bytes); its predicted excess 7.99 GB
+    trial_F-seed909              allocated 41.84 GB; reserved measured 49.37 GB, predicted 49.84 GB; measured excess 7.52 GB
+    trial_L-lr0.0001-seed909     allocated 28.50 GB; reserved measured 36.20 GB, predicted 36.49 GB; measured excess 7.70 GB
+    trial_L-lr0.0003-seed909     allocated 28.50 GB; reserved measured 36.20 GB, predicted 36.49 GB; measured excess 7.70 GB
+    trial_A-seed909              allocated 48.73 GB; reserved measured 56.95 GB, predicted 56.72 GB; measured excess 8.22 GB
+E2 check                  check / qa (learned)         largest batch 12 (load  2368, k 2: 2.88 GB of logits); earlier new maxima [0, 3, 4, 5] loads [1920, 2112, 2240, 2304] -> predicted excess 10.42 GB
+    the allocated peak is in check / qa (learned) (the most logits bytes); its predicted excess 10.42 GB
+    trial-F-stage1               allocated 23.60 GB; reserved measured 35.01 GB, predicted 34.02 GB; measured excess 11.42 GB
+    trial-F-stage1               allocated 23.60 GB; reserved measured 35.01 GB, predicted 34.02 GB; measured excess 11.42 GB
+    trial-F-seq                  allocated 23.60 GB; reserved measured 35.21 GB, predicted 34.02 GB; measured excess 11.62 GB
+    trial-F-seq                  allocated 23.60 GB; reserved measured 35.22 GB, predicted 34.02 GB; measured excess 11.62 GB
+    trial-F-rep4                 allocated 23.60 GB; reserved measured 35.16 GB, predicted 34.02 GB; measured excess 11.56 GB
+    trial-F-rep4                 allocated 23.60 GB; reserved measured 35.16 GB, predicted 34.02 GB; measured excess 11.56 GB
+    trial-F-rep1                 allocated 23.60 GB; reserved measured 35.14 GB, predicted 34.02 GB; measured excess 11.54 GB
+    trial-F-rep1                 allocated 23.60 GB; reserved measured 35.14 GB, predicted 34.02 GB; measured excess 11.55 GB
+    trial-Z                      allocated 23.60 GB; reserved measured 35.06 GB, predicted 34.02 GB; measured excess 11.47 GB
+    trial-Z                      allocated 23.60 GB; reserved measured 35.06 GB, predicted 34.02 GB; measured excess 11.47 GB
+    trial-F-cons                 allocated 23.60 GB; reserved measured 35.10 GB, predicted 34.02 GB; measured excess 11.50 GB
+    trial-F-cons                 allocated 23.60 GB; reserved measured 35.10 GB, predicted 34.02 GB; measured excess 11.50 GB
+    trial-A-stage1               allocated 30.48 GB; reserved measured 42.73 GB, predicted 40.90 GB; measured excess 12.25 GB
+    trial-A-stage1               allocated 30.48 GB; reserved measured 42.73 GB, predicted 40.90 GB; measured excess 12.25 GB
+    trial-A-seq                  allocated 30.48 GB; reserved measured 42.28 GB, predicted 40.90 GB; measured excess 11.80 GB
+    trial-A-seq                  allocated 30.48 GB; reserved measured 42.28 GB, predicted 40.90 GB; measured excess 11.80 GB
+v1b learning-quantity check check / qa (learned)         largest batch 12 (load  2432, k 2: 2.96 GB of logits); earlier new maxima [0, 1, 3, 4, 5, 11] loads [1856, 1920, 2112, 2176, 2240, 2368] -> predicted excess 15.40 GB
+    the allocated peak is in check / qa (learned) (the most logits bytes); its predicted excess 15.40 GB
+    trial_F-seed909              allocated 23.67 GB; reserved measured 40.01 GB, predicted 39.08 GB; measured excess 16.34 GB
+    trial_F-seed909              allocated 23.67 GB; reserved measured 40.01 GB, predicted 39.08 GB; measured excess 16.34 GB
+    trial_F-seed909              allocated 23.67 GB; reserved measured 40.02 GB, predicted 39.08 GB; measured excess 16.34 GB
+    trial_F-seed909              allocated 23.67 GB; reserved measured 40.02 GB, predicted 39.08 GB; measured excess 16.34 GB
+    trial_L-lr0.0001-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_L-lr0.0001-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.32 GB
+    trial_L-lr0.0001-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_L-lr0.0001-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_L-lr0.0003-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_L-lr0.0003-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.32 GB
+    trial_L-lr0.0003-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_L-lr0.0003-seed909     allocated 10.33 GB; reserved measured 26.65 GB, predicted 25.73 GB; measured excess 16.33 GB
+    trial_A-seed909              allocated 30.56 GB; reserved measured 47.32 GB, predicted 45.96 GB; measured excess 16.76 GB
+    trial_A-seed909              allocated 30.56 GB; reserved measured 47.33 GB, predicted 45.96 GB; measured excess 16.77 GB
+    trial_A-seed909              allocated 30.56 GB; reserved measured 47.32 GB, predicted 45.96 GB; measured excess 16.76 GB
+    trial_A-seed909              allocated 30.56 GB; reserved measured 47.32 GB, predicted 45.96 GB; measured excess 16.76 GB
+E2 RAG DEV evaluation     RAG DEV evaluation / qa      largest batch 36 (load  7296, k 2: 8.87 GB of logits); earlier new maxima [0, 3, 5, 6, 7, 8, 15, 16, 27, 35] loads [4800, 4864, 5824, 5888, 5952, 6016, 6336, 6464, 6656, 6784] -> predicted excess 72.42 GB
+    the allocated peak is in RAG DEV evaluation / qa (the most logits bytes); its predicted excess 72.42 GB
+    RAG                          allocated 15.82 GB; reserved measured 81.41 GB, predicted 85.09 GB (capped at the device); measured excess 65.59 GB
+exit=0

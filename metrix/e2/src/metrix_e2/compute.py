@@ -201,13 +201,25 @@ def peak_memory_bytes(device):
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
 
 
-def memory_peaks(device):
+def memory_peaks(device, reserved_at_start=None):
     """{"max_memory_allocated", "max_memory_reserved"} (bytes) of a CUDA device since the last reset of its peak
-    counters; None on the CPU (not measured)."""
+    counters; None on the CPU (not measured). `reserved_at_start` (memory_reserved at that reset; trial memory patch,
+    part B item 3): added as "memory_reserved_at_start" -- a record field only; the memory checks
+    (preflight_memory_check, trial_memory_check) read max_memory_reserved alone."""
     if torch.device(device).type != "cuda":
         return None
-    return {"max_memory_allocated": torch.cuda.max_memory_allocated(device),
-            "max_memory_reserved": torch.cuda.max_memory_reserved(device)}
+    out = {"max_memory_allocated": torch.cuda.max_memory_allocated(device),
+           "max_memory_reserved": torch.cuda.max_memory_reserved(device)}
+    if reserved_at_start is not None:
+        out["memory_reserved_at_start"] = reserved_at_start
+    return out
+
+
+def memory_reserved(device):
+    """torch.cuda.memory_reserved of a CUDA device now (bytes); None on the CPU (trial memory patch, part B item 3)."""
+    if torch.device(device).type != "cuda":
+        return None
+    return torch.cuda.memory_reserved(device)
 
 
 def reset_memory_peaks(device):

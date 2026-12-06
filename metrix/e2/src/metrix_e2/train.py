@@ -187,17 +187,22 @@ def _versions(params, opt):
 
 
 def _memory_start(device):
+    """Reset the CUDA peak counters before a step; returns memory_reserved at the reset (trial memory patch, part B
+    item 3), None on the CPU."""
     if torch.device(device).type == "cuda":
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
+        return int(torch.cuda.memory_reserved(device))
+    return None
 
 
-def _memory_end(device):
+def _memory_end(device, reserved_at_start=None):
     if torch.device(device).type != "cuda":
         return None
     torch.cuda.synchronize(device)
     return {"max_memory_allocated": int(torch.cuda.max_memory_allocated(device)),
-            "max_memory_reserved": int(torch.cuda.max_memory_reserved(device))}
+            "max_memory_reserved": int(torch.cuda.max_memory_reserved(device)),
+            "memory_reserved_at_start": reserved_at_start}
 
 
 # ------------------------------------------------------------------------------------------------ the stage
@@ -397,8 +402,7 @@ def train_stage(model, seqs, spec, contract, mode, device, a0, on_event, base=No
         return record
 
     for s in range(1, steps + 1):
-        if step_memory:
-            _memory_start(device)
+        reserved0 = _memory_start(device) if step_memory else None
         s0 = time.perf_counter()
         lr = lr_at(s, spec.learning_rate, contract.warmup)
         for g in opt.param_groups:
@@ -433,7 +437,7 @@ def train_stage(model, seqs, spec, contract, mode, device, a0, on_event, base=No
         entry["step_seconds"] = time.perf_counter() - s0
         entry["seconds"] = time.perf_counter() - t0 - paused[0]
         if step_memory:
-            entry["memory"] = _memory_end(device)
+            entry["memory"] = _memory_end(device, reserved0)
         result.fact_tokens += entry["fact_tokens"]
         result.log.append(entry)
         result.steps_run = s

@@ -1,0 +1,260 @@
+data-auditor trial memory patch r1, item B; host vm (Claude Code cloud container, CPU only); python 3.13.18 ; standard library only (ast, difflib)
+HEAD 8455baea39ad25fd18aa6694de034770941da672
+
+=== B0. trees
+  metrix/e2/src: a35dff1 09841d7aed79749bc11ee011f55275908e383289; a102bd4 (trial code) 09841d7aed79749bc11ee011f55275908e383289; staged 4c18f83529c49593556cfde81829c1916922a9e3
+  metrix/e2/run_e2.py: a35dff1 8053f930e67a7a6b81fb46e32f4900ec3c318f38; a102bd4 8053f930e67a7a6b81fb46e32f4900ec3c318f38; staged 8053f930e67a7a6b81fb46e32f4900ec3c318f38
+  [ok] a102bd4 (the code of the GPU trial) has the same metrix/e2/src tree as a35dff1
+  [ok] a102bd4 has the same run_e2.py blob as a35dff1
+  [ok] run_e2.py unchanged a35dff1 -> staged tree
+  [ok] the trial record's code_commit is a102bd4 -- a102bd4282886a900bbc1d0a0fc9f6ee170c576e
+  git diff --stat a35dff1 staged -- metrix/e2/src metrix/e2/run_e2.py:
+     metrix/e2/src/metrix_e2/compute.py  | 20 ++++++++++++----
+     metrix/e2/src/metrix_e2/evaluate.py | 46 +++++++++++++++++++++++--------------
+     metrix/e2/src/metrix_e2/pipeline.py | 30 +++++++++++++++---------
+     metrix/e2/src/metrix_e2/rag.py      |  3 +--
+     metrix/e2/src/metrix_e2/train.py    | 14 +++++++----
+     5 files changed, 74 insertions(+), 39 deletions(-)
+    
+  [ok] same set of .py files (32) in metrix/e2/src/metrix_e2 at a35dff1 and at the staged tree -- []
+
+=== B1. statement-level syntax-tree diff (docstrings removed; comments are not in the tree)
+  metrix/e2/src/metrix_e2/__init__.py: syntax trees equal
+  metrix/e2/src/metrix_e2/_cli.py: syntax trees equal
+  metrix/e2/src/metrix_e2/approvals.py: syntax trees equal
+  metrix/e2/src/metrix_e2/compute.py: 2 hunks
+    - replace in <module>
+        a35dff1 L204   (iii) counterpart  - def memory_peaks(device):
+        staged  L204   (iii)              + def memory_peaks(device, reserved_at_start=None):
+    - replace in def memory_peaks
+        a35dff1 L209   (iii) counterpart  - return {'max_memory_allocated': torch.cuda.max_memory_allocated(device), 'max_memory_reserved': torch.cuda.max_memory_reserved(device)}
+        staged  L211   (iii)              + out = {'max_memory_allocated': torch.cuda.max_memory_allocated(device), 'max_memory_reserved': torch.cuda.max_memory_reserved(device)}
+        staged  L213   (iii)              + if reserved_at_start is not None:
+        staged  L214   (iii)              + out['memory_reserved_at_start'] = reserved_at_start
+        staged  L215   (iii)              + return out
+        staged  L218   (iii)              + def memory_reserved(device):
+        staged  L220   (iii)              + if torch.device(device).type != 'cuda':
+        staged  L221   (iii)              + return None
+        staged  L222   (iii)              + return torch.cuda.memory_reserved(device)
+  metrix/e2/src/metrix_e2/contract.py: syntax trees equal
+  metrix/e2/src/metrix_e2/contract_e2.py: syntax trees equal
+  metrix/e2/src/metrix_e2/damage_data.py: syntax trees equal
+  metrix/e2/src/metrix_e2/damage_e2.py: syntax trees equal
+  metrix/e2/src/metrix_e2/data.py: syntax trees equal
+  metrix/e2/src/metrix_e2/errors.py: syntax trees equal
+  metrix/e2/src/metrix_e2/evaluate.py: 10 hunks
+    - replace in def sequence_logprobs > with torch.no_grad(), _no_autocast(device): > for chunk, x, m in _batches(items, pad_id, device, batch_siz
+        a35dff1 L128   (i)                - del logp, x, m
+        staged  L139   (i)                + del logp, x, m, pos, tgt
+        staged  L140   (ii)               + release_device_cache(device)
+    - replace in def next_token_logprobs > with torch.no_grad(), _no_autocast(device): > for chunk, x, m in _batches([(c, None) for c in contexts], p
+        a35dff1 L152   (i)                - del z, logp
+        staged  L165   (i)                + del z, logp, rows, last
+        staged  L166   (ii)               + release_device_cache(device)
+    - insert  in def greedy_generate > with torch.no_grad(), _no_autocast(device): > for b in range(0, len(contexts), batch_size):
+        staged  L350   (ii)               + release_device_cache(device)
+    - delete  in def acquisition_check
+        a35dff1 L471   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if 'qa' in parts:
+        a35dff1 L533   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if 'cb' in parts:
+        a35dff1 L536   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if 'd1' in parts:
+        a35dff1 L539   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if 'd2' in parts:
+        a35dff1 L542   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if 'em' in parts:
+        a35dff1 L545   (ii)               - release_device_cache(device)
+    - delete  in def _score_parts > if with_s_mapping:
+        a35dff1 L550   (ii)               - release_device_cache(device)
+  metrix/e2/src/metrix_e2/frozen.py: syntax trees equal
+  metrix/e2/src/metrix_e2/frozen_e2.py: syntax trees equal
+  metrix/e2/src/metrix_e2/interpretations.py: syntax trees equal
+  metrix/e2/src/metrix_e2/interpretations_v1b.py: syntax trees equal
+  metrix/e2/src/metrix_e2/leakage.py: syntax trees equal
+  metrix/e2/src/metrix_e2/metrics.py: syntax trees equal
+  metrix/e2/src/metrix_e2/mode.py: syntax trees equal
+  metrix/e2/src/metrix_e2/models.py: syntax trees equal
+  metrix/e2/src/metrix_e2/names.py: syntax trees equal
+  metrix/e2/src/metrix_e2/pipeline.py: 10 hunks
+    - insert  in class Run > def reset_peaks
+        staged  L458   (iii)              + return CP.memory_reserved(self.device)
+    - insert  in class TrialParts > def run
+        staged  L968   (iii)              + reserved0 = CP.memory_reserved(self.device)
+    - replace in class TrialParts > def run
+        a35dff1 L967   (iii) counterpart  - self.parts.append({'part': name, 'arm': arm, 'step': step, 'seconds': time.perf_counter() - t0, 'memory': CP.memory_peaks(self.device)})
+        staged  L972   (iii)              + self.parts.append({'part': name, 'arm': arm, 'step': step, 'seconds': time.perf_counter() - t0, 'memory': CP.memory_peaks(self.device, reserved0)})
+    - replace in <module>
+        a35dff1 L1256  (iii) counterpart  - def preflight_probe(r):
+        staged  L1261  (iii)              + def preflight_probe(r, steps_reserved0=None):
+    - insert  in def preflight_probe
+        staged  L1270  (iii)              + start = {'steps': steps_reserved0}
+    - replace in def preflight_probe > def probe > if event['kind'] == 'check':
+        a35dff1 L1266  (iii) counterpart  - result['steps'] = CP.memory_peaks(r.device)
+        a35dff1 L1267  (iii) counterpart  - r.reset_peaks()
+        staged  L1274  (iii)              + result['steps'] = CP.memory_peaks(r.device, start['steps'])
+        staged  L1275  (iii)              + start['check'] = r.reset_peaks()
+    - replace in def preflight_probe > def probe > if event['kind'] == 'check':
+        a35dff1 L1270  (iii) counterpart  - result['check'] = CP.memory_peaks(r.device)
+        a35dff1 L1271  (iii) counterpart  - r.reset_peaks()
+        staged  L1278  (iii)              + result['check'] = CP.memory_peaks(r.device, start['check'])
+        staged  L1279  (iii)              + start['evaluation'] = r.reset_peaks()
+    - replace in def preflight_probe > def probe > if event['kind'] == 'preflight':
+        a35dff1 L1277  (iii) counterpart  - result['evaluation'] = CP.memory_peaks(r.device)
+        staged  L1285  (iii)              + result['evaluation'] = CP.memory_peaks(r.device, start['evaluation'])
+    - replace in def step2 > for key in ('F-stage1', 'A-stage1'):
+        a35dff1 L1313  (iii) counterpart  - r.reset_peaks()
+        staged  L1321  (iii)              + reserved0 = r.reset_peaks()
+    - replace in def step2 > for key in ('F-stage1', 'A-stage1'):
+        a35dff1 L1316  (iii) counterpart  - probe = preflight_probe(r)
+        staged  L1324  (iii)              + probe = preflight_probe(r, reserved0)
+  metrix/e2/src/metrix_e2/rag.py: 1 hunks
+    - delete  in def evaluate
+        a35dff1 L94    (ii)               - E.release_device_cache(device)
+  metrix/e2/src/metrix_e2/record.py: syntax trees equal
+  metrix/e2/src/metrix_e2/stats.py: syntax trees equal
+  metrix/e2/src/metrix_e2/stops.py: syntax trees equal
+  metrix/e2/src/metrix_e2/stops_v1b.py: syntax trees equal
+  metrix/e2/src/metrix_e2/streams.py: syntax trees equal
+  metrix/e2/src/metrix_e2/synthetic.py: syntax trees equal
+  metrix/e2/src/metrix_e2/termination.py: syntax trees equal
+  metrix/e2/src/metrix_e2/test_data.py: syntax trees equal
+  metrix/e2/src/metrix_e2/testgate.py: syntax trees equal
+  metrix/e2/src/metrix_e2/train.py: 4 hunks
+    - replace in def _memory_start > if torch.device(device).type == 'cuda':
+        a35dff1 L195   (iii) counterpart  - def _memory_end(device):
+        staged  L195   (iii)              + return int(torch.cuda.memory_reserved(device))
+        staged  L196   (iii)              + return None
+        staged  L199   (iii)              + def _memory_end(device, reserved_at_start=None):
+    - replace in def _memory_end
+        a35dff1 L199   (iii) counterpart  - return {'max_memory_allocated': int(torch.cuda.max_memory_allocated(device)), 'max_memory_reserved': int(torch.cuda.max_memory_reserved(device))}
+        staged  L203   (iii)              + return {'max_memory_allocated': int(torch.cuda.max_memory_allocated(device)), 'max_memory_reserved': int(torch.cuda.max_memory_reserved(device)), 'mem
+    - replace in def train_stage > for s in range(1, steps + 1):
+        a35dff1 L400   (iii) counterpart  - if step_memory:
+        a35dff1 L401   (iii) counterpart  - _memory_start(device)
+        staged  L405   (iii)              + reserved0 = _memory_start(device) if step_memory else None
+    - replace in def train_stage > for s in range(1, steps + 1): > if step_memory:
+        a35dff1 L436   (iii) counterpart  - entry['memory'] = _memory_end(device)
+        staged  L440   (iii)              + entry['memory'] = _memory_end(device, reserved0)
+
+=== B2. the memory_reserved erasure log (rule, tree, line, function, what)
+  compute.py   new  R-h   L218-222   <module>                           def memory_reserved(...) removed
+  compute.py   new  R-a   L204-204   memory_peaks                       parameter reserved_at_start=None removed from def memory_peaks
+  compute.py   new  R-f   L213-214   memory_peaks                       `if reserved_at_start is not None:` + body `out['memory_reserved_at_start'] = reserved_at_start` removed
+  compute.py   new  R-g   L211-215   memory_peaks                       `out = {...}; return out` -> `return {...}`
+  pipeline.py  new  R-d   L458-458   reset_peaks                        `return CP.memory_reserved(self.device)` removed
+  pipeline.py  new  R-c   L968-968   run                                `reserved0 = CP.memory_reserved(self.device)` removed
+  pipeline.py  new  R-b   L973-973   run                                argument `reserved0` removed from call CP.memory_peaks(...)
+  pipeline.py  new  R-a   L1261-1261  preflight_probe                    parameter steps_reserved0=None removed from def preflight_probe
+  pipeline.py  new  R-c   L1270-1270  preflight_probe                    `start = {'steps': steps_reserved0}` removed
+  pipeline.py  new  R-c   L1275-1275  preflight_probe.probe              `start['check'] = r.reset_peaks()` -> `r.reset_peaks()`
+  pipeline.py  new  R-c   L1279-1279  preflight_probe.probe              `start['evaluation'] = r.reset_peaks()` -> `r.reset_peaks()`
+  pipeline.py  new  R-b   L1274-1274  preflight_probe.probe              argument `start['steps']` removed from call CP.memory_peaks(...)
+  pipeline.py  new  R-b   L1278-1278  preflight_probe.probe              argument `start['check']` removed from call CP.memory_peaks(...)
+  pipeline.py  new  R-b   L1285-1285  preflight_probe.probe              argument `start['evaluation']` removed from call CP.memory_peaks(...)
+  pipeline.py  new  R-c   L1321-1321  step2                              `reserved0 = r.reset_peaks()` -> `r.reset_peaks()`
+  pipeline.py  new  R-b   L1324-1324  step2                              argument `reserved0` removed from call preflight_probe(...)
+  train.py     new  R-d   L195-195   _memory_start                      `return int(torch.cuda.memory_reserved(device))` removed
+  train.py     new  R-d   L196-196   _memory_start                      final `return None` removed (the function's value return was erased)
+  train.py     new  R-a   L199-199   _memory_end                        parameter reserved_at_start=None removed from def _memory_end
+  train.py     new  R-e   L203-205   _memory_end                        dict key "memory_reserved_at_start": reserved_at_start removed
+  train.py     new  R-c   L405-405   train_stage                        `reserved0 = _memory_start(device) if step_memory else None` -> `if step_memory:
+    _memory_start(device)`
+  train.py     new  R-b   L440-440   train_stage                        argument `reserved0` removed from call _memory_end(...)
+  [ok] no erasure rule met an unexpected form -- []
+  [ok] the erasure rules fired on the staged tree only (the base tree has nothing to erase)
+
+=== B3. erasure proof: after removing (i), (ii) and the memory_reserved recording, the trees are equal
+  [ok] metrix/e2/src/metrix_e2/__init__.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/_cli.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/approvals.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/compute.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/contract.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/contract_e2.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/damage_data.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/damage_e2.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/data.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/errors.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/evaluate.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/frozen.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/frozen_e2.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/interpretations.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/interpretations_v1b.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/leakage.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/metrics.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/mode.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/models.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/names.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/pipeline.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/rag.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/record.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/stats.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/stops.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/stops_v1b.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/streams.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/synthetic.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/termination.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/test_data.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/testgate.py: ast.dump equal after erasure
+  [ok] metrix/e2/src/metrix_e2/train.py: ast.dump equal after erasure
+
+=== B4. classification of every hunk statement
+  hunks 27; statements in hunks 58; by category {'(i)': 4, '(ii)': 11, '(iii)': 27, '(iii) counterpart': 16}
+  [ok] every hunk statement is (i), (ii) or (iii) (no OTHER) -- []
+
+=== B5. del statements inside loops of the staged tree: deleted names cannot carry a value forward
+  evaluate.py  sequence_logprobs      loop L133   del L139   logp     (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  sequence_logprobs      loop L133   del L139   x        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  sequence_logprobs      loop L133   del L139   m        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  sequence_logprobs      loop L133   del L139   pos      (new) first occurrence in the loop: Store; reads after the loop: []
+  [ok] sequence_logprobs: `pos` stored before read in the loop and not read after it
+  evaluate.py  sequence_logprobs      loop L133   del L139   tgt      (new) first occurrence in the loop: Store; reads after the loop: []
+  [ok] sequence_logprobs: `tgt` stored before read in the loop and not read after it
+  evaluate.py  next_token_logprobs    loop L156   del L161   logits   (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  next_token_logprobs    loop L156   del L161   x        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  next_token_logprobs    loop L156   del L161   m        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  next_token_logprobs    loop L156   del L165   z        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  next_token_logprobs    loop L156   del L165   logp     (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  next_token_logprobs    loop L156   del L165   rows     (new) first occurrence in the loop: Store; reads after the loop: []
+  [ok] next_token_logprobs: `rows` stored before read in the loop and not read after it
+  evaluate.py  next_token_logprobs    loop L156   del L165   last     (new) first occurrence in the loop: Store; reads after the loop: []
+  [ok] next_token_logprobs: `last` stored before read in the loop and not read after it
+  evaluate.py  greedy_generate        loop L319   del L349   o        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  greedy_generate        loop L319   del L349   past     (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  greedy_generate        loop L319   del L349   nxt      (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  greedy_generate        loop L319   del L349   x        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  greedy_generate        loop L319   del L349   m        (old) first occurrence in the loop: Store; reads after the loop: []
+  evaluate.py  greedy_generate        loop L319   del L349   pos      (old) first occurrence in the loop: Store; reads after the loop: []
+  pipeline.py  step2                  loop L1316  del L1339  model    (old) first occurrence in the loop: Store; reads after the loop: []
+  pipeline.py  step2                  loop L1316  del L1339  base     (old) first occurrence in the loop: Store; reads after the loop: []
+  pipeline.py  verify_checkpoint_hashes loop L2023  del L2032  model    (old) first occurrence in the loop: Store; reads after the loop: []
+  pipeline.py  test_evaluate          loop L2119  del L2140  model    (old) first occurrence in the loop: Store; reads after the loop: []
+
+=== B6. readers of the memory dicts in the staged tree (the decisions must read max_memory_reserved only; memory_reserved_at_start must be read by nothing)
+  compute.py   L248   preflight_memory_check     reads ['max_memory_reserved']: peak['max_memory_reserved']
+  -- compute.py def preflight_memory_check (docstring removed):
+       def preflight_memory_check(windows, total, fraction):
+           measured = total is not None and all((v is not None for w in windows.values() for v in w.values()))
+           out = {'total_memory': total, 'fraction': str(fraction), 'measured': measured, 'bound_bytes': float(fraction * total) if total is not None else None, 'methods': {}, 'over': []}
+           if not measured:
+               return out
+           for m, w in windows.items():
+               peak = {k: max((x[k] for x in w.values())) for k in ('max_memory_allocated', 'max_memory_reserved')}
+               peak['over'] = peak['max_memory_reserved'] > fraction * total
+               peak['windows'] = dict(w)
+               out['methods'][m] = peak
+               if peak['over']:
+                   out['over'].append(m)
+           return out
+  compute.py   L261   trial_memory_check         reads ['max_memory_reserved']: p['memory']['max_memory_reserved']
+  -- compute.py def trial_memory_check (docstring removed):
+       def trial_memory_check(parts, total, fraction):
+           if total is None:
+               return []
+           return [p['part'] for p in parts if p.get('memory') is not None and p['memory']['max_memory_reserved'] > fraction * total]
+  [ok] no code reads memory_reserved_at_start (record field only) -- []
+  [ok] compute.preflight_memory_check: syntax tree unchanged a35dff1 -> staged
+  [ok] compute.trial_memory_check: syntax tree unchanged a35dff1 -> staged
+
+failures 0: []
+RESULT: CONSISTENT
