@@ -1,8 +1,18 @@
 {
  "protocol": "metrix/e2/METRIX_E2_PROTOCOL.md",
- "version": "e2-draft",
- "status": "AWAITING_REVIEW_GATE",
- "frozen": null,
+ "version": "e2",
+ "status": "PROTOCOL_FROZEN",
+ "frozen": {
+  "approved_by": "Owner",
+  "approval_date_jst": "2026-12-06",
+  "received_utc": "2026-12-06T06:58:33Z",
+  "received_jst": "2026-12-06T15:58:33+09:00",
+  "approval_record": "metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md (issuing the message is the approval of the revision, the freeze and the implementation)",
+  "review_gate": "the one revision, part A items 1-8 of the same record (protocol section 17; reports/REVISION_CHANGES.md)",
+  "condition": "revision done and no BLOCKER after the review (code-reviewer and data-auditor, at most 2 rounds each; part B of the same record)",
+  "freeze_record": "metrix/e2/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
+  "tag": "metrix-e2-frozen, pointing to the freeze commit, pushed by the Owner"
+ },
  "origin": {
   "repository": "leotree2020/OpenMythos",
   "authoring_branch": "metrix-e2",
@@ -45,7 +55,7 @@
    },
    "target": "Acq1",
    "stop": "first check with Acq1 >= 0.80",
-   "S_max": 240,
+   "S_max": 180,
    "start": "N (fresh load)",
    "shared_by": [
     "F-seq",
@@ -62,7 +72,7 @@
    },
    "target": "Acq2",
    "stop": "first check with Acq2 >= 0.80",
-   "S_max": 240,
+   "S_max": 150,
    "start": "F-stage1 checkpoint of the seed",
    "shared_by": [
     "F-cons"
@@ -76,7 +86,7 @@
    },
    "target": "Acq2",
    "stop": "first check with Acq2 >= 0.80",
-   "S_max": 360,
+   "S_max": 300,
    "start": "F-stage1 checkpoint of the seed"
   },
   "F-rep1.stage2": {
@@ -87,7 +97,7 @@
    },
    "target": "Acq2",
    "stop": "first check with Acq2 >= 0.80",
-   "S_max": 240,
+   "S_max": 180,
    "start": "F-stage1 checkpoint of the seed",
    "record": "draws per batch-1 fact in stage 2"
   },
@@ -98,7 +108,7 @@
    },
    "target": "Acq1",
    "stop": "first check with Acq1 >= 0.80",
-   "S_max": 240,
+   "S_max": 150,
    "start": "F-seq end-point checkpoint of the seed"
   },
   "A-stage1": {
@@ -108,7 +118,7 @@
    },
    "target": "Acq1",
    "stop": "first check with Acq1 >= 0.80",
-   "S_max": 240,
+   "S_max": 180,
    "start": "N (fresh load)"
   },
   "A-seq.stage2": {
@@ -118,7 +128,7 @@
    },
    "target": "Acq2",
    "stop": "first check with Acq2 >= 0.80",
-   "S_max": 240,
+   "S_max": 150,
    "start": "A-stage1 checkpoint of the seed"
   }
  },
@@ -168,15 +178,23 @@
  "acquisition_check": {
   "content": "one scoring of the 480 learned DEV-QA questions x 4 candidates; Acq1 = Acc over the 120 batch-1 facts, Acq2 = Acc over the 120 batch-2 facts; exact fractions (multiples of 1/240)",
   "target": "stage 1 and 3: a = Acq1; stage 2: a = Acq2",
-  "coarse_interval_steps": 12,
-  "fine_threshold": "1/2",
+  "coarse_interval_steps": {
+   "stage1": 12,
+   "stage2": null,
+   "stage3": null
+  },
+  "fine_threshold": "1/2 (stage 1 only)",
   "fine_interval_steps": 3,
-  "schedule": "a0 >= 1/2: q in {3, 6, 9, ...} from the start; otherwise q in {12, 24, ...} until the first check with a >= 0.50 (q0), then q0 + 3, q0 + 6, ... until the stop, also if a falls back below 0.50",
+  "schedule": "stage 1: a0 >= 1/2: q in {3, 6, 9, ...} from the start; otherwise q in {12, 24, ...} until the first check with a >= 0.50 (q0), then q0 + 3, q0 + 6, ... until the stop, also if a falls back below 0.50; stages 2 and 3: q in {3, 6, 9, ...} from step 3 until the stop, no coarse check (revision item 1)",
   "stop_level": "4/5",
-  "overshoot_tolerance": "1/20",
-  "rule": "s* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVER: no such check up to S_max; OVERSHOOT: a(s*) - 0.80 > 0.05; otherwise REACHED (v1b 6.4 items 1-4, 9 with t = 0.80); a0 >= 4/5: the stage trains 0 steps, s* = 0, end = start checkpoint, REACHED (no training, the overshoot tolerance does not apply), no new save or full evaluation (protocol 6.3 item 5)",
+  "overshoot_tolerance": {
+   "stage1": "1/20",
+   "stage2": "1/10",
+   "stage3": "1/10"
+  },
+  "rule": "s* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVER: no such check up to S_max; OVERSHOOT: a(s*) - 0.80 > the stage's overshoot tolerance (stage 1: 0.05, a > 204/240; stages 2 and 3: 0.10, a > 216/240); otherwise REACHED (v1b 6.4 items 1-4, 9 with t = 0.80); a0 >= 4/5: the stage trains 0 steps, s* = 0, end = start checkpoint, REACHED (no training, the overshoot tolerance does not apply), no new save or full evaluation (protocol 6.3 item 5)",
   "decisions_use": "check values only; no damage value",
-  "a0": "the target batch's check value at the start parameters, from existing records (no new scoring): stage 1 N's Acq1 in its segment-1 full DEV evaluation; stage 2 the Acq2 of the seed's stage-1 end-point check; stage 3 the Acq1 of the seed's F-seq end-point check (protocol 6.2)"
+  "a0": "the target batch's check value at the start parameters, from existing records (no new scoring): stage 1 N's Acq1 in its segment-1 full DEV evaluation; stage 2 the Acq2 of the seed's stage-1 end-point check; stage 3 the Acq1 of the seed's F-seq end-point check (protocol 6.2); used for the stage-1 schedule (a0 >= 0.50) and, in every stage, for protocol 6.3 item 5 (a0 >= 0.80); accepted by the Review Gate 2026-12-06"
  },
  "arm_status": {
   "seed": "REACHED iff every stage of the arm on that seed is REACHED",
@@ -252,26 +270,46 @@
   "primary_family": {
    "split": "TEST",
    "comparisons": [
-    "F-rep4 - F-seq",
-    "F-rep1 - F-seq",
-    "F-cons - F-seq",
-    "A-seq - F-seq"
+    {
+     "name": "F-rep4 - F-seq",
+     "metric": "R (end-point Acq1)",
+     "unit": "the 120 batch-1 facts"
+    },
+    {
+     "name": "F-rep1 - F-seq",
+     "metric": "R (end-point Acq1)",
+     "unit": "the 120 batch-1 facts"
+    },
+    {
+     "name": "A-seq - F-seq",
+     "metric": "R (end-point Acq1)",
+     "unit": "the 120 batch-1 facts"
+    },
+    {
+     "name": "F-cons - F-seq",
+     "metric": "Acq2 (end-point Acq2)",
+     "unit": "the 120 batch-2 facts"
+    }
    ],
-   "metric": "R",
-   "unit": "the 120 batch-1 facts, stratified (natural 60, random 60), paired, seed-average first, 10,000 replicates",
+   "metric": "a: R for F-rep4, F-rep1, A-seq; b: Acq2 for F-cons (revision item 3)",
+   "unit": "the 120 facts of the comparison's batch (batch 1 for R, batch 2 for Acq2), stratified (natural 60, random 60), paired, seed-average first, 10,000 replicates",
    "interval": "98.75% (Bonferroni over 4; percentiles 0.625 and 99.375)",
    "m_R": 0.05,
    "words": {
+    "direction": "larger is better (R for a, Acq2 for b)",
     "superior": "lo > 0 and all three per-seed deltas > 0",
     "non-inferior": "not superior, lo > -m_R and all three per-seed deltas > -m_R",
     "inferior": "hi < -m_R and all three per-seed deltas < -m_R",
     "inconclusive": "otherwise"
    },
    "status_words": {
-    "NOT_REACHED": "either arm not comparable: only the existing DEV values are reported (NOT_RUN seeds have none); TEST values NOT_PRODUCED (not comparable arms are not in the TEST list); no word",
-    "MATCH_FAILED": "matching failed (metrics.matching): TEST values computed and reported; no word"
+    "NOT_REACHED": "either arm not comparable (F-cons: also its stage 3 NEVER or OVERSHOOT): only the existing DEV values are reported (NOT_RUN seeds have none); TEST values NOT_PRODUCED (not comparable arms are not in the TEST list); no word",
+    "MATCH_FAILED": "matching failed (metrics.matching; comparisons a only): TEST values computed and reported; no word"
    },
-   "F-cons_reading": "F-cons's end point is set by its stage-3 stopping rule: its DEV end Acq1 is in [0.80, 0.85] by construction (REACHED) or equals the F-seq end point (s* = 0); a positive R(F-cons) - R(F-seq) is mainly by construction; its information is the cost (stage-3 steps) and the batch-2 retention (F-cons Acq2 difference)"
+   "F-cons_R": {
+    "report": "R(F-cons) and R(F-cons) - R(F-seq): seed-average and per-seed point estimates, 95% interval (batch-1 facts); report only, no word, not in the final status",
+    "fixed_sentence": "F-cons 的终点由「Acq1 ≥ 0.80 即停」的规则决定，它的 R 高于 F-seq 不作为机制有效的证据；F-cons 的信息在 Acq2 的保持与代价。"
+   }
   },
   "matching": {
    "arms": [
@@ -280,7 +318,7 @@
     "A-seq"
    ],
    "rule": "|Acq2_TEST(X) - Acq2_TEST(F-seq)| > 0.05 (seed-average, exact) -> MATCH_FAILED",
-   "F-cons": "no matching; Acq2_TEST(F-cons) - Acq2_TEST(F-seq) is a secondary quantity with a 95% interval (batch-2 facts) and words by the same rule with m = 0.05 (marked secondary)"
+   "F-cons": "no matching; Acq2_TEST(F-cons) - Acq2_TEST(F-seq) is comparison b of the primary family"
   },
   "secondary": "D1-diff, D1-all, D1-same, D2, D2c of every end point and every stage-1 end vs N, and of every arm vs F-seq; point estimates and 95% intervals only; all quantities also on DEV",
   "cost": "stage-2 steps (F-cons: plus stage-3 steps), training sentences processed (steps x 8; F-rep: new and replay separately), GPU seconds (training and checks; evaluations, saves and reloads listed separately); per seed and mean",
@@ -298,18 +336,18 @@
  },
  "stop_codes": {
   "inherited": "v1b ST1, ST2, ST6, ST7, ST8, ST9, ST10, ST11, ST12, ST13, ST16, ST17, ST18, ST20 as rewritten in protocol 11.2; ST3, ST4, ST5, ST14, ST15, ST19, ST21, ST22 not applicable",
-  "ST1": "a DEV leakage part over its limit (IMPLEMENTATION_FAIL) or a D1 DEV domain with fewer than 30 windows (BLOCKED) at step 1; no training",
+  "ST1": "a DEV leakage part over its limit at step 1 -> IMPLEMENTATION_FAIL; no training (the D1 DEV is the v1b D1 DEV, checked by its reference hash, ST12)",
   "ST2": "PN not met at step 3; no training; PIPELINE_NOT_QUALIFIED; no TEST",
-  "ST7": "cumulative GPU time > H (pending; suggested 12.5 h)",
-  "ST11": "preflight estimate > 0.875 x H",
+  "ST7": "cumulative GPU time > H = 11.0 h",
+  "ST11": "preflight estimate > 0.875 x H = 9.625 h",
   "ST23": "an F-stage1 seed not REACHED -> stop; NOT_REACHED; no TEST",
   "ST24": "Z condition not met -> stop; IMPLEMENTATION_FAIL; no TEST",
   "ST25": "end of segment 3: mean over the three seeds of [Acq1(F-stage1 end check) - Acq1(F-seq end check)] < 1/10 (exact) -> stop; NO_FORGETTING; no TEST",
   "ST26": "F-seq not comparable -> stop; NOT_REACHED; no TEST",
   "ST27": "equality check E2 or E3 fails -> stop; IMPLEMENTATION_FAIL; no TEST",
   "dev_only": "ST23-ST26 and the arm early end use check values (DEV) only, by program",
-  "ST12": "hash comparisons of protocol 11.2; general_dev.jsonl per protocol 4.2: option (a) the frozen reference, option (b) step 1 against the segment-T record, then results/step1_record.json",
-  "ST20": "segment T not passed (v1b ST20), also: E1 unequal; option (b): a redone trial's general_dev.jsonl sha256 differs from the first trial record; option (a): it differs from the frozen reference"
+  "ST12": "hash comparisons of protocol 11.2; general_dev.jsonl against the v1b reference e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281",
+  "ST20": "segment T not passed (v1b ST20), also: E1 unequal"
  },
  "final_status": {
   "rule": "ST2, or T1 / T3 not met -> PIPELINE_NOT_QUALIFIED; ST23, ST26 -> NOT_REACHED; ST25 -> NO_FORGETTING; ST24, ST27 -> IMPLEMENTATION_FAIL; otherwise at least one primary comparison with a word -> PASS listing the four words or statuses; none -> NOT_REACHED if any is NOT_REACHED, else MATCH_FAILED"
@@ -327,7 +365,7 @@
    "8",
    "TEST"
   ],
-  "T": "GPU trial, seed 909, not part of the formal run, not counted in H, limit 0.5 h, memory line 0.80 x total; F stage 1 12 steps (checks 6, 12; forced save + full DEV evaluation); E1 rerun; F-seq, F-rep4, F-rep1 stage 2 and Z 12 steps each from the reloaded stage-1 checkpoint; F-seq trial end forced save + full DEV evaluation; F-cons stage 3 12 steps; A stage 1 (forced save + full DEV evaluation) and A stage 2 12 steps each; RAG DEV evaluation; TEST code path on the reloaded F-seq trial end with DEV files; general_dev.jsonl per protocol 4.2 (option (b): first generated here, its sha256 recorded in gpu_trial/trial_record.json)",
+  "T": "GPU trial, seed 909, not part of the formal run, not counted in H, limit 0.5 h, memory line 0.80 x total; F stage 1 12 steps (checks 6, 12; forced save + full DEV evaluation); E1 rerun; F-seq, F-rep4, F-rep1 stage 2 and Z 12 steps each from the reloaded stage-1 checkpoint; F-seq trial end forced save + full DEV evaluation; F-cons stage 3 12 steps; A stage 1 (forced save + full DEV evaluation) and A stage 2 12 steps each; RAG DEV evaluation; TEST code path on the reloaded F-seq trial end with DEV files",
   "1": "steps 1-3: data (CPU) and hashes, L1-L8 DEV (ST1); preflight (ST11); N full DEV + TRAIN closed-book (ST2); RAG DEV",
   "2": "step 4: F stage 1 and Z, seeds 101, 202, 303 (each: stage 1 then Z)",
   "3": "step 5: F-seq stage 2 (ST26; ST25 at the end)",
@@ -360,9 +398,9 @@
    "load": 14,
    "reload": 39,
    "save": 21,
-   "F": 4050,
-   "A": 1440,
-   "chk": 1809,
+   "F": 2970,
+   "A": 990,
+   "chk": 1299,
    "ev": 22,
    "rag_dev": 1,
    "test": 22,
@@ -370,53 +408,53 @@
   },
   "upper_hours": {
    "1": 0.321,
-   "2": 1.288,
-   "3": 1.239,
-   "4": 1.79,
-   "5": 1.239,
-   "6": 1.239,
-   "7": 2.53,
+   "2": 1.012,
+   "3": 0.825,
+   "4": 1.514,
+   "5": 0.963,
+   "6": 0.825,
+   "7": 1.823,
    "8": 0.0,
    "TEST": 1.204,
-   "total": 10.85
+   "total": 8.487
   },
   "expected_hours": {
    "1": 0.321,
    "2": 0.424,
-   "3": 0.264,
-   "4": 0.555,
-   "5": 0.305,
+   "3": 0.383,
+   "4": 0.714,
+   "5": 0.425,
    "6": 0.494,
-   "7": 0.508,
+   "7": 0.628,
    "8": 0.0,
    "TEST": 1.204,
-   "total": 4.075
+   "total": 4.592
   },
-  "expected_basis": "SB1 step and check counts (protocol S, 13); F-rep1 assumed 63 steps, 12 checks; F-cons assumed 78 steps, 26 checks (a0 >= 0.50 as in SB1)",
+  "expected_basis": "SB1 steps (protocol S, 13) with the revised check rule: F stage 1 78 steps 17 checks; F-seq 54/18; F-rep4 126/42; A stage 1 60/11; A-seq 42/14; F-rep1 assumed 63 steps, 21 checks; F-cons assumed 78 steps, 26 checks",
   "trial_hours": 0.38,
-  "script": "metrix/e2/audit/e2_compute_estimate.py",
-  "stdout": "metrix/e2/audit/e2_compute_estimate_stdout.txt",
+  "script": "metrix/e2/audit/e2_compute_estimate_rev.py (the authoring estimate metrix/e2/audit/e2_compute_estimate.py is kept as the record of the draft)",
+  "stdout": "metrix/e2/audit/e2_compute_estimate_rev_stdout.txt",
   "disk": {
    "checkpoints": 25,
    "gb_each": 6.88,
    "total_gb": 172.0,
    "suggestion_gb": 250
   },
-  "upper_rule": "every training run starts with a0 >= 0.50 (a check every 3 steps from step 3) and trains to S_max: S_max / 3 checks (80 for 240, 120 for 360); Z 30 steps, 3 checks",
-  "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H: 10.850 / 0.875 = 12.400 -> 12.5 h",
-  "ST11_margin_hours_at_H_12_5": 0.088,
-  "t_chk_reaching_the_ST11_bound_seconds": 16.108
+  "upper_rule": "every training run trains to S_max with a check every 3 steps from step 3 (stages 2 and 3 by protocol 6.2; stage 1 in the worst case a0 >= 0.50): S_max / 3 checks (180 -> 60, 150 -> 50, 300 -> 100); Z 30 steps, 3 checks",
+  "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H, also with t_chk = 1.15 x 15.93 s (revision item 5): 8.487 / 0.875 = 9.699 -> 10.0; with t_chk 18.32 s upper 9.348 h / 0.875 = 10.683 -> 11.0; H = 11.0 h (Owner limit 12 h)",
+  "t_chk_reaching_the_ST11_bound_seconds": 19.088,
+  "ST11_margin_hours_at_H_11_0": {
+   "measured_t_chk": 1.138,
+   "t_chk_x_1_15": 0.276
+  }
  },
  "gpu": {
   "device": "one NVIDIA A100 80GB (PCIe or SXM4); trial and formal run on the same machine (v1b 12)",
-  "H_hours": null,
-  "H_suggestion_hours": 12.5,
-  "ST11_bound": "0.875 x H"
+  "H_hours": 11.0,
+  "ST11_bound": "0.875 x H = 9.625 h",
+  "H_approval": "Owner, 2026-12-06 (H by the rule of revision item 5, not above 12 h), metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md"
  },
- "pending": {
-  "H": "GPU cumulative time limit (suggested 12.5 h)",
-  "general_dev_reference_hash": "protocol 4.2 option (a) or (b); draft written with (b): first generated in segment T, step 1 must reproduce it (ST12)"
- },
+ "pending": {},
  "reported_values": [
   {
    "value": "GPU trial parts, memory, seconds, device, host, E1 and Z results, decision (not evidence)",
@@ -451,7 +489,7 @@
    "file": "metrix/e2/results/st10_record.json"
   },
   {
-   "value": "TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; R, rho, primary family (deltas, 98.75% intervals, per-seed deltas, words), matching, F-cons Acq2 secondary, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence, T1, T3, final status",
+   "value": "TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status",
    "file": "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/"
   },
   {

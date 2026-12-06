@@ -1,0 +1,211 @@
+data-auditor rv1 item A (revision item 5, compute); host vm ; python 3.13.18 ; CPU only; no model, no TEST
+staged tree 237cdcf21fd829cad58510fe264714ba5c1da97a ; HEAD 650a1abb4ccb8806d215ed58dfce6c94a7ef27a0
+  preflight_record.json sha256 501ab27d6d99f25332dbb18fa9a0236502241ff58758aec1468e6aa0a2bc9286 ; last commit touching it: de8b28b metrix: E1-V1B formal preflight record (ST11)
+  sb1_result.json sha256 7809f167b85abecab1e1d90417915d54082b25fcde4ec3eafd2bef2923071331
+
+== A0. constants (v1b preflight_record.json preflight.measured_seconds) and kappa
+    t_F      0.20750262836870542
+  t_F vs ARM_SPACE compute.constants_seconds                                 0.20750262836870542  == Executor/protocol
+    t_A      0.34897299721150804
+  t_A vs ARM_SPACE compute.constants_seconds                                 0.34897299721150804  == Executor/protocol
+    t_chk    15.932718477997696
+  t_chk vs ARM_SPACE compute.constants_seconds                               15.932718477997696  == Executor/protocol
+    t_ev     122.33378365897806
+  t_ev vs ARM_SPACE compute.constants_seconds                                122.33378365897806  == Executor/protocol
+    t_load   5.523346700996626
+  t_load vs ARM_SPACE compute.constants_seconds                              5.523346700996626  == Executor/protocol
+    t_save   18.908478028984973
+  t_save vs ARM_SPACE compute.constants_seconds                              18.908478028984973  == Executor/protocol
+    t_reload 20.585728928010212
+  t_reload vs ARM_SPACE compute.constants_seconds                            20.585728928010212  == Executor/protocol
+    G        689.5617873668671
+  G vs ARM_SPACE compute.constants_seconds                                   689.5617873668671  == Executor/protocol
+    kappa (mine: RAG input tokens / plain input tokens on DEV = 214284 / 77648) = 2.7596847310941683
+  kappa (mine, 6 d.p.) vs ARM_SPACE compute.kappa_rag                        2.759685  == Executor/protocol
+  kappa (mine, 6 d.p.) vs e2_selfcheck_values.json rag.kappa_rag_over_plain  2.759685  == Executor/protocol
+  kappa token counts vs e2_selfcheck_values.json (rag, plain)                (214284, 77648)  == Executor/protocol
+  protocol 13 constants line                                                 True  == Executor/protocol
+  protocol 13 kappa (4 d.p.)                                                 True  == Executor/protocol
+  protocol 13 formula (TEST 1.26 x t_ev, RAG kappa / 1.5 kappa)              True  == Executor/protocol
+
+== A1. checks per training run under the revised rules (maximum over all cases, brute force)
+    F-stage1  stage 1 rule  S_max 180: max checks 60 (e.g. a0 1/2, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 60
+    F-stage1 worst-case checks == S_max / 3                                  60  == Executor/protocol
+    A-stage1  stage 1 rule  S_max 180: max checks 60 (e.g. a0 1/2, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 60
+    A-stage1 worst-case checks == S_max / 3                                  60  == Executor/protocol
+    F-seq     stage 2/3 rule S_max 150: max checks 50 (e.g. a0 0, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 50
+    F-seq worst-case checks == S_max / 3                                     50  == Executor/protocol
+    F-rep4    stage 2/3 rule S_max 300: max checks 100 (e.g. a0 0, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 100
+    F-rep4 worst-case checks == S_max / 3                                    100  == Executor/protocol
+    F-rep1    stage 2/3 rule S_max 180: max checks 60 (e.g. a0 0, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 60
+    F-rep1 worst-case checks == S_max / 3                                    60  == Executor/protocol
+    A-seq     stage 2/3 rule S_max 150: max checks 50 (e.g. a0 0, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 50
+    A-seq worst-case checks == S_max / 3                                     50  == Executor/protocol
+    F-cons    stage 2/3 rule S_max 150: max checks 50 (e.g. a0 0, a >= 1/2 from None, a >= 4/5 from None); S_max/3 = 50
+    F-cons worst-case checks == S_max / 3                                    50  == Executor/protocol
+    (stage 1 with a0 < 1/2 and a >= 1/2 at q = 12: 57 checks; never >= 1/2: 15; the upper bound uses the a0 >= 1/2 case, 60)
+  stage-1 S_max 180 is a multiple of 12 and 3                                (0, 0)  == Executor/protocol
+  stage-2/3 S_max 150, 300, 180 are multiples of 3                           [0, 0, 0]  == Executor/protocol
+  Z checks (ARM_SPACE references.Z.checks = [12, 24, 30])                    [12, 24, 30]  == Executor/protocol
+
+== A2. upper-bound counts (own derivation, protocol 12 / 13) vs ARM_SPACE compute.upper_counts and protocol 13
+  n_G                                                                        1  == Executor/protocol
+  n_load                                                                     14  == Executor/protocol
+  n_reload                                                                   39  == Executor/protocol
+  n_save                                                                     21  == Executor/protocol
+  n_F                                                                        2970  == Executor/protocol
+  n_A                                                                        990  == Executor/protocol
+  n_chk                                                                      1299  == Executor/protocol
+  n_ev                                                                       22  == Executor/protocol
+  n_rag_dev                                                                  1  == Executor/protocol
+  n_test                                                                     22  == Executor/protocol
+  n_rag_test                                                                 1  == Executor/protocol
+    chk by segment: {'1': 0, '2': 189, '3': 150, '4': 300, '5': 180, '6': 150, '7': 330, '8': 0, 'TEST': 0}
+  protocol 13 upper counts sentence (own values)                             True  == Executor/protocol
+  protocol 13 upper: S_max/3 (180 -> 60, 150 -> 50, 300 -> 100); Z 30 steps 3 checks True  == Executor/protocol
+
+== A3. expected runs: SB1 steps (sb1_result.json), checks counted with the revised rules
+    F-stage1  a0 = SB1 N Acq1 1/4 (< 1/2); SB1 coarse values ['3/10', '3/8', '1/2'] -> q0 36 (SB1 q0 36); s* = SB1 reached step 78 (Acq1 197/240 = 0.8208); checks [12, 24, 36, 39] ... 78 -> 17
+    A-stage1  a0 = SB1 N Acq1 1/4 (< 1/2); SB1 coarse values ['5/16', '113/240', '7/12'] -> q0 36 (SB1 q0 36); s* = SB1 reached step 60 (Acq1 101/120 = 0.8417); checks [12, 24, 36, 39] ... 60 -> 11
+    F-seq     SB1 F-seq stage 2 reached step 54 (Acq2 67/80); revised stage-2 checks 3..54 -> 18
+    F-rep4    SB1 F-replay stage 2 reached step 126 (Acq2 49/60); revised stage-2 checks 3..126 -> 42
+    A-seq     SB1 A-seq stage 2 reached step 42 (Acq2 97/120); revised stage-2 checks 3..42 -> 14
+    F-rep1    assumption (protocol 13): as many batch-2 sentences as F-seq: 54 x 8 / 7 = 61.714 -> first check step >= that: 63; checks 21
+    F-cons    assumption (protocol 13): 78 steps (as F stage 1); stage-3 checks every 3 from 3 -> 26 (a0 = SB1 F-seq end Acq1 29/48 < 4/5: trains)
+  expected F-stage1 (steps, checks) vs protocol 13 / ARM_SPACE expected_basis (78, 17)  == Executor/protocol
+  expected F-seq (steps, checks) vs protocol 13 / ARM_SPACE expected_basis   (54, 18)  == Executor/protocol
+  expected F-rep4 (steps, checks) vs protocol 13 / ARM_SPACE expected_basis  (126, 42)  == Executor/protocol
+  expected A-stage1 (steps, checks) vs protocol 13 / ARM_SPACE expected_basis (60, 11)  == Executor/protocol
+  expected A-seq (steps, checks) vs protocol 13 / ARM_SPACE expected_basis   (42, 14)  == Executor/protocol
+  expected F-rep1 (steps, checks) vs protocol 13 / ARM_SPACE expected_basis  (63, 21)  == Executor/protocol
+  expected F-cons (steps, checks) vs protocol 13 / ARM_SPACE expected_basis  (78, 26)  == Executor/protocol
+  protocol 13 expected sentence (own values)                                 True  == Executor/protocol
+  protocol 13 F-rep1 / F-cons assumptions (own values)                       True  == Executor/protocol
+  ARM_SPACE compute.expected_basis numbers                                   ['1', '13', '1', '78', '17', '54', '18', '4', '126', '42', '1', '60', '11', '42', '14', '1', '63', '21', '78', '26']  == Executor/protocol
+
+== A4. hours per segment (protocol 13 formula, own evaluation)
+    segment 1     upper  0.32084 h  expected  0.32084 h
+    segment 1 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (0.321, 0.321)  == Executor/protocol
+    segment 2     upper  1.01224 h  expected  0.42368 h
+    segment 2 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (1.012, 0.424)  == Executor/protocol
+    segment 3     upper  0.82466 h  expected  0.38319 h
+    segment 3 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (0.825, 0.383)  == Executor/protocol
+    segment 4     upper  1.51446 h  expected  0.71429 h
+    segment 4 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (1.514, 0.714)  == Executor/protocol
+    segment 5     upper  0.96262 h  expected  0.42457 h
+    segment 5 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (0.963, 0.425)  == Executor/protocol
+    segment 6     upper  0.82466 h  expected  0.49355 h
+    segment 6 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (0.825, 0.494)  == Executor/protocol
+    segment 7     upper  1.82283 h  expected  0.62796 h
+    segment 7 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (1.823, 0.628)  == Executor/protocol
+    segment 8     upper  0.00000 h  expected  0.00000 h
+    segment 8 (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (0.0, 0.0)  == Executor/protocol
+    segment TEST  upper  1.20426 h  expected  1.20426 h
+    segment TEST (upper, expected) 3 d.p. vs ARM_SPACE upper_hours / expected_hours (1.204, 1.204)  == Executor/protocol
+    total upper 8.486561 h; total expected 4.592337 h
+  total (upper, expected) 3 d.p. vs ARM_SPACE                                (8.487, 4.592)  == Executor/protocol
+    (info) sum of the 3-d.p. segment values: upper 8.487, expected 4.593; the totals rounded: 8.487, 4.592 (a table column of rounded values need not add up to the rounded total)
+  protocol 13 table row 段 1                                                  ('0.321', '0.321')  == Executor/protocol
+  protocol 13 table row 段 2                                                  ('1.012', '0.424')  == Executor/protocol
+  protocol 13 table row 段 3                                                  ('0.825', '0.383')  == Executor/protocol
+  protocol 13 table row 段 4                                                  ('1.514', '0.714')  == Executor/protocol
+  protocol 13 table row 段 5                                                  ('0.963', '0.425')  == Executor/protocol
+  protocol 13 table row 段 6                                                  ('0.825', '0.494')  == Executor/protocol
+  protocol 13 table row 段 7                                                  ('1.823', '0.628')  == Executor/protocol
+  protocol 13 table row 段 8                                                  ('0', '0')  == Executor/protocol
+  protocol 13 table row TEST                                                 ('1.204', '1.204')  == Executor/protocol
+  protocol 13 table row 合计                                                   ('8.487', '4.592')  == Executor/protocol
+    share of the checks in the upper bound: 1299 x 15.9327 s / 30551.6 s = 67.743%
+  protocol 13 share sentence                                                 True  == Executor/protocol
+  protocol 13 expected 2 d.p. sentence                                       True  == Executor/protocol
+    expected counts (own): {"A": 306, "F": 1287, "G": 1, "chk": 456, "ev": 22, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+
+== A5. H (revision item 5): smallest multiple of 0.5 h with upper <= 0.875 H, also at t_chk = 1.15 x 15.93 s
+    condition 1: 8.4866 / 0.875 = 9.6989 -> 10.0
+    condition 2: t_chk = 1.15 x 15.93 = 18.3195 s: upper 9.3478 / 0.875 = 10.6832 -> 11.0
+    (variant)    t_chk = 1.15 x 15.932718 = 18.322626 s: upper 9.3489 / 0.875 = 10.6845 -> 11.0
+    H = 11.0; H <= 12 h: True; 0.875 x H = 9.625
+  H (own) vs ARM_SPACE gpu.H_hours                                           11.0  == Executor/protocol
+  H <= 12 h (Owner limit)                                                    True  == Executor/protocol
+  variant t_chk 1.15 x measured gives the same H                             11.0  == Executor/protocol
+    ST11 bound 9.625; margins: measured t_chk 1.1384 h; 1.15 x measured 0.2761 h; 1.15 x 15.93 0.2772 h
+    t_chk at which the upper bound reaches the ST11 bound: 19.0877 s = 1.1980 x measured
+  ARM_SPACE gpu.ST11_bound                                                   0.875 x H = 9.625 h  == Executor/protocol
+  ARM_SPACE ST11_margin_hours_at_H_11_0 (measured, 1.15 x measured)          (1.138, 0.276)  == Executor/protocol
+  ARM_SPACE t_chk_reaching_the_ST11_bound_seconds                            19.088  == Executor/protocol
+  ARM_SPACE compute.H_rule text                                              smallest multiple of 0.5 h with upper <= 0.875 x H, also with t_chk = 1.15 x 15.93 s (revision item 5): 8.487 / 0.875 = 9.699 -> 10.0; with t_chk 18.32 s upper 9.348 h / 0.875 = 10.683 -> 11.0; H = 11.0 h (Owner limit 12 h)  == Executor/protocol
+  ARM_SPACE compute.upper_rule numbers                                       ['3', '3', '2', '3', '6.2', '1', '0', '0.50', '3', '180', '60', '150', '50', '300', '100', '30', '3']  == Executor/protocol
+  protocol 13 H paragraph (own values, margin with 1.15 x measured)          True  == Executor/protocol
+  protocol header 待决字段: H, ST7, ST11                                         True  == Executor/protocol
+  protocol 11.2 ST7 / ST11                                                   True  == Executor/protocol
+  protocol 15 row 1                                                          True  == Executor/protocol
+  protocol 15 item 5                                                         True  == Executor/protocol
+  ARM_SPACE stop_codes.ST7                                                   cumulative GPU time > H = 11.0 h  == Executor/protocol
+  ARM_SPACE stop_codes.ST11                                                  preflight estimate > 0.875 x H = 9.625 h  == Executor/protocol
+
+== A6. Z every 3 steps (sensitivity), segment T, disk
+    Z with 10 checks per seed: n_chk 1320; upper 8.5795 h; 1.15 x measured 9.4558 h; 1.15 x 15.93 9.4547 h; all <= 9.625: True
+  protocol 13 Z sensitivity sentence (1.15 x measured)                       True  == Executor/protocol
+    segment T terms (own, from protocol 12 segment T: checks at 6 and 12): {"load": 5, "F": 84, "A": 24, "chk": 16, "save": 3, "reload": 7, "ev": 3, "rag_dev": 1, "test": 1} -> 0.3800 h
+  segment T hours (3 d.p.) vs ARM_SPACE compute.trial_hours                  0.38  == Executor/protocol
+  protocol 13 segment T sentence                                             True  == Executor/protocol
+    disk: 25 checkpoints x 6.88 GB = 172.0 GB; x 1.2 = 206.40 -> 250 GB; v1b checkpoint bytes 6882431195 = 6.882 GB
+  ARM_SPACE compute.disk                                                     (25, 6.88, 172.0, 250)  == Executor/protocol
+  protocol 13 disk sentence                                                  True  == Executor/protocol
+
+== A7. audit/e2_compute_estimate_rev_stdout.txt (Executor) vs my values
+  constant t_F (6 d.p.)                                                      0.207503  == Executor stdout
+  constant t_A (6 d.p.)                                                      0.348973  == Executor stdout
+  constant t_chk (6 d.p.)                                                    15.932718  == Executor stdout
+  constant t_ev (6 d.p.)                                                     122.333784  == Executor stdout
+  constant t_load (6 d.p.)                                                   5.523347  == Executor stdout
+  constant t_save (6 d.p.)                                                   18.908478  == Executor stdout
+  constant t_reload (6 d.p.)                                                 20.585729  == Executor stdout
+  constant G (6 d.p.)                                                        689.561787  == Executor stdout
+  kappa (6 d.p.)                                                             2.759685  == Executor stdout
+  run line F-stage1 (upper steps, checks | expected steps, checks)           (180, 60, 78, 17)  == Executor stdout
+  run line A-stage1 (upper steps, checks | expected steps, checks)           (180, 60, 60, 11)  == Executor stdout
+  run line F-seq (upper steps, checks | expected steps, checks)              (150, 50, 54, 18)  == Executor stdout
+  run line F-rep4 (upper steps, checks | expected steps, checks)             (300, 100, 126, 42)  == Executor stdout
+  run line F-rep1 (upper steps, checks | expected steps, checks)             (180, 60, 63, 21)  == Executor stdout
+  run line A-seq (upper steps, checks | expected steps, checks)              (150, 50, 42, 14)  == Executor stdout
+  run line F-cons (upper steps, checks | expected steps, checks)             (150, 50, 78, 26)  == Executor stdout
+  upper-bound counts                                                         {'A': 990, 'F': 2970, 'G': 1, 'chk': 1299, 'ev': 22, 'load': 14, 'rag_dev': 1, 'rag_test': 1, 'reload': 39, 'save': 21, 'test': 22}  == Executor stdout
+  expected counts                                                            {'A': 306, 'F': 1287, 'G': 1, 'chk': 456, 'ev': 22, 'load': 14, 'rag_dev': 1, 'rag_test': 1, 'reload': 39, 'save': 21, 'test': 22}  == Executor stdout
+  segment line 1 (upper, expected)                                           (0.321, 0.321)  == Executor stdout
+  segment line 1 upper terms                                                 {'G': 1, 'ev': 1, 'load': 1, 'rag_dev': 1}  == Executor stdout
+  segment line 2 (upper, expected)                                           (1.012, 0.424)  == Executor stdout
+  segment line 2 upper terms                                                 {'F': 630, 'chk': 189, 'ev': 3, 'load': 3, 'reload': 3, 'save': 3}  == Executor stdout
+  segment line 3 (upper, expected)                                           (0.825, 0.383)  == Executor stdout
+  segment line 3 upper terms                                                 {'F': 450, 'chk': 150, 'ev': 3, 'reload': 3, 'save': 3}  == Executor stdout
+  segment line 4 (upper, expected)                                           (1.514, 0.714)  == Executor stdout
+  segment line 4 upper terms                                                 {'F': 900, 'chk': 300, 'ev': 3, 'reload': 3, 'save': 3}  == Executor stdout
+  segment line 5 (upper, expected)                                           (0.963, 0.425)  == Executor stdout
+  segment line 5 upper terms                                                 {'F': 540, 'chk': 180, 'ev': 3, 'reload': 3, 'save': 3}  == Executor stdout
+  segment line 6 (upper, expected)                                           (0.825, 0.494)  == Executor stdout
+  segment line 6 upper terms                                                 {'F': 450, 'chk': 150, 'ev': 3, 'reload': 3, 'save': 3}  == Executor stdout
+  segment line 7 (upper, expected)                                           (1.823, 0.628)  == Executor stdout
+  segment line 7 upper terms                                                 {'A': 990, 'chk': 330, 'ev': 6, 'load': 9, 'reload': 3, 'save': 6}  == Executor stdout
+  segment line 8 (upper, expected)                                           (0.0, 0.0)  == Executor stdout
+  segment line 8 upper terms                                                 {}  == Executor stdout
+  segment line TEST (upper, expected)                                        (1.204, 1.204)  == Executor stdout
+  segment line TEST upper terms                                              {'load': 1, 'rag_test': 1, 'reload': 21, 'test': 22}  == Executor stdout
+  segment line total (upper, expected)                                       (8.487, 4.592)  == Executor stdout
+  share line                                                                 67.7  == Executor stdout
+  condition 1 line                                                           ('8.4866', '9.6989', '10.0')  == Executor stdout
+  condition 2 line (15.93)                                                   ('18.319500', '9.3478', '10.6832', '11.0')  == Executor stdout
+  condition 2 line (measured)                                                ('18.322626', '9.3489', '10.6845', '11.0')  == Executor stdout
+  H line                                                                     11.0  == Executor stdout
+  ST7 / ST11 line                                                            ('11.0', '9.6250')  == Executor stdout
+  margin line                                                                ('1.1384', '0.2761')  == Executor stdout
+  t_chk at the bound line                                                    ('19.0877', '1.198')  == Executor stdout
+  Z sensitivity line                                                         ('8.5795', 'True', '9.4558', 'True')  == Executor stdout
+  segment T line                                                             ({'A': 24, 'F': 84, 'chk': 16, 'ev': 3, 'load': 5, 'rag_dev': 1, 'reload': 7, 'save': 3, 'test': 1}, '0.380')  == Executor stdout
+  disk line                                                                  ('25', '6.88', '172.0', '250')  == Executor stdout
+  S_max / SB1 line F-stage1                                                  ('180', '78', '2.308')  == Executor stdout
+  S_max / SB1 line A-stage1                                                  ('180', '60', '3.000')  == Executor stdout
+  S_max / SB1 line F-seq                                                     ('150', '54', '2.778')  == Executor stdout
+  S_max / SB1 line F-rep4                                                    ('300', '126', '2.381')  == Executor stdout
+  S_max / SB1 line A-seq                                                     ('150', '42', '3.571')  == Executor stdout
+
+ITEM A RESULT: ALL EQUAL

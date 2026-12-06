@@ -1,0 +1,68 @@
+$ python -I -B metrix/e2/audit/e2_compute_estimate_rev.py   # host vm (Claude Code cloud container), CPU only, system python 3.13.18
+METRIX-E2 compute estimate after the revision (not a result). Constants: v1b preflight measured seconds
+(metrix/e1-v1b/results/preflight_record.json: preflight.measured_seconds):
+  t_F       0.207503
+  t_A       0.348973
+  t_chk     15.932718
+  t_ev      122.333784
+  t_load    5.523347
+  t_save    18.908478
+  t_reload  20.585729
+  G         689.561787
+  kappa     2.759685
+  TEST evaluation = 1.26 x t_ev; RAG evaluation = kappa x t_ev (DEV), 1.5 x kappa x t_ev (TEST)
+
+Formula (hours): E = [ G + n_load*t_load + n_reload*t_reload + n_save*t_save + n_F*t_F + n_A*t_A
+                      + n_chk*t_chk + n_ev*t_ev + n_rag_dev*kappa*t_ev + n_test*1.26*t_ev
+                      + n_rag_test*1.5*kappa*t_ev ] / 3600
+
+S_max and the SB1 steps (item 2: the limits are at least 2.3 x the SB1 steps):
+  F-stage1  S_max 180  SB1  78  ratio 2.308
+  A-stage1  S_max 180  SB1  60  ratio 3.000
+  F-seq     S_max 150  SB1  54  ratio 2.778
+  F-rep4    S_max 300  SB1 126  ratio 2.381
+  A-seq     S_max 150  SB1  42  ratio 3.571
+  F-rep1    S_max 180  (no SB1 run)
+  F-cons    S_max 150  (stage 3; no SB1 run)
+
+Per training run (upper: to S_max, a check every 3 steps from step 3; Z 30 steps, 3 checks):
+  F-stage1  stage 1  upper 180 steps,  60 checks | expected  78 steps, 17 checks  (SB1 F stage 1 reached at step 78; stage-1 rule: checks 12, 24, 36 (a >= 0.50 first at 36), then 39..78 every 3 -> 3 + 14 = 17)
+  F-seq     stage 2  upper 150 steps,  50 checks | expected  54 steps, 18 checks  (SB1 F-seq stage 2 reached at step 54; stage-2 rule: checks 3..54 every 3 -> 18)
+  F-rep4    stage 2  upper 300 steps, 100 checks | expected 126 steps, 42 checks  (SB1 F-replay (4 + 4) stage 2 reached at step 126 -> 42 checks)
+  F-rep1    stage 2  upper 180 steps,  60 checks | expected  63 steps, 21 checks  (no SB1 run; assumption: reached when it has read as many batch-2 sentences as F-seq (54 x 8 = 432; 432 / 7 = 61.7 -> next check step 63) -> 21 checks)
+  F-cons    stage 3  upper 150 steps,  50 checks | expected  78 steps, 26 checks  (no SB1 run; assumption: stage 3 takes as many steps as F stage 1 (78) -> 26 checks)
+  A-stage1  stage 1  upper 180 steps,  60 checks | expected  60 steps, 11 checks  (SB1 A stage 1 reached at step 60; stage-1 rule: checks 12, 24, 36 (a >= 0.50 first at 36), then 39..60 every 3 -> 3 + 8 = 11)
+  A-seq     stage 2  upper 150 steps,  50 checks | expected  42 steps, 14 checks  (SB1 A-seq stage 2 reached at step 42 -> 14 checks)
+
+Upper-bound counts (whole formal run incl. TEST): {"A": 990, "F": 2970, "G": 1, "chk": 1299, "ev": 22, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+Expected counts (whole formal run incl. TEST):    {"A": 306, "F": 1287, "G": 1, "chk": 456, "ev": 22, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+
+segment                                       upper (h)   expected (h)
+1 data, preflight, N, RAG                         0.321          0.321   upper terms {"G": 1, "ev": 1, "load": 1, "rag_dev": 1}
+2 F stage 1 x3 + Z x3                             1.012          0.424   upper terms {"F": 630, "chk": 189, "ev": 3, "load": 3, "reload": 3, "save": 3}
+3 F-seq x3                                        0.825          0.383   upper terms {"F": 450, "chk": 150, "ev": 3, "reload": 3, "save": 3}
+4 F-rep4 x3                                       1.514          0.714   upper terms {"F": 900, "chk": 300, "ev": 3, "reload": 3, "save": 3}
+5 F-rep1 x3                                       0.963          0.425   upper terms {"F": 540, "chk": 180, "ev": 3, "reload": 3, "save": 3}
+6 F-cons x3                                       0.825          0.494   upper terms {"F": 450, "chk": 150, "ev": 3, "reload": 3, "save": 3}
+7 A-seq x3 (A stage 1 + stage 2)                  1.823          0.628   upper terms {"A": 990, "chk": 330, "ev": 6, "load": 9, "reload": 3, "save": 6}
+8 selection freeze record                         0.000          0.000   upper terms {}
+TEST (after the Owner's approval)                 1.204          1.204   upper terms {"load": 1, "rag_test": 1, "reload": 21, "test": 22}
+total (H counts all of these)                     8.487          4.592
+share of the checks in the upper bound: 67.7%
+
+H (item 5): smallest multiple of 0.5 h with upper <= 0.875 x H, also with t_chk = 1.15 x 15.93 s
+  condition 1: upper 8.4866 h / 0.875 = 9.6989 h -> smallest H 10.0 h
+  condition 2 (t_chk = 1.15 x 15.93 = 18.319500 s): upper 9.3478 h / 0.875 = 10.6832 h -> smallest H 11.0 h
+  condition 2 (t_chk = 1.15 x 15.932718 = 18.322626 s): upper 9.3489 h / 0.875 = 10.6845 h -> smallest H 11.0 h
+  H = 11.0 h (Owner limit 12.0 h: within)
+  ST7 = 11.0 h; ST11 bound 0.875 x 11.0 = 9.6250 h
+  margin of the upper bound at the measured t_chk: 1.1384 h; at 1.15 x t_chk: 0.2761 h
+  with the other constants as measured in v1b, the upper bound reaches the ST11 bound at t_chk = 19.0877 s (1.198 x the v1b 15.9327 s)
+
+Sensitivity (information only, not used for H): Z checked every 3 steps (10 checks per seed instead of 3):
+  upper 8.5795 h (<= 9.6250: True); with 1.15 x t_chk 9.4558 h (<= 9.6250: True)
+
+GPU trial (segment T, seed 909, unchanged: checks at steps 6 and 12; not counted in H; limit 0.5 h): terms {"A": 24, "F": 84, "chk": 16, "ev": 3, "load": 5, "rag_dev": 1, "reload": 7, "save": 3, "test": 1} -> 0.380 h
+
+Disk: full FP32 checkpoints 21 formal (F stage 1, F-seq, F-rep4, F-rep1, F-cons, A stage 1, A-seq; 3 each) + 1 preflight + 3 trial = 25 x 6.88 GB = 172.0 GB; suggestion >= 250 GB (x 1.2, rounded up to 50 GB); the revision does not change the number of checkpoints
+RESULT: DONE

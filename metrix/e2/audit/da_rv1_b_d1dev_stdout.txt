@@ -1,0 +1,96 @@
+data-auditor rv1 item B (revision item 4, D1 DEV); host vm ; python 3.13.18 ; transformers 5.22.2 tokenizers 0.23.3 pyarrow 26.0.1 ; CPU only, tokenizer only, no TEST row decoded
+
+== B1. input files sha256 vs the v1b frozen manifests (git show cad9de8e:metrix/e1-v1b/...)
+  qwen_tokenizer/tokenizer.json                                                  aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  == v1b frozen
+  qwen_tokenizer/tokenizer_config.json                                           d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101  == v1b frozen
+  qwen_tokenizer/vocab.json                                                      ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  == v1b frozen
+  qwen_tokenizer/merges.txt                                                      8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  == v1b frozen
+    other files in qwen_tokenizer/ (besides .cache): []
+  anchor parquet shard_00000.parquet                                             6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22  == v1b frozen
+  parcae tokenizer.json                                                          e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77  == v1b frozen
+  eval_sets.jsonl (repository file)                                              8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155  == v1b frozen
+  eval_sets.jsonl worktree bytes == HEAD blob                                    True  == expected
+
+== B2. eval_sets.jsonl: row-prefix count only (v1 section 0 byte regex); test rows not decoded / not parsed
+    lines 1200 ; lines whose prefix does not match the regex: 0
+    rows by (domain, split): {('books', 'dev'): 100, ('books', 'test'): 200, ('c4', 'dev'): 100, ('c4', 'test'): 200, ('fineweb', 'dev'): 100, ('fineweb', 'test'): 200, ('wikitext', 'dev'): 100, ('wikitext', 'test'): 200}
+  lines whose prefix does not match                                              0  == expected
+  books     split == 'test' rows (prefix count)                                  200  == expected
+  books     test positions 125-199 (0-based, file order): rows                   75  == expected
+      books: test positions 125-199 are file lines 1125..1199 (line numbers only); dev rows 100 (lines 300..399)
+  books     split == 'dev' rows (prefix count)                                   100  == expected
+  c4        split == 'test' rows (prefix count)                                  200  == expected
+  c4        test positions 125-199 (0-based, file order): rows                   75  == expected
+      c4: test positions 125-199 are file lines 725..799 (line numbers only); dev rows 100 (lines 100..199)
+  c4        split == 'dev' rows (prefix count)                                   100  == expected
+  fineweb   split == 'test' rows (prefix count)                                  200  == expected
+  fineweb   test positions 125-199 (0-based, file order): rows                   75  == expected
+      fineweb: test positions 125-199 are file lines 525..599 (line numbers only); dev rows 100 (lines 0..99)
+  fineweb   split == 'dev' rows (prefix count)                                   100  == expected
+  wikitext  split == 'test' rows (prefix count)                                  200  == expected
+  wikitext  test positions 125-199 (0-based, file order): rows                   75  == expected
+      wikitext: test positions 125-199 are file lines 925..999 (line numbers only); dev rows 100 (lines 200..299)
+  wikitext  split == 'dev' rows (prefix count)                                   100  == expected
+  rows with a split other than dev / test                                        {}  == expected
+
+== B3. anchor text, Pilot, V1 and E2 facts regenerated (own library) vs reference hashes
+  anchor_text.jsonl canonical (512 documents)                                    2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  == v1b frozen
+  anchor documents                                                               512  == expected
+  Pilot facts canonical                                                          406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97  == v1b frozen
+  V1 facts canonical                                                             0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4  == v1b frozen
+  E2 facts canonical                                                             ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb  == E2 DATA_MANIFEST
+  E2 facts.jsonl canonical                                                       87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  == E2 DATA_MANIFEST
+    strings: Pilot 320, V1 640, E2 640 (distinct 640, distinct lowercase 640)
+  E2 strings / distinct                                                          (640, 640)  == expected
+
+== B4. v1b D1 DEV regenerated with the v1 7.2 rule (L8 with the 640 V1 strings, then L6)
+    windows 400, per domain {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}, excluded {'L8': 0, 'L6': 0}
+  canonical sha256 of the regenerated general_dev.jsonl                          e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == protocol 4.2 / v1b reference
+  v1b frozen DAMAGE_MANIFEST d1.dev.authoring.canonical_sha256 (cad9de8)         e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == protocol 4.2 / DAMAGE_MANIFEST d1.dev.reference_source
+  v1b frozen DATA_MANIFEST files.general_dev.jsonl.reference_canonical_sha256    e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == protocol 4.2
+  windows per domain                                                             {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}  == expected
+  excluded (L8 V1 strings, L6)                                                   {'L8': 0, 'L6': 0}  == expected
+  ids per window, mean (3 d.p.) vs v1b frozen authoring value                    248.893  == v1b frozen
+    record keys ['doc_id', 'domain', 'ids', 'text'] ; windows <= 256 ids: True
+  protocol 4.2 / v1 record format {domain, doc_id, ids, text}                    ['doc_id', 'domain', 'ids', 'text']  == expected
+
+== B5. E2 leakage on the D1 DEV: L8 with the 640 E2 strings, L6 with the 512 anchor texts
+  L8 (E2 strings) units hit, find-based implementation                           0  == expected
+  L8 (E2 strings) units hit, regex implementation                                0  == expected
+    (info) plain case-insensitive substring occurrences of E2 strings in the 400 windows (no word boundary): 1
+  L8 with the 640 V1 strings (v1b rule; 0 by construction)                       0  == expected
+    (info) L8 with the 320 Pilot strings: 0
+  L6 distinct shared word 13-grams (str.split, case-sensitive)                   0  == expected
+  L6 windows with a shared 13-gram                                               0  == expected
+    (info) lowercase word 13-grams shared: 0; anchor word 13-grams: 44255
+    (report only, v1 L6) shared Qwen token-id 13-grams: 0
+
+== B6. comparison with the Executor stdout, protocol 3 / 4.2 and the manifests (staged tree)
+  Executor stdout: regenerated canonical sha256                                  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == mine
+  Executor stdout: rows parsed / kept / excluded                                 (400, {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}, {})  == mine (excluded {} = none)
+  Executor stdout: E2 facts canonical                                            ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb  == mine
+  Executor stdout: E2 strings (distinct)                                         ('640', '640')  == mine
+  Executor stdout: L8 (E2 strings)                                               0  == mine
+  Executor stdout: L6                                                            0  == mine
+  Executor stdout: report-only token-id 13-grams                                 0  == mine
+  Executor stdout: L8 with the V1 strings                                        0  == mine
+  Executor stdout: input anchor_parquet sha256                                   6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22  == mine
+  Executor stdout: input eval_sets sha256                                        8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155  == mine
+  Executor stdout: input parcae_tokenizer sha256                                 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77  == mine
+  protocol 3 L6 row: D1 DEV 0                                                    True  == mine
+  protocol 3 L8 row: D1 DEV 0 with the 640 E2 strings                            True  == mine
+  protocol 4.2 D1 DEV row: reference hash                                        True  == mine
+  protocol 4.2 D1 DEV row: 100 per domain, 400                                   True  == mine
+  protocol 4.2 D1 DEV row: revision check (hash e8350160…, excluded 0, L8 0, L6 0) True  == mine
+  protocol 4.2 D1 TEST row: rows 125-199, 75 per domain, 300                     True  == mine (prefix count)
+  protocol 2.4 general_dev reference                                             True  == mine
+  SPLIT_MANIFEST L6_anchor_ngram.authoring_dev.D1                                0  == mine
+  SPLIT_MANIFEST L8_fictional_strings_in_damage_sets.authoring_dev.D1            0  == mine
+  DAMAGE_MANIFEST d1.dev.reference_canonical_sha256                              e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == mine
+  DAMAGE_MANIFEST d1.dev (per_domain, windows)                                   (100, 400)  == mine
+  DAMAGE_MANIFEST d1.dev.revision_check (reproduced, excluded, L8_E2_strings, L6) (True, 0, 0, 0)  == mine
+  DAMAGE_MANIFEST d1.test (pool_positions, per_domain, windows)                  ([125, 199], 75, 300)  == mine (prefix count)
+  DAMAGE_MANIFEST d1.rows_per_domain_authoring                                   {'dev': 100, 'test': 200}  == mine (prefix count)
+  DATA_MANIFEST files.general_dev.jsonl.reference_canonical_sha256               e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == mine
+
+ITEM B RESULT: ALL EQUAL

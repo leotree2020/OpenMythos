@@ -1,0 +1,171 @@
+data-auditor rv2 item D' (round-1 corrections); round-1 tree 237cdcf21fd829cad58510fe264714ba5c1da97a ; round-2 tree 86368d6411847f83fd5581125509c2b7e74390c3
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+
+== D'0. identity of the reviewed tree
+  index entries (mode, blob, path) == git ls-tree -r of the round-2 tree                 True  == expected
+  worktree == index under metrix/e2 (git diff --quiet; 0 = no difference)                0  == expected
+  files differing between the two trees (git diff --name-status):
+    M	metrix/e2/ARM_SPACE.json
+    M	metrix/e2/DATA_MANIFEST.json
+    A	metrix/e2/audit/da_rv1_a_compute.py
+    A	metrix/e2/audit/da_rv1_a_compute_stdout.txt
+    A	metrix/e2/audit/da_rv1_b_d1dev.py
+    A	metrix/e2/audit/da_rv1_b_d1dev_stdout.txt
+    A	metrix/e2/audit/da_rv1_c_smax_sb1.py
+    A	metrix/e2/audit/da_rv1_c_smax_sb1_stdout.txt
+    A	metrix/e2/audit/da_rv1_d_json.py
+    A	metrix/e2/audit/da_rv1_d_json_stdout.txt
+    A	metrix/e2/audit/e2_revision_r2_fix.py
+    A	metrix/e2/audit/e2_revision_r2_fix_stdout.txt
+    M	metrix/e2/reports/REVISION_CHANGES.md
+    A	metrix/e2/reviews/tree-237cdcf21fd8/code-reviewer_r1.md
+    A	metrix/e2/reviews/tree-237cdcf21fd8/code-reviewer_r1_extract_stdout.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/code-reviewer_r1_invocation.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/code-reviewer_r1_prompt_check.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/data-auditor_r1.md
+    A	metrix/e2/reviews/tree-237cdcf21fd8/data-auditor_r1_extract_stdout.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/data-auditor_r1_invocation.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/data-auditor_r1_prompt_check.txt
+    A	metrix/e2/reviews/tree-237cdcf21fd8/extract_final.py
+    A	metrix/e2/reviews/tree-237cdcf21fd8/prompt_eq.py
+    A	metrix/e2/reviews/tree-237cdcf21fd8/review_input_draft_to_r1.diff
+    A	metrix/e2/reviews/tree-237cdcf21fd8/step0_tools.txt
+  modified files                                                                         ['metrix/e2/ARM_SPACE.json', 'metrix/e2/DATA_MANIFEST.json', 'metrix/e2/reports/REVISION_CHANGES.md']  == expected
+  added files are only records (my da_rv1_*, the fix script and its stdout, reviews/tree-237cdcf21fd8/) []  == expected
+  deleted / renamed / other entries                                                      []  == expected
+
+== D'1. protocol, line by line
+  protocol lines differing, round-1 tree -> round-2 tree                                 []  == expected
+  protocol bytes identical, round-1 tree -> round-2 tree                                 True  == expected
+  protocol lines differing, round-1 tree -> worktree                                     []  == expected
+  protocol bytes identical, round-1 tree -> worktree                                     True  == expected
+
+== D'2. four JSON: strict JSON, serialization, differing leaf paths, key order
+  ARM_SPACE.json       r1 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  ARM_SPACE.json       r2 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  ARM_SPACE.json       worktree bytes == round-2 tree bytes                              True  == expected
+      (info) ARM_SPACE.json: starts with '{\n "' (indent 1): True; ends with '}\n' and no blank last line: True; non-ASCII bytes present: True; backslash-u escapes present: False
+  DATA_MANIFEST.json   r1 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  DATA_MANIFEST.json   r2 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  DATA_MANIFEST.json   worktree bytes == round-2 tree bytes                              True  == expected
+      (info) DATA_MANIFEST.json: starts with '{\n "' (indent 1): True; ends with '}\n' and no blank last line: True; non-ASCII bytes present: False; backslash-u escapes present: False
+  SPLIT_MANIFEST.json  r1 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  SPLIT_MANIFEST.json  r2 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  SPLIT_MANIFEST.json  worktree bytes == round-2 tree bytes                              True  == expected
+      (info) SPLIT_MANIFEST.json: starts with '{\n "' (indent 1): True; ends with '}\n' and no blank last line: True; non-ASCII bytes present: False; backslash-u escapes present: False
+  DAMAGE_MANIFEST.json r1 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  DAMAGE_MANIFEST.json r2 strict JSON; json.dumps(indent=1, ensure_ascii=False)+'\n' == bytes (True, True)  == expected
+  DAMAGE_MANIFEST.json worktree bytes == round-2 tree bytes                              True  == expected
+      (info) DAMAGE_MANIFEST.json: starts with '{\n "' (indent 1): True; ends with '}\n' and no blank last line: True; non-ASCII bytes present: False; backslash-u escapes present: False
+  ARM_SPACE.json       node paths in document order identical (key order, list lengths)  True  == expected
+  DATA_MANIFEST.json   node paths in document order identical (key order, list lengths)  True  == expected
+  SPLIT_MANIFEST.json  node paths in document order identical (key order, list lengths)  True  == expected
+  DAMAGE_MANIFEST.json node paths in document order identical (key order, list lengths)  True  == expected
+    differing leaf: ARM_SPACE.json reported_values.8.value
+    differing leaf: DATA_MANIFEST.json files.general_test.jsonl.content
+  set of differing leaf paths (all four JSON)                                            [('ARM_SPACE.json', ('reported_values', 8, 'value')), ('DATA_MANIFEST.json', ('files', 'general_test.jsonl', 'content'))]  == the two round-1 fields
+  ARM_SPACE.json reported_values.8.value: type str in both trees                         ('str', 'str')  == expected
+  DATA_MANIFEST.json files.general_test.jsonl.content: type str in both trees            ('str', 'str')  == expected
+
+== D'3. REVISION_CHANGES.md
+  REVISION_CHANGES.md worktree == round-2 tree                                           True  == expected
+  round-1 file (parts 1 and 2) is an unchanged prefix of the round-2 file                True  == expected
+  the appended text starts with a blank line and '## 3. '                                True  == expected
+    part-3 heading: ['## 3. 第 1 轮审查之后的修正(2 处;第 2 轮审查之前;Owner 消息 B 部分第 3 项:只修 BLOCKER 与实质性 MAJOR)']
+  part 3: '### 3.n' headings / parsed entries / count in the part heading                (2, 2, [2])  == expected
+  parts 1 and 2 entry counts unchanged (### 1.n, ### 2.n)                                (51, 66)  == expected
+  3.1 DATA_MANIFEST.json files.general_test.jsonl.content: resolves to exactly one key path 1  == expected
+  3.1 old value (JSON-decoded) == round-1 tree value                                     True  == expected
+  3.1 new value (JSON-decoded) == round-2 tree value                                     True  == expected
+  3.1 old / new written with json.dumps(ensure_ascii=False) exactly                      (True, True)  == expected
+      3.1 basis: code-reviewer 第 1 轮 MAJOR 第 1 条(`reviews/tree-237cdcf21fd8/code-reviewer_r1.md`);data-auditor 第 1 轮 D 项不一致 1(`reviews/tree-237cdcf21fd8/data-auditor_r1.md`);Executor 自查同一处
+  3.2 ARM_SPACE.json reported_values.8.value: resolves to exactly one key path           1  == expected
+  3.2 old value (JSON-decoded) == round-1 tree value                                     True  == expected
+  3.2 new value (JSON-decoded) == round-2 tree value                                     True  == expected
+  3.2 old / new written with json.dumps(ensure_ascii=False) exactly                      (True, True)  == expected
+      3.2 basis: code-reviewer 第 1 轮 MAJOR 第 2 条(`reviews/tree-237cdcf21fd8/code-reviewer_r1.md`);data-auditor 第 1 轮 D 项不一致 2(`reviews/tree-237cdcf21fd8/data-auditor_r1.md`);Executor 自查同一处
+  part-3 paths == the differing leaf paths                                               [('ARM_SPACE.json', ('reported_values', 8, 'value')), ('DATA_MANIFEST.json', ('files', 'general_test.jsonl', 'content'))]  == expected
+  ARM_SPACE.json       round-1 tree + part 3, serialized == round-2 tree bytes           True  == expected
+  DATA_MANIFEST.json   round-1 tree + part 3, serialized == round-2 tree bytes           True  == expected
+  SPLIT_MANIFEST.json  round-1 tree + part 3, serialized == round-2 tree bytes           True  == expected
+  DAMAGE_MANIFEST.json round-1 tree + part 3, serialized == round-2 tree bytes           True  == expected
+    (info) ARM_SPACE.json reported_values.8.value: draft value == round-1 value: True
+    (info) DATA_MANIFEST.json files.general_test.jsonl.content: draft value == round-1 value: True
+  Executor fix stdout names the same two fields (read as text only)                      [('ARM_SPACE.json', 'reported_values.8.value'), ('DATA_MANIFEST.json', 'files.general_test.jsonl.content')]  == expected
+
+== D'4. DATA_MANIFEST files.general_test.jsonl.content vs protocol 4.2 / ST10 and DAMAGE_MANIFEST d1.test
+    value: 'D1 TEST windows: per domain all test-split rows at positions 125-199, all used, 75 per domain, 300 (DAMAGE_MANIFEST.json d1.test; revision item 4)'
+  positions in the value == DAMAGE d1.test.pool_positions                                [(125, 199)]  == expected
+  (per domain, total) in the value == DAMAGE d1.test (per_domain, windows)               [(75, 300)]  == expected
+  DAMAGE d1.test arithmetic: 199 - 125 + 1 == per_domain; len(domains) x per_domain == windows (True, True)  == expected
+  value says all rows used / test split / file DAMAGE d1.test / revision item 4          (True, True, True, True)  == expected
+  DAMAGE d1.test.rule says the same (positions 125-199, all used, revision item 4)       (True, True, True, True)  == expected
+  protocol 4.2: rows 125-199, all used, 75 per domain / 300, revision item 4             (True, True, True, True)  == expected
+  protocol 11.2 ST10: a domain with a window count other than 75; rows 125-199 vs v1b TEST (True, True)  == expected
+  DATA files.general_test.jsonl.status unchanged                                         TEST; protocol 12 step 10  == expected
+  my round-1 row-prefix count (da_rv1_b_d1dev_stdout.txt; eval_sets.jsonl not reopened)  [('books', '75'), ('c4', '75'), ('fineweb', '75'), ('wikitext', '75')]  == expected
+  the round-1 eval_sets.jsonl sha256 is the v1b frozen value (from the same stdout)      True  == expected
+
+== D'5. ARM_SPACE reported_values.8.value vs protocol 10.2 / 10.3 / 10.8 / 11 / 14 and ARM_SPACE.metrics
+    value: 'TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status'
+    file : 'metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/'
+  protocol 10.2 a: X in {F-rep4, F-rep1, A-seq}, R, batch-1 120 facts                    (True, True)  == expected
+  protocol 10.2 b: F-cons Acq2 vs F-seq, batch-2 120 facts                               (True, True)  == expected
+  protocol 10.2: 98.75%, per-seed Δ_s, words; statuses NOT_REACHED / MATCH_FAILED        (True, True, True, True, True)  == expected
+  protocol 10.2: F-cons R report only (R(F-cons), R(F-cons) − R(F-seq), 95%) with the fixed sentence (True, True, True)  == expected
+  protocol 10.3: matching only for F-rep4, F-rep1, A-seq; F-cons not matched (comparison b) (True, True, True)  == expected
+  protocol 10.8: fixed RAG sentence == ARM_SPACE metrics.rag_comparison.fixed_sentence   True  == expected
+  protocol 14: the report list is ARM_SPACE.json: reported_values                        True  == expected
+  ARM_SPACE metrics.primary_family.comparisons (name, metric)                            [('F-rep4 - F-seq', 'R', 'the 120 batch-1 facts'), ('F-rep1 - F-seq', 'R', 'the 120 batch-1 facts'), ('A-seq - F-seq', 'R', 'the 120 batch-1 facts'), ('F-cons - F-seq', 'Acq2', 'the 120 batch-2 facts')]  == expected
+  ARM_SPACE metrics.matching.arms                                                        ['F-rep4', 'F-rep1', 'A-seq']  == expected
+  TEST item names: 10.1 R and rho                                                        True  == expected
+  TEST item names: 10.2 a: F-rep4, F-rep1, A-seq - F-seq on R, batch 1                   True  == expected
+  TEST item names: 10.2 b: F-cons - F-seq on Acq2, batch 2                               True  == expected
+  TEST item names: 10.2 98.75% intervals, per-seed deltas, words / statuses              True  == expected
+  TEST item names: 10.3 matching for a only                                              True  == expected
+  TEST item names: 10.2 F-cons R report only with the fixed sentence                     True  == expected
+  TEST item names: 10.4 secondary damage                                                 True  == expected
+  TEST item names: 10.5 cost                                                             True  == expected
+  TEST item names: 10.6 interference                                                     True  == expected
+  TEST item names: 10.7 F-rep1 groups                                                    True  == expected
+  TEST item names: 10.8 RAG comparison with the fixed sentence                           True  == expected
+  TEST item names: 11.1 T1, T3                                                           True  == expected
+  TEST item names: 11.3 final status                                                     True  == expected
+  TEST item names: v1b 14 per-unit: per-model per-fact Score                             True  == expected
+  TEST item names: v1b 14 per-unit: per-window NLL                                       True  == expected
+  TEST item names: v1b 14 per-unit: per-item D2 letter scores                            True  == expected
+  TEST item: round-1 phrase 'F-cons Acq2 secondary' absent; 'secondary' only in 'secondary damage' (False, ['secondary damage'])  == expected
+  TEST item does not put F-cons under matching                                           False  == expected
+  TEST item lists 3 comparisons in a and 1 in b (= the 4 of protocol 10.2 title '4 个')   (3, 1, True)  == expected
+
+    TEST quantities and per-unit values required outside section 10 (protocol 8, 9, 11.1, 14; v1b 14 via 14):
+  protocol 8: RAG reported on DEV and TEST: Acq1, Acq2, unread accuracy                  True  == expected
+  ARM_SPACE references.RAG.reported                                                      Acq1, Acq2, unread accuracy on DEV and TEST  == expected
+  protocol 9: RAG on TEST-QA; N also TRAIN closed-book at TEST                           (True, True)  == expected
+  protocol 14: per-unit values include RAG per-fact Score and retrieval results (4 library indices per question) True  == expected
+  protocol 11.1 T3 includes Acc_CB(N) on TEST                                            True  == expected
+  v1b 14 (followed by E2 14): per-unit values = each model's per-fact Score, CB, EM, AllCorrect, ... True  == expected
+      (info) v1b TARGET_SPACE TEST item starts: 'TEST: per model per-fact Score, EM, AllCorrect (N also CB), per-window NLL and per-item D2 letter scores of N '
+      (info) E2 DEV items: [3] 'N on DEV: Acq1, Acq2, learned, per stratum, unread, Acc_CB, per-fact Score and CB, per-window NLL, D1 levels, per-item letter scores, Acc_D2, Acc_c; PN decision' ; [4] 'RAG on DEV: Acq1, Acq2, unread; per-question retrieved library indices; per-fact Score'
+      TEST-side items searched: [7, 8]
+  TEST item names: RAG on TEST: unread accuracy (protocol 8; ARM_SPACE references.RAG.reported; DEV item [4] names it) (False, True)  MISMATCH; required (named in a TEST item; named on the DEV side): (True, True)
+  TEST item names: RAG on TEST: per-question retrieved library indices (protocol 14; DEV item [4] names them) (False, True)  MISMATCH; required (named in a TEST item; named on the DEV side): (True, True)
+  TEST item names: N on TEST: per-fact CB (v1b 14 per-unit 'CB'; input of T3 Acc_CB(N); DEV item [3] and the v1b TEST item name it) (False, True)  MISMATCH; required (named in a TEST item; named on the DEV side): (True, True)
+      (info, outside the two fields) protocol 9 / 12 step 11 V1-I35 memory pre-check named in a reported_values item: [] ; in protocol 9: True ; v1b TARGET_SPACE st10 item names it: True
+      (info) the parts of the TEST item that do not name these three were in the draft too: True
+
+== D'6. round-1 scan rerun (patterns unchanged) on the round-2 tree, then an extended scan
+      SPLIT_MANIFEST.json candidates.rule: E2 DEV / TEST pool: ...on candidates (v1 2.5), unchanged; CANDIDATE_SEED 20261129; pool = answers of the other facts with the same relation, st...
+  JSON strings that contradict the revised protocol (round-1 scan, rerun)                []  == protocol
+  hits of round 1 that are gone now == the two corrected fields                          [('ARM_SPACE.json', 'reported_values.8.value'), ('DATA_MANIFEST.json', 'files.general_test.jsonl.content')]  == expected
+  hits that are new in round 2                                                           []  == expected
+
+    extended scan (report; '!' = conflict):
+      DATA_MANIFEST.json files.general_dev.jsonl.content: '100 per domain' ...ws = the v1b D1 DEV (DAMAGE_MANIFEST.json d1.dev; 100 per domain, 400)...
+      DATA_MANIFEST.json files.general_test.jsonl.content: '75 per domain' ...l test-split rows at positions 125-199, all used, 75 per domain, 300 (DAMAGE_MANIFEST.json d1...
+      DAMAGE_MANIFEST.json d1.scale_reason: '100 per domain' ...D1 DEV reuses the v1b 400 windows (100 per domain); only 75 never-used test row...
+      DAMAGE_MANIFEST.json d1.scale_reason: '75 never-used test rows per domain' ...reuses the v1b 400 windows (100 per domain); only 75 never-used test rows per domain remain, all used for D1 TEST ...
+      DAMAGE_MANIFEST.json d1.scale_reason: '100 per domain' ... per domain remain, all used for D1 TEST (v1b had 100 per domain)...
+  extended scan conflicts                                                                []  == protocol
+
+ITEM D' RESULT: MISMATCHES: TEST item names: RAG on TEST: unread accuracy (protocol 8; ARM_SPACE references.RAG.reported; DEV item [4] names it); TEST item names: RAG on TEST: per-question retrieved library indices (protocol 14; DEV item [4] names them); TEST item names: N on TEST: per-fact CB (v1b 14 per-unit 'CB'; input of T3 Acc_CB(N); DEV item [3] and the v1b TEST item name it)

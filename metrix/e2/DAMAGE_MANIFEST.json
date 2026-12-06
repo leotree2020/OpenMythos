@@ -1,8 +1,18 @@
 {
  "protocol": "metrix/e2/METRIX_E2_PROTOCOL.md",
- "version": "e2-draft",
- "status": "AWAITING_REVIEW_GATE",
- "frozen": null,
+ "version": "e2",
+ "status": "PROTOCOL_FROZEN",
+ "frozen": {
+  "approved_by": "Owner",
+  "approval_date_jst": "2026-12-06",
+  "received_utc": "2026-12-06T06:58:33Z",
+  "received_jst": "2026-12-06T15:58:33+09:00",
+  "approval_record": "metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md (issuing the message is the approval of the revision, the freeze and the implementation)",
+  "review_gate": "the one revision, part A items 1-8 of the same record (protocol section 17; reports/REVISION_CHANGES.md)",
+  "condition": "revision done and no BLOCKER after the review (code-reviewer and data-auditor, at most 2 rounds each; part B of the same record)",
+  "freeze_record": "metrix/e2/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
+  "tag": "metrix-e2-frozen, pointing to the freeze commit, pushed by the Owner"
+ },
  "origin": {
   "repository": "leotree2020/OpenMythos",
   "authoring_branch": "metrix-e2",
@@ -16,7 +26,7 @@
  "role": "secondary metrics only (protocol 10.4): point estimates and 95% intervals; no Gate D, margin or conclusion word",
  "excluded_units": {
   "pilot": "D1 DEV = the first 25 dev rows per domain (inside the v1 DEV rows); D1 TEST = test rows 0-24 per domain; no D2",
-  "v1_and_v1b_dev": "D1 DEV = all 100 dev rows per domain; D2 DEV = the 800 validation rows of metrix/e1-v1b d2_dev.jsonl (canonical sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be)",
+  "v1_and_v1b_dev": "D1 DEV = all 100 dev rows per domain: reused as the E2 D1 DEV (not excluded, not redrawn; DEV may be reused, TEST may not; revision item 4); D2 DEV = the 800 validation rows of metrix/e1-v1b d2_dev.jsonl (canonical sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be): excluded from the E2 D2 DEV",
   "v1_test": "never generated (the v1 run ended at its selection freeze record)",
   "v1b_test": {
    "general_test.jsonl_sha256": "cbbc5b567f8b22be89adfcffb4187808bffa54feeb8a5553978dceca2061d2f5",
@@ -39,30 +49,34 @@
    "test": 200
   },
   "free_rows_per_domain": {
-   "dev": 0,
-   "test": "75 (positions 125-199) if v1b TEST excluded no window; fewer if it did (checked at step 10)"
+   "dev": "0 (the E2 D1 DEV reuses the v1b D1 DEV)",
+   "test": "75 (positions 125-199); disjointness from the v1b TEST rows checked at step 10 (ST10)"
   },
   "dev": {
-   "pool_positions": [
-    165,
-    199
-   ],
-   "pool_rows_per_domain": 35,
-   "per_domain": 30,
-   "rule": "per domain the test-split rows at positions 165-199 in file order; window as v1 (first at most 256 ids of the protocol tokenizer); exclude units triggering L8 (E2 strings), then L6, then windows whose ids equal those of a V1 DEV window; take the first 30 per domain; fewer than 30 -> ST1",
-   "decoded": "at protocol 12 step 1 only (not in the authoring round)",
-   "reference_canonical_sha256": null
+   "rule": "the v1b D1 DEV, unchanged (the same rows, windows and reference hash; not redrawn; revision item 4): per domain all 100 rows with split == 'dev' in file order; window as v1; exclude units triggering L8 with the V1 strings, then L6 (v1 7.2); generated at protocol 12 step 1, its canonical sha256 must equal the reference (ST12); then the E2 L6 and L8 (the 640 E2 strings) DEV parts (ST1)",
+   "per_domain": 100,
+   "windows": 400,
+   "reference_canonical_sha256": "e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281",
+   "reference_source": "metrix/e1-v1b/DAMAGE_MANIFEST.json d1.dev.authoring.canonical_sha256 at the v1b freeze commit cad9de8e594c400083cabffcd99830c94b81f486",
+   "revision_check": {
+    "script": "metrix/e2/audit/e2_rev_d1dev_check.py",
+    "stdout": "metrix/e2/audit/e2_rev_d1dev_check_stdout.txt",
+    "reproduced": true,
+    "excluded": 0,
+    "L8_E2_strings": 0,
+    "L6": 0
+   }
   },
   "test": {
    "pool_positions": [
     125,
-    164
+    199
    ],
-   "pool_rows_per_domain": 40,
-   "per_domain": 30,
-   "rule": "at step 10: regenerate the v1b general_test.jsonl (v1 7.2 rules, V1 strings, anchor, V1 DEV windows) and check its sha256 (ST10); check that no E2 DEV pool position is a v1b TEST row (ST10); then per domain the test-split rows at positions 125-164 in file order; exclude v1b TEST rows, units triggering L8 (E2 strings), then L6, then windows whose ids equal those of an E2 DEV, V1 DEV or v1b TEST window; take the first 30 per domain; fewer than 30 -> ST10"
+   "per_domain": 75,
+   "windows": 300,
+   "rule": "at step 10: regenerate the v1b general_test.jsonl (v1 7.2 rules, V1 strings, anchor, V1 DEV windows) and check its sha256 (ST10); check that no E2 D1 TEST position (125-199) is a v1b TEST row (ST10); then per domain all test-split rows at positions 125-199 in file order, window as v1, all used (no exclusion, no draw; revision item 4); the E2 L6 and L8 TEST parts (protocol 3; over the limit -> ST10); a domain with a number of windows other than 75 -> ST10"
   },
-  "scale_reason": "only 75 never-used rows per domain remain; v1b had 100 per split; 30 + 30 with 10 (TEST pool) and 5 (DEV pool) rows of slack (protocol 4.2)"
+  "scale_reason": "D1 DEV reuses the v1b 400 windows (100 per domain); only 75 never-used test rows per domain remain, all used for D1 TEST (v1b had 100 per domain)"
  },
  "d2": {
   "dataset": "MMLU (cais/mmlu @ c30699e8356da336a370243923dbaf21066bb9fe; files and sha256 as v1b)",

@@ -1,0 +1,29 @@
+$ python -I -B metrix/e2/audit/e2_rev_d1dev_check.py <inputs_dir>   # host vm (Claude Code cloud container), CPU only; venv from metrix/e1-v1b/requirements.lock; output saved 2026-12-06T07:04:38Z (HF unauthenticated-request warning line on stderr omitted)
+METRIX-E2 revision check of the D1 DEV (not a result). python 3.13.18
+v1b freeze commit: cad9de8e594c400083cabffcd99830c94b81f486
+  input anchor_parquet             sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = v1b frozen value
+  input eval_sets                  sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155 = v1b frozen value
+  input parcae_tokenizer           sha256 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = v1b frozen value
+  input qwen:merges.txt            sha256 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = v1b frozen value
+  input qwen:tokenizer.json        sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = v1b frozen value
+  input qwen:tokenizer_config.json sha256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = v1b frozen value
+  input qwen:vocab.json            sha256 ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = v1b frozen value
+  d2 parquets                    not downloaded, not opened
+anchor texts (512), Pilot facts, V1 facts: equal to the v1b reference hashes
+
+1. v1b D1 DEV regenerated with the v1b rules (v1 7.2; L8 with the 640 V1 strings, L6)
+   rows parsed 400, kept {"books": 100, "c4": 100, "fineweb": 100, "wikitext": 100}, excluded {}
+   canonical sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281
+   v1b reference    e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  -> EQUAL
+   windows per domain {"books": 100, "c4": 100, "fineweb": 100, "wikitext": 100}; total 400
+
+2. E2 facts (DATA_SEED 20261206, prefix E2, accepted set pre-seeded with the Pilot and V1 strings)
+   facts canonical ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb -> EQUAL
+   facts.jsonl     87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84 -> EQUAL
+   E2 strings 640 (distinct 640)
+
+3. E2 leakage checks on the D1 DEV (protocol 3: L8 with the 640 E2 strings; L6 with the 512 anchor texts)
+   L8 (E2 strings) units hit: 0  detail {"units": 400, "units_hit": []}
+   L6 shared word 13-grams:  0  detail {"examples": [], "report_only_token_id_ngrams": 0, "units": 400}
+   L8 with the V1 strings (reference, v1b step 1 record: 0): 0
+RESULT: D1 DEV = v1b D1 DEV reproduced; L8(E2) 0, L6 0
