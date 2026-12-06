@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes metrix/e2/PROTOCOL_FROZEN (Owner message tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md, part B item 3:
-"之后单独提交 metrix/e2/PROTOCOL_FROZEN") from git objects only: the freeze commit's metadata; the byte sha256 of the
+"之后单独提交 metrix/e2/PROTOCOL_FROZEN"; after stop point 1: tasks/E2_STOP1_RULING_OWNER_MESSAGE.md, part B item 3:
+"批准原文所在文件写原消息与本消息两个文件") from git objects only: the freeze commit's metadata; the byte sha256 of the
 protocol and the four JSON files read with `git cat-file` at the freeze commit; the byte sha256 of the five v1b files
 at the v1b freeze commit and of the v1 protocol at the v1 freeze commit (checked against the E2 DATA_MANIFEST.json
 reused_frozen_files); H and the primary family read from ARM_SPACE.json at the freeze commit; every data / input hash
@@ -10,8 +11,8 @@ Run from the repository root:
   python3 -I metrix/e2/reports/freeze/make_protocol_frozen.py <freeze commit> <output path> <review summary file>
 
 The review summary file holds the lines of the "依据" part about the reviews (written after the reviews, by hand).
-The layout is the one metrix/e2/src/metrix_e2/frozen.py parses (version line, freeze-commit row, H row, files section,
-data section with four-column rows).
+The layout is the one metrix/e2/src/metrix_e2/frozen_e2.py parses (version line, freeze-commit row, files section with
+three hash blocks, data section with four-column rows).
 """
 import hashlib
 import json
@@ -27,6 +28,9 @@ V1B_FIVE = ["METRIX_E1V1B_PROTOCOL.md", "DATA_MANIFEST.json", "SPLIT_MANIFEST.js
             "TARGET_SPACE.json"]
 V1_PROTOCOL = "metrix/e1-v1/METRIX_E1V1_PROTOCOL.md"
 RECORD = E2 + "tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md"
+RECORD2 = E2 + "tasks/E2_STOP1_RULING_OWNER_MESSAGE.md"
+for _r in (RECORD, RECORD2):
+    assert os.path.isfile(_r), _r
 
 
 def git(*a):
@@ -152,7 +156,7 @@ lines = [
     "",
     "本文件中的路径都相对仓库根目录。",
     "",
-    f"Owner 批准 E2 协议的修订(唯一一次)、冻结与实现,2026-12-06(JST;发出消息即批准)。收到 Owner 消息的时间:2026-12-06 06:58:33 UTC(2026-12-06 15:58:33 JST)。原文:`{RECORD}`(A 部分第 1–8 项为修订,B 部分为审查与冻结,C 部分为实现)。冻结的条件(同一记录 B 部分):修订完成,code-reviewer 与 data-auditor 各最多 2 轮审查之后没有 BLOCKER;审查结论见“依据”。下面的冻结提交即第 2 轮审查过的树加第 2 轮的审查记录。",
+    f"Owner 批准 E2 协议的修订(唯一一次)、冻结与实现,2026-12-06(JST;发出消息即批准)。收到 Owner 消息的时间:2026-12-06 06:58:33 UTC(2026-12-06 15:58:33 JST)。原文:`{RECORD}`(A 部分第 1–8 项为修订,B 部分为审查与冻结,C 部分为实现)。该记录的冻结条件(第 2 轮审查之后没有 BLOCKER)没有满足(停点 1,协议第 17 节)。Owner 批准停点 1 的裁决、补充修订、冻结与实现,2026-12-06(JST;发出消息即批准)。收到 Owner 消息的时间:2026-12-06 07:45:42 UTC(2026-12-06 16:45:42 JST)。原文:`{RECORD2}`(A 部分第 1–3 项为补充修订,B 部分为审查与冻结,C 部分为完成)。冻结的条件(后一记录 B 部分第 1–3 项):补充修订完成,其后的审查(data-auditor 与 code-reviewer 各 1 轮;结论有 BLOCKER 而它只是协议与 JSON 之间的同步遗漏、报告清单缺项、文字与数字不一致时,修正后由提出它的一方确认 1 轮并通过)之后没有 BLOCKER;审查结论见“依据”。这一轮 data-auditor 的结论为 BLOCK(报告清单缺项 2 条),按后一记录 B 部分第 2 项修正后由 data-auditor 确认 1 轮。下面的冻结提交即修正后经确认的树加审查记录(这一轮与确认轮)。批准原文所在文件:上述两个文件。",
     "",
     "## 冻结提交",
     "",
@@ -165,7 +169,7 @@ lines = [
     f"| 提交说明首行 | {subject} |",
     "| 标签 | `metrix-e2-frozen`,指向冻结提交(由 Owner 推送;Executor 不创建、不推送标签) |",
     "| 仓库 / 分支 | `leotree2020/OpenMythos` / `metrix-e2` |",
-    "| 内容 | 修订(唯一一次)A 部分第 1–8 项;第 1 轮审查之后的两处 JSON 修正(`metrix/e2/reports/REVISION_CHANGES.md` 第 3 部分);协议状态 PROTOCOL_FROZEN;四个 JSON 的 version、status、frozen;审查记录 |",
+    "| 内容 | 修订(唯一一次)A 部分第 1–8 项(前一记录);第 1 轮审查之后的两处 JSON 修正(`metrix/e2/reports/REVISION_CHANGES.md` 第 3 部分);停点 1 之后的补充修订 A 部分第 1–3 项(后一记录;`metrix/e2/reports/REVISION_CHANGES.md` 第 4 部分);补充修订之后的审查(data-auditor 第 3 轮)的 BLOCK 的修正(报告清单缺项:`ARM_SPACE.json` `reported_values` 的字段与实验记录一项;第 17 节一行;`metrix/e2/reports/REVISION_CHANGES.md` 第 5 部分);协议状态 PROTOCOL_FROZEN;四个 JSON 的 version、status、frozen;这一轮与确认轮的审查记录 |",
     "",
     "## 冻结提交下的协议文件与 JSON(文件字节的 SHA-256)",
     "",
@@ -231,12 +235,13 @@ lines = [
     "",
     "## 冻结之后",
     "",
-    "协议文件与四个 JSON 不得再改;任何改动须开新版本,并记录原因与时间。实现按同一记录 C 部分进行(批准原文入库为 `metrix/e2/approvals/01_implementation_task_order.md`);执行 E2 的各步仍须协议第 16 节的批准入库。",
+    f"协议文件与四个 JSON 不得再改;任何改动须开新版本,并记录原因与时间。实现按 `{RECORD}` C 部分与 `{RECORD2}` B 部分第 4 项进行(批准原文入库为 `metrix/e2/approvals/01_implementation_task_order.md`,两行 ===== 之间为两个消息的全文);执行 E2 的各步仍须协议第 16 节的批准入库。",
     "",
     "## 依据",
     "",
-    f"- 指令:`{RECORD}`(A、B 部分)。",
-    "- 逐处被替换的原句与替换后的条文:`metrix/e2/reports/REVISION_CHANGES.md`(第 1、2 部分由 `metrix/e2/audit/e2_revision_apply.py` 生成;第 3 部分由 `metrix/e2/audit/e2_revision_r2_fix.py` 追加,stdout `metrix/e2/audit/e2_revision_r2_fix_stdout.txt`)。",
+    f"- 指令:`{RECORD}`(A、B 部分)与 `{RECORD2}`(A、B 部分)。",
+    "- 逐处被替换的原句与替换后的条文:`metrix/e2/reports/REVISION_CHANGES.md`(第 1、2 部分由 `metrix/e2/audit/e2_revision_apply.py` 生成;第 3 部分由 `metrix/e2/audit/e2_revision_r2_fix.py` 追加,stdout `metrix/e2/audit/e2_revision_r2_fix_stdout.txt`;第 4 部分(补充修订)由 `metrix/e2/audit/e2_supplementary_revision.py` 追加,stdout `metrix/e2/audit/e2_supplementary_revision_stdout.txt`;第 5 部分(data-auditor 第 3 轮 BLOCK 的修正)由 `metrix/e2/audit/e2_b2_fix.py` 追加,stdout `metrix/e2/audit/e2_b2_fix_stdout.txt`)。",
+    "- 停点 1:`metrix/e2/reports/STOP_POINT_1_REPORT.md`;第 2 轮审查原文 `metrix/e2/reviews/tree-86368d641184/`。",
 ] + review_lines + [
     "- 本文件由 `metrix/e2/reports/freeze/make_protocol_frozen.py` 从 git 对象生成(随本文件提交入库;stdout `metrix/e2/reports/freeze/make_protocol_frozen_stdout.txt`)。",
     "",
