@@ -1,0 +1,100 @@
+{
+ "protocol": "metrix/e2/METRIX_E2_PROTOCOL.md",
+ "version": "e2-draft",
+ "status": "AWAITING_REVIEW_GATE",
+ "frozen": null,
+ "origin": {
+  "repository": "leotree2020/OpenMythos",
+  "authoring_branch": "metrix-e2",
+  "start_commit": "2ccc2d49093b66a101b84707f2984218632b75b5",
+  "task_order": "metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md (Owner approval 2026-12-06 14:08 JST)"
+ },
+ "reused_frozen_files": {
+  "definitions": "D1, D2, D2c definitions, the D1 source file and its sha256, the parcae decoding tokenizer, the window rule, the MMLU repository, revision, file sha256 and row counts, the D2 prompt and letter scoring: metrix/e1-v1b/DAMAGE_MANIFEST.json and v1b protocol 7.1 at the v1b freeze commit, unchanged",
+  "v1b_freeze_commit": "cad9de8e594c400083cabffcd99830c94b81f486"
+ },
+ "role": "secondary metrics only (protocol 10.4): point estimates and 95% intervals; no Gate D, margin or conclusion word",
+ "excluded_units": {
+  "pilot": "D1 DEV = the first 25 dev rows per domain (inside the v1 DEV rows); D1 TEST = test rows 0-24 per domain; no D2",
+  "v1_and_v1b_dev": "D1 DEV = all 100 dev rows per domain; D2 DEV = the 800 validation rows of metrix/e1-v1b d2_dev.jsonl (canonical sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be)",
+  "v1_test": "never generated (the v1 run ended at its selection freeze record)",
+  "v1b_test": {
+   "general_test.jsonl_sha256": "cbbc5b567f8b22be89adfcffb4187808bffa54feeb8a5553978dceca2061d2f5",
+   "d2_test.jsonl_sha256": "d55fae41f9c544fc60fb593a99538b46b8d95da18daab855735b9e1f8a4841d5",
+   "source": "metrix/e1-v1b/results/st10_record.json files",
+   "rows": "identified only at protocol 12 step 10 by regenerating both files with the v1 7.2 rules and checking these sha256 (ST10 on a mismatch); not read in the authoring round"
+  },
+  "position": "the 0-based number of a row among the rows of its domain and split in eval_sets.jsonl file order, taken from the row prefix only"
+ },
+ "d1": {
+  "source": "eval_sets.jsonl of the v1b manifest (sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155)",
+  "domains": [
+   "books",
+   "c4",
+   "fineweb",
+   "wikitext"
+  ],
+  "rows_per_domain_authoring": {
+   "dev": 100,
+   "test": 200
+  },
+  "free_rows_per_domain": {
+   "dev": 0,
+   "test": "75 (positions 125-199) if v1b TEST excluded no window; fewer if it did (checked at step 10)"
+  },
+  "dev": {
+   "pool_positions": [
+    165,
+    199
+   ],
+   "pool_rows_per_domain": 35,
+   "per_domain": 30,
+   "rule": "per domain the test-split rows at positions 165-199 in file order; window as v1 (first at most 256 ids of the protocol tokenizer); exclude units triggering L8 (E2 strings), then L6, then windows whose ids equal those of a V1 DEV window; take the first 30 per domain; fewer than 30 -> ST1",
+   "decoded": "at protocol 12 step 1 only (not in the authoring round)",
+   "reference_canonical_sha256": null
+  },
+  "test": {
+   "pool_positions": [
+    125,
+    164
+   ],
+   "pool_rows_per_domain": 40,
+   "per_domain": 30,
+   "rule": "at step 10: regenerate the v1b general_test.jsonl (v1 7.2 rules, V1 strings, anchor, V1 DEV windows) and check its sha256 (ST10); check that no E2 DEV pool position is a v1b TEST row (ST10); then per domain the test-split rows at positions 125-164 in file order; exclude v1b TEST rows, units triggering L8 (E2 strings), then L6, then windows whose ids equal those of an E2 DEV, V1 DEV or v1b TEST window; take the first 30 per domain; fewer than 30 -> ST10"
+  },
+  "scale_reason": "only 75 never-used rows per domain remain; v1b had 100 per split; 30 + 30 with 10 (TEST pool) and 5 (DEV pool) rows of slack (protocol 4.2)"
+ },
+ "d2": {
+  "dataset": "MMLU (cais/mmlu @ c30699e8356da336a370243923dbaf21066bb9fe; files and sha256 as v1b)",
+  "dev": {
+   "source": "all/validation-00000-of-00001.parquet, 1531 rows",
+   "order": "rng_rule(20261206, 'd2:mmlu:validation:order').shuffle(list(range(1531)))",
+   "rule": "in this order skip the rows of the V1 DEV (v1b d2_dev.jsonl source_row); exclude: not exactly 4 options or answer outside A-D; L8 hit (an E2 string as a whole word); L6 hit (shares a word 13-gram with anchor_text); prompt equal to a V1 DEV prompt; take the first 700",
+   "items": 700,
+   "reference_canonical_sha256": "977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a",
+   "authoring": {
+    "validation_rows": 1531,
+    "v1_dev_rows": 800,
+    "free_rows": 731,
+    "exclusions_among_free_rows": {
+     "prompt_equal_to_v1_dev_prompt": 2
+    },
+    "eligible_after_all_exclusions": 729,
+    "e2_dev_items": 700,
+    "e2_dev_last_order_position_used": 1465,
+    "L6": 0,
+    "L8": 0
+   }
+  },
+  "test": {
+   "source": "all/test-00000-of-00001.parquet, 14042 rows (footer count, v1 record); not downloaded in the authoring round",
+   "order": "rng_rule(20261206, 'd2:mmlu:test:order').shuffle(list(range(14042)))",
+   "rule": "at step 10: regenerate the v1b d2_test.jsonl (v1 7.2 rules) and check its sha256 (ST10); in the E2 order skip its source rows; exclude the same as DEV and items whose prompt equals an E2 DEV, V1 DEV or v1b TEST prompt; take the first 700; fewer -> ST10",
+   "items": 700,
+   "free_rows_upper_bound": 13242
+  },
+  "scale_reason": "731 validation rows not used by V1 DEV; 700 leaves 31 for exclusions; TEST the same size as DEV (v1 7.2 reason); standard error of Acc_D2 about 0.019 at accuracy 0.5"
+ },
+ "d2c": "v1b protocol 7.1 D2c, unchanged (n = 700 per split)",
+ "statistics": "v1b protocol 8: D1 paired window bootstrap stratified by domain (books, c4, fineweb, wikitext order), D2 and D2c by item, seed-average per unit first, 10,000 replicates, BOOTSTRAP_SEED; 95% intervals only (protocol 10.4)"
+}
