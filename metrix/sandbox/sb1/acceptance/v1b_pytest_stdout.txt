@@ -1,0 +1,179 @@
+SANDBOX：不是证据
+SB1 acceptance item 4 (OWNER_MESSAGE.md part 三): the v1b tests under metrix/e1-v1b. Host vm (Claude Code cloud container, CPU only, 4 CPUs).
+Inputs: METRIX_INPUTS_DIR=$S/inputs (S=/tmp/claude-0/s/474807044544/scratchpad), fetched with the v1b commands
+(metrix_e1v1b.data fetch, models fetch-config; no weight file). $VENV = $S/venv (the v1b requirements.lock).
+
+RESULT on the final tree: 422 tests; 421 passed, 1 failed (tests/test_run_v1b.py::test_14_on_a_real_smoke_output).
+The same test fails in the same way at b76a77d77616df9fd4488f0086b9e61ed6835ab7 (the branch point of metrix-e2,
+before the three commits of this task): run 2 below. Reading at the end.
+
+Run 1: the full suite on the final tree. Worktree of the temporary commit 7ebc25de87c0e064bfa7fd6c9696668630489551 (tree 452723e20aa804e2fd5771ad8c31c34c3a7dafc1) =
+HEAD 7b734ff + the files of the third commit, the commit not on any branch and not pushed. `git diff --name-status
+7ebc25de87c0e064bfa7fd6c9696668630489551 <third commit>` lists this file (A) and two output files of acceptance/ that
+got the line "SANDBOX：不是证据" put on top after the run (M: check_batches_stdout.txt, make_batches_stdout.txt); no
+code file differs. No v1b file names the sandbox directory: `grep -rln "sandbox" metrix/e1-v1b/src metrix/e1-v1b/tests
+metrix/e1-v1b/run_v1b.py` printed nothing, exit 1.
+================================================================================================================
+start 2026-12-06T03:07:30Z; worktree /tmp/claude-0/s/474807044544/scratchpad/wt_final at 7ebc25de87c0e064bfa7fd6c9696668630489551 (tree 452723e20aa804e2fd5771ad8c31c34c3a7dafc1); host vm (Claude Code cloud container, CPU only, 4 CPUs)
+command (in metrix/e1-v1b of the worktree): METRIX_INPUTS_DIR=$S/inputs $VENV/bin/python -m pytest . -q -p no:cacheprovider -rfE
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+.........................................F.............................. [ 51%]
+........................................................................ [ 68%]
+........................................................................ [ 85%]
+..............................................................           [100%]
+=================================== FAILURES ===================================
+________________________ test_14_on_a_real_smoke_output ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_14_on_a_real_smoke_output0')
+inputs_dir = PosixPath('/tmp/claude-0/s/474807044544/scratchpad/inputs')
+
+    def test_14_on_a_real_smoke_output(tmp_path, inputs_dir):
+        """Task Order section 2, the smoke: a minimal smoke run (1 step per pass, 1 unit per evaluation part) in a
+        throw-away --work: segment T, segments 1 -> 7 each ended (committed and pushed to the local bare remote), the
+        experiment record of steps 1-9, the TEST commands only as refusals (test-generate and test-evaluate refuse and
+        write nothing: the code is not committed, or no Gate 0, Gate D or selection freeze record and no approval is
+        committed and pushed in this repository; nothing is PENDING since the ruling of 2026-12-05), the synthetic TEST
+        stage with its final status, the
+        experiment record of steps 10-12; its repository passes the termination self-check (every reported file and
+        field), the records carry the smoke label, the N DEV record holds N's state_sha256 (IB-47), no TEST file exists,
+        and the real repository's results directory is untouched."""
+        root = V1.parents[1]
+        before = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "metrix/e1-v1b/results",
+                                 "metrix/e1-v1b/gpu_trial"], capture_output=True, text=True).stdout
+        work = tmp_path / "work"
+        env = dict(os.environ, PYTHONPATH=str(SRC))
+        r = subprocess.run([sys.executable, str(V1 / "run_v1b.py"), "smoke", "--steps-per-pass", "1", "--eval-units", "1",
+                            "--inputs", str(inputs_dir), "--work", str(work)], capture_output=True, text=True, env=env,
+                           cwd=str(root))
+>       assert r.returncode == 0 and r.stdout.rstrip().endswith("RESULT: PASS"), r.stdout[-3000:] + r.stderr[-3000:]
+E       AssertionError: s ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+E         [2026-12-06T03:15:55Z] the segment 5 records: equal to HEAD, nothing to commit
+E         [2026-12-06T03:15:55Z] segment 5 ended
+E         [2026-12-06T03:15:55Z] step 8-L: ST12 passed
+E         [2026-12-06T03:16:04Z] the run record L-seed101: committed and pushed e11b8da654dbf32cb900c9f6384203c1d5a24e14
+E         [2026-12-06T03:16:04Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T03:16:13Z] the run record L-seed202: committed and pushed 8919d3e3f73acbe714bd9cd6440202ac9742d45d
+E         [2026-12-06T03:16:13Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T03:16:21Z] the run record L-seed303: committed and pushed 4efc55edc90bf1c9e47e99db4c1e41f42aa7b8ed
+E         [2026-12-06T03:16:22Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T03:16:22Z] the segment 6 records: equal to HEAD, nothing to commit
+E         [2026-12-06T03:16:22Z] segment 6 ended
+E         [2026-12-06T03:16:22Z] step 9: ST12 passed
+E         [2026-12-06T03:16:25Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
+E         [2026-12-06T03:16:25Z] the step 9 record: committed and pushed 10faf58b5e18bf6deaa860bf98d467963f4c05a9
+E         [2026-12-06T03:16:25Z] step 9 done in 3.2 s
+E         [2026-12-06T03:16:25Z] the segment 7 records: equal to HEAD, nothing to commit
+E         [2026-12-06T03:16:25Z] segment 7 ended
+E         [2026-12-06T03:16:25Z] the experiment record: committed and pushed 69e60e011bb034aa939d6ba996b207ae79a3a68a
+E         [2026-12-06T03:16:29Z] STOP: IMPLEMENTATION_FAIL: smoke: test_evaluate_command did not refuse: {'reason': None, 'exception': None, 'command': ['/tmp/claude-0/s/474807044544/scratchpad/venv/bin/python', '/tmp/claude-0/s/474807044544/scratchpad/wt_final/metrix/e1-v1b/run_v1b.py', 'test-evaluate', '--inputs', '/tmp/claude-0/s/474807044544/scratchpad/inputs', '--work', '/tmp/pytest-of-root/pytest-7/test_14_on_a_real_smoke_output0/work/step11_refused_work'], 'returncode': 1, 'stdout': "[2026-12-06T03:16:29Z] TEST evaluation refused before it began (nothing evaluated): BLOCKED: formal step records are committed but --work /tmp/pytest-of-root/pytest-7/test_14_on_a_real_smoke_output0/work/step11_refused_work holds no device ledger: not the formal run's --work\ntest-evaluate stopped or refused: BLOCKED\nRESULT: FAIL\n", 'stderr': '', 'results_status_before': '', 'results_status_after': '', 'refused': False}
+E         [2026-12-06T03:16:29Z] the smoke report: committed and pushed dca0f252ce8bec8c87b3fc100d778055b2d24bb9
+E         smoke stopped: IMPLEMENTATION_FAIL
+E         RESULT: FAIL
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['/tmp/claude-0/s/474807044544/scratchpad/venv/bin/python', '/tmp/claude-0/s/474807044544/scratc...ed and pushed dca0f252ce8bec8c87b3fc100d778055b2d24bb9\nsmoke stopped: IMPLEMENTATION_FAIL\nRESULT: FAIL\n', stderr='').returncode
+
+tests/test_run_v1b.py:253: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_run_v1b.py::test_14_on_a_real_smoke_output - AssertionError...
+1 failed, 421 passed in 804.02s (0:13:24)
+exit=1
+end 2026-12-06T03:20:55Z
+
+Run 2: the failing test alone at the branch point b76a77d (worktree $S/wt_branchpoint).
+================================================================================================================
+worktree /tmp/claude-0/s/474807044544/scratchpad/wt_branchpoint/metrix/e1-v1b at b76a77d77616df9fd4488f0086b9e61ed6835ab7 (branch point of metrix-e2, before the three commits); host vm (CPU only); start 2026-12-06T02:32:33Z
+command: METRIX_INPUTS_DIR=$S/inputs $VENV/bin/python -m pytest tests/test_run_v1b.py::test_14_on_a_real_smoke_output -q -p no:cacheprovider
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________________ test_14_on_a_real_smoke_output ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2/test_14_on_a_real_smoke_output0')
+inputs_dir = PosixPath('/tmp/claude-0/s/474807044544/scratchpad/inputs')
+
+    def test_14_on_a_real_smoke_output(tmp_path, inputs_dir):
+        """Task Order section 2, the smoke: a minimal smoke run (1 step per pass, 1 unit per evaluation part) in a
+        throw-away --work: segment T, segments 1 -> 7 each ended (committed and pushed to the local bare remote), the
+        experiment record of steps 1-9, the TEST commands only as refusals (test-generate and test-evaluate refuse and
+        write nothing: the code is not committed, or no Gate 0, Gate D or selection freeze record and no approval is
+        committed and pushed in this repository; nothing is PENDING since the ruling of 2026-12-05), the synthetic TEST
+        stage with its final status, the
+        experiment record of steps 10-12; its repository passes the termination self-check (every reported file and
+        field), the records carry the smoke label, the N DEV record holds N's state_sha256 (IB-47), no TEST file exists,
+        and the real repository's results directory is untouched."""
+        root = V1.parents[1]
+        before = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "metrix/e1-v1b/results",
+                                 "metrix/e1-v1b/gpu_trial"], capture_output=True, text=True).stdout
+        work = tmp_path / "work"
+        env = dict(os.environ, PYTHONPATH=str(SRC))
+        r = subprocess.run([sys.executable, str(V1 / "run_v1b.py"), "smoke", "--steps-per-pass", "1", "--eval-units", "1",
+                            "--inputs", str(inputs_dir), "--work", str(work)], capture_output=True, text=True, env=env,
+                           cwd=str(root))
+>       assert r.returncode == 0 and r.stdout.rstrip().endswith("RESULT: PASS"), r.stdout[-3000:] + r.stderr[-3000:]
+E       AssertionError: :31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+E         [2026-12-06T02:56:57Z] the segment 5 records: equal to HEAD, nothing to commit
+E         [2026-12-06T02:56:57Z] segment 5 ended
+E         [2026-12-06T02:56:57Z] step 8-L: ST12 passed
+E         [2026-12-06T02:57:04Z] the run record L-seed101: committed and pushed da7a62f833ed7e79a7aa3837ea4e0e2e28cf55c1
+E         [2026-12-06T02:57:04Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T02:57:11Z] the run record L-seed202: committed and pushed 0b4d4cbdd1ebf85447f8de31f3823398d424a3a2
+E         [2026-12-06T02:57:12Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T02:57:19Z] the run record L-seed303: committed and pushed 1700341d0183b8545d71115c708e9dc843b1edc2
+E         [2026-12-06T02:57:19Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+E         [2026-12-06T02:57:19Z] the segment 6 records: equal to HEAD, nothing to commit
+E         [2026-12-06T02:57:19Z] segment 6 ended
+E         [2026-12-06T02:57:19Z] step 9: ST12 passed
+E         [2026-12-06T02:57:22Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
+E         [2026-12-06T02:57:23Z] the step 9 record: committed and pushed 56fa1f5a004a14cd437be5853d120829dd186229
+E         [2026-12-06T02:57:23Z] step 9 done in 3.3 s
+E         [2026-12-06T02:57:23Z] the segment 7 records: equal to HEAD, nothing to commit
+E         [2026-12-06T02:57:23Z] segment 7 ended
+E         [2026-12-06T02:57:23Z] the experiment record: committed and pushed e42f884ea4bc3051bb760c494c500905263267ea
+E         [2026-12-06T02:57:27Z] STOP: IMPLEMENTATION_FAIL: smoke: test_evaluate_command did not refuse: {'reason': None, 'exception': None, 'command': ['/tmp/claude-0/s/474807044544/scratchpad/venv/bin/python', '/tmp/claude-0/s/474807044544/scratchpad/wt_branchpoint/metrix/e1-v1b/run_v1b.py', 'test-evaluate', '--inputs', '/tmp/claude-0/s/474807044544/scratchpad/inputs', '--work', '/tmp/pytest-of-root/pytest-2/test_14_on_a_real_smoke_output0/work/step11_refused_work'], 'returncode': 1, 'stdout': "[2026-12-06T02:57:27Z] TEST evaluation refused before it began (nothing evaluated): BLOCKED: formal step records are committed but --work /tmp/pytest-of-root/pytest-2/test_14_on_a_real_smoke_output0/work/step11_refused_work holds no device ledger: not the formal run's --work\ntest-evaluate stopped or refused: BLOCKED\nRESULT: FAIL\n", 'stderr': '', 'results_status_before': '', 'results_status_after': '', 'refused': False}
+E         [2026-12-06T02:57:27Z] the smoke report: committed and pushed 56dac8b8378ea05087a9df221b018ca8c03c9da4
+E         smoke stopped: IMPLEMENTATION_FAIL
+E         RESULT: FAIL
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['/tmp/claude-0/s/474807044544/scratchpad/venv/bin/python', '/tmp/claude-0/s/474807044544/scratc...ed and pushed 56dac8b8378ea05087a9df221b018ca8c03c9da4\nsmoke stopped: IMPLEMENTATION_FAIL\nRESULT: FAIL\n', stderr='').returncode
+
+tests/test_run_v1b.py:253: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_run_v1b.py::test_14_on_a_real_smoke_output - AssertionError...
+1 failed in 1494.70s (0:24:54)
+exit=1
+2026-12-06T02:57:28Z
+
+Run 3 (not used for the result; kept as raw output): the full suite at 7b734ff (rules commit, worktree $S/wt_base),
+started 01:45:29Z in parallel with a smoke run; killed by the session's 30-minute limit for background commands at
+about 86% (no summary line). Its one F is at position 186 of the collection order = test_14_on_a_real_smoke_output.
+================================================================================================================
+Sun Dec  6 01:45:29 UTC 2026
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+.........................................F.............................. [ 51%]
+........................................................................ [ 68%]
+........................................................................ [ 85%]
+......................................
+================================================================================================================
+Reading (Executor, 2026-12-06)
+1. Count: 422 v1b tests (the number v1b recorded: 422 passed in 2901 s and 3156 s, metrix/e1-v1b reports); here 421
+   passed and 1 failed. Not all pass.
+2. The failing test runs v1b's own CPU smoke (run_v1b.py smoke), which ends by checking that the TEST command
+   test-evaluate refuses on this checkout with one of the refusal reasons of pipeline.REFUSAL_REASONS (pipeline.py:
+   2088-2091: uncommitted code; TEST path refused; approval refused). Since v1b's formal records are committed in the
+   repository, test-evaluate refuses earlier and with another message: "TEST evaluation refused before it began
+   (nothing evaluated): BLOCKED: formal step records are committed but --work ... holds no device ledger: not the
+   formal run's --work" (pipeline.py:1539). It is a refusal (exit 1, RESULT: FAIL, results directory status the same
+   before and after: '' and ''), but its reason is not in the list, so the smoke stops IMPLEMENTATION_FAIL and the
+   test fails.
+3. The failure does not come from this task: it occurs identically at b76a77d (run 2), whose tree has none of the
+   three commits; the three commits change only metrix/sandbox/sb1/ and metrix/CLAUDE.md, no file of metrix/e1-v1b/.
+   Not fixed here: the task does not change files under metrix/e1-v1b/.
+4. What the v1b tests did with TEST inputs (they are v1b's tests, run as the task asks): the D2 TEST parquet of the
+   inputs directory is only hashed as a whole file and its footer row count read (data.check_inputs; the inputs_copy
+   fixture of tests/test_st12.py links it instead of copying it, citing Review Gate ruling 2026-11-29 item 4); the TEST
+   builders build_d1_test / build_d2_test run only on made-up rows written to pytest temporary directories
+   (tests/test_damage_data.py); the TEST commands of the v1b smoke refuse (above). The v1b smoke's commits and pushes go
+   to its own repository and a local bare remote under the pytest temporary directory, not to GitHub.
