@@ -1,0 +1,27 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+任务:执行 METRIX-E1-V1B 协议第 10 节第 13 步与第 14 节的终止前核对(ST17)。依据:metrix/e1-v1b/RUNBOOK_A100_V1B.md 第 6 节第 2 项(全文照做)、metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md(第 9 节的汇总、CI、比较、结论词与最终状态;第 6 节学习量检查的 a_q、s_t;iso 与匹配;第 10、14 节)、metrix/e1-v1b/TARGET_SPACE.json 的 reported_values。运行环境:Owner 租用的 Runpod A100 主机(主机名 03c8e42e1167),只用 CPU 与 Python 标准库,不加载任何模型权重。
+
+背景(Executor 提供，请自行核实):第 1–12 步已全部执行;test-evaluate 的最终状态为 PASS;Executor 的自检 `run_v1b.py termination-check` 为 `termination-check result: PASS`(这是 Executor 的自检，不是你的结论)。分支 metrix-e1-v1b-protocol-v1 的远端最新提交为 59e75c01a4714363cbf71ed56d5ff10485355f56。
+
+做法:
+1. 在一个新的克隆中核对:`git clone --branch metrix-e1-v1b-protocol-v1 https://github.com/leotree2020/OpenMythos.git /root/metrix-run/termination_clone`(该目录现在不存在;只含已推送的分支)。核对只读这个克隆，不访问 /root/metrix-run/work,也不读 /root/OpenMythos 的工作区来做核对。记下克隆的 HEAD。
+2. 用自写脚本(Python 标准库;不导入、不复用 Executor 的代码 metrix/e1-v1b/src、metrix/e1-v1/src 等，可以读它们理解口径，但计算须独立实现):
+   (1) 确认 TARGET_SPACE.json: reported_values 的每个文件与字段都存在于克隆中(`metrix/e1-v1b/audit/termination_check.*` 就是你此刻要写的文件，列为本次核对的产物，不计为缺项;若认定有提前结束，未执行的项列为 NOT_PRODUCED 并写原因，未运行的主实验种子列为 NOT_RUN 并写方法、种子与原因);
+   (2) 从入库的逐单位值(results/runs/*.json、results/test_details/*.json、results/test_evaluation_result.json 的 units 等)独立重算报告清单中的全部汇总值、CI、学习量检查的 a_q 与 s_t、iso 状态、匹配状态、各比较的结论词(含 D2 与只报告的 D2c)与最终状态，与记录逐项比对：浮点绝对差 ≤ 1e-12,分数按精确值，整数、字符串、布尔值精确相等。报告比对项数、不一致数与清单缺项数。
+3. 输出文件(写在主工作区 /root/OpenMythos 中，供 Executor 提交;不要写进克隆):
+   - 脚本 /root/OpenMythos/metrix/e1-v1b/audit/termination_check.formal.py(可以有同名前缀的辅助模块，但须都在 audit/ 下、以 termination_check.formal 开头);
+   - 完整 stdout /root/OpenMythos/metrix/e1-v1b/audit/termination_check.formal.txt(用 `python3 -I <脚本> ... | tee <该文件>` 或等价方式，保证该文件就是完整 stdout);
+   - 结论 /root/OpenMythos/metrix/e1-v1b/audit/termination_check.formal.md;
+   - /root/OpenMythos/metrix/e1-v1b/audit/termination_check.formal.json,内容至少为 {"result": "PASS"、"PASS_EARLY_STOP" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>};提前结束时另有 "not_produced" 与 "not_run" 的逐条列表。
+   不用 .log 等会被根目录 .gitignore 忽略的扩展名。
+
+C1 裁决的防范对象原文(metrix/e1-pilot/tasks/IMPL_C1_RULING.md):
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+硬性限制:
+1. 不得打开 /root/metrix-run/work/test/ 或 /root/metrix-run/work/test_evaluations/ 下的任何文件。入库的 results/test_details/*.json 只含单位编号与逐单位的值，可以读;stdout、md 与你的回复中只打印数值、编号、计数与结论，不打印任何题目、答案或文本。
+2. 只写上面列出的 audit/termination_check.formal* 文件(以及克隆目录本身);不改主工作区中任何其它文件，不在主工作区做任何 git 操作(不 add、不 commit、不 push),不在克隆中提交或推送，不删除任何文件(克隆目录也保留)。
+3. 不加载模型权重，不使用 GPU。
+
+最后回复:四个(或更多)文件的路径;克隆的 HEAD;比对项数、不一致数、缺项数;重算得到的主比较(TEST,t = 0.80,D1-diff 的 Δ(A−F) 与 Δ(L−F):点估计、97.5% 区间、三个种子的方向、结论词)、TEST 匹配验证(各方法在 0.80 与 0.70 的 Acq_TEST 与相对 F 的差)、其余 TEST 比较的结论词(含 D2 与 D2c)与最终状态;结论(PASS / PASS_EARLY_STOP / FAIL)与理由;发现的问题(按 BLOCKER / MAJOR / MINOR)。
