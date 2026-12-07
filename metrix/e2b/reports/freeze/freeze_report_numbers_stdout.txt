@@ -1,0 +1,19 @@
+constants (ARM_SPACE.json compute.constants_seconds): {"t_F": 0.21046184, "t_A": 0.35336449, "t_coarse": 16.43225, "t_fine": 8.07804, "t_ev": 113.09563, "t_load": 5.26229, "t_save": 18.77927, "t_reload": 20.15947, "G": 482.55116}
+upper counts (ARM_SPACE.json compute.upper_counts): {"G": 1, "load": 14, "reload": 39, "save": 21, "F": 2160, "A": 840, "coarse": 9, "fine": 2931, "ev": 22, "rag_dev": 1, "test": 22, "rag_test": 1}
+
+1. upper 9.087845 h (frozen 9.088); both check times x 1.15: 10.080538 h (frozen 10.081)
+   margin = 0.875 x 12.0 - 10.080538 = 0.419462 h = 1510.1 s (frozen 0.419)
+   margin with the constants as measured (factor 1): 1.412155 h (frozen 1.412)
+
+2. segment T counts (audit/e2b_ruling_numbers.py: E2's trial content + 35 per-step checks): {"load": 5, "F": 84, "A": 24, "coarse": 16, "save": 3, "reload": 7, "ev": 3, "rag_dev": 1, "test": 1, "fine": 35}
+   segment T 0.4415 h (frozen 0.442); both check times x 1.15: 0.4643 h; limit 0.5 h
+
+3. SB2 training-step means (sb2_result.json step_seconds): F 0.387698 s (n 475), A 0.677286 s (n 124); ratio to the frozen t_F, t_A: 1.842, 1.917
+   with them: upper 9.2698 h (+0.1819 h); both check times x 1.15: 10.2625 h; margin (x 1.15) 0.2375 h; to the bound (factor 1) 1.2302 h
+
+4. ST11 (formal: the preflight's measured values in the section 13 formula; bound 10.5 h)
+   E2 preflight step times : the per-step check time alone reaching the bound = 9.813 s (other constants as frozen); SB2 target-batch checks >= it: 1 of 152 ([15.083]); larger of two >= it: 1 - (1 - 1/152)^2 = 0.0131
+   SB2 step-time means     : the per-step check time alone reaching the bound = 9.589 s (other constants as frozen); SB2 target-batch checks >= it: 1 of 152 ([15.083]); larger of two >= it: 1 - (1 - 1/152)^2 = 0.0131
+   the coarse check time alone reaching the bound (E2 preflight step times): 581.3 s (SB2 max 16.432 s)
+   SB2 target-batch checks, the five largest (s): [8.287, 8.294, 8.346, 9.541, 15.083]
+RESULT: DONE (inferences; not measurements of E2B)

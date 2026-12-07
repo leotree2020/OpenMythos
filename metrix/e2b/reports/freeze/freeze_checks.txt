@@ -1,0 +1,31 @@
+# Freeze checks (raw command output). Host: vm (Claude Code cloud container, CPU only). 2026-12-07T13:21:15Z
+$ git log --format="%H %s" -4
+c97a87e2337c29aba19e254612f5462a8d43fae8 metrix: E2B PROTOCOL_FROZEN (freeze commit 89c64b089e7917541cfb36f6dc6daad5dfad1f1d)
+89c64b089e7917541cfb36f6dc6daad5dfad1f1d metrix: E2B protocol freeze (protocol and four JSONs; PROTOCOL_FROZEN status)
+a3ffd98f67e7bbd525546eac8ea66c90b6f40f63 metrix: E2B stop point 1 ruling Owner message (evidence commit)
+edddff636e31401068549fbfb55292bfbcc6caa6 metrix: E2B stop point 1 report (H 12.5 h > 12 h; per-step target-only checks conflict with unchanged clauses); analysis scripts and stdout (not reviewed: report and evidence)
+$ git fetch origin metrix-e2 && git rev-parse origin/metrix-e2
+c97a87e2337c29aba19e254612f5462a8d43fae8
+$ git ls-remote origin refs/heads/metrix-e2
+c97a87e2337c29aba19e254612f5462a8d43fae8	refs/heads/metrix-e2
+$ git ls-remote origin refs/tags/metrix-e2b-frozen   (the Owner pushes the tag; empty before)
+exit=0
+$ for f in five; do git cat-file blob 89c64b089e7917541cfb36f6dc6daad5dfad1f1d:metrix/e2b/$f | sha256sum; done
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  metrix/e2b/METRIX_E2B_PROTOCOL.md
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  metrix/e2b/ARM_SPACE.json
+$ git diff --name-status ccc5f216ca0f77af87718e2b573d3200c637f737 (data-auditor confirmation tree) 89c64b089e7917541cfb36f6dc6daad5dfad1f1d | cut -f1 | sort | uniq -c
+     70 A
+$ git diff --name-only ccc5f216ca0f77af87718e2b573d3200c637f737 89c64b089e7917541cfb36f6dc6daad5dfad1f1d | grep -v -e "^metrix/e2b/reviews/" -e "^metrix/e2b/audit/da_e2b_"   (expected: nothing)
+(end of list)
+$ git diff --name-only edddff6 HEAD -- . ":(exclude)metrix/e2b"   (expected: nothing outside metrix/e2b since the stop-point-1 report)
+(end of list)
+$ git cat-file blob HEAD:metrix/e2b/PROTOCOL_FROZEN | sha256sum
+1fa6e5645ad0040456fef1de0e4ee823d10b0ea92f56eae8b2a4cda89349727f  -
+$ grep -c "status\": \"PROTOCOL_FROZEN" (four JSONs at the freeze commit)
+DATA_MANIFEST.json e2b PROTOCOL_FROZEN
+SPLIT_MANIFEST.json e2b PROTOCOL_FROZEN
+DAMAGE_MANIFEST.json e2b PROTOCOL_FROZEN
+ARM_SPACE.json e2b PROTOCOL_FROZEN
