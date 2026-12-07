@@ -7,3 +7,24 @@ mkdir -p $A && rm -rf $A/data
 { date -u; $PY metrix/sandbox/sb2/check_trace.py $A/prepare.strace.txt --inputs $S/inputs --data $A/data; echo "exit=$?"; date -u; } > $A/check_trace_stdout.txt 2>&1
 { date -u; python3 metrix/sandbox/sb2/estimate_gpu_time.py; echo "exit=$?"; date -u; } > $A/estimate_gpu_time_stdout.txt 2>&1
 { date -u; SB2_INPUTS=$S/inputs $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb2/test_sb2.py; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1
+
+# SB2 script revision task (OWNER_MESSAGE.md, second message; 2026-12-07; CPU container, host vm), run from the
+# repository root. Reruns: estimate, tests, both smokes. fetch / prepare / check_trace are not rerun (sb2_data.py and
+# check_trace.py are unchanged); their outputs above are those of 76e5afa.
+S=/tmp/claude-0/s/710938452365/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+python3.13 -m venv $S/venv && $S/venv/bin/python -m pip install -q pip==26.3 && TMPDIR=$S/piptmp $S/venv/bin/python -m pip install --no-cache-dir --require-hashes --no-deps -r metrix/e1-v1b/requirements.lock && $S/venv/bin/python -m pip check
+# inputs for the tests and the smokes: the 4 Qwen tokenizer files and qwen_model/config.json only (no weight file,
+# no TEST file), with a scratch helper that calls hf_hub_download as sb2_data.fetch_nontest does for the tokenizer and
+# then metrix_e2.models.fetch_config; both check the frozen sha256 / revision:
+#   for name in D.params(fz).qwen_files: hf_hub_download(p.qwen[0], name, revision=p.qwen[1], local_dir=$S/inputs/qwen_tokenizer)
+#   SD.load_tokenizer(fz, $S/inputs); MD.fetch_config(fz, $S/inputs)
+# the two smokes run at the same time, 2 CPU threads each (two earlier attempts were stopped after about 25-30
+# minutes: the background time limit of the session, then a container restart; their partial outputs were overwritten)
+export OMP_NUM_THREADS=2
+{ $PY metrix/sandbox/sb2/run_sb2.py --inputs $S/inputs --work $S/work_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb2/smoke/smoke_stdout.txt 2>&1
+{ $PY metrix/sandbox/sb2/run_sb2.py --inputs $S/inputs --work $S/work_sim --smoke --sim-clock; echo "exit=$?"; } > metrix/sandbox/sb2/smoke_timelimit/smoke_stdout.txt 2>&1
+unset OMP_NUM_THREADS
+{ date -u; python3 metrix/sandbox/sb2/estimate_gpu_time.py; echo "exit=$?"; date -u; } > $A/estimate_gpu_time_stdout.txt 2>&1
+{ date -u; SB2_INPUTS=$S/inputs $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb2/test_sb2.py; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1
+# copied into acceptance/ with the label line first:
+for f in estimate_gpu_time_stdout.txt test_stdout.txt; do { printf 'SANDBOX：不是证据\n'; cat $A/$f; } > metrix/sandbox/sb2/acceptance/$f; done

@@ -6,12 +6,15 @@ SB2_INPUTS: a directory with qwen_tokenizer/ and qwen_model/config.json; the tes
 
 - no TEST: the SB2 sources name no TEST file, split or function (static scan), and fetch_nontest downloads no TEST
   file (the download function replaced by a recorder);
-- the check schedule, the time rules, the watchdog, the run order and the NOT_RUN / CUT handling of run_all;
-- the training step: sb2_train.run_stage gives the same state_sha256 as metrix_e2.train.train_stage after the same
-  steps (F stage 1, A stage 1, F-rep1 stage 2) and the snapshot / restore of the CPU copy is exact;
+- the check schedule (stop 12 steps after the first a >= 0.80 or at S_max; a_0 >= 0.80), the time rules, the
+  watchdog, the run order (nine runs) and the NOT_RUN / CUT handling of run_all;
+- the training step: sb2_train.run_stage gives the same state_sha256 as metrix_e2.train.train_stage at the first
+  a >= 0.80 and the same rows, losses and gradient norms over all its steps (F stage 1, A stage 1, F-rep1 stage 2);
+  a stage that starts at a_0 >= 0.80 trains 12 checked steps; the snapshot / restore of the CPU copy is exact;
 - the analysis: the original-rule simulation reproduces E2's recorded outcomes of F stage 1 seeds 101 (REACHED at 66)
-  and 202 (OVERSHOOT at 69); Delta, phases, matching on made-up series; the simulated-clock designs cross the levels at
-  the steps of estimate_gpu_time.SCENARIO.
+  and 202 (OVERSHOOT at 69); Delta (whole series and the two segments), the pooled distribution and its 95th
+  percentile, phases, matching on made-up series; the simulated-clock designs cross the levels at the steps of both
+  scenarios of estimate_gpu_time, whose outcomes under the time rules are checked.
 """
 import dataclasses
 import json
@@ -104,7 +107,8 @@ def test_fetch_downloads_no_test_file(fz, tmp_path, monkeypatch):
 def test_plan_matches_the_frozen_contract(contract):
     assert TR.check_plan(contract)
     assert [r.name for r in TR.RUNS] == ["F-stage1-707", "F-seq-707", "F-cons-707", "F-rep4-707", "F-rep1-707",
-                                         "F-stage1-808", "A-stage1-707", "A-seq-707"]
+                                         "F-stage1-808", "A-stage1-707", "A-seq-707", "F-stage1-909"]
+    assert [r.seed for r in TR.RUNS] == [707] * 5 + [808, 707, 707, 909] and TR.SEEDS == (707, 808, 909)
     assert TR.snapshot_runs() == {"F-stage1-707", "F-seq-707", "A-stage1-707"}
     assert {k: contract.stages[k].s_max for k in TR.MESSAGE_S_MAX} == TR.MESSAGE_S_MAX
     bad = dataclasses.replace(contract, stages=dict(contract.stages, **{
@@ -113,32 +117,38 @@ def test_plan_matches_the_frozen_contract(contract):
         TR.check_plan(bad)
 
 
-def test_schedule_coarse_switch_per_step_stop():
+def test_schedule_coarse_switch_per_step_12_after():
+    assert TR.AFTER == 12 == EST.AFTER
     s = TR.Schedule(180, F(11, 48))
     assert [q for q in range(1, 25) if s.kind(q)] == [6, 12, 18, 24]
     assert s.record(6, F(1, 2)) == []
     assert s.record(12, F(168, 240)) == ["switch"]
     assert s.kind(13) == "step" and s.kind(14) == "step"
-    assert s.record(13, F(191, 240)) == []
-    assert s.record(14, F(192, 240)) == ["snap"]
-    assert s.record(15, F(150, 240)) == []                 # a falls back: the checks stay per-step
-    assert s.kind(16) == "step"
-    assert s.record(16, F(221, 240)) == ["stop"] and s.done and s.kind(17) is None
-    assert (s.switch, s.first_snap, s.first_stop) == (12, 14, 16)
+    assert s.record(13, F(191, 240)) == [] and s.stop_step() == 180
+    assert s.record(14, F(192, 240)) == ["snap"] and s.stop_step() == 26
+    assert s.record(15, F(150, 240)) == []                 # a falls back: the checks stay per-step, the stop stays
+    for q in range(16, 26):
+        assert s.kind(q) == "step" and s.record(q, F(239, 240)) == []      # a >= 0.92 does not stop the stage
+    assert s.record(26, F(100, 240)) == ["after"] and s.done and s.end == "after" and s.kind(27) is None
+    assert (s.switch, s.first_snap, s.stop_step()) == (12, 14, 26)
 
 
-def test_schedule_jump_and_s_max():
+def test_schedule_jump_s_max_and_a0():
     s = TR.Schedule(12, F(0))
     assert s.record(6, F(0)) == []
     with pytest.raises(Exception):
         s.record(7, F(0))
-    assert s.record(12, F(200, 240)) == ["switch", "snap", "s_max"] and s.done
+    assert s.record(12, F(200, 240)) == ["switch", "snap", "s_max"] and s.done and s.end == "s_max"
+    s = TR.Schedule(30, F(0))                               # first 0.80 at 24: S_max 30 comes 6 steps after it
+    assert s.record(6, F(0)) == [] and s.record(12, F(0)) == [] and s.record(18, F(0)) == []
+    assert s.record(24, F(4, 5)) == ["switch", "snap"] and s.stop_step() == 30
+    assert [s.record(q, F(4, 5)) for q in range(25, 31)] == [[]] * 5 + [["s_max"]] and s.end == "s_max"
     s = TR.Schedule(150, F(170, 240))                       # a_0 >= 0.70: per-step from step 1
-    assert s.switch == 0 and s.kind(1) == "step"
-    s = TR.Schedule(150, F(4, 5))
-    assert s.first_snap == 0 and not s.done
-    s = TR.Schedule(150, F(221, 240))                       # a_0 >= 0.92: 0 steps
-    assert s.done and s.kind(1) is None and s.first_stop == 0
+    assert s.switch == 0 and s.kind(1) == "step" and s.first_snap is None
+    for a0 in (F(4, 5), F(1)):                              # a_0 >= 0.80: 12 steps, each checked
+        s = TR.Schedule(150, a0)
+        assert (s.switch, s.first_snap, s.stop_step(), s.done) == (0, 0, 12, False)
+        assert [s.record(q, F(1, 2)) for q in range(1, 13)] == [[]] * 11 + [["after"]] and s.kind(13) is None
     with pytest.raises(Exception):
         TR.Schedule(151, F(0))
     with pytest.raises(Exception):
@@ -235,7 +245,8 @@ def test_run_all_order_cut_not_run_and_dependencies(monkeypatch):
     assert starts["F-rep4-707"] == "F-stage1-707"
     st = {r["run"]: r["status"] for r in runs}
     assert st["F-cons-707"] == TR.NOT_RUN and "no model" in runs[2]["end"]
-    assert [st[n] for n in ("F-stage1-808", "A-stage1-707", "A-seq-707")] == [TR.NOT_RUN] * 3
+    assert [st[n] for n in ("F-stage1-808", "A-stage1-707", "A-seq-707", "F-stage1-909")] == [TR.NOT_RUN] * 4
+    assert len(runs) == 9
     assert "time limit during F-rep1-707" in end
     # the 55-minute rule
     c.t = 0.0
@@ -247,7 +258,7 @@ def test_run_all_order_cut_not_run_and_dependencies(monkeypatch):
     ctx2 = type("Ctx", (), {"guard": g2, "log": staticmethod(lambda m: None), "write": None})()
     runs2 = []
     end2 = TR.run_all(ctx2, runs2)
-    assert [r["status"] for r in runs2] == [TR.DONE, TR.DONE] + [TR.NOT_RUN] * 6
+    assert [r["status"] for r in runs2] == [TR.DONE, TR.DONE] + [TR.NOT_RUN] * 7
     assert "no new run" in end2 and "no new run" in runs2[2]["end"]
 
 
@@ -281,24 +292,46 @@ def _ctx(contract, sm, designer):
 @needs_inputs
 @pytest.mark.parametrize("stage", ["F-stage1", "A-stage1", "F-rep1.stage2"])
 def test_step_equals_e2_train_stage(contract, smoke, stage):
-    n = 6
-    ctx = _ctx(contract, smoke, lambda run, q, b: F(23, 24))          # a >= 0.92 at the first check (step 6)
+    first, n = 6, 6 + TR.AFTER
+    ctx = _ctx(contract, smoke, lambda run, q, b: F(23, 24))          # a >= 0.80 at the first check (step 6)
     ctx.guard.start()
     out = {}
     rd = TR.RunDef("T-%s-707" % stage, stage, 707)
     snap = TR.run_stage(ctx, rd, out, keep_snapshot=True)
-    assert out["status"] == TR.DONE and out["steps_run"] == n and snap["step"] == n
-    spec = dataclasses.replace(T.stage_spec(contract, stage, 707), steps=n, fixed_checks=(n,))
+    assert out["status"] == TR.DONE and out["steps_run"] == n and snap["step"] == first
+    assert out["first_080"]["step"] == first and out["after_080"]["step"] == n
+    assert [c["step"] for c in out["checks"] if c["kind"] == "check_target"] == [first] + list(range(first + 1, n + 1))
+    spec = dataclasses.replace(T.stage_spec(contract, stage, 707), steps=n, fixed_checks=(first, n))
     model = MD.smoke_model(smoke["cfg"], "cpu")
     base = T.make_base_copy(model) if spec.method == "A" else None
-    res = T.train_stage(model, smoke["seqs"], spec, contract, M.smoke_mode(2), "cpu", None,
-                        lambda ev: {"acq1": F(0), "acq2": F(0)}, base=base,
+    at = {}
+
+    def on_event(ev):
+        at[ev["step"]] = T.state_sha256(ev["model"])
+        return {"acq1": F(0), "acq2": F(0)}
+    res = T.train_stage(model, smoke["seqs"], spec, contract, M.smoke_mode(2), "cpu", None, on_event, base=base,
                         anchors=smoke["anchors"] if base is not None else None,
                         streams_n=len(smoke["seqs"]["batch1"]))
-    assert res.steps_run == n
-    assert T.state_sha256(model) == out["snapshot"]["state_sha256"] == snap["state_sha256"]
-    assert [e["rows"] for e in res.log] == [e["rows"] for e in out["log"]]
-    assert [e["loss"] for e in res.log] == [e["loss"] for e in out["log"]]
+    assert res.steps_run == n and sorted(at) == [first, n]
+    assert at[first] == out["snapshot"]["state_sha256"] == snap["state_sha256"]
+    for key in ("rows", "loss", "grad_norm"):
+        assert [e[key] for e in res.log] == [e[key] for e in out["log"]], key
+
+
+@needs_inputs
+def test_stage_from_a0_at_or_above_080_trains_12_checked_steps(contract, smoke):
+    m = MD.smoke_model(smoke["cfg"], "cpu")
+    start = {"state": TR.snapshot_state(m), "values": {"batch1": F(4, 5), "batch2": F(1, 2)}, "run": "U",
+             "step": 9, "state_sha256": T.state_sha256(m)}
+    del m
+    ctx = _ctx(contract, smoke, lambda run, q, b: F(1, 2))            # a falls below 0.80: the 12 steps still run
+    ctx.guard.start()
+    out = {}
+    TR.run_stage(ctx, TR.RunDef("T-F-cons-707", "F-cons.stage3", 707), out, start=start)
+    assert out["status"] == TR.DONE and out["steps_run"] == TR.AFTER and out["switch_step"] == 0
+    assert out["first_080"] == {"step": 0, "a": F(4, 5), "at": "start"} and out["after_080"]["step"] == TR.AFTER
+    assert [c["step"] for c in out["checks"]] == list(range(1, TR.AFTER + 1))
+    assert all(c["kind"] == "check_target" for c in out["checks"]) and out["switch_rescore"] is None
 
 
 @needs_inputs
@@ -365,6 +398,12 @@ def test_series_deltas_rules_phases(contract):
     d = AN.deltas(s)
     assert d["delta1_max"] == a(14) and d["delta3_max"] == a(31) and d["n_delta1"] == 6
     assert d["delta1_median"] == F(a(8) + a(9), 2) and d["delta1_min"] == a(3)
+    sg = AN.segments(s, 22)                                  # starts 18-21 approach, 22-23 after
+    assert sg["approach"]["delta1"] == [(19, a(10)), (20, a(8)), (21, a(3)), (22, a(14))]
+    assert sg["after"]["delta1"] == [(23, a(9)), (24, a(8))] and sg["neither"]["delta1"] == []
+    assert sg["approach"]["delta1_stats"] == {"n": 4, "max": a(14), "min": a(3), "median": a(9)}
+    assert sg["approach"]["delta3"] == [(21, a(21)), (22, a(25)), (23, a(26)), (24, a(31))]
+    assert sg["after"]["delta3"] == [] and sg["after"]["delta3_stats"]["max"] is None
     r = AN.e2_rule(run, contract.checks, F(1, 10))           # stage 2: checks 3, 6, ..., 21 (191 < 192), 24
     assert r["s_star"] == 24 and r["a"] == a(222) and r["outcome"] == T.OVERSHOOT
     assert r["assumed_below_080"] == [3, 9, 15]
@@ -375,6 +414,39 @@ def test_series_deltas_rules_phases(contract):
     assert ph[1]["stops"] == [(0, 22, a(205))]
     assert ph[3]["stops"] == [(0, 24, a(222)), (1, 22, a(205)), (2, 23, a(214))]
     assert (ph[3]["over_0.05"], ph[3]["over_0.10"]) == (3, 1)
+
+
+def test_segments_fall_back_and_never():
+    a = lambda n: F(n, 240)  # noqa: E731
+    s = [(12, a(170)), (13, a(160)), (14, a(175)), (15, a(195)), (16, a(170)), (17, a(196))]
+    sg = AN.segments(s, 15)                                  # 13 (160 < 0.70) in neither; 16 after although < 0.80
+    assert sg["approach"]["delta1"] == [(13, a(-10)), (15, a(20))]
+    assert sg["neither"]["delta1"] == [(14, a(15))]
+    assert sg["after"]["delta1"] == [(16, a(-25)), (17, a(26))] and sg["after"]["delta1_stats"]["max"] == a(26)
+    assert sg["approach"]["delta3"] == [(15, a(25)), (17, a(21))]   # starts 12 and 14; 13 is in neither
+    sg = AN.segments(s, None)                                # never >= 0.80: no after segment
+    assert sg["after"]["delta1"] == [] and [q for q, _ in sg["approach"]["delta1"]] == [13, 15, 17]
+
+
+def test_percentile_distribution_pooled(contract):
+    assert AN.percentile_95([]) is None and AN.percentile_95([F(3)]) == F(3)
+    assert AN.percentile_95([F(k, 240) for k in range(20, 0, -1)]) == F(19, 240)      # ceil(19.0) = 19th
+    assert AN.percentile_95([F(k) for k in range(1, 101)]) == 95
+    assert AN.percentile_95([F(k) for k in range(1, 102)]) == 96                       # ceil(95.95) = 96th
+    d = AN.distribution([F(1, 240), F(3, 240), F(1, 240)])
+    assert d == {"n": 3, "counts": [(F(1, 240), 2), (F(3, 240), 1)], "max": F(3, 240), "p95": F(3, 240),
+                 "median": F(1, 240)}
+    a = lambda n: F(n, 240)  # noqa: E731
+    r1 = _run("F-stage1-707", 1, "batch1", F(11, 48), {6: a(100), 12: a(170)}, {12: a(170), 13: a(180), 14: a(195),
+              15: a(199)}, first_080={"step": 14, "a": a(195), "at": "per_step"}, s_max=180)
+    r2 = _run("F-stage1-808", 1, "batch1", F(11, 48), {6: a(196)}, {6: a(196), 7: a(190), 8: a(200), 9: a(201)},
+              first_080={"step": 6, "a": a(196), "at": "coarse"}, s_max=180)
+    po = AN.pooled([AN.analyze_run(r, contract) for r in (r1, r2)] + [{"run": "x", "status": TR.NOT_RUN}])
+    assert po["runs"] == ["F-stage1-707", "F-stage1-808"]
+    assert po["approach"]["delta1"]["counts"] == [(a(10), 1), (a(15), 1)]
+    assert po["after"]["delta1"]["counts"] == [(a(-6), 1), (a(1), 1), (a(4), 1), (a(10), 1)]
+    assert po["all"]["delta1"]["n"] == 6 and po["all"]["delta1"]["max"] == a(15)
+    assert po["all"]["delta3"]["counts"] == [(a(5), 1), (a(29), 1)] and po["approach"]["delta3"]["n"] == 1
 
 
 def test_rule_undetermined_and_matching(contract):
@@ -395,33 +467,46 @@ def test_summary_renders(contract):
     a = lambda n: F(n, 240)  # noqa: E731
     run = _run("F-stage1-707", 1, "batch1", F(11, 48), {6: a(100), 12: a(170)}, {12: a(170), 13: a(222)},
                first_080={"step": 13, "a": a(222), "at": "per_step"}, s_max=180, other={"acq2": a(30)})
-    run.update(steps_run=13, gpu_seconds=1.0, first_092={"step": 13, "a": a(222), "at": "per_step"}, memory={},
-               end="first a >= 0.92 at step 13", start={"from": "N", "step": None, "a0": F(11, 48)})
+    run.update(steps_run=25, gpu_seconds=1.0, after_080={"step": 25, "a": a(230), "first_080_step": 13}, memory={},
+               end="12 steps after the first a >= 0.80 (step 13): step 25", start={"from": "N", "step": None,
+                                                                                    "a0": F(11, 48)})
     res = {"runs": [run, {"run": "F-seq-707", "status": TR.NOT_RUN, "start": {"from": "F-stage1-707"},
                           "end": "x"}], "end_reason": "complete", "gpu_seconds": 1.0}
     md = AN.summary_md(res, AN.analyze(res, contract), "SMOKE")
     assert md.startswith(SD.SANDBOX_LABEL) and "F-seq-707 | NOT_RUN" in md
+    assert "0.80 之后第 12 步的 a" in md and "第 25 步 0.9583" in md and "第一次 ≥ 0.92" not in md
+    assert "| F-stage1-707 | [0.70, 0.80) 起步 | 1 |" in md and "| Δ1 | 整个逐步区 | 1 |" in md
+    assert "各运行逐步检查下第一次 ≥ 0.80 的那一步的 a：F-stage1-707 第 13 步 0.9250" in md
 
 
 # ------------------------------------------------------------------------------------------------ smoke designs
 
-def test_sim_designs_cross_at_the_scenario_steps():
-    design = RUN.sim_design()
-    for name, method, number, s_max, c0, f80, end, reaches, _ in EST.SCENARIO:
+@pytest.mark.parametrize("name", ["SCENARIO", "SLOW"])
+def test_sim_designs_cross_at_the_scenario_steps(name):
+    scenario = getattr(EST, name)
+    design = RUN.sim_design(scenario)
+    assert [r[0] for r in scenario] == [r.name for r in TR.RUNS]
+    for row in scenario:
+        run, method, number, s_max, c0, f80, _ = row
         tgt = "batch2" if number == 2 else "batch1"
-        a0 = F(design[name][tgt](0), 240)
-        s = TR.Schedule(s_max, a0)
+        s = TR.Schedule(s_max, F(design[run][tgt](0), 240))
         q = 0
         while not s.done:
             q += 1
             if s.kind(q):
-                s.record(q, F(design[name][tgt](q), 240))
-        assert (s.switch, s.first_snap) == (c0, f80), name
-        assert (s.first_stop if reaches else q) == end, name
-        assert reaches == (s.first_stop is not None), name
+                s.record(q, F(design[run][tgt](q), 240))
+        assert (s.switch, s.first_snap) == (c0, f80), run
+        assert q == s.stop_step() == EST.end_step(row), run
+        assert s.end == ("s_max" if f80 is None or f80 + TR.AFTER > s_max else "after"), run
 
 
-def test_estimate_expected_scenario():
-    st = [x[1] for x in EST.schedule()]
-    assert st == ["DONE", "DONE", "DONE", "CUT", "NOT_RUN", "NOT_RUN", "NOT_RUN", "NOT_RUN"]
-    assert [r[0] for r in EST.SCENARIO] == [r.name for r in TR.RUNS]
+def test_estimate_scenarios():
+    assert [x[1] for x in EST.schedule(EST.SCENARIO)] == ["DONE"] * 9
+    assert [x[1] for x in EST.schedule(EST.SLOW)] == ["DONE"] * 6 + ["NOT_RUN"] * 3
+    assert EST.SIM is EST.SLOW
+    assert [r[:5] for r in EST.SLOW] == [r[:5] for r in EST.SCENARIO]
+    assert [r[0] for r in EST.SLOW if r[5] is None] == ["F-rep4-707"]
+    assert {r[0]: EST.end_step(r) for r in EST.SCENARIO}["F-rep4-707"] == 138
+    assert set(EST.COSTS) == set(EST.COST_BASIS) and all(b[0] in ("实测", "推算") for b in EST.COST_BASIS.values())
+    assert all(CE.STAGE_NUMBER[r.stage] == row[2] and r.stage.startswith(row[1]) and
+               TR.MESSAGE_S_MAX[r.stage] == row[3] for r, row in zip(TR.RUNS, EST.SCENARIO))

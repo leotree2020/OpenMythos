@@ -1,29 +1,34 @@
 """SANDBOX：不是证据
 
-SB2 training (metrix/sandbox/sb2/OWNER_MESSAGE.md, part B items 2-5): the eight runs, their check schedule, the start
-models of stages 2 and 3, the time and memory limits.
+SB2 training (metrix/sandbox/sb2/OWNER_MESSAGE.md: the preparation task, part B items 2-5, as revised by the script
+revision task, part A items 1 and 2): the nine runs, their check schedule, the start models of stages 2 and 3, the time
+and memory limits.
 
-Runs (part B item 4; in this order; RUNS): F stage 1 seed 707; F-seq stage 2 (707); F-cons stage 3 (707, from F-seq);
-F-rep4 stage 2 (707); F-rep1 stage 2 (707); F stage 1 seed 808; A stage 1 (707); A-seq stage 2 (707). A stage-2 run
-starts from the model of its stage-1 run at that run's first check with a >= 0.80; F-cons stage 3 from F-seq's. Those
-models are kept in CPU memory (a copy of the state dict; snapshot / restore below), not written to disk; a run whose
-start run has no such model (cut, not run, or never >= 0.80) is NOT_RUN.
+Runs (preparation task B4 and revision A2; in this order; RUNS): F stage 1 seed 707; F-seq stage 2 (707); F-cons stage
+3 (707, from F-seq); F-rep4 stage 2 (707); F-rep1 stage 2 (707); F stage 1 seed 808; A stage 1 (707); A-seq stage 2
+(707); F stage 1 seed 909. A stage-2 run starts from the model of its stage-1 run at that run's first check with
+a >= 0.80; F-cons stage 3 from F-seq's. Those models are kept in CPU memory (a copy of the state dict; snapshot /
+restore below), not written to disk; a run whose start run has no such model (cut, not run, or never >= 0.80) is
+NOT_RUN.
 
 One run trains one E2 stage (contract_e2.Stage: method, parts, target, S_max; learning rate, weight decay, lambda from
 the frozen ARM_SPACE.json via contract_e2.load) with the E2 training step: the body of metrix_e2.train.train_stage
-(lr_at warmup, the streams of streams.StageStreams with seed 707 or 808 and the E2 stream purposes, token-weighted CE,
-arm A's anchor KL to N's frozen copy, AdamW with a new optimizer per stage, gradient clipping, bfloat16 autocast), copied
-statement for statement into run_stage because the E2 function fixes its own check schedule; test_sb2.py checks that
-both give the same state_sha256 after the same steps. The guard around every check is E2's (gradients released and
+(lr_at warmup, the streams of streams.StageStreams with seed 707, 808 or 909 and the E2 stream purposes, token-weighted
+CE, arm A's anchor KL to N's frozen copy, AdamW with a new optimizer per stage, gradient clipping, bfloat16 autocast),
+copied statement for statement into run_stage because the E2 function fixes its own check schedule; test_sb2.py checks
+that both give the same state_sha256 after the same steps. The guard around every check is E2's (gradients released and
 the device cache emptied before; random streams, parameters and optimizer state unchanged after, else
 ImplementationFail).
 
-Check schedule (part B item 3; Schedule), a = the stage's target (Acq1 in stages 1 and 3, Acq2 in stage 2):
+Check schedule (preparation task B3 with the stop rule of revision A1; Schedule), a = the stage's target (Acq1 in
+stages 1 and 3, Acq2 in stage 2):
   coarse: every 6 steps, the 480 learned DEV-QA questions scored once (Acq1 and Acq2);
   from the first coarse check with a >= 0.70: the target batch's 240 questions are scored again at that step (the
   start of the per-step series) and then after every step (only those 240);
-  the stage ends at the first check with a >= 0.92 or at S_max;
-  start value a_0 >= 0.70 (stages 2, 3): per-step checks from step 1; a_0 >= 0.92: 0 steps.
+  the stage ends AFTER (12) steps after the first check with a >= 0.80 (each of those 12 steps checked; a falling back
+  below 0.80 changes nothing), or at S_max, whichever comes first (S_max as in the preparation task);
+  start value a_0 >= 0.70 (stages 2, 3): per-step checks from step 1; a_0 >= 0.80: the first a >= 0.80 is the start
+  (step 0) and the stage trains 12 steps, each checked.
   At the first check with a >= 0.80 of a run that a later run starts from, the other batch's 240 questions are scored
   (the later stage's a_0) and the model is copied to CPU memory.
 Stage 1's a_0 is N's Acq1 on DEV from the E2 record (metrix/e2/results/n_dev_record.json summary; read only).
@@ -57,7 +62,7 @@ from metrix_e2.errors import ImplementationFail
 COARSE = 6
 SWITCH = Fraction(7, 10)
 SNAP = Fraction(4, 5)
-STOP = Fraction(23, 25)
+AFTER = 12                                  # revision A1: steps trained (and checked) after the first a >= 0.80
 SOFT_SECONDS = 55 * 60
 HARD_SECONDS = 60 * 60
 WATCHDOG_GRACE = 120
@@ -71,7 +76,7 @@ MESSAGE_S_MAX = {"F-stage1": 180, "A-stage1": 180, "F-seq.stage2": 150, "F-rep4.
                  "A-seq.stage2": 150, "F-cons.stage3": 150}
 TARGET_BATCH = {"Acq1": "batch1", "Acq2": "batch2"}
 OTHER_BATCH = {"batch1": "batch2", "batch2": "batch1"}
-DONE, CUT, NOT_RUN, ZERO = "DONE", "CUT", "NOT_RUN", "ZERO_STEPS"
+DONE, CUT, NOT_RUN = "DONE", "CUT", "NOT_RUN"
 
 
 @dataclass(frozen=True)
@@ -89,8 +94,9 @@ RUNS = (RunDef("F-stage1-707", "F-stage1", 707),
         RunDef("F-rep1-707", "F-rep1.stage2", 707, "F-stage1-707"),
         RunDef("F-stage1-808", "F-stage1", 808),
         RunDef("A-stage1-707", "A-stage1", 707),
-        RunDef("A-seq-707", "A-seq.stage2", 707, "A-stage1-707"))
-SEEDS = (707, 808)
+        RunDef("A-seq-707", "A-seq.stage2", 707, "A-stage1-707"),
+        RunDef("F-stage1-909", "F-stage1", 909))
+SEEDS = (707, 808, 909)
 
 
 def snapshot_runs(runs=RUNS):
@@ -127,19 +133,26 @@ def check_plan(contract, runs=RUNS):
 # ------------------------------------------------------------------------------------------------ check schedule
 
 class Schedule:
-    """The SB2 checks of one stage (module docstring) for the target value a (exact fractions)."""
+    """The SB2 checks of one stage (module docstring) for the target value a (exact fractions). `end`: None while the
+    stage runs, then 'after' (AFTER steps after the first a >= 0.80) or 's_max'."""
 
-    def __init__(self, s_max, a0, coarse=COARSE):
+    def __init__(self, s_max, a0, coarse=COARSE, after=AFTER):
         if type(a0) is not Fraction:
             raise ImplementationFail("a_0 must be exact (got %r)" % (a0,))
         if s_max % coarse:
             raise ImplementationFail("S_max %d is not a coarse check step" % s_max)
-        self.s_max, self.coarse, self.a0 = s_max, coarse, a0
+        if after < 1:
+            raise ImplementationFail("%d steps after the first a >= 0.80" % after)
+        self.s_max, self.coarse, self.after, self.a0 = s_max, coarse, after, a0
         self.values = []                                       # (q, a, kind) in check order
         self.switch = 0 if a0 >= SWITCH else None              # per-step checks after this step
         self.first_snap = 0 if a0 >= SNAP else None
-        self.first_stop = 0 if a0 >= STOP else None
-        self.done = self.first_stop is not None
+        self.end = None
+        self.done = False
+
+    def stop_step(self):
+        """The last step of the stage as far as known: first a >= 0.80 + AFTER (at most S_max), else S_max."""
+        return self.s_max if self.first_snap is None else min(self.first_snap + self.after, self.s_max)
 
     def kind(self, q):
         """'coarse', 'step' or None (no check after step q)."""
@@ -151,7 +164,8 @@ class Schedule:
 
     def record(self, q, a):
         """Record the target value of the check after step q; returns the events of this check among 'switch'
-        (first a >= 0.70 at a coarse check), 'snap' (first a >= 0.80), 'stop' (a >= 0.92), 's_max'."""
+        (first a >= 0.70 at a coarse check), 'snap' (first a >= 0.80), 'after' (AFTER steps after the first a >= 0.80:
+        the stage ends), 's_max' (S_max reached first: the stage ends)."""
         k = self.kind(q)
         if k is None:
             raise ImplementationFail("step %d is not a check step" % q)
@@ -165,11 +179,11 @@ class Schedule:
         if self.first_snap is None and a >= SNAP:
             self.first_snap = q
             events.append("snap")
-        if a >= STOP:
-            self.first_stop, self.done = q, True
-            events.append("stop")
+        if self.first_snap is not None and q >= self.first_snap + self.after:
+            self.end, self.done = "after", True
+            events.append("after")
         elif q >= self.s_max:
-            self.done = True
+            self.end, self.done = "s_max", True
             events.append("s_max")
         return events
 
@@ -385,8 +399,8 @@ def run_stage(ctx, rd, out, start=None, keep_snapshot=False):
                 "start": {"from": "N" if start is None else start["run"],
                           "step": None if start is None else start["step"], "a0": a0, "a0_from": a0_from},
                 "status": None, "end": None, "steps_run": 0, "switch_step": sched.switch, "first_080": None,
-                "first_092": None, "snapshot": None, "switch_rescore": None, "checks": [], "log": [],
-                "seconds": {}, "memory": {}, "gpu_seconds_start": g.seconds()})
+                "after_080": None, "after_steps": AFTER, "snapshot": None, "switch_rescore": None, "checks": [],
+                "log": [], "seconds": {}, "memory": {}, "gpu_seconds_start": g.seconds()})
     secs = out["seconds"]
 
     def add(kind, sec):
@@ -422,10 +436,6 @@ def run_stage(ctx, rd, out, start=None, keep_snapshot=False):
                     raise ImplementationFail("%s: N's a_0 >= 0.80 in a stage 1" % rd.name)
                 snap = dict(start, run=rd.name, step=0)
                 out["snapshot"] = {"step": 0, "values": snap["values"], "seconds": 0.0, "note": "the start model"}
-        if sched.done:
-            out["first_092"] = {"step": 0, "a": a0, "at": "start"}
-            out["status"], out["end"] = ZERO, "a_0 >= 0.92: 0 steps"
-            return snap
         anchors = ctx.anchors if spec.method == "A" else None
         if anchors is not None and len(anchors) != tr.anchor_n_docs:
             raise ImplementationFail("%d anchor documents, the protocol %d" % (len(anchors), tr.anchor_n_docs))
@@ -551,8 +561,8 @@ def run_stage(ctx, rd, out, start=None, keep_snapshot=False):
                     out["snapshot"] = {"step": s, "values": values, "seconds": t["seconds"]}
                     if ctx.verify_snapshots:
                         snap["state_sha256"] = out["snapshot"]["state_sha256"] = T.state_sha256(model)
-            if "stop" in events:
-                out["first_092"] = {"step": s, "a": a, "at": rec["zone"]}
+            if "after" in events:
+                out["after_080"] = {"step": s, "a": a, "first_080_step": sched.first_snap}
             ctx.log("%s step %d: %s = %s (%s, %.2f s; GPU clock %.0f s)%s" % (
                 rd.name, s, spec.target, a, rec["kind"], rec["seconds"], g.seconds(),
                 (" " + ",".join(events)) if events else ""))
@@ -561,8 +571,13 @@ def run_stage(ctx, rd, out, start=None, keep_snapshot=False):
         if not sched.done:
             raise ImplementationFail("%s ended at step %d without its stop" % (rd.name, out["steps_run"]))
         out["status"] = DONE
-        out["end"] = ("first a >= 0.92 at step %d" % sched.first_stop if sched.first_stop is not None else
-                      "S_max %d without a >= 0.92" % spec.steps)
+        if sched.end == "after":
+            out["end"] = "%d steps after the first a >= 0.80 (step %d): step %d" % (AFTER, sched.first_snap, s)
+        elif sched.first_snap is not None:
+            out["end"] = "S_max %d, %d steps after the first a >= 0.80 (step %d)" % (
+                spec.steps, spec.steps - sched.first_snap, sched.first_snap)
+        else:
+            out["end"] = "S_max %d without a >= 0.80" % spec.steps
         return snap
     except TimeLimit as e:
         out["status"], out["end"] = CUT, "time limit: %s" % e
@@ -576,7 +591,8 @@ def run_stage(ctx, rd, out, start=None, keep_snapshot=False):
     finally:
         out["gpu_seconds_end"] = g.seconds()
         out["gpu_seconds"] = out["gpu_seconds_end"] - out["gpu_seconds_start"]
-        out["schedule"] = {"switch": sched.switch, "first_080": sched.first_snap, "first_092": sched.first_stop}
+        out["schedule"] = {"switch": sched.switch, "first_080": sched.first_snap, "stop_step": sched.stop_step(),
+                           "end": sched.end}
         del model, base, params, opt
         gc.collect()
         if torch.device(dev).type == "cuda":

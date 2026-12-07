@@ -1,44 +1,76 @@
 SANDBOX：不是证据
-Mon Dec  7 06:27:45 UTC 2026
+Mon Dec  7 07:33:17 UTC 2026
 SANDBOX：不是证据
-SB2 GPU time estimate (推算; COSTS below; SCENARIO = expected switch / 0.80 / end steps)
-  load            5.500 s  measured in E2 (t_load 2.3-5.5 s); the larger value
-  restore        10.000 s  推算, not measured: load_state_dict of a CPU copy (about 6.8 GB float32) onto the GPU; E2's reload from disk took about 20 s, a CPU copy is expected to be faster
-  snapshot       10.000 s  推算, not measured: copying the state dict to CPU memory (about 6.8 GB)
-  step_F          0.239 s  measured in E2 (t_F mean 0.236-0.239 s per F step, E2 runs); the larger value
-  step_A          0.349 s  measured in E2 (t_A 0.349 s, metrix/e2/ARM_SPACE.json compute constants)
-  check_full     14.800 s  推算: 14.8 s for the 480 learned DEV questions, the value of the SB2 message (E2 formal checks measured about 14.9-15.0 s per check, metrix/e2/results/runs/F-stage1-*.json)
-  check_target    7.400 s  推算: about half of check_full (240 questions), as the message says
-  check_other     7.400 s  推算: as check_target
+SB2 GPU time estimate, stop rule: 12 steps after the first a >= 0.80 or S_max (OWNER_MESSAGE.md, script revision task A1); nine runs (A2)
+costs (seconds per operation):
+  load           5.5200 s  实测: t_load 5.52 s, metrix/e2/ARM_SPACE.json compute.constants_seconds (v1b preflight); E2 preflight 5.26 s (metrix/e2/results/preflight_record.json); the larger
+  restore       10.0000 s  推算: not measured: load_state_dict of the CPU copy (about 6.8 GB float32) onto the GPU; E2's reload from disk measured 20.16 s (preflight_record.json t_reload), a CPU copy is expected to be faster
+  snapshot      10.0000 s  推算: not measured: copying the state dict to CPU memory (about 6.8 GB)
+  step_F         0.2415 s  实测: mean step_seconds of E2's formal F stage 1: 0.2415 s (seed 101, 66 steps), 0.2390 s (seed 202, 69 steps), metrix/e2/results/runs/F-stage1-*.json; the larger
+  step_A         0.3534 s  实测: t_A 0.3534 s, E2 preflight (preflight_record.json measured_seconds; steps 2 on)
+  check_full    15.1300 s  实测: the largest of the 24 E2 formal F stage 1 checks, which score the same 480 learned DEV questions once: 14.84-15.13 s (event_seconds, metrix/e2/results/runs/F-stage1-*.json); E2 preflight t_chk 14.77 s (F), 14.56 s (A)
+  check_target   7.5650 s  推算: half of check_full (240 of the 480 questions); not measured
+  check_other    7.5650 s  推算: as check_target
+columns: c0, f80, end: step counts, 推算 (basis lines below); load+ = load (实测) + restore (推算); *1: 实测 for stage 1, 实测 + 推算 for stages 2, 3; *2: 推算 count x 实测 cost; switch, per-step, snap: 推算 cost (per-step: 推算 count x 推算 cost); minutes: 推算
 
-run               c0  0.80   end   0.92 |  load+  steps coarse switch step-c   snap | minutes
-F-stage1-707      66    72   132    yes |    5.5   31.5  162.8    7.4  488.4   17.4 |   11.88
-F-seq-707         48    54   114    yes |   15.5   27.2  118.4    7.4  488.4   17.4 |   11.24
-F-cons-707         6    12    72    yes |   15.5   17.2   14.8    7.4  488.4    0.0 |    9.06
-F-rep4-707        84   126   300  never |   15.5   71.7  207.2    7.4 1598.4    0.0 |   31.67
-F-rep1-707        54    60   132    yes |   15.5   31.5  133.2    7.4  577.2    0.0 |   12.75
-F-stage1-808      66    72   132    yes |    5.5   31.5  162.8    7.4  488.4    0.0 |   11.59
-A-stage1-707      54    60   120    yes |    5.5   41.9  133.2    7.4  488.4   17.4 |   11.56
-A-seq-707         36    42    90    yes |   15.5   31.4   88.8    7.4  399.6    0.0 |    9.05
-all eight runs: 108.8 min (no limit)
-
+SCENARIO (expected):
+run              c0   f80  end |   load+   steps  coarse  switch per-step    snap | minutes
+(basis)          推算    推算   推算 |      *1      *2      *2      推算       推算      推算 |      推算
+F-stage1-707     66    72   84 |     5.5    20.3   166.4     7.6    136.2    17.6 |    5.89
+F-seq-707        48    54   66 |    15.5    15.9   121.0     7.6    136.2    17.6 |    5.23
+F-cons-707        6    12   24 |    15.5     5.8    15.1     7.6    136.2     0.0 |    3.00
+F-rep4-707       84   126  138 |    15.5    33.3   211.8     7.6    408.5     0.0 |   11.28
+F-rep1-707       54    60   72 |    15.5    17.4   136.2     7.6    136.2     0.0 |    5.21
+F-stage1-808     66    72   84 |     5.5    20.3   166.4     7.6    136.2     0.0 |    5.60
+A-stage1-707     54    60   72 |     5.5    25.4   136.2     7.6    136.2    17.6 |    5.47
+A-seq-707        36    42   54 |    15.5    19.1    90.8     7.6    136.2     0.0 |    4.49
+F-stage1-909     66    72   84 |     5.5    20.3   166.4     7.6    136.2     0.0 |    5.60
+all nine runs: 51.8 min (推算; without the 55 / 60-minute rules)
 with the 55 / 60-minute rules:
-  F-stage1-707   DONE       0.0 ->  11.9 min  (run alone 11.9 min)
-  F-seq-707      DONE      11.9 ->  23.1 min  (run alone 11.2 min)
-  F-cons-707     DONE      23.1 ->  32.2 min  (run alone 9.1 min)
-  F-rep4-707     CUT       32.2 ->  60.0 min  (run alone 31.7 min)
-  F-rep1-707     NOT_RUN  —  (run alone 12.7 min)
-  F-stage1-808   NOT_RUN  —  (run alone 11.6 min)
-  A-stage1-707   NOT_RUN  —  (run alone 11.6 min)
-  A-seq-707      NOT_RUN  —  (run alone 9.0 min)
+  F-stage1-707   DONE       0.0 ->   5.9 min  (run alone 5.9 min)
+  F-seq-707      DONE       5.9 ->  11.1 min  (run alone 5.2 min)
+  F-cons-707     DONE      11.1 ->  14.1 min  (run alone 3.0 min)
+  F-rep4-707     DONE      14.1 ->  25.4 min  (run alone 11.3 min)
+  F-rep1-707     DONE      25.4 ->  30.6 min  (run alone 5.2 min)
+  F-stage1-808   DONE      30.6 ->  36.2 min  (run alone 5.6 min)
+  A-stage1-707   DONE      36.2 ->  41.7 min  (run alone 5.5 min)
+  A-seq-707      DONE      41.7 ->  46.2 min  (run alone 4.5 min)
+  F-stage1-909   DONE      46.2 ->  51.8 min  (run alone 5.6 min)
+runs not finished: none
 
-basis F-stage1-707   c0: E2 formal F stage 1 would switch at 60 (seed 101: 0.717 at 60) and 66 (seed 202: 0.6625 at 60, 0.783 at 66) with checks every 6 (metrix/e2/results/runs/F-stage1-101.json, -202.json); SB1 stage 1: 0.717 at 66. End 132: assumed (no run measured 0.92 in stage 1)
-basis F-seq-707      SB1 F-seq stage 2 (metrix/sandbox/sb1/results/sb1_result.json): 0.742 at 48, 0.838 at 54, 0.917 at 102, 0.921 at 114 (other batches than E2's)
-basis F-cons-707     assumed: a_0 = Acq1 at F-seq's first 0.80 (SB1: 0.604), batch 1 relearned within one coarse interval; end 72 assumed
-basis F-rep4-707     SB1 F-replay stage 2 (4 + 4 rows per step, as F-rep4): 0.70 at 84, 0.817 at 126, 0.79-0.82 up to 186: never 0.92 -> S_max 300
-basis F-rep1-707     assumed: between F-seq (8 + 0) and F-rep4 (4 + 4)
-basis F-stage1-808   assumed: as seed 707
-basis A-stage1-707   SB1 A stage 1: 0.7125 at 54, 0.842 at 60; end 120 assumed
-basis A-seq-707      SB1 A-seq stage 2: 0.733 at 36, 0.808 at 42, 0.896-0.913 at 54-78, 0.921 at 90
+SLOW (F-rep4 never reaches 0.80 before S_max 300; the simulated-clock smoke follows this one):
+run              c0   f80  end |   load+   steps  coarse  switch per-step    snap | minutes
+(basis)          推算    推算   推算 |      *1      *2      *2      推算       推算      推算 |      推算
+F-stage1-707     66    72   84 |     5.5    20.3   166.4     7.6    136.2    17.6 |    5.89
+F-seq-707        48    54   66 |    15.5    15.9   121.0     7.6    136.2    17.6 |    5.23
+F-cons-707        6    12   24 |    15.5     5.8    15.1     7.6    136.2     0.0 |    3.00
+F-rep4-707       84 never  300 |    15.5    72.5   211.8     7.6   1634.0     0.0 |   32.36
+F-rep1-707       54    60   72 |    15.5    17.4   136.2     7.6    136.2     0.0 |    5.21
+F-stage1-808     66    72   84 |     5.5    20.3   166.4     7.6    136.2     0.0 |    5.60
+A-stage1-707     54    60   72 |     5.5    25.4   136.2     7.6    136.2    17.6 |    5.47
+A-seq-707        36    42   54 |    15.5    19.1    90.8     7.6    136.2     0.0 |    4.49
+F-stage1-909     66    72   84 |     5.5    20.3   166.4     7.6    136.2     0.0 |    5.60
+all nine runs: 72.9 min (推算; without the 55 / 60-minute rules)
+with the 55 / 60-minute rules:
+  F-stage1-707   DONE       0.0 ->   5.9 min  (run alone 5.9 min)
+  F-seq-707      DONE       5.9 ->  11.1 min  (run alone 5.2 min)
+  F-cons-707     DONE      11.1 ->  14.1 min  (run alone 3.0 min)
+  F-rep4-707     DONE      14.1 ->  46.5 min  (run alone 32.4 min)
+  F-rep1-707     DONE      46.5 ->  51.7 min  (run alone 5.2 min)
+  F-stage1-808   DONE      51.7 ->  57.3 min  (run alone 5.6 min)
+  A-stage1-707   NOT_RUN  —  (run alone 5.5 min)
+  A-seq-707      NOT_RUN  —  (run alone 4.5 min)
+  F-stage1-909   NOT_RUN  —  (run alone 5.6 min)
+runs not finished: A-stage1-707, A-seq-707, F-stage1-909
+
+basis F-stage1-707   实测 E2 formal F stage 1 (metrix/e2/results/runs/F-stage1-101.json, -202.json; checks every 3 steps from a >= 1/2): seed 101 0.675 at 57, 0.717 at 60, 0.763 at 63, 0.821 at 66; seed 202 0.663 at 60, 0.704 at 63, 0.783 at 66, 0.871 at 69; SB1 stage 1 (checks every 6): 0.717 at 66, 0.762 at 72, 0.821 at 78. 推算: c0 66, f80 72
+basis F-seq-707      实测 SB1 F-seq stage 2 (metrix/sandbox/sb1/results/sb1_result.json; checks every 6, other batches than E2's): 0.567 at 36, 0.650 at 42, 0.742 at 48, 0.838 at 54. 推算: c0 48, f80 54
+basis F-cons-707     no measured stage 3. 推算: a_0 = Acq1 at F-seq's first 0.80 (SB1: 0.604 at F-seq stage 2 step 54), batch 1 relearned within one coarse interval: c0 6, f80 12
+basis F-rep4-707     实测 SB1 F-replay stage 2 (4 + 4 rows per step, as F-rep4; checks every 6): 0.621 at 78, 0.700 at 84, 0.750 at 90, 0.767 at 96, 0.746 at 102, 0.771 at 120, 0.817 at 126, then 0.787-0.817 to 186. 推算: c0 84, f80 126
+basis F-rep1-707     no measured run with 7 + 1 rows. 推算: between F-seq (8 + 0) and F-rep4 (4 + 4), near F-seq: c0 54, f80 60
+basis F-stage1-808   推算: as F-stage1-707 (the same measured runs)
+basis A-stage1-707   实测 SB1 A stage 1 (checks every 6): 0.671 at 48, 0.713 at 54, 0.842 at 60. 推算: c0 54, f80 60
+basis A-seq-707      实测 SB1 A-seq stage 2 (checks every 6): 0.221 at 24, 0.733 at 36, 0.808 at 42. 推算: c0 36, f80 42
+basis F-stage1-909   推算: as F-stage1-707 (the same measured runs)
 exit=0
-Mon Dec  7 06:27:45 UTC 2026
+Mon Dec  7 07:33:17 UTC 2026

@@ -1,14 +1,22 @@
 """SANDBOX：不是证据
 
-SB2 analysis (metrix/sandbox/sb2/OWNER_MESSAGE.md, part B item 6), computed from the run entries of sb2_train.run_all:
+SB2 analysis (metrix/sandbox/sb2/OWNER_MESSAGE.md: the preparation task, part B item 6, as revised by the script
+revision task, part A item 3), computed from the run entries of sb2_train.run_all:
 
 - the per-step series of a run: the target value at the switch step scored alone (the 240 questions of the target
-  batch) and at every per-step check after it (a_0 at step 0 when the stage started at a_0 >= 0.70);
-- Delta1: a(q) - a(q - 1) over the per-step series, every value, its maximum and median; Delta_k maximum for k = 1..6
-  (Delta3: any three consecutive steps);
-- the per-step first a >= 0.80 (the stop value of "check every step, stop at the first >= 0.80"; flagged when it fell
-  on a coarse check, i.e. a jumped from < 0.70 to >= 0.80 within 6 steps and the first step with a >= 0.80 is not
-  known);
+  batch) and at every per-step check after it (a_0 at step 0 when the stage started at a_0 >= 0.70); it ends 12 steps
+  after the first a >= 0.80 (or at S_max);
+- Delta_k(p) = a(p + k) - a(p) over the per-step series, given for k = 1 and 3 in two segments by the start step p
+  (revision A3): APPROACH ("a 在 [0.70, 0.80) 起步"): p before the first a >= 0.80 and 0.70 <= a(p) < 0.80; AFTER
+  ("a >= 0.80 之后"): p at or after the first a >= 0.80 (the 12 steps after it, whatever a does there). An increment
+  that starts before the first a >= 0.80 at a(p) < 0.70 (a fell back after the switch, or the switch step scored alone
+  below 0.70) is in neither segment and is listed apart. Per segment: every value, maximum, median, minimum. Over the
+  whole series (kept in the JSON): every Delta1, the maximum Delta_k for k = 1..6;
+- all runs pooled: Delta1 and Delta3 of each segment and of the whole per-step series: the values with their counts,
+  the maximum, the 95th percentile (nearest rank: the ceil(0.95 n)-th smallest value, exact) and the median;
+- the per-step first a >= 0.80 of every run (the stop value of "check every step, stop at the first >= 0.80"; flagged
+  when it fell on a coarse check, i.e. a jumped from < 0.70 to >= 0.80 within 6 steps and the first step with
+  a >= 0.80 is not known), and the a 12 steps after it (the end of the run);
 - the original rule simulated on the measured values with metrix_e2.train.CheckSchedule (stage 1 every 12 steps until
   a >= 1/2, then every 3; stages 2, 3 every 3 from step 3; stop at the first check >= 0.80): OVERSHOOT with the E2
   frozen tolerance of the stage (1/20 stage 1, 1/10 stages 2, 3) and with 0.05 for every stage (the message's
@@ -30,7 +38,11 @@ import sb2_data as SD                       # noqa: F401  (puts metrix/e2/src on
 import sb2_train as TR
 from metrix_e2 import train as T
 
-LEVEL = Fraction(4, 5)
+LEVEL = TR.SNAP                             # 0.80
+SWITCH = TR.SWITCH                          # 0.70
+SEGMENTS = ("approach", "after")
+SEGMENT_NAMES = {"approach": "[0.70, 0.80) 起步", "after": "≥ 0.80 之后", "all": "整个逐步区"}
+SEGMENT_KS = (1, 3)
 TAU_LITERAL = Fraction(1, 20)
 TAU_CANDIDATE = Fraction(1, 10)
 PHASE_INTERVALS = (1, 2, 3, 6)
@@ -74,19 +86,93 @@ def fl(x):
     return None if x is None else float(x)
 
 
-def deltas(series, kmax=6):
-    """Delta1 values [(q, a(q) - a(q - 1))], their max / median (exact), and the max Delta_k for k = 1..kmax."""
+def increments(series, k, starts=None):
+    """[(q, a(q) - a(q - k))] over the per-step series, for the start steps q - k in `starts` (None: all)."""
     a = dict(series)
-    d1 = [(q, a[q] - a[q - 1]) for q, _ in series if q - 1 in a]
+    return [(q, a[q] - a[q - k]) for q, _ in series if q - k in a and (starts is None or q - k in starts)]
+
+
+def stats(vals):
+    """max / median / min (exact) and the count of a list of Fractions."""
+    return {"n": len(vals), "max": max(vals) if vals else None, "min": min(vals) if vals else None,
+            "median": Fraction(statistics.median(vals)) if vals else None}
+
+
+def deltas(series, kmax=6):
+    """Whole series: Delta1 values [(q, a(q) - a(q - 1))], their max / median / min (exact), and the max Delta_k for
+    k = 1..kmax."""
+    d1 = increments(series, 1)
     vals = [d for _, d in d1]
     dk = {}
     for k in range(1, kmax + 1):
-        ks = [a[q] - a[q - k] for q in a if q - k in a]
+        ks = [d for _, d in increments(series, k)]
         dk[k] = max(ks) if ks else None
-    return {"delta1": d1, "delta1_max": max(vals) if vals else None,
-            "delta1_median": Fraction(statistics.median(vals)) if vals else None,
-            "delta1_min": min(vals) if vals else None, "delta_k_max": dk, "delta3_max": dk.get(3),
-            "n_delta1": len(vals)}
+    s = stats(vals)
+    return {"delta1": d1, "delta1_max": s["max"], "delta1_median": s["median"], "delta1_min": s["min"],
+            "delta_k_max": dk, "delta3_max": dk.get(3), "n_delta1": len(vals)}
+
+
+def segment_starts(series, first_step):
+    """{"approach", "after", "neither"}: the start steps p of the per-step series in each (module docstring);
+    first_step: the step of the first a >= 0.80 (None: never)."""
+    out = {"approach": set(), "after": set(), "neither": set()}
+    for p, a in series:
+        if first_step is not None and p >= first_step:
+            out["after"].add(p)
+        elif SWITCH <= a < LEVEL:
+            out["approach"].add(p)
+        else:
+            out["neither"].add(p)
+    return out
+
+
+def segments(series, first_step):
+    """{segment: {"delta1": [(q, d)], "delta1_stats", "delta3": [...], "delta3_stats"}} for the two segments, and
+    "neither": the Delta1 that start in neither."""
+    starts = segment_starts(series, first_step)
+    out = {}
+    for seg in SEGMENTS:
+        out[seg] = {}
+        for k in SEGMENT_KS:
+            inc = increments(series, k, starts[seg])
+            out[seg]["delta%d" % k] = inc
+            out[seg]["delta%d_stats" % k] = stats([d for _, d in inc])
+    out["neither"] = {"delta1": increments(series, 1, starts["neither"])}
+    return out
+
+
+def percentile_95(vals):
+    """Nearest rank: the ceil(0.95 n)-th smallest value (exact; None for no value)."""
+    if not vals:
+        return None
+    return sorted(vals)[(95 * len(vals) + 99) // 100 - 1]
+
+
+def distribution(vals):
+    """{"n", "counts": [(value, count)] ascending, "max", "p95", "median"}."""
+    counts = {}
+    for v in vals:
+        counts[v] = counts.get(v, 0) + 1
+    s = stats(vals)
+    return {"n": len(vals), "counts": sorted(counts.items()), "max": s["max"], "p95": percentile_95(vals),
+            "median": s["median"]}
+
+
+def pooled(analyses):
+    """All runs pooled (module docstring): {segment or "all": {"delta1": distribution, "delta3": distribution}}."""
+    out = {}
+    for seg in SEGMENTS + ("all",):
+        out[seg] = {}
+        for k in SEGMENT_KS:
+            vals = []
+            for a in analyses:
+                if "segments" not in a:
+                    continue
+                inc = increments(a["series"], k) if seg == "all" else a["segments"][seg]["delta%d" % k]
+                vals += [d for _, d in inc]
+            out[seg]["delta%d" % k] = distribution(vals)
+    out["runs"] = [a["run"] for a in analyses if "segments" in a]
+    return out
 
 
 def e2_rule(run, checks, tau):
@@ -163,8 +249,10 @@ def analyze_run(run, contract):
         return {"run": run["run"], "status": run.get("status")}
     tau_e2 = contract.stages[run["stage"]].tau_os
     series = per_step_series(run)
+    first = run.get("first_080")
     out = {"run": run["run"], "status": run["status"], "series": series, "deltas": deltas(series),
-           "first_080": run.get("first_080"), "first_092": run.get("first_092"),
+           "segments": segments(series, None if first is None else first["step"]),
+           "first_080": first, "after_080": run.get("after_080"),
            "e2_rule": e2_rule(run, contract.checks, tau_e2),
            "e2_rule_literal": e2_rule(run, contract.checks, TAU_LITERAL),
            "candidate_rule": candidate_rule(run), "tau_e2": tau_e2, "phases": phases(series)}
@@ -217,7 +305,8 @@ def step_seconds(runs):
 def analyze(res, contract):
     runs = res.get("runs", [])
     analyses = [analyze_run(r, contract) for r in runs]
-    return {"runs": analyses, "matching": matching(runs, [a for a in analyses if "e2_rule" in a], contract),
+    return {"runs": analyses, "pooled": pooled(analyses),
+            "matching": matching(runs, [a for a in analyses if "e2_rule" in a], contract),
             "check_seconds": check_seconds(runs), "step_seconds": step_seconds(runs)}
 
 
@@ -243,6 +332,19 @@ def rule_cell(r):
     return "%s：第 %d 步 %s" % (r["outcome"], r["s_star"], f4(r["a"]))
 
 
+def x240(v):
+    """An increment in questions out of 240 ('+4'); the exact fraction when it is not a multiple of 1/240."""
+    n = v * 240
+    return "%+d" % n if n.denominator == 1 else str(v)
+
+
+def first_cell(f):
+    if f is None:
+        return "—"
+    where = {"coarse": "（粗检，真正的第一步未知）", "start": "（起点 a₀）"}.get(f["at"], "")
+    return "第 %d 步 %s%s" % (f["step"], f4(f["a"]), where)
+
+
 def summary_md(res, an, smoke_note=None):
     L = [SD.SANDBOX_LABEL, ""]
     if smoke_note:
@@ -253,38 +355,64 @@ def summary_md(res, an, smoke_note=None):
               res.get("written_utc"), (res.get("device") or {}).get("name")),
           "- 数据：%s" % res.get("data_note", "—"),
           "- a = 该阶段目标批的学习量（阶段 1、3：Acq1；阶段 2：Acq2），DEV，单种子；粗检每 6 步对 480 问句打分；"
-          "a ≥ 0.70 后每 1 步只对目标批 240 问句打分；到 a ≥ 0.92 或 S_max 为止。", ""]
-    L += ["## 运行", "", "| # | 运行 | 状态 | 起点（a₀） | 转逐步 | 第一次 ≥ 0.80 | 第一次 ≥ 0.92 | 步数 | 检查次数 | GPU 秒 |"
-          " 显存峰值（reserved，GB） |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+          "a ≥ 0.70 后每 1 步只对目标批 240 问句打分；目标批的 a 第一次 ≥ 0.80 之后再训练 %d 步（每步检查）即停，"
+          "或到 S_max 为止。" % TR.AFTER, ""]
+    L += ["## 运行", "", "| # | 运行 | 状态 | 起点（a₀） | 转逐步 | 逐步检查下第一次 ≥ 0.80 的那一步的 a | "
+          "0.80 之后第 %d 步的 a | 步数 | 检查次数 | GPU 秒 | 显存峰值（reserved，GB） |" % TR.AFTER,
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(res.get("runs", []), 1):
         st = r.get("start", {})
-        f8, f9 = r.get("first_080"), r.get("first_092")
+        f12 = r.get("after_080")
         peak = max((v["max_memory_reserved"] for v in (r.get("memory") or {}).values()), default=None)
         L.append("| %d | %s | %s | %s（%s） | %s | %s | %s | %s | %s | %s | %s |" % (
             i, r["run"], r.get("status"),
             st.get("from") + ("" if st.get("step") is None else " 第 %d 步" % st["step"]), f4(st.get("a0")),
-            "—" if r.get("switch_step") is None else r["switch_step"],
-            "—" if f8 is None else "第 %d 步 %s%s" % (f8["step"], f4(f8["a"]), "（粗检）" if f8["at"] == "coarse" else ""),
-            "—" if f9 is None else "第 %d 步 %s" % (f9["step"], f4(f9["a"])),
+            "—" if r.get("switch_step") is None else r["switch_step"], first_cell(r.get("first_080")),
+            "—" if f12 is None else "第 %d 步 %s" % (f12["step"], f4(f12["a"])),
             r.get("steps_run", "—"), len(r.get("checks", [])),
             "%.0f" % r["gpu_seconds"] if "gpu_seconds" in r else "—",
             "%.1f" % (peak / 1e9) if peak else "—"))
     ends = [(r["run"], r["end"]) for r in res.get("runs", []) if r.get("end")]
     L += [""] + ["- %s：%s" % e for e in ends]
-    L += ["", "## 逐步区的每步增量", "",
-          "| 运行 | 逐步区（步） | Δ1 个数 | Δ1 最大 | Δ1 中位数 | Δ1 最小 | Δ3 最大 | Δ2 / Δ6 最大 |", "|---|---|---|---|---|---|---|---|"]
+    L += ["", "## 逐步区的增量（分两段）", "",
+          "段按增量的起步步 p 划分：「[0.70, 0.80) 起步」= p 在第一次 ≥ 0.80 之前且 0.70 ≤ a(p) < 0.80；"
+          "「≥ 0.80 之后」= p 在第一次 ≥ 0.80 那一步或之后（之后的 %d 步，不论 a 是否回落）。Δ1 = a(p+1) − a(p)，"
+          "Δ3 = a(p+3) − a(p)。" % TR.AFTER, "",
+          "| 运行 | 段 | Δ1 个数 | Δ1 最大 | Δ1 中位数 | Δ1 最小 | Δ3 个数 | Δ3 最大 | Δ3 中位数 | Δ3 最小 |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     for a in an["runs"]:
-        if "deltas" not in a:
+        if "segments" not in a:
             continue
-        d, s = a["deltas"], a["series"]
-        L.append("| %s | %s | %d | %s | %s | %s | %s | %s / %s |" % (
-            a["run"], "%d–%d" % (s[0][0], s[-1][0]) if s else "—", d["n_delta1"], f4(d["delta1_max"]),
-            f4(d["delta1_median"]), f4(d["delta1_min"]), f4(d["delta3_max"]), f4(d["delta_k_max"].get(2)),
-            f4(d["delta_k_max"].get(6))))
-    L += ["", "Δ1 的全部取值（步：增量×240）："]
+        for seg in SEGMENTS:
+            s1, s3 = a["segments"][seg]["delta1_stats"], a["segments"][seg]["delta3_stats"]
+            L.append("| %s | %s | %d | %s | %s | %s | %d | %s | %s | %s |" % (
+                a["run"], SEGMENT_NAMES[seg], s1["n"], f4(s1["max"]), f4(s1["median"]), f4(s1["min"]), s3["n"],
+                f4(s3["max"]), f4(s3["median"]), f4(s3["min"])))
+    L += ["", "Δ1 的全部取值（终点步：增量×240）："]
     for a in an["runs"]:
-        if a.get("deltas", {}).get("delta1"):
-            L.append("- %s：%s" % (a["run"], " ".join("%d:%+d" % (q, round(v * 240)) for q, v in a["deltas"]["delta1"])))
+        sg = a.get("segments")
+        if not sg or not a["deltas"]["delta1"]:
+            continue
+        parts = ["%s：%s" % (SEGMENT_NAMES[seg], " ".join("%d:%s" % (q, x240(v)) for q, v in sg[seg]["delta1"]) or "—")
+                 for seg in SEGMENTS]
+        if sg["neither"]["delta1"]:
+            parts.append("起步 < 0.70（两段都不计）：%s" % " ".join(
+                "%d:%s" % (q, x240(v)) for q, v in sg["neither"]["delta1"]))
+        L.append("- %s：%s" % (a["run"], "；".join(parts)))
+    po = an.get("pooled") or {}
+    L += ["", "## 全部运行合并的增量分布", "",
+          "合并的运行：%s。第 95 百分位取最近秩（第 ⌈0.95 n⌉ 小的值）。" % ("、".join(po.get("runs", [])) or "无"), "",
+          "| 增量 | 段 | 个数 | 最大 | 第 95 百分位 | 中位数 | 取值（增量×240：次数） |", "|---|---|---|---|---|---|---|"]
+    for k in SEGMENT_KS:
+        for seg in SEGMENTS + ("all",):
+            d = po.get(seg, {}).get("delta%d" % k)
+            if d is None:
+                continue
+            L.append("| Δ%d | %s | %d | %s | %s | %s | %s |" % (
+                k, SEGMENT_NAMES[seg], d["n"], f4(d["max"]), f4(d["p95"]), f4(d["median"]),
+                " ".join("%s：%d" % (x240(v), c) for v, c in d["counts"]) or "—"))
+    L += ["", "各运行逐步检查下第一次 ≥ 0.80 的那一步的 a：%s" % ("；".join(
+        "%s %s" % (a["run"], first_cell(a.get("first_080"))) for a in an["runs"] if "segments" in a) or "无")]
     L += ["", "## 停止规则", "",
           "| 运行 | 逐步、第一次 ≥ 0.80 的停止值 | 原规则（E2 冻结容差） | 原规则（每 3 步、容差 0.05） | 候选规则（≥ 0.70 后每 1 步、容差 0.10） |"
           " 原规则中假定 < 0.80 的未测检查步 |", "|---|---|---|---|---|---|"]
@@ -293,8 +421,8 @@ def summary_md(res, an, smoke_note=None):
             continue
         cr = a["candidate_rule"]
         L.append("| %s | %s | %s（τ = %s） | %s | %s | %s |" % (
-            a["run"], "—" if cr.get("s_star") is None else "第 %d 步 %s%s" % (
-                cr["s_star"], f4(cr["a"]), "（粗检，真正的第一步未知）" if cr.get("at") == "coarse" else ""),
+            a["run"], "—" if cr.get("s_star") is None else first_cell(
+                {"step": cr["s_star"], "a": cr["a"], "at": cr.get("at")}),
             rule_cell(a["e2_rule"]), a["tau_e2"], rule_cell(a["e2_rule_literal"]), rule_cell(cr),
             ", ".join(str(q) for q in a["e2_rule"]["assumed_below_080"]) or "无"))
     L += ["", "## 匹配（停止时 Acq2 与 F-seq 之差；容差 0.05；单种子、DEV）", "",
@@ -334,5 +462,5 @@ def summary_md(res, an, smoke_note=None):
                 name, x["step"], f4(x["a_within_480"]), f4(x["a_alone"]), x["judgments_differ"], x["questions"],
                 x["max_abs_score_difference"]))
     L += ["", "注：SANDBOX 结果不参与任何 Gate，不进入任何正式结论（metrix/CLAUDE.md 第 11 节 b 款）；全部为 DEV、"
-          "种子 707 / 808 各一次。"]
+          "单种子运行（种子 707、808、909）。"]
     return "\n".join(L) + "\n"

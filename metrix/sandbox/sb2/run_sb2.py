@@ -1,11 +1,12 @@
 """SANDBOX：不是证据
 
-SB2 (metrix/sandbox/sb2/OWNER_MESSAGE.md, Owner approval 2026-12-07): near the target, how much does the learning
-quantity a rise per training step? Measured to set the check interval and the tolerance of the next protocol version.
-An exploratory sandbox run (metrix/CLAUDE.md section 11 b): no protocol, no Gate, not evidence.
+SB2 (metrix/sandbox/sb2/OWNER_MESSAGE.md: the preparation task and the script revision task, Owner approvals
+2026-12-07): near the target, how much does the learning quantity a rise per training step? Measured to set the check
+interval and the tolerance of the next protocol version. An exploratory sandbox run (metrix/CLAUDE.md section 11 b):
+no protocol, no Gate, not evidence.
 
   python metrix/sandbox/sb2/run_sb2.py --inputs DIR --work DIR                       the A100 run (CUDA only)
-  python metrix/sandbox/sb2/run_sb2.py --inputs DIR --work DIR --smoke               CPU smoke, all 8 runs
+  python metrix/sandbox/sb2/run_sb2.py --inputs DIR --work DIR --smoke               CPU smoke, all 9 runs
   python metrix/sandbox/sb2/run_sb2.py --inputs DIR --work DIR --smoke --sim-clock   CPU smoke, simulated clock
 
 --inputs: the non-TEST inputs (sb2_data.py fetch: qwen_tokenizer/, parcae_tokenizer/, anchor_source/, d2_source/ with
@@ -18,7 +19,7 @@ Order: the Owner message committed (A100: also in origin/metrix-e2); the E2 froz
 (compute.set_determinism); A100: the device check of E2 (compute.check_device in formal mode: NVIDIA A100, >= 79 GiB,
 the library versions), else refused; the data (A100: the E2 non-TEST files generated and checked against the E2
 reference hashes and E2 step 1's hashes, sb2_data.prepare_data_dir; smoke: sb2_data.synthetic_data); the GPU clock
-starts; the eight runs (sb2_train.run_all). The results are rewritten after every run and at the end.
+starts; the nine runs (sb2_train.run_all). The results are rewritten after every run and at the end.
 
 Outputs (both start with "SANDBOX：不是证据"): metrix/sandbox/sb2/results/sb2_result.json and sb2_summary.md (A100;
 refused if either exists), smoke/ (smoke), smoke_timelimit/ (smoke with --sim-clock).
@@ -62,8 +63,8 @@ RESULTS_DIR, SMOKE_DIR, SIM_DIR = HERE / "results", HERE / "smoke", HERE / "smok
 RESULT_JSON, SUMMARY_MD = "sb2_result.json", "sb2_summary.md"
 SMOKE_NOTE = "SMOKE — CPU smoke run: random small model, synthetic data, designed check values; not a result"
 SIM_NOTE = ("SMOKE — CPU smoke run with a simulated GPU clock (every operation advances it by the planning cost of "
-            "estimate_gpu_time.COSTS; designed values follow estimate_gpu_time.SCENARIO); tests the 55 / 60-minute "
-            "rules; not a result")
+            "estimate_gpu_time.COSTS; designed values follow estimate_gpu_time.SIM, the slow case: F-rep4 never "
+            "reaches 0.80); tests the 55 / 60-minute rules; not a result")
 
 
 def shown(path):
@@ -127,24 +128,27 @@ def n_values_formal():
 
 SMOKE_N = {"batch1": 64, "batch2": 40}
 SMOKE_DESIGN = {           # numerators over 240 of the designed check values, per run and batch, as functions of q
-    "F-stage1-707": {"batch1": lambda q: 64 + 4 * q, "batch2": lambda q: 40},
-    "F-seq-707": {"batch2": lambda q: 40 + 6 * q, "batch1": lambda q: 192 - q // 2},
-    "F-cons-707": {"batch1": lambda q: 179 + 4 * q, "batch2": lambda q: 196 - q},
+    "F-stage1-707": {"batch1": lambda q: min(236, 64 + 4 * q), "batch2": lambda q: 40},
+    "F-seq-707": {"batch2": lambda q: min(232, 40 + 6 * q), "batch1": lambda q: 192 - q // 2},
+    "F-cons-707": {"batch1": lambda q: min(236, 179 + 4 * q), "batch2": lambda q: 196 - q},
     "F-rep4-707": {"batch2": lambda q: min(160, 40 + q), "batch1": lambda q: 192 - q // 10},
-    "F-rep1-707": {"batch2": lambda q: min(204, 40 + q), "batch1": lambda q: 192 - q // 6},
-    "F-stage1-808": {"batch1": lambda q: 64 + 5 * q if q <= 18 else 100 + 4 * q, "batch2": lambda q: 40},
-    "A-stage1-707": {"batch1": lambda q: 64 + 3 * q, "batch2": lambda q: 40},
-    "A-seq-707": {"batch2": lambda q: 40 + 8 * q, "batch1": lambda q: 193 - q // 3},
+    "F-rep1-707": {"batch2": lambda q: 40 + q if q <= 132 else 172 + (q - 132) // 2, "batch1": lambda q: 192 - q // 6},
+    "F-stage1-808": {"batch1": lambda q: 64 + 5 * q if q <= 18 else 196 + (q - 24), "batch2": lambda q: 40},
+    "A-stage1-707": {"batch1": lambda q: min(236, 64 + 3 * q), "batch2": lambda q: 40},
+    "A-seq-707": {"batch2": lambda q: min(236, 40 + 8 * q), "batch1": lambda q: 193 - q // 3},
+    "F-stage1-909": {"batch1": lambda q: 64 + 4 * q if q <= 32 else (188 if q == 33 else min(236, 160 + q)),
+                     "batch2": lambda q: 40},
 }
 SMOKE_PATHS = {
-    "F-stage1-707": "coarse -> switch at 30 -> first 0.80 at 32 (snapshot) -> 0.92 at 40",
-    "F-seq-707": "starts from F-stage1-707 step 32; switch at 24 -> first 0.80 at 26 (snapshot) -> 0.92 at 31",
-    "F-cons-707": "a_0 = 179/240 >= 0.70: per-step checks from step 1; 0.80 at 4; 0.92 at 11",
+    "F-stage1-707": "coarse -> switch at 30 -> first 0.80 at 32 (snapshot) -> 12 steps after it: end at 44",
+    "F-seq-707": "starts from F-stage1-707 step 32; switch at 24 -> first 0.80 at 26 (snapshot) -> end at 38",
+    "F-cons-707": "a_0 = 179/240 >= 0.70: per-step checks from step 1; first 0.80 at 4; end at 16",
     "F-rep4-707": "never 0.70: coarse checks to S_max 300",
-    "F-rep1-707": "switch at 132, first 0.80 at 152, plateau 0.85 below 0.92 from 164: per-step checks to S_max 180",
-    "F-stage1-808": "a jumps from 154/240 at 18 to 196/240 at 24: switch and first 0.80 on one coarse check; 0.92 at 31",
-    "A-stage1-707": "arm A; switch at 36, first 0.80 at 43 (snapshot), 0.92 at 53",
-    "A-seq-707": "arm A from A-stage1-707 step 43; switch at 18, 0.80 at 19, 0.92 at 23",
+    "F-rep1-707": "switch at 132, first 0.80 at 172: S_max 180 comes 8 steps after it (per-step checks to 180)",
+    "F-stage1-808": "a jumps from 154/240 at 18 to 196/240 at 24: switch and first 0.80 on one coarse check; end at 36",
+    "A-stage1-707": "arm A; switch at 36, first 0.80 at 43 (snapshot), end at 55",
+    "A-seq-707": "arm A from A-stage1-707 step 43; switch at 18, first 0.80 at 19, end at 31",
+    "F-stage1-909": "switch at 30, first 0.80 at 32, a falls back to 188/240 at 33 (the run goes on): end at 44",
 }
 
 
@@ -156,14 +160,17 @@ def interp(points, q):
     return points[-1][1]
 
 
-def sim_design():
-    """Designed values of the simulated-clock smoke from estimate_gpu_time.SCENARIO (module docstring of that file):
-    the target passes 160 at c0 - 6, 170 (>= 0.70) at c0, 192 (0.80) at the first 0.80, 221 (>= 0.92) at the end
-    (200 at S_max when it never reaches 0.92); the other batch constant (40 in stage 1, 150 in stages 2, 3)."""
+def sim_design(scenario=EST.SIM):
+    """Designed values of the simulated-clock smoke from an estimate_gpu_time scenario (default SIM; module docstring
+    of that file): the target passes 160 at c0 - 6, 170 (>= 0.70) at c0, 192 (0.80) at f80 and 204 at the end
+    (f80 + 12 or S_max); a run that never reaches 0.80 rises to 190 at S_max. The other batch is constant (40 in
+    stage 1, 150 in stages 2, 3)."""
     starts = {r.name: r.start for r in TR.RUNS}
     stage_of = {r.name: r.stage for r in TR.RUNS}
     design = {}
-    for name, method, number, s_max, c0, f80, end, reaches, _ in EST.SCENARIO:
+    for row in scenario:
+        name, method, number, s_max, c0, f80, _ = row
+        end = EST.end_step(row)
         tgt = "batch2" if number == 2 else "batch1"
         oth = "batch1" if tgt == "batch2" else "batch2"
         if starts[name] is None:
@@ -171,8 +178,8 @@ def sim_design():
         else:
             up = starts[name]
             a0 = 40 if CE.STAGE_NUMBER[stage_of[up]] == 1 else 150
-        pts = [(0, a0)] + ([(c0 - 6, 160)] if c0 - 6 > 0 else []) + [(c0, 170), (f80, 192),
-                                                                     (end, 221 if reaches else 200)]
+        pts = [(0, a0)] + ([(c0 - 6, 160)] if c0 - 6 > 0 else []) + [(c0, 170)]
+        pts += [(s_max, 190)] if f80 is None else [(f80, 192), (end, 204)]
         design[name] = {tgt: (lambda p: lambda q: interp(p, q))(pts), oth: (lambda v: lambda q: v)(
             40 if number == 1 else 150)}
     return design
@@ -248,7 +255,7 @@ def main(argv=None):
            "frozen_e2": {"protocol_frozen": fz.record.version, "freeze_commit": fz.record.commit},
            "determinism": determinism, "device": device_rec,
            "plan": {"runs": [r.__dict__ for r in TR.RUNS], "coarse": TR.COARSE, "switch": TR.SWITCH,
-                    "first_level": TR.SNAP, "stop": TR.STOP,
+                    "first_level": TR.SNAP, "steps_after_first_level": TR.AFTER,
                     "stages": {k: {"method": s.method, "parts": s.parts, "target": s.target, "s_max": s.s_max,
                                    "tau_e2": s.tau_os} for k, s in contract.stages.items()},
                     "learning_rate": contract.lr, "weight_decay": contract.weight_decay,
@@ -258,8 +265,8 @@ def main(argv=None):
                       "watchdog_seconds": TR.HARD_SECONDS + TR.WATCHDOG_GRACE,
                       "memory_fraction": TR.MEMORY_FRACTION, "estimate_safety": TR.SAFETY,
                       "default_estimates": TR.DEFAULT_ESTIMATE},
-           "notes": ["values on DEV (learned facts of the two E2 batches); seeds 707 and 808 (not the formal 101, 202, "
-                     "303); no TEST file is generated or read",
+           "notes": ["values on DEV (learned facts of the two E2 batches); seeds 707, 808, 909 (not the formal 101, "
+                     "202, 303); no TEST file is generated or read",
                      "the start models of stages 2 and 3 are kept in CPU memory (no checkpoint on disk)",
                      "coarse checks score the 480 questions once; per-step checks score only the target batch's 240"],
            "runs": [], "end_reason": None, "exit_code": None}
@@ -273,7 +280,7 @@ def main(argv=None):
         n_vals = {b: Fraction(v, 240) for b, v in SMOKE_N.items()}
         n_src = "designed (smoke)"
         designer = designer_of(sim_design() if sim else SMOKE_DESIGN)
-        res["smoke_design"] = ("estimate_gpu_time.SCENARIO" if sim else SMOKE_PATHS)
+        res["smoke_design"] = ("estimate_gpu_time.SIM (the slow case)" if sim else SMOKE_PATHS)
     else:
         prep = SD.prepare_data_dir(fz, inputs, work / "data", log)
         rows = SD.load_rows(work / "data")

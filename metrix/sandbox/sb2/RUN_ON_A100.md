@@ -2,7 +2,7 @@ SANDBOX：不是证据
 
 # SB2 · 在租用的 A100 上执行的命令（RUN_ON_A100.md）
 
-依据：`metrix/sandbox/sb2/OWNER_MESSAGE.md`（Owner 2026-12-07 批准的 SB2 准备任务，B 部分第 7 项）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/e1-v1b/RUNBOOK_A100_V1B.md`（下称“v1b 手册”）第 1 节、第 3.0–3.4 节；`metrix/sandbox/sb1/RUN_ON_A100.md`（SB1 的同类文件）。
+依据：`metrix/sandbox/sb2/OWNER_MESSAGE.md`（Owner 2026-12-07 批准的 SB2 准备任务，B 部分第 7 项；同日批准的 SB2 脚本修订任务，A 部分第 1、2、4 项）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/e1-v1b/RUNBOOK_A100_V1B.md`（下称“v1b 手册”）第 1 节、第 3.0–3.4 节；`metrix/sandbox/sb1/RUN_ON_A100.md`（SB1 的同类文件）。
 
 本文件不是租卡的批准：租用 GPU 由 Owner 决定（`metrix/CLAUDE.md` 第 7 节）。SB2 的结果不参与任何 Gate，不进入任何正式结论。
 
@@ -10,12 +10,14 @@ SANDBOX：不是证据
 
 ## 0. 前提与机器
 
-- `metrix/sandbox/sb2/OWNER_MESSAGE.md` 已提交并推送到 `metrix-e2`（提交 bd4435d）。`run_sb2.py` 开始时核对：工作区中的这个文件与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则拒绝运行（第 11 节 b 款）。
+- `metrix/sandbox/sb2/OWNER_MESSAGE.md` 已提交并推送到 `metrix-e2`（准备任务的消息：提交 bd4435d；脚本修订任务的消息追加在同一文件末尾：提交 9055627）。`run_sb2.py` 开始时核对：工作区中的这个文件与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则拒绝运行（第 11 节 b 款）。
+- 运行所用的提交：由 Review Gate 的运行指令写明；第 1 节 (2a) 打印的 `git log --oneline -3` 的第一行应与之相同，不同则停下报告 Owner。
 - 机器：单张 NVIDIA A100 80GB（PCIe 或 SXM4）。`run_sb2.py` 用 E2 的设备检查（`metrix_e2.compute.check_device`，正式模式：设备名以 `NVIDIA A100` 开头、显存 ≥ 79 GiB、库版本等于 v1b 锁定文件），不符即拒绝运行。`nvidia-smi` 的 CUDA Version ≥ 13.0，Linux x86_64，能访问 github.com、huggingface.co、pypi.org / files.pythonhosted.org（以及 claude.ai，若在机器上用 Claude Code）。
 - **内存 ≥ 64 GB**：阶段 2、3 的起点模型（阶段 1 或 F-seq 第一次 a ≥ 0.80 那一步）以 float32 state dict 的副本保存在 CPU 内存中，每份约 6.9 GB，同时最多 2 份（F-stage1-707 与 F-seq-707）。不写 checkpoint 文件。
 - **磁盘**：venv 约 6 GB、模型权重约 4.1 GB、非 TEST 输入约 0.1 GB、生成的数据数 MB，合计约 11 GB。`owner_setup_a100.sh` 的 300 GB 检查不改，Owner 仍租 Container disk 350 GB（v1b 手册第 1 节）。运行期间不得 Stop。
 - **TEST**：本文件的下载命令只下载非 TEST 输入（`sb2_data.py fetch`：不下载 MMLU 的 TEST parquet）；`run_sb2.py` 只生成 TRAIN 与 DEV 文件。SB1 沿用的 v1b 下载命令（`metrix_e1v1b.data fetch`，会下载 TEST parquet）在这里不用。
-- **时间**：GPU 时间由脚本限制：累计 55 分钟起不再开始新的运行；任何操作按已测最大耗时 × 1.5 预计会在 60 分钟之后结束则不开始（当前运行记为 CUT，后面的记为 NOT_RUN）；看门狗在 62 分钟结束进程（只防卡死）。估算（推算，见 `acceptance/estimate_gpu_time_stdout.txt`）：前 3 个运行约 32 分钟跑完，第 4 个（F-rep4）在 60 分钟处被截断，第 5–8 个 NOT_RUN。另加环境安装与下载（v1b 手册第 7 节：约 1.5–2 小时）。
+- **停止规则**（脚本修订任务 A1）：每个阶段在目标批的 a 第一次 ≥ 0.80 之后再训练 12 步即停（这 12 步每步检查），或到该阶段的步数上限为止；阶段 2、3 的起点取上一阶段中 a 第一次 ≥ 0.80 那一步的模型。
+- **时间**：GPU 时间由脚本限制：累计 55 分钟起不再开始新的运行；任何操作按已测最大耗时 × 1.5 预计会在 60 分钟之后结束则不开始（当前运行记为 CUT，后面的记为 NOT_RUN）；看门狗在 62 分钟结束进程（只防卡死）。估算（推算；各项常数的实测出处见 `acceptance/estimate_gpu_time_stdout.txt`）：预期情形 9 个运行共约 51.8 分钟，全部跑完；慢情形（F-rep4 到步数上限 300 一直 < 0.80）F-rep4 一个运行约 32.4 分钟，第 7–9 个（A-stage1-707、A-seq-707、F-stage1-909）NOT_RUN。另加环境安装与下载（v1b 手册第 7 节：约 1.5–2 小时）。
 
 ## 1. 开机（Owner）
 
@@ -140,7 +142,7 @@ EOF
 tmux new-window -n sb2_run "bash $WORK/command_output/sb2_run.sh; echo exit=\$? >> $WORK/command_output/sb2_run.end"
 ```
 
-`run_sb2.py` 依次：核对 Owner 消息已入库；读取 E2 的冻结文件与合同（S_max、学习率、权重衰减、λ、warmup、流的 purpose 都从冻结文件读）；设备检查；按 E2 的规则生成非 TEST 数据到 `$WORK/sb2/data`，逐个核对 E2 冻结的参考哈希与 E2 第 1 步记录的哈希（`metrix/e2/results/step1_record.json`）；核对模型文件；GPU 时钟开始；8 个运行（F-stage1-707、F-seq-707、F-cons-707、F-rep4-707、F-rep1-707、F-stage1-808、A-stage1-707、A-seq-707）。每个运行结束后重写一次 `metrix/sandbox/sb2/results/sb2_result.json` 与 `sb2_summary.md`。数据生成在 GPU 时钟开始之前，在 CPU 上进行（CPU 容器上在 strace 下实测 11 秒，见 `acceptance/prepare_stdout.txt` 的起止时间）。
+`run_sb2.py` 依次：核对 Owner 消息已入库；读取 E2 的冻结文件与合同（S_max、学习率、权重衰减、λ、warmup、流的 purpose 都从冻结文件读）；设备检查；按 E2 的规则生成非 TEST 数据到 `$WORK/sb2/data`，逐个核对 E2 冻结的参考哈希与 E2 第 1 步记录的哈希（`metrix/e2/results/step1_record.json`）；核对模型文件；GPU 时钟开始；9 个运行（F-stage1-707、F-seq-707、F-cons-707、F-rep4-707、F-rep1-707、F-stage1-808、A-stage1-707、A-seq-707、F-stage1-909）。每个运行结束后重写一次 `metrix/sandbox/sb2/results/sb2_result.json` 与 `sb2_summary.md`。数据生成在 GPU 时钟开始之前，在 CPU 上进行（CPU 容器上在 strace 下实测 11 秒，见 `acceptance/prepare_stdout.txt` 的起止时间）。
 
 进度：`tmux select-window -t sb2_run`，或 `tail -5 "$WORK/command_output/sb2_run.txt"`。
 
@@ -148,7 +150,7 @@ tmux new-window -n sb2_run "bash $WORK/command_output/sb2_run.sh; echo exit=\$? 
 
 | 值 | 含义 | 结果文件 |
 |---|---|---|
-| `exit=0` | 8 个运行跑完，或按时间规则正常结束（`end_reason` 写明；CUT / NOT_RUN 的运行在表中标出） | 已写出 |
+| `exit=0` | 9 个运行跑完，或按时间规则正常结束（`end_reason` 写明；CUT / NOT_RUN 的运行在表中标出） | 已写出 |
 | `exit=3` | 显存规则停止（某一步或某次检查的 max_memory_reserved > 0.80 × 总显存） | 已写出 |
 | `exit=4` | 看门狗结束进程（GPU 时钟 62 分钟仍未停止：卡死） | 只有上一个运行结束时写出的部分 |
 | `exit=1` | 其他停止（`end_reason` 与 `traceback` 写明；GPU 时钟开始之前停止时不写结果文件，只有 `sb2_run.txt`） | 视停止位置 |
