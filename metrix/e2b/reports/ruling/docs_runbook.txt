@@ -1,0 +1,22 @@
+# E2B implementation-ruling patch, part B item 4: the RUNBOOK sync (only section 8, P0 item (1); "其余不改"), applied by reports/ruling/patch_runbook.py (one replacement, asserted to occur exactly once). Host vm. 2026-12-07T16:02:53Z. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; unedited.
+$ python3 -I metrix/e2b/reports/ruling/patch_runbook.py metrix/e2b/RUNBOOK_A100_E2B.md dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09
+replaced 1 (section 8, P0 item (1))
+exit=0
+$ git diff --stat -- metrix/e2b/RUNBOOK_A100_E2B.md
+ metrix/e2b/RUNBOOK_A100_E2B.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit=0
+$ git diff --word-diff=plain -- metrix/e2b/RUNBOOK_A100_E2B.md
+diff --git a/metrix/e2b/RUNBOOK_A100_E2B.md b/metrix/e2b/RUNBOOK_A100_E2B.md
+index 9c46d67..b7ea8a1 100644
+--- a/metrix/e2b/RUNBOOK_A100_E2B.md
++++ b/metrix/e2b/RUNBOOK_A100_E2B.md
+@@ -573,7 +573,7 @@ R1–R9 的原文在 `metrix/e1-v1/tasks/E1V1_FORMAL_RERUN_OWNER_MESSAGE.md` 第
+
+| 停点 | 何时 | Owner 要做的事 |
+|---|---|---|
+| P0 租卡之前 | — | (1) [-Review-]{+**已完成**:Review+} Gate 对 E2B-I1–E2B-I6 [-作出裁决,并在-]{+的裁决(2026-12-08,Owner 批准:全部 ACCEPTED,文字不改;IM-4 不加 t_coarse ≤ 6 × t_fine 的断言,理由记入 E2B-I2 的裁决说明)已在+} CPU [-环境中落入代码(`pending()` 为空;开头第 2 项);(2)-]{+环境中落入代码,`pending()` 为 `[]`(出处:Owner 消息 `tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md`,证据提交 `dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35`;工作提交 `dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09`;报告 `reports/IMPL_RULING_REPORT.md`;已提交代码上的 `pending()` 与 TEST 两条命令的拒绝 `reports/ruling/ruling_test_refusal.txt`);(2)+} 对租卡与 H = 12.0 小时的批准由 Executor 写成 `approvals/02_gpu_rental.md` 并推送(第 4 节);(3) `metrix-e2` 的禁止 force push 与删除的规则:2026-12-07 已在(开头第 3 项),Executor 租卡前再查一次;(4) 推送标签 `metrix-e2b-frozen`(开头第 4 项的一行命令);(5) 可事先以有条件的形式批准 TEST 生成与评测(第 4 节)。 |
+| P1 开机 | 第 3.0 节 | 租满足第 1 节的机器(Container disk ≥ 350 GB,使根分区可用 ≥ 300 GB);粘贴第 3.0 节 (a) 的一行;非 0 退出 → 停止、退租。以 0 退出 → 按第 3.0 节 (b) 依次粘贴 (1)、(2)、(2b) 两次、(3)、(4)(共六次;(2b) 是 E2 手册加的换分支,沿用),在 Claude Code 中登录,把本次的运行指令交给 Executor。 |
+| T | 第 3.6 节 `gpu-trial` 为 BLOCKED(ST20),或第 1 步的机器核对拒绝 | 读 Executor 的报告(`gpu_trial/trial_record.json` 的 `decision.problems`、各部分显存与秒数,粗检与逐步检查分开)。决定:换机器重做(再租一台,从 P1 开始;重做之前把对 `gpu_trial_redo` 的批准交给 Executor 入库;第 n 次重做须第 n 份批准),或停止 E2B。同一台机器上不得重做。换机器重做的步骤见第 3.6a 节;第一次试跑不需要这项批准。 |
+| (无) | 段 1–8 之间 | 不需要任何操作;程序不等待。可查看每段末推送的提交(第二道核对,不构成门槛)。不要在 A100 的克隆中做 git 操作。 |
+exit=0

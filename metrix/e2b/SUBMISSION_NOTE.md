@@ -13,7 +13,7 @@
 | E2B 文件(相对 `metrix/e2b/`) | 方式 | 来源路径 | 来源 sha256 | 本文件 sha256 | 改动的理由 | 改动范围 |
 |---|---|---|---|---|---|---|
 | `.gitignore` | 改写 | `metrix/e2/.gitignore` | `f1f925be24488f22626dfc48d9e8f2ebb3b3d84966062e48cfd5b823ba029a06` | `d34de8b610e54964edfbdf84e6cdcf27451050364fa8142ca53c72d157f3d75a` | 注释中的名称(E2B);规则不变 | 行数 +2 −2; |
-| `RUNBOOK_A100_E2B.md` | 改写 | `metrix/e2/RUNBOOK_A100_E2.md` | `575e2b372ba91d25850102a3b4165a5b51f5fc321b5eacbd8bbee4e238a3b099` | `e03f2c05b3ae6a5b9d0b0d970cabe95880bf4330a34b0d7a18d8e4eb854a5493` | E2B 的操作手册(原消息 C 部分第 6 项) | 行数 +153 −155; |
+| `RUNBOOK_A100_E2B.md` | 改写 | `metrix/e2/RUNBOOK_A100_E2.md` | `575e2b372ba91d25850102a3b4165a5b51f5fc321b5eacbd8bbee4e238a3b099` | `74ada1416879865ae34d6b8c11d1ae8eea2868f46ac099633240db8cb961b3f3` | E2B 的操作手册(原消息 C 部分第 6 项) | 行数 +153 −155; |
 | `run_e2b.py` | 改写 | `metrix/e2/run_e2.py` | `2c1c3cf04b93609d596528e0720987589d1f5e0358acbbdd27572b4d952596ee` | `f302cae3b8110e973e2bc20cd30a2b1ed13ade0a312846aeddac2a24e33cb71d` | 名称(run_e2b.py、metrix_e2b、METRIX E2B、RUNBOOK_A100_E2B.md) | 行数 +19 −18;相同 1;改:`parser`、`main`、`<module>` |
 | `src/metrix_e2b/__init__.py` | 改写 | `metrix/e2/src/metrix_e2/__init__.py` | `7169f1092b6c624c726a43e177e853de904c199d5e536a0e5aa4997b489d9a2d` | `5d8b26625b5b61aa7e65adfbf95a4266047154949e1b428befc270ed6a83bb03` | 包名;说明文字改为 E2B 的协议、任务与来源 | 行数 +10 −9;相同 0;改:`<module>` |
 | `src/metrix_e2b/_cli.py` | 原样复制 | `metrix/e2/src/metrix_e2/_cli.py` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` | `18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a` |  | 相同 2 |

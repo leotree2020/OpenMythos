@@ -1,0 +1,77 @@
+# Final checks before the docs-and-report commit (E2B implementation-ruling patch, stop point 2). Host vm (Claude Code cloud container, CPU only). 2026-12-07T16:03:20Z. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. 7c697d660dba0c1f9b090220a77802ec235f2cde = the last commit before this task (implementation report). 'git diff --cached' compares the index of the docs-and-report commit (RUNBOOK and SUBMISSION_NOTE staged at this point).
+$ git fetch origin metrix-e2
+From https://github.com/leotree2020/OpenMythos
+ * branch            metrix-e2  -> FETCH_HEAD
+exit=0
+$ git rev-parse HEAD origin/metrix-e2
+dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09
+dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09
+exit=0
+$ git log --format=%H\ %s 7c697d660dba0c1f9b090220a77802ec235f2cde..HEAD
+dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09 metrix: E2B implementation-ruling patch (work commit): E2B-I1..I6 ACCEPTED (Review Gate 2026-12-08), IM-4 ruling note
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 metrix: E2B implementation-ruling patch Owner message (evidence commit)
+exit=0
+$ git merge-base --is-ancestor dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09 origin/metrix-e2
+exit=0
+$ git diff --cached --name-only 7c697d660dba0c1f9b090220a77802ec235f2cde -- . :\(exclude\)metrix/e2b
+exit=0
+$ git diff --cached --name-only 7c697d660dba0c1f9b090220a77802ec235f2cde -- metrix/e2 metrix/e1-pilot metrix/e1-v1 metrix/e1-v1b metrix/sandbox .claude/agents metrix/CLAUDE.md CLAUDE.md
+exit=0
+$ git diff --cached --stat dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09 -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore
+exit=0
+$ git diff --stat 45b50f6a73ce397ba0dcb554d62f0936b8359e79 dacd88fdcf16ff9afe58bf84b3e1fb7df0169f09 -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests
+ metrix/e2b/src/metrix_e2b/interpretations.py | 39 +++++++++++++++++++++++-----
+ metrix/e2b/tests/test_testgate.py            | 27 ++++++++++---------
+ 2 files changed, 46 insertions(+), 20 deletions(-)
+exit=0
+$ git diff --cached --stat 89c64b089e7917541cfb36f6dc6daad5dfad1f1d -- metrix/e2b/METRIX_E2B_PROTOCOL.md metrix/e2b/DATA_MANIFEST.json metrix/e2b/SPLIT_MANIFEST.json metrix/e2b/DAMAGE_MANIFEST.json metrix/e2b/ARM_SPACE.json
+exit=0
+$ git diff --cached --stat c97a87e2337c29aba19e254612f5462a8d43fae8 -- metrix/e2b/PROTOCOL_FROZEN
+exit=0
+$ for f in (the five frozen files); do git cat-file blob HEAD:$f | sha256sum; done   (HEAD)
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  metrix/e2b/METRIX_E2B_PROTOCOL.md
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  metrix/e2b/ARM_SPACE.json
+exit=0
+$ sha256sum metrix/e2b/METRIX_E2B_PROTOCOL.md metrix/e2b/DATA_MANIFEST.json metrix/e2b/SPLIT_MANIFEST.json metrix/e2b/DAMAGE_MANIFEST.json metrix/e2b/ARM_SPACE.json
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  metrix/e2b/METRIX_E2B_PROTOCOL.md
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  metrix/e2b/ARM_SPACE.json
+exit=0
+$ grep -E "^[0-9a-f]{64}  metrix/e2b/" metrix/e2b/PROTOCOL_FROZEN   (the values recorded at freeze time)
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  metrix/e2b/METRIX_E2B_PROTOCOL.md
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  metrix/e2b/ARM_SPACE.json
+exit=0
+$ env PYTHONPATH=metrix/e2b/src /tmp/claude-0/s/616624999877/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2b/src\'\)\;\ from\ metrix_e2b\ import\ frozen_e2\ as\ F\;\ fz\ =\ F.load\(\)\;\ print\(\'frozen_e2.load\(\):\ version\'\,\ fz.record.version\,\ \'frozen\ commit\'\,\ fz.record.commit\)\;\ \[print\(v\,\ k\)\ for\ k\,\ v\ in\ sorted\(fz.record.file_sha256.items\(\)\)\]
+frozen_e2.load(): version e2b frozen commit 89c64b089e7917541cfb36f6dc6daad5dfad1f1d
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7 metrix/e2b/ARM_SPACE.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2 metrix/e2b/DAMAGE_MANIFEST.json
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b metrix/e2b/DATA_MANIFEST.json
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef metrix/e2b/METRIX_E2B_PROTOCOL.md
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7 metrix/e2b/SPLIT_MANIFEST.json
+exit=0
+$ PYTHONPATH=metrix/e2b/src python3 -c "from metrix_e2b import interpretations as I; print('pending:', I.pending_problem())"   (the RUNBOOK 3.1 check, system python3)
+pending: None
+exit=0
+$ git ls-remote origin refs/tags/metrix-e2b-frozen
+exit=0
+$ git status --short
+M  metrix/e2b/RUNBOOK_A100_E2B.md
+M  metrix/e2b/SUBMISSION_NOTE.md
+?? metrix/e2b/reports/pushes/ruling_evidence_push.txt
+?? metrix/e2b/reports/pushes/ruling_final_checks.txt
+?? metrix/e2b/reports/pushes/ruling_wc_push.txt
+?? metrix/e2b/reports/ruling/docs_runbook.txt
+?? metrix/e2b/reports/ruling/docs_submission_note.txt
+?? metrix/e2b/reports/ruling/patch_runbook.py
+?? metrix/e2b/reports/ruling/ruling_test_refusal.txt
+exit=0
