@@ -1,0 +1,56 @@
+# Docs commit (E2B implementation): the read-only checks behind statements of RUNBOOK_A100_E2B.md (branch rules, freeze tag, boot script, file-name conflicts, placeholders and git identity, pending()); script metrix/e2b/reports/impl/runbook_checks.py (its docstring states each method). Host vm (Claude Code cloud container, CPU only). 2026-12-07T15:08:59Z. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+45b50f6a73ce397ba0dcb554d62f0936b8359e79
+exit=0
+$ /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python -I metrix/e2b/reports/impl/runbook_checks.py
+1. branch rules of metrix-e2
+$ gh api repos/leotree2020/OpenMythos/rules/branches/metrix-e2 --jq [.[] | .type] | sort
+["deletion","non_fast_forward"]
+exit=0
+
+2. the freeze tag
+$ git ls-remote origin refs/tags/metrix-e2b-frozen refs/heads/metrix-e2
+45b50f6a73ce397ba0dcb554d62f0936b8359e79	refs/heads/metrix-e2
+exit=0
+   tag pushed: False
+
+3. the boot script
+$ git fetch -q origin metrix-e1-v1b-protocol-v1
+exit=0
+$ git rev-parse HEAD:metrix/e1-v1b/scripts/owner_setup_a100.sh
+3b6f27d4af1d88fac48d63dbf9d45d0ae8ac6e60
+exit=0
+$ git rev-parse FETCH_HEAD:metrix/e1-v1b/scripts/owner_setup_a100.sh
+3b6f27d4af1d88fac48d63dbf9d45d0ae8ac6e60
+exit=0
+$ git log -1 --format=%H %cI -- metrix/e1-v1b/scripts/owner_setup_a100.sh
+1675c13af84b0c1c6e48d02861456675c4d2c282 2026-12-05T10:17:18+00:00
+exit=0
+   same blob on metrix-e2 and metrix-e1-v1b-protocol-v1: True
+
+4. file-name conflicts (paths the E2B run writes into the repository)
+   paths: ['metrix/e2b/results/', 'metrix/e2b/gpu_trial/', 'metrix/e2b/results/st10_record.json', 'metrix/e2b/results/test_evaluation_marker.json', 'metrix/e2b/results/test_evaluation_result.json', 'metrix/e2b/results/test_details/', 'metrix/e2b/results/selection_freeze_record.json', 'metrix/e2b/results/n_dev_record.json', 'metrix/e2b/audit/st10_test_counts.json', 'metrix/e2b/audit/st10_d1_test_exclusions.json', 'metrix/e2b/audit/stdout/', 'metrix/e2b/audit/termination_check.formal.py', 'metrix/e2b/audit/termination_check.formal.txt', 'metrix/e2b/audit/termination_check.formal.md', 'metrix/e2b/audit/termination_check.formal.json', 'metrix/e2b/results/command_output/']
+$ git ls-files -- metrix/e2b/results metrix/e2b/gpu_trial metrix/e2b/results/st10_record.json metrix/e2b/results/test_evaluation_marker.json metrix/e2b/results/test_evaluation_result.json metrix/e2b/results/test_details metrix/e2b/results/selection_freeze_record.json metrix/e2b/results/n_dev_record.json metrix/e2b/audit/st10_test_counts.json metrix/e2b/audit/st10_d1_test_exclusions.json metrix/e2b/audit/stdout metrix/e2b/audit/termination_check.formal.py metrix/e2b/audit/termination_check.formal.txt metrix/e2b/audit/termination_check.formal.md metrix/e2b/audit/termination_check.formal.json metrix/e2b/results/command_output metrix/e2b/audit/termination_check.* metrix/e2b/audit/st10_*
+exit=0
+$ git check-ignore -v --no-index metrix/e2b/results/x.json metrix/e2b/gpu_trial/x.json metrix/e2b/results/st10_record.json metrix/e2b/results/test_evaluation_marker.json metrix/e2b/results/test_evaluation_result.json metrix/e2b/results/test_details/x.json metrix/e2b/results/selection_freeze_record.json metrix/e2b/results/n_dev_record.json metrix/e2b/audit/st10_test_counts.json metrix/e2b/audit/st10_d1_test_exclusions.json metrix/e2b/audit/stdout/x.json metrix/e2b/audit/termination_check.formal.py metrix/e2b/audit/termination_check.formal.txt metrix/e2b/audit/termination_check.formal.md metrix/e2b/audit/termination_check.formal.json metrix/e2b/results/command_output/x.json
+exit=1
+$ git ls-files -- metrix/e2b/approvals
+metrix/e2b/approvals/01_implementation_task_order.md
+metrix/e2b/approvals/TEMPLATE.md
+exit=0
+   approval sequence numbers in use: [1]; the next is 02 (02_gpu_rental.md in the RUNBOOK)
+
+5. placeholders in the RUNBOOK's fenced code blocks
+   25 code blocks, 73 lines; '<...>' found: [(189, '<set>')]
+   of these, literal text (not a placeholder): [(189, '<set>')]
+   <github-user-name> in the RUNBOOK: 0
+   <commit-email> in the RUNBOOK: 0
+   git identity lines present: [1, 1]
+
+6. interpretations
+   pending(): ['E2B-I1', 'E2B-I2', 'E2B-I3', 'E2B-I4', 'E2B-I5', 'E2B-I6']
+   pending_problem(): interpretations not yet ruled by Review Gate: E2B-I1, E2B-I2, E2B-I3, E2B-I4, E2B-I5, E2B-I6
+
+problems: none
+RESULT: PASS
+exit=0
