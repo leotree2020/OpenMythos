@@ -1,0 +1,9 @@
+SANDBOX：不是证据
+# SB2 acceptance on the CPU container (run from the repository root): every output to $S/acc2
+S=/tmp/claude-0/s/935652280656/scratchpad; PY=$S/venv/bin/python; A=$S/acc2
+mkdir -p $A && rm -rf $A/data
+{ date -u; $PY metrix/sandbox/sb2/sb2_data.py fetch --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/fetch_stdout.txt 2>&1
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/prepare.strace.txt $PY metrix/sandbox/sb2/sb2_data.py prepare --inputs $S/inputs --data $A/data; echo "exit=$?"; date -u; } > $A/prepare_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb2/check_trace.py $A/prepare.strace.txt --inputs $S/inputs --data $A/data; echo "exit=$?"; date -u; } > $A/check_trace_stdout.txt 2>&1
+{ date -u; python3 metrix/sandbox/sb2/estimate_gpu_time.py; echo "exit=$?"; date -u; } > $A/estimate_gpu_time_stdout.txt 2>&1
+{ date -u; SB2_INPUTS=$S/inputs $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb2/test_sb2.py; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1

@@ -1,0 +1,44 @@
+SANDBOX：不是证据
+Mon Dec  7 06:27:45 UTC 2026
+SANDBOX：不是证据
+SB2 GPU time estimate (推算; COSTS below; SCENARIO = expected switch / 0.80 / end steps)
+  load            5.500 s  measured in E2 (t_load 2.3-5.5 s); the larger value
+  restore        10.000 s  推算, not measured: load_state_dict of a CPU copy (about 6.8 GB float32) onto the GPU; E2's reload from disk took about 20 s, a CPU copy is expected to be faster
+  snapshot       10.000 s  推算, not measured: copying the state dict to CPU memory (about 6.8 GB)
+  step_F          0.239 s  measured in E2 (t_F mean 0.236-0.239 s per F step, E2 runs); the larger value
+  step_A          0.349 s  measured in E2 (t_A 0.349 s, metrix/e2/ARM_SPACE.json compute constants)
+  check_full     14.800 s  推算: 14.8 s for the 480 learned DEV questions, the value of the SB2 message (E2 formal checks measured about 14.9-15.0 s per check, metrix/e2/results/runs/F-stage1-*.json)
+  check_target    7.400 s  推算: about half of check_full (240 questions), as the message says
+  check_other     7.400 s  推算: as check_target
+
+run               c0  0.80   end   0.92 |  load+  steps coarse switch step-c   snap | minutes
+F-stage1-707      66    72   132    yes |    5.5   31.5  162.8    7.4  488.4   17.4 |   11.88
+F-seq-707         48    54   114    yes |   15.5   27.2  118.4    7.4  488.4   17.4 |   11.24
+F-cons-707         6    12    72    yes |   15.5   17.2   14.8    7.4  488.4    0.0 |    9.06
+F-rep4-707        84   126   300  never |   15.5   71.7  207.2    7.4 1598.4    0.0 |   31.67
+F-rep1-707        54    60   132    yes |   15.5   31.5  133.2    7.4  577.2    0.0 |   12.75
+F-stage1-808      66    72   132    yes |    5.5   31.5  162.8    7.4  488.4    0.0 |   11.59
+A-stage1-707      54    60   120    yes |    5.5   41.9  133.2    7.4  488.4   17.4 |   11.56
+A-seq-707         36    42    90    yes |   15.5   31.4   88.8    7.4  399.6    0.0 |    9.05
+all eight runs: 108.8 min (no limit)
+
+with the 55 / 60-minute rules:
+  F-stage1-707   DONE       0.0 ->  11.9 min  (run alone 11.9 min)
+  F-seq-707      DONE      11.9 ->  23.1 min  (run alone 11.2 min)
+  F-cons-707     DONE      23.1 ->  32.2 min  (run alone 9.1 min)
+  F-rep4-707     CUT       32.2 ->  60.0 min  (run alone 31.7 min)
+  F-rep1-707     NOT_RUN  —  (run alone 12.7 min)
+  F-stage1-808   NOT_RUN  —  (run alone 11.6 min)
+  A-stage1-707   NOT_RUN  —  (run alone 11.6 min)
+  A-seq-707      NOT_RUN  —  (run alone 9.0 min)
+
+basis F-stage1-707   c0: E2 formal F stage 1 would switch at 60 (seed 101: 0.717 at 60) and 66 (seed 202: 0.6625 at 60, 0.783 at 66) with checks every 6 (metrix/e2/results/runs/F-stage1-101.json, -202.json); SB1 stage 1: 0.717 at 66. End 132: assumed (no run measured 0.92 in stage 1)
+basis F-seq-707      SB1 F-seq stage 2 (metrix/sandbox/sb1/results/sb1_result.json): 0.742 at 48, 0.838 at 54, 0.917 at 102, 0.921 at 114 (other batches than E2's)
+basis F-cons-707     assumed: a_0 = Acq1 at F-seq's first 0.80 (SB1: 0.604), batch 1 relearned within one coarse interval; end 72 assumed
+basis F-rep4-707     SB1 F-replay stage 2 (4 + 4 rows per step, as F-rep4): 0.70 at 84, 0.817 at 126, 0.79-0.82 up to 186: never 0.92 -> S_max 300
+basis F-rep1-707     assumed: between F-seq (8 + 0) and F-rep4 (4 + 4)
+basis F-stage1-808   assumed: as seed 707
+basis A-stage1-707   SB1 A stage 1: 0.7125 at 54, 0.842 at 60; end 120 assumed
+basis A-seq-707      SB1 A-seq stage 2: 0.733 at 36, 0.808 at 42, 0.896-0.913 at 54-78, 0.921 at 90
+exit=0
+Mon Dec  7 06:27:45 UTC 2026
