@@ -1,0 +1,97 @@
+METRIX-E2B compute estimate (item 7 of part A; not a result). Constants:
+  E2 formal preflight (metrix/e2/results/preflight_record.json: preflight.measured_seconds):
+    G        482.551157
+    t_F      0.210462
+    t_A      0.353364
+    t_ev     113.095634
+    t_load   5.262293
+    t_save   18.779272
+    t_reload 20.159473
+  SB2 (metrix/sandbox/sb2/results/sb2_result.json; SANDBOX, the measured basis):
+    coarse  checks n  76  mean 15.6657  max 16.4323
+    target  checks n 152  mean 8.0780  max 15.0826
+    other   checks n   3  mean 7.8562  max 7.9267
+    t_coarse = max of the coarse checks = 16.4323 s (item 7: 16.43); t_fine = mean of the target-batch checks = 8.0780 s (item 7: 8.08)
+  kappa 2.759685 (E2 selfcheck); TEST evaluation 1.26 x t_ev; RAG kappa x t_ev (DEV), 1.5 x kappa x t_ev (TEST)
+
+Formula (hours): E = [ G + n_load t_load + n_reload t_reload + n_save t_save + n_F t_F + n_A t_A
+   + n_coarse t_coarse + n_fine t_fine + n_ev t_ev + n_rag_dev kappa t_ev + n_test 1.26 t_ev
+   + n_rag_test 1.5 kappa t_ev ] / 3600   (E2 protocol 13 with t_chk split into the two kinds of check)
+
+S_max (item 3) and the largest first step with a >= 0.80 in SB1, SB2 and the E2 formal run (item 4):
+  F-stage1  S_max 160  largest  78  ratio 2.051  (>= 2: True)
+  A-stage1  S_max 160  largest  78  ratio 2.051  (>= 2: True)
+  F-seq     S_max 120  largest  54  ratio 2.222  (>= 2: True)
+  A-seq     S_max 120  largest  48  ratio 2.500  (>= 2: True)
+  F-rep1    S_max 150  largest  55  ratio 2.727  (>= 2: True)
+  F-rep4    S_max 260  largest 126  ratio 2.063  (>= 2: True)
+  F-cons    S_max 100  largest  12  ratio 8.333  (>= 2: True)
+
+Expected per training run (SB2 steps, new rule):
+  F-stage1  F-stage1-707   switch  36  coarse  6  per-step  39  steps  75
+  F-stage1  F-stage1-808   switch  36  coarse  6  per-step  31  steps  67
+  F-stage1  F-stage1-909   switch  42  coarse  7  per-step  23  steps  65
+  A-stage1  A-stage1-707   switch  30  coarse  5  per-step  22  steps  52
+  F-seq     F-seq-707      switch  36  coarse  6  per-step  12  steps  48
+  A-seq     A-seq-707      switch  30  coarse  5  per-step  18  steps  48
+  F-rep1    F-rep1-707     switch  36  coarse  6  per-step  19  steps  55
+  F-rep4    F-rep4-707     switch  42  coarse  7  per-step  27  steps  69
+  F-cons    F-cons-707     switch   0  coarse  0  per-step  12  steps  12
+  (F stage 1: the three SB2 seeds 707, 808, 909 stand for the three formal seeds; the other stages: the one SB2 run x 3)
+
+Upper bound U1: counts {"A": 840, "F": 2460, "G": 1, "coarse": 9, "ev": 22, "fine": 3210, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+Upper bound U2: counts {"A": 840, "F": 2460, "G": 1, "coarse": 27, "ev": 22, "fine": 3102, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+Expected:       counts {"A": 300, "F": 849, "G": 1, "coarse": 115, "ev": 22, "fine": 423, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+
+segment (hours)                        upper U1   upper U2   expected
+1 data, preflight, N, RAG                 0.254      0.254      0.254
+2 F stage 1 x3 + Z x3                     1.283      1.256      0.485
+3 F-seq x3                                0.956      0.929      0.298
+4 F-rep4 x3                               1.923      1.896      0.416
+5 F-rep1 x3                               1.163      1.136      0.346
+6 F-cons x3                               0.817      0.817      0.210
+7 A-seq x3 (A stage 1 + stage 2)          2.217      2.164      0.685
+8 selection freeze record                 0.000      0.000      0.000
+TEST (after the Owner's approval)         1.120      1.120      1.120
+total (H counts all of these)             9.731      9.571      3.814
+share of the checks in upper U1: 74.4%
+
+H (item 7): smallest multiple of 0.5 h with upper <= 0.875 H, also with both check times x 1.15
+  U1: upper 9.7314 h / 0.875 = 11.1216 -> 11.5; with checks x 1.15 upper 10.8180 h / 0.875 = 12.3635 -> 12.5; H = 12.5 h (Owner limit 12.0 h: EXCEEDED -> stop point 1)
+  U2: upper 9.5713 h / 0.875 = 10.9386 -> 11.0; with checks x 1.15 upper 10.6338 h / 0.875 = 12.1529 -> 12.5; H = 12.5 h (Owner limit 12.0 h: EXCEEDED -> stop point 1)
+  expected 3.8143 h (information; not used for H or ST11)
+
+Contribution of each stage to upper U1 (3 seeds; training steps + checks; hours; and with checks x 1.15):
+  F-stage1  S_max 160  1.105 h  (x1.15: 1.267 h)  one step of S_max (3 seeds, x1.15 checks) = 28.50 s
+  A-stage1  S_max 160  1.124 h  (x1.15: 1.286 h)  one step of S_max (3 seeds, x1.15 checks) = 28.93 s
+  F-seq     S_max 120  0.829 h  (x1.15: 0.950 h)  one step of S_max (3 seeds, x1.15 checks) = 28.50 s
+  A-seq     S_max 120  0.843 h  (x1.15: 0.964 h)  one step of S_max (3 seeds, x1.15 checks) = 28.93 s
+  F-rep1    S_max 150  1.036 h  (x1.15: 1.188 h)  one step of S_max (3 seeds, x1.15 checks) = 28.50 s
+  F-rep4    S_max 260  1.796 h  (x1.15: 2.058 h)  one step of S_max (3 seeds, x1.15 checks) = 28.50 s
+  F-cons    S_max 100  0.691 h  (x1.15: 0.792 h)  one step of S_max (3 seeds, x1.15 checks) = 28.50 s
+  U1 with checks x 1.15 = 10.8180 h; for H <= 12.0 h it must be <= 0.875 x 12.0 = 10.5000 h: excess 1144.9 s
+
+Lowering one S_max alone (U1; the other S_max as in item 3); 'floor' = 2 x the largest first step (item 4):
+  stage 1 (F and A)      160 -> 140 (-20)  floor 156  BELOW the floor  -> upper 9.4528 h, x1.15 10.4990 h, H 12.0 h
+  F-seq                  120 ->  79 (-41)  floor 108  BELOW the floor  -> upper 9.4482 h, x1.15 10.4934 h, H 12.0 h
+  F-rep4                 260 -> 219 (-41)  floor 252  BELOW the floor  -> upper 9.4482 h, x1.15 10.4934 h, H 12.0 h
+  F-rep1                 150 -> 109 (-41)  floor 110  BELOW the floor  -> upper 9.4482 h, x1.15 10.4934 h, H 12.0 h
+  F-cons                 100 ->  59 (-41)  floor  24  above the floor  -> upper 9.4482 h, x1.15 10.4934 h, H 12.0 h
+  A-seq                  120 ->  80 (-40)  floor  96  BELOW the floor  -> upper 9.4504 h, x1.15 10.4966 h, H 12.0 h
+
+Combinations (U1):
+  all S_max at the floor 2 x largest first step    {"F-stage1": 156, "A-stage1": 156, "F-seq": 108, "A-seq": 96, "F-rep1": 110, "F-rep4": 252, "F-cons": 24} -> upper 8.5677 h, x1.15 9.4847 h, H 11.0 h
+  F-rep1 110 and F-cons 60                         {"F-stage1": 160, "A-stage1": 160, "F-seq": 120, "A-seq": 120, "F-rep1": 110, "F-rep4": 260, "F-cons": 60} -> upper 9.1789 h, x1.15 10.1847 h, H 12.0 h
+  F-rep1 110 and A-seq 100                         {"F-stage1": 160, "A-stage1": 160, "F-seq": 120, "A-seq": 100, "F-rep1": 110, "F-rep4": 260, "F-cons": 100} -> upper 9.3146 h, x1.15 10.3406 h, H 12.0 h
+  F-cons 50                                        {"F-stage1": 160, "A-stage1": 160, "F-seq": 120, "A-seq": 120, "F-rep1": 150, "F-rep4": 260, "F-cons": 50} -> upper 9.3861 h, x1.15 10.4222 h, H 12.0 h
+
+Proposal of the stop report (scoring the non-target batch once at s*, 240 questions, t_fine):
+  U1 + 21 other-batch scorings: upper 9.7786 h, x1.15 10.8722 h, H 12.5 h
+  expected + 21 other-batch scorings: 3.8615 h
+  excess over 0.875 x 12 h with the proposal: 1340.0 s
+  F-cons alone             F-rep1 150, F-cons 52 (floor 24) -> upper 9.4470 h, x1.15 10.4922 h, H 12.0 h
+  F-rep1 110 and F-cons    F-rep1 110, F-cons 92 (floor 24) -> upper 9.4470 h, x1.15 10.4922 h, H 12.0 h
+
+GPU trial (segment T; not counted in H; limit 0.5 h): E2 content (16 checks at steps 6 and 12) 0.363 h; with per-step target-batch checks at steps 7-11 in the 7 trained parts that check (35 per-step checks) 0.442 h; E2's measured trial (redo_01) 0.301 h + 35 x t_fine = 0.379 h
+Disk: 25 full FP32 checkpoints (21 formal, 1 preflight, 3 trial) x 6.88 GB = 172.0 GB; suggestion >= 250 GB (x 1.2, rounded up to 50 GB); unchanged from E2
+RESULT: DONE

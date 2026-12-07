@@ -1,0 +1,128 @@
+METRIX-E2B records analysis (items 4 and 5 of part A). Not a result; SB1 and SB2 are SANDBOX (not evidence).
+inputs:
+  metrix/sandbox/sb1/results/sb1_result.json
+  metrix/sandbox/sb2/results/sb2_result.json
+  metrix/e2/results/runs/F-stage1-101.json
+  metrix/e2/results/runs/F-stage1-202.json
+  metrix/e2/results/runs/Z-101.json
+  metrix/e2/gpu_trial/redo_01/trial_record.json
+  metrix/e1-v1b/results/gate0_record.json
+
+== Item 4a: rises between consecutive SB2 coarse checks (6 steps apart; target batch a) ==
+  F-stage1-707   stage 1 a0 0.2292  0->6:+0.0417 6->12:+0.0333 12->18:-0.0167 18->24:+0.0375 24->30:+0.0833 30->36:+0.1875 36->42:-0.0542 42->48:+0.0833 48->54:+0.0583 54->60:+0.0167
+  F-seq-707      stage 2 a0 0.0208  0->6:+0.0042 6->12:+0.0250 12->18:+0.0333 18->24:+0.0750 24->30:+0.1083 30->36:+0.2542 36->42:+0.1375 42->48:+0.1708
+  F-cons-707     stage 3 a0 0.6375  0->6:+0.0625
+  F-rep4-707     stage 2 a0 0.0208  0->6:+0.0042 6->12:+0.0292 12->18:+0.0292 18->24:+0.0208 24->30:-0.0083 30->36:+0.1750 36->42:+0.1750 42->48:+0.0458 48->54:+0.0750 54->60:+0.1208 60->66:+0.0500
+  F-rep1-707     stage 2 a0 0.0208  0->6:+0.0083 6->12:+0.0167 12->18:+0.0250 18->24:+0.0583 24->30:+0.0750 30->36:+0.2708 36->42:+0.2208 42->48:-0.0125 48->54:+0.1083
+  F-stage1-808   stage 1 a0 0.2292  0->6:+0.0583 6->12:-0.0250 12->18:+0.0542 18->24:+0.0375 24->30:+0.0500 30->36:+0.1208 36->42:-0.0125 42->48:+0.0583 48->54:+0.1000 54->60:+0.0250 60->66:+0.0917
+  A-stage1-707   stage 1 a0 0.2292  0->6:+0.0583 6->12:+0.0292 12->18:+0.0750 18->24:+0.0833 24->30:+0.0625 30->36:+0.0375 36->42:+0.0708 42->48:+0.1042
+  A-seq-707      stage 2 a0 0.0250  0->6:+0.0167 6->12:+0.0292 12->18:+0.0208 18->24:+0.0792 24->30:+0.3125 30->36:+0.1667 36->42:+0.0167 42->48:+0.1792
+  F-stage1-909   stage 1 a0 0.2292  0->6:+0.0542 6->12:+0.0125 12->18:-0.0167 18->24:+0.0833 24->30:+0.1000 30->36:+0.0167 36->42:+0.0583 42->48:+0.0542 48->54:+0.0792 54->60:+0.0667
+  stage 1: largest 6-step rise 0.1875 (F-stage1-707, step 30 -> 36: 0.4083 -> 0.5958 = 45/240)
+  stage 1: largest 6-step rise from a coarse value below T = 0.5000: 0.1875 (F-stage1-707, step 30 -> 36: 0.4083 -> 0.5958)
+  stage 2: largest 6-step rise 0.3125 (A-seq-707, step 24 -> 30: 0.1708 -> 0.4833 = 75/240)
+  stage 2: largest 6-step rise from a coarse value below T = 0.3000: 0.3125 (A-seq-707, step 24 -> 30: 0.1708 -> 0.4833)
+  stage 3: no SB2 coarse-to-coarse rise from below T (F-cons starts at a0 >= T)
+  message item 4: stage 1 max 0.19 (0.408 -> 0.596); stage 2 max 0.31 (A-seq 0.171 -> 0.483)
+  check T + jump < 0.80: stage 1: 0.50 + 0.1875 = 0.6875; stages 2, 3: 0.30 + 0.3125 = 0.6125
+
+  supplementary (other check spacings; a 12-step rise bounds the sum of two 6-step rises):
+    SB1 F-seq stage 1        from below T=0.5000: 12->24:0.3000->0.3750(+0.0750) 24->36:0.3750->0.5000(+0.1250)
+    SB1 F-seq stage 2        from below T=0.3000: 12->24:0.0125->0.1125(+0.1000) 24->36:0.1125->0.5667(+0.4542)
+    SB1 F-replay stage 1     from below T=0.5000: 12->24:0.3000->0.3750(+0.0750) 24->36:0.3750->0.5000(+0.1250)
+    SB1 F-replay stage 2     from below T=0.3000: 12->24:0.0125->0.0583(+0.0458) 24->36:0.0583->0.2542(+0.1958) 36->48:0.2542->0.5042(+0.2500)
+    SB1 A-seq stage 1        from below T=0.5000: 12->24:0.3125->0.4708(+0.1583) 24->36:0.4708->0.5833(+0.1125)
+    SB1 A-seq stage 2        from below T=0.3000: 12->24:0.0542->0.2208(+0.1667) 24->36:0.2208->0.7333(+0.5125)
+    E2 F-stage1-101          from below T=0.5000: 12->24:0.2917->0.3250(+0.0333) 24->36:0.3250->0.5208(+0.1958)
+    E2 F-stage1-202          from below T=0.5000: 12->24:0.2708->0.3333(+0.0625) 24->36:0.3333->0.4875(+0.1542) 36->48:0.4875->0.5875(+0.1000)
+
+== Item 4b: SB2 per-step zone (consecutive per-step target checks) ==
+  delta1: n 143, max 0.0542 (13/240), 95th percentile (nearest rank) 0.0292, min -0.0417
+  delta3: n 125, max 0.0792 (19/240)
+  first a >= 0.80 under per-step checks (SB2): F-stage1-707 step 75 0.8125; F-cons-707 step 12 0.8083; F-rep4-707 step 69 0.8000; F-rep1-707 step 55 0.8125; F-stage1-808 step 67 0.8000; A-stage1-707 step 52 0.8208; F-stage1-909 step 65 0.8042
+  stop values: min 0.8000, max 0.8208 (n 7)
+
+== Item 4c: first check with a >= 0.80 per stage (SB1, SB2, E2 formal) ==
+  SB1 F-replay stage 1 has the same checks as SB1 F-seq stage 1 (the same training: same seed and data) and is counted once
+  stage    max    message  S_max  2xmax ok      runs
+  stage 1  78     78       160    156   yes     SB1 F-seq stage 1 78 (0.8208); SB1 A-seq stage 1 60 (0.8417); E2 F-stage1-101 66 (0.8208); E2 F-stage1-202 69 (0.8708); SB2 F-stage1-707 75 (0.8125); SB2 F-stage1-808 67 (0.8000); SB2 A-stage1-707 52 (0.8208); SB2 F-stage1-909 65 (0.8042)
+  F-seq    54     54       120    108   yes     SB1 F-seq stage 2 54 (0.8375); SB2 F-seq-707 48 (0.8292)
+  A-seq    48     48       120    96    yes     SB1 A-seq stage 2 42 (0.8083); SB2 A-seq-707 48 (0.8458)
+  F-rep1   55     55       150    110   yes     SB2 F-rep1-707 55 (0.8125)
+  F-rep4   126    126      260    252   yes     SB1 F-replay stage 2 126 (0.8167); SB2 F-rep4-707 69 (0.8000)
+  F-cons   12     12       100    24    yes     SB2 F-cons-707 12 (0.8083)
+  note: SB1 checked every 6 steps after a >= 0.50 (stage 2: every 6 after the 12-step checks), E2 formal
+  every 3 steps; their first step is the first CHECK with a >= 0.80 (the true first step can be earlier).
+  SB2 F-seq-707 and A-seq-707 crossed 0.80 between two coarse checks (step 48 is a coarse check).
+
+== Replay of the new rule (items 1, 2) on the SB2 records ==
+  F-stage1-707   {"switch": 36, "switch_coarse_index": 6, "s_star": [75, "0.8125"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 20 steps, 37..59
+  F-seq-707      {"switch": 36, "switch_coarse_index": 6, "s_star": [48, "0.8292"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 10 steps, 37..47
+  F-cons-707     {"switch": 0, "switch_coarse_index": 0, "s_star": [12, "0.8083"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 5 steps, 1..5
+  F-rep4-707     {"switch": 42, "switch_coarse_index": 7, "s_star": [69, "0.8000"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 20 steps, 43..65
+  F-rep1-707     {"switch": 36, "switch_coarse_index": 6, "s_star": [55, "0.8125"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 15 steps, 37..53
+  F-stage1-808   {"switch": 36, "switch_coarse_index": 6, "s_star": [67, "0.8000"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 25 steps, 37..65
+  A-stage1-707   {"switch": 30, "switch_coarse_index": 5, "s_star": [52, "0.8208"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 15 steps, 31..47
+  A-seq-707      {"switch": 30, "switch_coarse_index": 5, "s_star": [48, "0.8458"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 15 steps, 31..47
+  F-stage1-909   {"switch": 42, "switch_coarse_index": 7, "s_star": [65, "0.8042"]}
+                 new-rule per-step checks not recorded in SB2 (taken as < 0.80): 15 steps, 43..59
+
+== New rule on the E2 formal stage-1 records (checks at 12, 24, ... then every 3; values at 6, 18, 30, 42
+   and at the steps between 3-step checks are not recorded) ==
+  E2 F-stage1-101  E2 stop REACHED/None; new rule: switch at the coarse check of step 30 or 36 (values at [30, 36] not recorded except 36), fine from the next step; coarse checks recorded 12:0.2917, 24:0.3250, 36:0.5208, 42:0.5667, 48:0.6208, 54:0.6500, 60:0.7167, 66:0.8208; first recorded a >= 0.80 at step 66 (0.8208), last recorded below at step 63 (0.7625) -> s* in {64, 65, 66}, REACHED (no overshoot limit), stop value in [0.80, 0.8208]
+  E2 F-stage1-202  E2 stop NOT_REACHED/OVERSHOOT; new rule: switch at the coarse check of step 42 or 48 (values at [42, 48] not recorded except 48), fine from the next step; coarse checks recorded 12:0.2708, 24:0.3333, 36:0.4875, 48:0.5875, 54:0.5958, 60:0.6625, 66:0.7833; first recorded a >= 0.80 at step 69 (0.8708), last recorded below at step 66 (0.7833) -> s* in {67, 68, 69}, REACHED (no overshoot limit), stop value in [0.80, 0.8708]
+
+== Item 5: inputs of the trigger estimates of ST23-ST26 ==
+  COARSE_JUMP needs a 6-step rise from a coarse value <= T - 1/240 to >= 0.80:
+    stage 1 (ST23): >= 73/240 = 0.3042; largest measured from below T 0.1875 -> 1.62 x
+    stage 2 (ST26 for F-seq): >= 121/240 = 0.5042; largest measured from below T 0.3125 (A-seq-707) -> 1.61 x
+    F-seq only (SB2 F-seq-707): largest 6-step rise from below T 0.2542 -> 1.98 x
+    first coarse check (step 6) from a0: stage 1 a0 0.2292 needs +0.5708; stage 2 a0 (SB2) 0.0208 needs +0.7792
+  NEVER needs no a >= 0.80 up to S_max:
+    stage 1  S_max 160; largest measured first step 78 -> needs > 2.05 x the largest (n 8 runs)
+    F-seq    S_max 120; largest measured first step 54 -> needs > 2.22 x the largest (n 2 runs)
+    stage-1 runs: 8 (F only: 6)
+  6-step coarse-to-coarse intervals starting below T in SB2: stage 1 20 (4 runs), stage 2 20 (4 runs)
+  zero triggers in n independent runs: one-sided 95%% upper bound 1 - 0.05^(1/n):
+    n 1: 0.950
+    n 2: 0.776
+    n 4: 0.527
+    n 6: 0.393
+    n 8: 0.312
+    an upper bound <= 0.05 needs n >= 59
+  ST25 (mean over 3 seeds of Acq1(F stage-1 end check) - Acq1(F-seq end check) < 0.10):
+    SB1 F-seq  stage-1 end (step 78) Acq1 0.8208 -> stage-2 first >= 0.80 (step 54) Acq1 0.6042: forgetting 0.2167
+    SB1 A-seq  stage-1 end (step 60) Acq1 0.8417 -> stage-2 first >= 0.80 (step 42) Acq1 0.5958: forgetting 0.2458
+    SB2 F-seq  stage-1 end (step 75) Acq1 0.8125 -> stage-2 coarse step 48 Acq1 0.6375: forgetting 0.1750
+    SB2 A-seq  stage-1 end (step 52) Acq1 0.8208 -> stage-2 coarse step 48 Acq1 0.4083: forgetting 0.4125
+    the F-seq values (n = 2: SB1 0.2167 on v1b data, SB2 0.1750) are F-seq; ST25 needs the mean < 0.10
+  ST24 (Z: parameters torch.equal, candidate scores == at the three checks):
+    E2 formal Z-101: checks [12, 24, 30], max_abs_diff [0.0, 0.0, 0.0], unequal questions [0, 0, 0]
+    E2 GPU trial (redo_01) Z: {"holds": true, "i": {"holds": true, "unequal": []}, "ii": [{"questions": 480, "step": 6, "unequal": 0}, {"questions": 480, "step": 12, "unequal": 0}]}
+    v1b G0.8 (reload re-evaluation): {"101": {"max_d2_diff": 0.0, "max_nll_diff": 0.0, "max_score_diff": 0.0}, "202": {"max_d2_diff": 0.0, "max_nll_diff": 0.0, "max_score_diff": 0.0}, "303": {"max_d2_diff": 0.0, "max_nll_diff": 0.0, "max_score_diff": 0.0}}
+    SB2: the target batch scored inside the 480 questions vs scored alone (same parameters, different
+    batching of the scored sequences): max |score difference| per run:
+      F-stage1-707   step  60  judgments differ 0/240  max|diff| 0.000171
+      F-seq-707      step  48  judgments differ 0/240  max|diff| 0.000162
+      F-cons-707     step   6  judgments differ 0/240  max|diff| 0.000159
+      F-rep4-707     step  66  judgments differ 0/240  max|diff| 0.000118
+      F-rep1-707     step  54  judgments differ 0/240  max|diff| 0.000133
+      F-stage1-808   step  66  judgments differ 0/240  max|diff| 0.000131
+      A-stage1-707   step  48  judgments differ 0/240  max|diff| 7.4e-05
+      A-seq-707      step  48  judgments differ 0/240  max|diff| 3.98e-05
+      F-stage1-909   step  60  judgments differ 0/240  max|diff| 0.00014
+    -> the same parameters scored in a different grouping gave a non-zero difference in 9 of 9 runs
+
+== Times of the two kinds of check (SB2; seconds) ==
+  coarse (480)       n  76 mean 15.6657 max 16.4323
+  target (240)       n 152 mean 8.0780 max 15.0826
+  other batch (240)  n   3 mean 7.8562 max 7.9267
+RESULT: DONE
