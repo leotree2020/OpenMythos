@@ -1,0 +1,97 @@
+C1 / C4 (data-auditor, E2B confirmation round): scope of the round-2 -> confirmation changes
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review ccc5f216ca0f77af87718e2b573d3200c637f737; round-2 tree 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+$ git write-tree -> ccc5f216ca0f77af87718e2b573d3200c637f737
+$ git diff-index --cached --quiet ccc5f216ca0f -> rc 0 (index == tree); $ git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+== C1. changed files, the five files, the generator stdout, the review diff ==
+$ git diff --name-status 27a3cc421759 ccc5f216ca0f
+    M	metrix/e2b/audit/e2b_protocol_apply.py
+    M	metrix/e2b/reports/E2B_CHANGES.md
+  C1 changed files                                                               ['M\tmetrix/e2b/audit/e2b_protocol_apply.py', 'M\tmetrix/e2b/reports/E2B_CHANGES.md']  == invocation (only the generator and E2B_CHANGES.md)
+$ git diff 27a3cc421759 ccc5f216ca0f -> 16690 bytes, sha256 8528464bcbff7589a63d20a0ab2f8f88db1feabe57414912abf99e2a91146a56
+  review_input_r2_to_confirm.diff         -> 16690 bytes, sha256 8528464bcbff7589a63d20a0ab2f8f88db1feabe57414912abf99e2a91146a56
+  C1 review_input_r2_to_confirm.diff == git diff of the two trees                True  == review diff
+  sha256 of the five files (git cat-file of each tree; worktree checked equal to the tree under review):
+    metrix/e2b/METRIX_E2B_PROTOCOL.md      round-2 7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef
+                                           confirm 7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  step0_tools.txt 7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef
+  C1 METRIX_E2B_PROTOCOL.md: sha256 round 2 == confirmation == step0_tools       (True, True)  == round-2 tree / step0_tools.txt
+    metrix/e2b/DATA_MANIFEST.json          round-2 03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b
+                                           confirm 03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  step0_tools.txt 03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b
+  C1 DATA_MANIFEST.json: sha256 round 2 == confirmation == step0_tools           (True, True)  == round-2 tree / step0_tools.txt
+    metrix/e2b/SPLIT_MANIFEST.json         round-2 ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7
+                                           confirm ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  step0_tools.txt ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7
+  C1 SPLIT_MANIFEST.json: sha256 round 2 == confirmation == step0_tools          (True, True)  == round-2 tree / step0_tools.txt
+    metrix/e2b/DAMAGE_MANIFEST.json        round-2 339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2
+                                           confirm 339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  step0_tools.txt 339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2
+  C1 DAMAGE_MANIFEST.json: sha256 round 2 == confirmation == step0_tools         (True, True)  == round-2 tree / step0_tools.txt
+    metrix/e2b/ARM_SPACE.json              round-2 961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7
+                                           confirm 961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  step0_tools.txt 961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7
+  C1 ARM_SPACE.json: sha256 round 2 == confirmation == step0_tools               (True, True)  == round-2 tree / step0_tools.txt
+    metrix/e2b/audit/e2b_protocol_apply_stdout.txt     round-1 f50d66724b54c42f round-2 f50d66724b54c42f confirm f50d66724b54c42f
+  C1 e2b_protocol_apply_stdout.txt unchanged (round 1, 2, confirmation)          (True, True)  == round-2 tree
+    metrix/e2b/audit/e2b_ruling_numbers.py             round-1 ba13e36be4d220da round-2 ba13e36be4d220da confirm ba13e36be4d220da
+  C1 e2b_ruling_numbers.py unchanged (round 1, 2, confirmation)                  (True, True)  == round-2 tree
+    metrix/e2b/audit/e2b_ruling_numbers_stdout.txt     round-1 93f634f1df1ed14b round-2 93f634f1df1ed14b confirm 93f634f1df1ed14b
+  C1 e2b_ruling_numbers_stdout.txt unchanged (round 1, 2, confirmation)          (True, True)  == round-2 tree
+  review_input_e2_to_e2b.diff: confirmation 157860 bytes, round 2 157860 bytes, identical: True
+    METRIX_E2_PROTOCOL.md -> METRIX_E2B_PROTOCOL.md: index 7c322e9..bf6dedf; E2 blob 7c322e9aea58, confirmation blob bf6dedfe01c9: True
+    ARM_SPACE.json -> ARM_SPACE.json: index f11b8f8..14454d0; E2 blob f11b8f837299, confirmation blob 14454d0ad149: True
+    DATA_MANIFEST.json -> DATA_MANIFEST.json: index 428ac92..d717dbf; E2 blob 428ac9214e6c, confirmation blob d717dbfd3b37: True
+    SPLIT_MANIFEST.json -> SPLIT_MANIFEST.json: index a3919d5..f39bb38; E2 blob a3919d555b23, confirmation blob f39bb383ecb9: True
+    DAMAGE_MANIFEST.json -> DAMAGE_MANIFEST.json: index e65da77..8f7832b; E2 blob e65da77fa196, confirmation blob 8f7832be6da2: True
+  C1 review_input_e2_to_e2b.diff same as round 2, index lines = blobs            (True, 5, True)  == review inputs
+
+  generator diff ($ git diff 27a3cc421759 ccc5f216ca0f -- metrix/e2b/audit/e2b_protocol_apply.py), each changed line classified:
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +EXTRA_LINES_CAT = {  # lines of the categories above that no keyword catches, with their category (data-auditor round 2
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +    24: "另一批",  # 第 S 节:F-seq 阶段 2 首次到达时的 Acq1(读另一批的检查值)
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +    25: "另一批",  # 第 S 节:阶段 1 终点的 Acq2(读另一批的检查值)
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +    193: "间隔",  # 第 6.2 节标题「检查间隔」
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +    **{n: "计数" for n in (365, 367, 368, 369, 370, 371, 372, 373, 374, 375)},  # 第 13 节估算表的表头与分段行
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +}
+    blank                                                          +
+    blank                                                          +
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +        if not cats and n in EXTRA_LINES_CAT:
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +            cats = [EXTRA_LINES_CAT[n]]
+    BLOCK 2 (field itself listed when a value becomes an object)   +            if (not isinstance(o, dict) and o != "<absent>") or (not isinstance(n, dict) and n != "<removed>"):
+    BLOCK 2 (field itself listed when a value becomes an object)   +                row(o, n, path)  # a single value becomes an object (or back): the field itself (data-auditor round 2)
+    BLOCK 2 (field itself listed when a value becomes an object)   +        row(o, n, path)
+    blank                                                          +
+    BLOCK 2 (field itself listed when a value becomes an object)   +    def row(o, n, path):
+    BLOCK 1 (4.1 intro text)                                       -            "类别记为「检查(其它)」),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的"
+    BLOCK 1 (4.1 intro text)                                       -            "改动;理由按所在的节。" % len(EXTRA_LINES), "", "### 4.1 协议(E2 冻结协议的行号)", "",
+    BLOCK 1 (4.1 intro text)                                       +            "类别记为「检查(其它)」;以及关键词没有匹配、但属于上述类别的 %d 行(data-auditor 第 2 轮:E2 协议第 24、25 行读另一批的"
+    BLOCK 1 (4.1 intro text)                                       +            "检查值,第 193 行第 6.2 节标题「检查间隔」,第 365、367–375 行第 13 节估算表的表头与分段行),类别按所属类别),"
+    BLOCK 1 (4.1 intro text)                                       +            "逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的"
+    BLOCK 1 (EXTRA_LINES_CAT)                                      +            "改动;理由按所在的节。" % (len(EXTRA_LINES), len(EXTRA_LINES_CAT)), "", "### 4.1 协议(E2 冻结协议的行号)", "",
+    BLOCK 2 (4.2 intro text)                                       -            "(及其子字段;类别记为「检查(其它)」)。" % len(EXTRA_FIELDS), "",
+    BLOCK 2 (4.2 intro text)                                       +            "(及其子字段;类别记为「检查(其它)」)。字段的值由单个值改为对象时(`acquisition_check.fine_threshold`),该字段本身"
+    BLOCK 2 (4.2 intro text)                                       +            "另列一行(标「改」),其子字段列为「新加」(data-auditor 第 2 轮)。" % len(EXTRA_FIELDS), "",
+  counts: {'BLOCK 1 (EXTRA_LINES_CAT)': 9, 'blank': 3, 'BLOCK 2 (field itself listed when a value becomes an object)': 4, 'BLOCK 1 (4.1 intro text)': 5, 'BLOCK 2 (4.2 intro text)': 3}
+  C1 generator: every changed line belongs to BLOCK 1 or BLOCK 2                 []  == R2_HANDLING 已修
+
+== C4. E2B_CHANGES.md round 2 -> confirmation: every other line identical ==
+  lines: round 2 2485, confirmation 2499 (+14)
+  text before part 1 identical: True; part 1 identical: True; part 2 identical: True; part 3 identical: True
+  C4 head and parts 1-3 byte-identical                                           (True, True, True, True)  == round-2 tree
+    replace round-2 lines 2215-2215 -> confirmation lines 2215-2215
+      replaced line «列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值…»: pure insertion True; inserted «;以及关键词没有匹配、但属于上述类别的 13 行(data-auditor 第 2 轮:E2 协议第 24、25 行读另一批的检查值,第 193 行第 6.2 节标题「检查间隔」,第 365、367–375 行第 13 节估算表的表头与分段行),类别按所属类别»
+    insert  round-2 lines 2225-2224 -> confirmation lines 2225-2226
+    insert  round-2 lines 2246-2245 -> confirmation lines 2248-2248
+    insert  round-2 lines 2283-2282 -> confirmation lines 2286-2295
+    replace round-2 lines 2302-2302 -> confirmation lines 2315-2315
+      replaced line «按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 6 个字段(及其子字段;类别记为「检查…»: pure insertion True; inserted «字段的值由单个值改为对象时(`acquisition_check.fine_threshold`),该字段本身另列一行(标「改」),其子字段列为「新加」(data-auditor 第 2 轮)。»
+    insert  round-2 lines 2340-2339 -> confirmation lines 2353-2353
+  equal lines 2483 (round 2 has 2485); inserted 4.1 rows [24, 25, 193, 365, 367, 368, 369, 370, 371, 372, 373, 374, 375]; inserted 4.2 rows ['acquisition_check.fine_threshold']; replaced lines 2; other changes none
+  C4 inserted 4.1 rows                                                           [24, 25, 193, 365, 367, 368, 369, 370, 371, 372, 373, 374, 375]  == data-auditor round 2 BLOCK 1 list
+  C4 inserted 4.2 rows                                                           ['acquisition_check.fine_threshold']  == data-auditor round 2 BLOCK 2
+  C4 replaced lines: the 4.1 and 4.2 intro sentences, each a pure insertion      [(True, True), (True, True)]  == round-2 intro sentences (4.1, 4.2)
+  C4 equal lines == round-2 lines minus the 2 replaced                           (2483, [])  == round-2 tree
+  4.1 rows: round 2 76, confirmation 89; round-2 rows kept verbatim and in order: True
+  4.2 rows: round 2 179, confirmation 180; round-2 rows kept verbatim and in order: True
+  C4 original part-4 rows unchanged and in order (4.1, 4.2)                      (True, True, 13, 1)  == round-2 tree
+  4.1 rows in ascending E2 line order: True; duplicate line numbers: none
+  C4 4.1 ordered, no duplicates                                                  (True, True)  == E2B_CHANGES.md 4.1
+
+MISMATCHES: 0
+RESULT: PASS

@@ -1,0 +1,137 @@
+R6 (data-auditor, E2B r2): the two round-1 BLOCK items (constants; margin 0.419) and the unchanged hours
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+git diff-index --cached --quiet 27a3cc421759 -> rc 0 (index == tree); git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+== 1. compute.constants_seconds against the source records (rounded to the JSON value's own decimals) ==
+  key                       record dec  record rounded      JSON r2      JSON r1  source
+  t_F           0.2104618424751894   8      0.21046184   0.21046184   0.21046235  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_F
+  constants_seconds.t_F: record rounded to 8 decimals == JSON (round 2)          0.21046184  == ARM_SPACE r2
+  t_A           0.3533644901564051   8      0.35336449   0.35336449   0.35336377  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_A
+  constants_seconds.t_A: record rounded to 8 decimals == JSON (round 2)          0.35336449  == ARM_SPACE r2
+  t_coarse      16.432252011960372   5        16.43225     16.43225     16.43229  sb2_result.json: max of the 76 coarse checks (check_full)
+  constants_seconds.t_coarse: record rounded to 5 decimals == JSON (round 2)     16.43225  == ARM_SPACE r2
+  t_fine          8.07803825896362   5         8.07804      8.07804        8.078  sb2_result.json: mean of the 152 target-batch checks (check_target)
+  constants_seconds.t_fine: record rounded to 5 decimals == JSON (round 2)       8.07804  == ARM_SPACE r2
+  t_ev          113.09563386102673   5       113.09563    113.09563    113.09563  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_ev
+  constants_seconds.t_ev: record rounded to 5 decimals == JSON (round 2)         113.09563  == ARM_SPACE r2
+  t_load         5.262293111009058   5         5.26229      5.26229      5.26229  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_load
+  constants_seconds.t_load: record rounded to 5 decimals == JSON (round 2)       5.26229  == ARM_SPACE r2
+  t_save         18.77927165699657   5        18.77927     18.77927     18.77927  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_save
+  constants_seconds.t_save: record rounded to 5 decimals == JSON (round 2)       18.77927  == ARM_SPACE r2
+  t_reload       20.15947260701796   5        20.15947     20.15947     20.15947  metrix/e2/results/preflight_record.json preflight.measured_seconds.t_reload
+  constants_seconds.t_reload: record rounded to 5 decimals == JSON (round 2)     20.15947  == ARM_SPACE r2
+  G              482.5511567592621   5       482.55116    482.55116    482.55116  metrix/e2/results/preflight_record.json preflight.measured_seconds.G
+  constants_seconds.G: record rounded to 5 decimals == JSON (round 2)            482.55116  == ARM_SPACE r2
+  changed between round 1 and round 2: ['t_F', 't_A', 't_coarse', 't_fine']
+  constants changed between the trees                                            ['t_F', 't_A', 't_coarse', 't_fine']  == R1_HANDLING 已修 (BLOCK 1 + t_fine)
+  [found x1] ARM_SPACE constants_seconds.source: constants source names the counts: «the maximum of the 76 coarse checks; t_fine: the same file, the mean of the 152 target-batch checks»
+  [found x1] protocol: protocol 13 constants at 4 decimals (coarse, fine): «粗检 t_coarse 16.4323(SB2 76 次粗检的最大值);逐步检查 t_fine 8.0780»
+  [found x1] protocol: protocol 13 constants at 4 decimals (preflight): «t_F 0.2105、t_A 0.3534、t_ev 113.0956(完整评测)、t_load 5.2623、t_save 18.7793、t_reload 20.1595、G 482.5512»
+  E2B_CHANGES.md part 3 `compute` new value found: True
+  E2B_CHANGES.md part 3 compute new value == ARM_SPACE r2 compute                True  == E2B_CHANGES.md part 3
+  round-1 value t_F r1 «0.21046235» in the E2B files: 0 
+  no round-1 t_F r1 left                                                         0  == E2B files
+  round-1 value t_A r1 «0.35336377» in the E2B files: 0 
+  no round-1 t_A r1 left                                                         0  == E2B files
+  round-1 value t_coarse r1 «16.43229» in the E2B files: 0 
+  no round-1 t_coarse r1 left                                                    0  == E2B files
+  round-1 value t_fine r1 (JSON form) «"t_fine": 8.078,» in the E2B files: 0 
+  no round-1 t_fine r1 (JSON form) left                                          0  == E2B files
+
+== 2. the margin 0.875 H - upper (both check times x 1.15) ==
+  H 12.0; bound 10.5; upper x1.15 10.080536205711386 h; margin 0.4194637942886139 h = 1510.1 s; 3 decimals 0.419
+  written arithmetic: 10.500 - 10.081 = 0.419 ; written result 0.419; holds: True
+  margin at 3 decimals (records)                                                 '0.419'  == R1_HANDLING (0.419)
+  written arithmetic 10.500 - 10.081 == written margin                           ('10.500', '10.081', '0.419', True)  == protocol 13
+  [found x1] protocol: protocol 13 margin: «0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒)»
+  [found x1] protocol: protocol 15 margin: «预期 4.004 小时;余量 0.419 小时)»
+  ARM_SPACE compute.margin_hours.checks_x_1_15                                   0.419  == mine
+  ARM_SPACE compute.margin_hours.measured (unchanged)                            1.412  == mine
+  [found x1] E2B_CHANGES.md: E2B_CHANGES.md 13 margin (part 1, 1.44 new text): «0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒)»
+  [found x1] E2B_CHANGES.md: E2B_CHANGES.md 15 margin (part 1, 1.46 new text): «预期 4.004 小时;余量 0.419 小时)»
+  E2B_CHANGES.md part 3 compute.margin_hours                                     {'checks_x_1_15': 0.419, 'measured': 1.412}  == mine
+  metrix/e2b/METRIX_E2B_PROTOCOL.md: '0.420' occurs 0 time(s); '余量 0.4' occurs 1; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/METRIX_E2B_PROTOCOL.md: no '0.420' left                             0  == E2B files
+  metrix/e2b/ARM_SPACE.json: '0.420' occurs 0 time(s); '余量 0.4' occurs 0; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/ARM_SPACE.json: no '0.420' left                                     0  == E2B files
+  metrix/e2b/DATA_MANIFEST.json: '0.420' occurs 0 time(s); '余量 0.4' occurs 0; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/DATA_MANIFEST.json: no '0.420' left                                 0  == E2B files
+  metrix/e2b/SPLIT_MANIFEST.json: '0.420' occurs 0 time(s); '余量 0.4' occurs 0; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/SPLIT_MANIFEST.json: no '0.420' left                                0  == E2B files
+  metrix/e2b/DAMAGE_MANIFEST.json: '0.420' occurs 0 time(s); '余量 0.4' occurs 0; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/DAMAGE_MANIFEST.json: no '0.420' left                               0  == E2B files
+  metrix/e2b/reports/E2B_CHANGES.md: '0.420' occurs 0 time(s); '余量 0.4' occurs 1; '"checks_x_1_15": 0.42,' occurs 0
+  metrix/e2b/reports/E2B_CHANGES.md: no '0.420' left                             0  == E2B files
+  protocol: every '余量 ... N 小时' figure: ['0.419']
+  protocol margin figures                                                        ['0.419']  == protocol 13 / 15
+
+== 3. other computed hours unchanged ==
+  ARM_SPACE.json leaves differing between round 1 and round 2: ['compute.constants_seconds.t_F', 'compute.constants_seconds.t_A', 'compute.constants_seconds.t_coarse', 'compute.constants_seconds.t_fine', 'compute.margin_hours.checks_x_1_15']
+  ARM_SPACE leaf differences r1 -> r2                                            ['compute.constants_seconds.t_F', 'compute.constants_seconds.t_A', 'compute.constants_seconds.t_coarse', 'compute.constants_seconds.t_fine', 'compute.margin_hours.checks_x_1_15']  == R1_HANDLING 已修
+  compute.upper_hours identical in both trees                                    True  == round 1
+  compute.upper_hours_checks_x_1_15 identical in both trees                      True  == round 1
+  compute.expected_hours identical in both trees                                 True  == round 1
+  compute.trial_hours identical in both trees                                    True  == round 1
+  compute.trial_hours_from_e2_measured identical in both trees                   True  == round 1
+  compute.check_time_factor_reaching_the_ST11_bound identical in both trees      True  == round 1
+  compute.upper_counts identical in both trees                                   True  == round 1
+  compute.H_rule identical in both trees                                         True  == round 1
+  gpu block identical in both trees                                              True  == round 1
+  DATA_MANIFEST.json identical in both trees                                     True  == round 1
+  SPLIT_MANIFEST.json identical in both trees                                    True  == round 1
+  DAMAGE_MANIFEST.json identical in both trees                                   True  == round 1
+  protocol line count r1 == r2                                                   445  == round 1
+  protocol lines differing (1-based): [364, 409, 422]
+    line 364: ST24 row: first three cells identical True; last cell has no hour figure True
+    line 409: margin 0.420 -> 0.419 only
+    line 422: margin 0.420 -> 0.419 only
+  protocol changes r1 -> r2 are the margin figure (x2) and the ST24 cell         ['ST24 row', 'margin 0.420 -> 0.419 only', 'margin 0.420 -> 0.419 only']  == R1_HANDLING 已修
+  figure                      records    JSON r1    JSON r2
+  upper.1                       0.254      0.254      0.254
+  upper.2                       1.289      1.289      1.289
+  upper.3                       0.962      0.962      0.962
+  upper.4                       1.515      1.515      1.515
+  upper.5                       1.169      1.169      1.169
+  upper.6                       0.548      0.548      0.548
+  upper.7                       2.231      2.231      2.231
+  upper.8                         0.0        0.0        0.0
+  upper.TEST                     1.12       1.12       1.12
+  upper.total                   9.088      9.088      9.088
+  upper115.1                    0.254      0.254      0.254
+  upper115.2                    1.458      1.458      1.458
+  upper115.3                    1.084      1.084      1.084
+  upper115.4                    1.718      1.718      1.718
+  upper115.5                    1.322      1.322      1.322
+  upper115.6                    0.609      0.609      0.609
+  upper115.7                    2.515      2.515      2.515
+  upper115.8                      0.0        0.0        0.0
+  upper115.TEST                  1.12       1.12       1.12
+  upper115.total               10.081     10.081     10.081
+  expected.1                    0.254      0.254      0.254
+  expected.2                    0.527      0.527      0.527
+  expected.3                    0.331      0.331      0.331
+  expected.4                     0.45       0.45       0.45
+  expected.5                     0.38       0.38       0.38
+  expected.6                    0.216      0.216      0.216
+  expected.7                    0.726      0.726      0.726
+  expected.8                      0.0        0.0        0.0
+  expected.TEST                  1.12       1.12       1.12
+  expected.total                4.004      4.004      4.004
+  H                              12.0       12.0       12.0
+  bound                          10.5       10.5       10.5
+  margin_x115                   0.419      0.419      0.419
+  margin_seconds                 1510       1510       1510
+  margin_measured               1.412      1.412      1.412
+  factor                        1.213      1.213      1.213
+  share%                         72.8       72.8       72.8
+  trial                         0.442      0.442      0.442
+  trial_e2_measured             0.379      0.379      0.379
+  p1_seconds                    169.6      169.6      169.6
+  all figures equal with record / r1 JSON / r2 JSON constants                    True  == 3 decimals
+  segment hours == ARM_SPACE r2 (and r1, identical)                              {'upper.1': 0.254, 'upper.2': 1.289, 'upper.3': 0.962, 'upper.4': 1.515, 'upper.5': 1.169, 'upper.6': 0.548, 'upper.7': 2.231, 'upper.8': 0.0, 'upper.TEST': 1.12, 'upper.total': 9.088, 'upper115.1': 0.254, 'upper115.2': 1.458, 'upper115.3': 1.084, 'upper115.4': 1.718, 'upper115.5': 1.322, 'upper115.6': 0.609, 'upper115.7': 2.515, 'upper115.8': 0.0, 'upper115.TEST': 1.12, 'upper115.total': 10.081, 'expected.1': 0.254, 'expected.2': 0.527, 'expected.3': 0.331, 'expected.4': 0.45, 'expected.5': 0.38, 'expected.6': 0.216, 'expected.7': 0.726, 'expected.8': 0.0, 'expected.TEST': 1.12, 'expected.total': 4.004}  == ARM_SPACE compute
+  trial hours, factor, H == ARM_SPACE                                            (0.442, 0.379, 1.213, 12.0)  == ARM_SPACE
+  Executor stdout identical in both trees                                        True  == round 1
+
+MISMATCHES: 0
+RESULT: PASS

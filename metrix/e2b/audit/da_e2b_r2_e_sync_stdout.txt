@@ -1,0 +1,69 @@
+R5 (data-auditor, E2B r2): protocol / JSON / E2B_CHANGES.md sync; manifests vs METRIX-E2; JSON format
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+git diff-index --cached --quiet 27a3cc421759 -> rc 0 (index == tree); git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+== a. E2B_CHANGES.md parts 1-2 against the E2 frozen protocol and the E2B protocol ==
+  part 1: 48 headings, 48 (original, new) pairs; stated count 48; labels in order: True
+  part 1 count                                                                   (48, 48, True)  == E2B_CHANGES.md heading
+  originals occurring exactly once in the E2 frozen protocol: 48/48; new texts found in the E2B protocol: 48/48
+  originals once / new texts present                                             (True, True)  == E2B_CHANGES.md part 1
+  part-1 originals overlap: False
+  part 2: 22 rename rows
+  part-2 rows whose original equals the E2 frozen line of that number: 22/22
+  E2 frozen protocol + part 1 + part 2 == E2B protocol (byte for byte): True
+  protocol reproduced from E2 + listed changes                                   True  == E2B protocol
+
+== b. E2B_CHANGES.md part 3 against the E2 frozen and the E2B JSON files ==
+  part 3: 69 items, 138 blocks; stated count 69
+  part 3 count                                                                   (69, 138)  == E2B_CHANGES.md heading
+  items whose 原值 == E2 frozen value and 新值 == E2B value: 69/69
+  fields differing between E2 frozen and E2B but not listed in part 3: none
+  part 3 complete and exact                                                      (0, [])  == E2B_CHANGES.md part 3
+
+== c. the three manifests against the METRIX-E2 frozen files (all but protocol, version, status, frozen, origin) ==
+  DATA_MANIFEST.json     top-level keys E2 17, E2B 17; same key order: True; differing fields outside the five: none
+  DATA_MANIFEST.json: equal outside the five fields                              ([], True)  == METRIX-E2 frozen
+      changed among the five: ['frozen', 'origin', 'protocol', 'version']; version e2 -> e2b; status PROTOCOL_FROZEN -> PROTOCOL_FROZEN
+  SPLIT_MANIFEST.json    top-level keys E2 13, E2B 13; same key order: True; differing fields outside the five: none
+  SPLIT_MANIFEST.json: equal outside the five fields                             ([], True)  == METRIX-E2 frozen
+      changed among the five: ['frozen', 'origin', 'protocol', 'version']; version e2 -> e2b; status PROTOCOL_FROZEN -> PROTOCOL_FROZEN
+  DAMAGE_MANIFEST.json   top-level keys E2 12, E2B 12; same key order: True; differing fields outside the five: none
+  DAMAGE_MANIFEST.json: equal outside the five fields                            ([], True)  == METRIX-E2 frozen
+      changed among the five: ['frozen', 'origin', 'protocol', 'version']; version e2 -> e2b; status PROTOCOL_FROZEN -> PROTOCOL_FROZEN
+  DATA_MANIFEST.json     sha256-like strings outside the five fields: E2 17, E2B 17, equal sets: True
+  DATA_MANIFEST.json: reference hashes                                           True  == METRIX-E2 frozen
+  SPLIT_MANIFEST.json    sha256-like strings outside the five fields: E2 3, E2B 3, equal sets: True
+  SPLIT_MANIFEST.json: reference hashes                                          True  == METRIX-E2 frozen
+  DAMAGE_MANIFEST.json   sha256-like strings outside the five fields: E2 6, E2B 6, equal sets: True
+  DAMAGE_MANIFEST.json: reference hashes                                         True  == METRIX-E2 frozen
+
+== d. JSON serialisation: bytes == json.dumps(obj, indent=1, ensure_ascii=False) + newline ==
+  E2 frozen DATA_MANIFEST.json      11916 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2 frozen DATA_MANIFEST.json serialisation                                     True  == indent 1, ensure_ascii False, newline
+  E2B       DATA_MANIFEST.json      12220 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2B DATA_MANIFEST.json serialisation                                           True  == indent 1, ensure_ascii False, newline
+  E2 frozen SPLIT_MANIFEST.json     14167 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2 frozen SPLIT_MANIFEST.json serialisation                                    True  == indent 1, ensure_ascii False, newline
+  E2B       SPLIT_MANIFEST.json     14471 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2B SPLIT_MANIFEST.json serialisation                                          True  == indent 1, ensure_ascii False, newline
+  E2 frozen DAMAGE_MANIFEST.json     8589 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2 frozen DAMAGE_MANIFEST.json serialisation                                   True  == indent 1, ensure_ascii False, newline
+  E2B       DAMAGE_MANIFEST.json     8893 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2B DAMAGE_MANIFEST.json serialisation                                         True  == indent 1, ensure_ascii False, newline
+  E2 frozen ARM_SPACE.json          25884 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2 frozen ARM_SPACE.json serialisation                                         True  == indent 1, ensure_ascii False, newline
+  E2B       ARM_SPACE.json          31110 bytes; ends with one newline: True; canonical indent 1 / ensure_ascii False: True
+  E2B ARM_SPACE.json serialisation                                               True  == indent 1, ensure_ascii False, newline
+
+== e. E2B_CHANGES.md part 4 (metrix/CLAUDE.md 12.4 list): 改 / 不改 against the actual changes ==
+  4.1 rows: 76; rows whose 改 / 不改 disagrees with part 1: none
+  4.1 rows consistent with part 1                                                []  == E2B_CHANGES.md part 4.1
+  4.2 rows: 179; rows whose decision disagrees with the files: none
+  4.2 rows consistent with the files                                             []  == E2B_CHANGES.md part 4.2
+  changed JSON fields (outside the five metadata fields) not named in 4.2: ['ARM_SPACE.json compute.script', 'ARM_SPACE.json compute.stdout', 'ARM_SPACE.json reported_values.0.file', 'ARM_SPACE.json reported_values.1.file', 'ARM_SPACE.json reported_values.2.file', 'ARM_SPACE.json reported_values.3.file', 'ARM_SPACE.json reported_values.4.file', 'ARM_SPACE.json reported_values.5.file', 'ARM_SPACE.json reported_values.6.file', 'ARM_SPACE.json reported_values.7.file', 'ARM_SPACE.json reported_values.8.file', 'ARM_SPACE.json reported_values.9.file', 'ARM_SPACE.json reported_values.10.file', 'ARM_SPACE.json reported_values.11.file']
+
+NOTES (not mismatches):
+  - changed JSON fields not named in part 4.2 (the list is keyword-based; they are in part 3): ['ARM_SPACE.json compute.script', 'ARM_SPACE.json compute.stdout', 'ARM_SPACE.json reported_values.0.file', 'ARM_SPACE.json reported_values.1.file', 'ARM_SPACE.json reported_values.2.file', 'ARM_SPACE.json reported_values.3.file', 'ARM_SPACE.json reported_values.4.file', 'ARM_SPACE.json reported_values.5.file', 'ARM_SPACE.json reported_values.6.file', 'ARM_SPACE.json reported_values.7.file', 'ARM_SPACE.json reported_values.8.file', 'ARM_SPACE.json reported_values.9.file', 'ARM_SPACE.json reported_values.10.file', 'ARM_SPACE.json reported_values.11.file']
+MISMATCHES: 0
+RESULT: PASS

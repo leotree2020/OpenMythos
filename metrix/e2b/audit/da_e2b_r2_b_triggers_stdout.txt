@@ -1,0 +1,123 @@
+R2 (data-auditor, E2B r2): original message item 5 / protocol 11.4 / ARM_SPACE stop_codes.trigger_estimates
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+git diff-index --cached --quiet 27a3cc421759 -> rc 0 (index == tree); git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+stage 1: T = 2/5 = 96/240; a coarse value < T is <= 95/240; COARSE_JUMP needs a 6-step rise >= 97/240 = 0.4042
+stage 2: T = 1/5 = 48/240; a coarse value < T is <= 47/240; COARSE_JUMP needs a 6-step rise >= 145/240 = 0.6042
+  needed rises (stage 1, stage 2)                                                ('97/240', '0.4042', '145/240', '0.6042')  == protocol 11.4
+
+== SB2 coarse-zone 6-step rises from below T (a_0 -> step 6 included) ==
+  F-stage1-707   stage 1: 5 intervals: 0->6:+0.0417 6->12:+0.0333 12->18:-0.0167 18->24:+0.0375 24->30:+0.0833
+  F-seq-707      stage 2: 5 intervals: 0->6:+0.0042 6->12:+0.0250 12->18:+0.0333 18->24:+0.0750 24->30:+0.1083
+  F-cons-707: stage 3, a0 0.6375 >= T 1/5: per-step from step 1, no coarse zone
+  F-rep4-707     stage 2: 6 intervals: 0->6:+0.0042 6->12:+0.0292 12->18:+0.0292 18->24:+0.0208 24->30:-0.0083 30->36:+0.1750
+  F-rep1-707     stage 2: 5 intervals: 0->6:+0.0083 6->12:+0.0167 12->18:+0.0250 18->24:+0.0583 24->30:+0.0750
+  F-stage1-808   stage 1: 5 intervals: 0->6:+0.0583 6->12:-0.0250 12->18:+0.0542 18->24:+0.0375 24->30:+0.0500
+  A-stage1-707   stage 1: 4 intervals: 0->6:+0.0583 6->12:+0.0292 12->18:+0.0750 18->24:+0.0833
+  A-seq-707      stage 2: 5 intervals: 0->6:+0.0167 6->12:+0.0292 12->18:+0.0208 18->24:+0.0792 24->30:+0.3125
+  F-stage1-909   stage 1: 5 intervals: 0->6:+0.0542 6->12:+0.0125 12->18:-0.0167 18->24:+0.0833 24->30:+0.1000
+  1     : 19 intervals, largest 0.1000 = 24/240 (F-stage1-909 24 -> 30: 0.3625 -> 0.4625); needed / largest = 4.0417
+  2     : 21 intervals, largest 0.3125 = 75/240 (A-seq-707 24 -> 30: 0.1708 -> 0.4833); needed / largest = 1.9333
+  F-seq : 5 intervals, largest 0.1083 = 26/240 (F-seq-707 24 -> 30: 0.1583 -> 0.2667); needed / largest = 5.5769
+  stage 1: n, max, run, steps, needed/max                                        (19, '0.1000', 'F-stage1-909', 24, 30, '4.04')  == protocol 11.4 ST23
+  stage 2: n, max, run, steps, needed/max                                        (21, '0.3125', 'A-seq-707', 24, 30, '1.93')  == protocol 11.4 ST26
+  F-seq own: n, max, needed/max                                                  (5, '0.1083', '5.58')  == protocol 11.4 ST26
+
+== 12-step rises from below T in the coarse zone where the 6-step value between is not recorded ==
+   (METRIX-E2 formal: checks at 12, 24, 36 before a >= 0.50; SB1: every 12 steps before a >= 0.50)
+  E2 formal F-stage1-101  stage 1: 0->12:0.2292->0.2917(+0.0625) 12->24:0.2917->0.3250(+0.0333) 24->36:0.3250->0.5208(+0.1958)
+  E2 formal F-stage1-202  stage 1: 0->12:0.2292->0.2708(+0.0417) 12->24:0.2708->0.3333(+0.0625) 24->36:0.3333->0.4875(+0.1542)
+  SB1 F-seq     stage 1: 0->12:0.2500->0.3000(+0.0500) 12->24:0.3000->0.3750(+0.0750) 24->36:0.3750->0.5000(+0.1250)
+  SB1 F-seq     stage 2: 0->12:0.0250->0.0125(-0.0125) 12->24:0.0125->0.1125(+0.1000) 24->36:0.1125->0.5667(+0.4542)
+  SB1 A-seq     stage 1: 0->12:0.2500->0.3125(+0.0625) 12->24:0.3125->0.4708(+0.1583)
+  SB1 A-seq     stage 2: 0->12:0.0167->0.0542(+0.0375) 12->24:0.0542->0.2208(+0.1667)
+  SB1 F-replay  stage 2: 0->12:0.0250->0.0125(-0.0125) 12->24:0.0125->0.0583(+0.0458) 24->36:0.0583->0.2542(+0.1958)
+  stage 1 largest 12-step from below T: 0.1958 (E2 formal F-stage1-101 24 -> 36); needed / it = 2.0638; SB1 A 0.1583
+  stage 2 F-seq (SB1) largest 12-step from below T: 0.4542 (24 -> 36); needed / it = 1.3303
+  stage-1 12-step: max, source, steps, needed/max, SB1 A                         ('0.1958', 'E2 formal F-stage1-101', 24, 36, '2.06', '0.1583')  == protocol 11.4 ST23
+  F-seq 12-step (SB1): max, needed/max                                           ('0.4542', '1.33')  == protocol 11.4 ST26
+  first coarse check from a_0: stage 1 a_0 11/48 = 0.2292 needs +0.5708; stage 2 a_0 (SB2) ['1/40', '1/48'], F-seq 0.0208 needs +0.7792
+
+== NEVER: first step with a >= 0.80 against S_max ==
+  stage 1: E2-data runs 6 (F 5, A 1); largest 75; 160/75 = 2.1333; SB1 F 78: 160/78 = 2.0513
+  F-seq:   largest 48; 120/48 = 2.5000; SB1 54: 120/54 = 2.2222
+  NEVER ST23: largest, ratio, SB1, ratio                                         (75, '2.13', 78, '2.05')  == protocol 11.4 ST23
+  NEVER ST26: largest, ratio, SB1, ratio                                         (48, '2.50', 54, '2.22')  == protocol 11.4 ST26
+  stage-1 runs on the E2 data (F, A)                                             (5, 1)  == protocol 11.4 (F 5 runs: SB2 3, E2 formal 2)
+
+== ST25: F-seq forgetting (Acq1 at the stage-1 end check minus Acq1 at the F-seq first a >= 0.80) ==
+  SB1 0.2167; SB2 0.8125 - 0.6375 (F-seq-707 step 48) = 0.1750; smallest 0.1750; 0.10 / smallest = 0.5714
+  ST25: SB1, SB2, n, 0.10/smallest                                               ('0.2167', '0.1750', 2, '0.57')  == protocol 11.4 ST25
+
+== ST24: same-path comparisons ==
+  E2 formal Z-101: (i) holds True tensors 311 unequal 0; (ii) steps [12, 24, 30] max|diff| [0.0, 0.0, 0.0] unequal [0, 0, 0] questions [480, 480, 480]; per_question entries [480, 480, 480], not equal [0, 0, 0]
+  E2 GPU trial (redo_01) Z: holds True; (i) {'holds': True, 'unequal': []}; (ii) [{'questions': 480, 'step': 6, 'unequal': 0}, {'questions': 480, 'step': 12, 'unequal': 0}]
+  v1b G0.8: 101: max_score_diff 0.0 max_nll_diff 0.0 max_d2_diff 0.0; 202: max_score_diff 0.0 max_nll_diff 0.0 max_d2_diff 0.0; 303: max_score_diff 0.0 max_nll_diff 0.0 max_d2_diff 0.0
+  comparisons 8, triggers 0
+  ST24: comparisons, triggers, Z-101 checks x questions, trial checks            (8, 0, 3, 480, 2)  == protocol 11.4 ST24
+
+== zero triggers in n runs: 1 - 0.05^(1/n) ==
+  n  1: 0.9500
+  n  2: 0.7764
+  n  3: 0.6316
+  n  4: 0.5271
+  n  5: 0.4507
+  n  6: 0.3930
+  n  8: 0.3123
+  n 58: 0.0503
+  n 59: 0.0495
+  bounds n = 1, 2, 3, 5, 6 (2 decimals); smallest n with bound <= 0.05           (('0.95', '0.78', '0.63', '0.45', '0.39'), 59)  == protocol 11.4
+
+== the numbers above, searched verbatim ==
+  [found x1] protocol: method: «n = 1、2、3、5、6 时为 0.95、0.78、0.63、0.45、0.39;要得到 ≤ 5% 的上界需要 n ≥ 59»
+  [found x1] protocol: ST23 condition: «(a) COARSE_JUMP:粗检区内(a_0 与此前各次粗检都 < 0.40)一次 6 步上升 ≥ 97/240 = 0.4042(从 ≤ 95/240 到 ≥ 192/240);(b) NEVER:160 步内没有 a ≥ 0.80»
+  [found x1] protocol: ST23 measured: «(a) SB2 阶段 1 从 < T 起的 6 步上升(含 a_0 到第 6 步)19 个,最大 0.1000(F-stage1-909 第 24 → 30 步);两个 6 步之和的上界(12 步上升,从 < T 起):E2 正式 F-stage1-101 0.1958(第 24 → 36 步...»
+  [found x1] protocol: ST23 estimate: «样本:F 阶段 1 在同一份数据上 5 个运行(SB2 3、E2 正式 2),另一份数据 1 个(SB1),0 次触发,不能给出 ≤ 5% 的上界(n = 6 时 0.39)。触发所需的量:(a) 为实测 6 步最大值的 4.04 倍、12 步最大值的 2.06 倍;(b) 为 2.13 倍(...»
+  [found x1] protocol: ST24 measured: «同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0»
+  [found x1] protocol: ST24 estimate: «样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)»
+  [found x1] protocol: ST25 measured: «F-seq:SB1 0.2167(v1b 数据,第 54 步)、SB2 0.1750(第 48 步的粗检;本协议下 SB2 的 s\* 在第 31–48 步之间,更早到达时遗忘可能更小),n = 2;补充(A-seq,不属 ST25):SB1 0.2458、SB2 0.4125»
+  [found x1] protocol: ST25 estimate: «样本 2 个,0 次触发,不能给出上界(n = 2 时 0.78)。触发需要平均遗忘量低于实测最小值 0.1750 的 0.57 倍»
+  [found x1] protocol: ST26 condition: «(a) COARSE_JUMP:阶段 2 粗检区内(a_0 与此前各次粗检都 < 0.20)一次 6 步上升 ≥ 145/240 = 0.6042(从 ≤ 47/240 到 ≥ 192/240);(b) NEVER:120 步内没有 Acq2 ≥ 0.80»
+  [found x1] protocol: ST26 measured: «(a) SB2 阶段 2 从 < T 起的 6 步上升 21 个,最大 0.3125(A-seq-707 第 24 → 30 步);F-seq 自己 5 个,最大 0.1083;两个 6 步之和的上界(SB1 12 步上升,从 < T 起)F-seq 0.4542;(b) 第一次检查到 a ≥...»
+  [found x1] protocol: ST26 estimate: «样本 2 个(F-seq:SB2、SB1),0 次触发,不能给出上界。触发所需的量:(a) 为实测 6 步最大值的 1.93 倍(F-seq 自己的 5.58 倍)、SB1 12 步上升的 1.33 倍;(b) 为 2.50 倍(SB1 2.22 倍)»
+  [found x1] ARM_SPACE trigger_estimates: JSON method: «<= 5% needs n >= 59»
+  [found x1] ARM_SPACE trigger_estimates: JSON ST23: «COARSE_JUMP needs a 6-step rise >= 97/240 from below T = 0.40 (measured at most 0.1000, SB2, 19 intervals; 12-step at most 0.1958): 4.04 x; NEVER n...»
+  [found x1] ARM_SPACE trigger_estimates: JSON ST24: «8 same-path comparisons (E2 formal Z-101, E2 trial Z, v1b G0.8), 0 triggers»
+  [found x1] ARM_SPACE trigger_estimates: JSON ST25: «F-seq forgetting SB1 0.2167, SB2 0.1750 (n = 2), 0 triggers, no upper bound; a mean < 0.10 is 0.57 x the smallest»
+  [found x1] ARM_SPACE trigger_estimates: JSON ST26: «COARSE_JUMP needs a 6-step rise >= 145/240 from below T = 0.20 (measured at most 0.3125, SB2 A-seq; F-seq 0.1083; SB1 12-step 0.4542): 1.93 x; NEVE...»
+  [found x1] Executor stdout: stdout stage 1: «SB2 stage 1: 19 intervals starting below T (a0 to step 6 included), largest rise 0.1000 (F-stage1-909, 24 -> 30: 0.3625 -> 0.4625); needed / larges...»
+  [found x1] Executor stdout: stdout stage 2: «SB2 stage 2: 21 intervals starting below T (a0 to step 6 included), largest rise 0.3125 (A-seq-707, 24 -> 30: 0.1708 -> 0.4833); needed / largest =...»
+  [found x1] Executor stdout: stdout F-seq: «SB2 F-seq only: 5 intervals, largest rise from below T 0.1083 (24 -> 30) -> needed / largest = 5.58»
+  [found x1] Executor stdout: stdout NEVER: «stage 1  S_max 160; largest first step on the E2 data 75 (2.13 x), with SB1 78 (2.05 x)»
+  [found x1] Executor stdout: stdout n >= 59: «an upper bound <= 0.05 needs n >= 59»
+
+== round 2: the rewritten last cell of the ST24 row, against protocol 6.1 / 12 (segment T, segment 1 step 2) and the E2 trial record ==
+  ST24 row: 4 cells; last cell: «样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。段 T 的 Z 部分(第 6、12 步的粗检)在 GPU 上先行核对的,是 Z 的粗检与试跑中 F 阶段 1 终点之间的相等性;试跑中 F 阶段 1 的终点是第 12 步的粗检(两批各一组,第 12 节段 T),所以比较的是粗检对粗检。阶段 1 终点由 s\* 的逐步检查与另一批的打分组成时,它与 Z 的粗检之间的相等性在 GPU 上第一次比较是段 2 的正式运行(不等即 ST24);另一批的打分在试跑与预检中都不执行»
+  ST24 row has 4 cells                                                           4  == protocol 11.4 table
+  [found x1] ST24 last cell: ST24 estimate keeps the sample sentence: «样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。»
+  round-1 wording still in the protocol: 0 occurrence(s)
+  round-1 ST24 wording absent from the protocol                                  0  == round-2 fix
+  [found x1] ST24 last cell: ST24 cell: Z part of segment T checks at steps 6 and 12 only (coarse): «段 T 的 Z 部分(第 6、12 步的粗检)»
+  [found x1] protocol 6.1 / 12: source text: Z part of segment T checks at steps 6 and 12 only (coarse): «Z 只在第 6、12 步粗检»
+  [found x1] ST24 last cell: ST24 cell: F stage 1 in segment T trains 12 steps, checks at 6 and 12: «试跑中 F 阶段 1 的终点是第 12 步的粗检»
+  [found x1] protocol 6.1 / 12: source text: F stage 1 in segment T trains 12 steps, checks at 6 and 12: «F 阶段 1 训练 12 步(第 6、12 步检查;第 12 步强制保存 + 完整 DEV 评测)»
+  [found x1] ST24 last cell: ST24 cell: the checks at 6 and 12 in the trained parts are coarse checks, two groups: «(两批各一组,第 12 节段 T)»
+  [found x1] protocol 6.1 / 12: source text: the checks at 6 and 12 in the trained parts are coarse checks, two groups: «都在第 6、12 步粗检(两批各一组)»
+  [found x1] ST24 last cell: ST24 cell: forced per-step checks only at steps 7-11 (not at the end step 12): «所以比较的是粗检对粗检»
+  [found x1] protocol 6.1 / 12: source text: forced per-step checks only at steps 7-11 (not at the end step 12): «并在第 7–11 步强制做目标批的逐步检查»
+  [found x1] ST24 last cell: ST24 cell: end-point check = s* per-step check + other-batch scoring (6.1): «阶段 1 终点由 s\* 的逐步检查与另一批的打分组成时»
+  [found x1] protocol 6.1 / 12: source text: end-point check = s* per-step check + other-batch scoring (6.1): «s\* 的逐步检查与这次打分合成该阶段的**终点检查**»
+  '另一批' in segment T text: 0; in segment 1 step 2 (preflight) text: 0 (ST24 cell: 另一批的打分在试跑与预检中都不执行)
+  [found x1] ST24 last cell: ST24 cell: other-batch scoring not run in trial / preflight: «另一批的打分在试跑与预检中都不执行»
+  other-batch scoring named in segment T / preflight text                        (0, 0)  == protocol 12 (consistent with the ST24 cell)
+  [found x1] ST24 last cell: ST24 cell: first GPU comparison with an s* end point is segment 2 (ST24): «在 GPU 上第一次比较是段 2 的正式运行(不等即 ST24)»
+  [found x1] protocol 12 segment 2: segment 2 runs F stage 1 then Z per seed: «每个种子先阶段 1(ST23),再 Z(ST24)»
+  E2 trial record (redo_01): Z comparison steps [6, 12]; trial-F-stage1 check steps [6, 12] (end step 12)
+  E2 trial: Z compared at 6, 12; F stage 1 checked at 6, 12, trained 12          ([6, 12], [6, 12], 12)  == ST24 cell (段 T 第 6、12 步)
+  E2B_CHANGES.md: new ST24 row present 1 time(s); round-1 wording present 0 time(s)
+  E2B_CHANGES.md carries the new ST24 row (part 1, 1.40) and not the old wording (True, 0)  == E2B_CHANGES.md
+  [found x1] ARM_SPACE trigger_estimates: ARM_SPACE trigger_estimates.ST24 (unchanged; no segment-T claim): «no tolerance; 8 same-path comparisons (E2 formal Z-101, E2 trial Z, v1b G0.8), 0 triggers, no upper bound; per-batch groups make both sides the sam...»
+
+MISMATCHES: 0
+RESULT: PASS

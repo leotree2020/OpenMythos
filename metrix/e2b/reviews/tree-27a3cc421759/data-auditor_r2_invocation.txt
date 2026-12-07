@@ -1,0 +1,19 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段 E2B：目录 metrix/e2b/，协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md 与同目录四个 JSON（冻结前的暂存树）；它们从 METRIX-E2 的五个冻结文件（metrix/e2/ 下，冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f）复制并按 Owner 消息修改。沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486）与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md（冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。仓库根目录 /home/user/OpenMythos。这是冻结前的第 2 轮（按 Owner 消息最多 2 轮；第 2 轮之后的 BLOCKER 若只属于「协议与 JSON 之间的同步遗漏、清单缺项、文字与数字不一致」，修正后由提出的一方再确认 1 轮，否则停下）。
+
+你的脚本写在 metrix/e2b/audit/ 下，文件名以 da_e2b_r2_ 开头；每个脚本的完整 stdout 存为同名的 _stdout.txt。除此之外不写入任何文件。你第 1 轮自己写的 metrix/e2b/audit/da_e2b_r1_*.py 可以读、复制或 import（它们是你自己的代码）；不得 import、调用或复制 Executor 的检查代码（metrix/e2b/audit/e2b_*.py、metrix/e2/audit/e2_*.py、metrix/e1-v1b/src/、metrix/e2/src/ 等）。Python：/usr/bin/env python3（标准库；本轮不需要 tokenizer）。
+
+依据：原消息 metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md（A 部分第 1–10 项；B 部分第 1 项：「data-auditor 用自己的脚本从 sb2_result.json、sb1_result.json 与 E2 的 run 记录重算第 4、5、7 项的全部数字」）与裁决消息 metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md（A 部分第 1–6 项）。
+
+第 1 轮：暂存树 2195256d94dffb21c00416ec86879463ff176411，你的意见原文 metrix/e2b/reviews/tree-2195256d94df/data-auditor_r1.md（结论 BLOCK：1. ARM_SPACE.json 的三个耗时常数与出处记录不符；2. 余量写成 0.420，实际 0.419）。Executor 对两轮意见的处理：metrix/e2b/reviews/tree-27a3cc421759/R1_HANDLING.md。
+
+本轮审查对象：暂存树 27a3cc4217594ccb4dfd0d84d82f2253628ce167（git write-tree；被跟踪文件的工作区与它相同）。两轮之间的 diff：metrix/e2b/reviews/tree-27a3cc421759/review_input_r1_to_r2.diff；E2 冻结文件到 E2B 文件的完整 diff：同目录 review_input_e2_to_e2b.diff。逐处的原句与新条文、改名、JSON 字段与第 12 节第 4 条的清单在 metrix/e2b/reports/E2B_CHANGES.md。Executor 的数字在 metrix/e2b/audit/e2b_ruling_numbers_stdout.txt（只供比对，不得复用其代码）。记录文件：metrix/sandbox/sb2/results/sb2_result.json、metrix/sandbox/sb1/results/sb1_result.json（SANDBOX，不是证据，只作定数字的依据）；metrix/e2/results/runs/F-stage1-101.json、F-stage1-202.json、Z-101.json、metrix/e2/results/preflight_record.json、n_dev_record.json；metrix/e2/gpu_trial/redo_01/trial_record.json。
+
+不得生成或读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json 与任何 TEST 数据文件；不要下载或打开 MMLU 的 test parquet。不得加载模型权重。
+
+请用你自己写的脚本在新树上重做第 1 轮的 R1–R5，逐项写明「一致 / 不一致」，并另加：
+R6. 第 1 轮两条 BLOCK 是否已修对：compute.constants_seconds 各常数与出处记录按 JSON 的位数取整是否相等（含 t_fine）；余量在协议第 13 节、第 15 节、ARM_SPACE.json compute.margin_hours 与 E2B_CHANGES.md 中是否都为 0.419 且算式成立；改了这些数之后其它算出的小时数是否不变。
+R7. 两轮之间的改动（review_input_r1_to_r2.diff）是否只有 R1_HANDLING.md「已修」一节所列的内容；E2B_CHANGES.md 第 1–3 部分是否仍与 E2 冻结文件和 E2B 文件逐处相符（把第 1、2 部分依次作用于 E2 冻结协议得到 E2B 协议；第 3 部分的原值与新值）；第 4 部分新增的行与字段，标的改或不改是否与文件实际情况相符。
+
+结论格式：逐项列出核对结果（命令与原始输出写在脚本 stdout 中并引用）；最后附运行后的 git status --short 原始输出；最后一行写「结论：PASS」（全部一致）或「结论：BLOCK」（有不一致，逐条列出，并写明每一条是否只属于「协议与 JSON 之间的同步遗漏、清单缺项、文字与数字不一致」）。

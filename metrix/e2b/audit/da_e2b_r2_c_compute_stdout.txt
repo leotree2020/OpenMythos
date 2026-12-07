@@ -1,0 +1,131 @@
+R3 (data-auditor, E2B r2): original message item 7 / ruling items 1-4 / protocol 13, 15 / ARM_SPACE compute, gpu
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+git diff-index --cached --quiet 27a3cc421759 -> rc 0 (index == tree); git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+== constants (seconds) ==
+  G         482.5511567592621
+  t_F       0.2104618424751894
+  t_A       0.3533644901564051
+  t_ev      113.09563386102673
+  t_load    5.262293111009058
+  t_save    18.77927165699657
+  t_reload  20.15947260701796
+  t_coarse  16.432252011960372
+  t_fine    8.07803825896362
+  kappa     2.759685
+  kappa = 214284 / 77648 = 2.75968473; ARM_SPACE kappa_rag 2.759685; E2 frozen 2.759685
+  kappa (6 decimals) == ARM_SPACE compute.kappa_rag == E2 frozen                 ('2.759685', 2.759685)  == ARM_SPACE / E2
+  ARM_SPACE.json compute.constants_seconds against the source records, at the JSON value's own number of decimals:
+  compute.constants_seconds.t_F (8 decimals; source 0.2104618424751894)          0.21046184  == ARM_SPACE
+  compute.constants_seconds.t_A (8 decimals; source 0.3533644901564051)          0.35336449  == ARM_SPACE
+  compute.constants_seconds.t_coarse (5 decimals; source 16.432252011960372)     16.43225  == ARM_SPACE
+  compute.constants_seconds.t_fine (5 decimals; source 8.07803825896362)         8.07804  == ARM_SPACE
+  compute.constants_seconds.t_ev (5 decimals; source 113.09563386102673)         113.09563  == ARM_SPACE
+  compute.constants_seconds.t_load (5 decimals; source 5.262293111009058)        5.26229  == ARM_SPACE
+  compute.constants_seconds.t_save (5 decimals; source 18.77927165699657)        18.77927  == ARM_SPACE
+  compute.constants_seconds.t_reload (5 decimals; source 20.15947260701796)      20.15947  == ARM_SPACE
+  compute.constants_seconds.G (5 decimals; source 482.5511567592621)             482.55116  == ARM_SPACE
+  t_fine at the 5 decimals of t_ev, t_load, t_save, t_reload, G, t_coarse: record 8.07804, JSON 8.07804
+  [found x1] protocol: 13 other constants: «t_F 0.2105、t_A 0.3534、t_ev 113.0956(完整评测)、t_load 5.2623、t_save 18.7793、t_reload 20.1595、G 482.5512»
+  [found x1] protocol: 13 kappa: «κ = 2.7597(第 8 节)»
+
+== upper bound U1 ==
+  U1 >= (coarse at 6, per-step 7..S_max) and >= (coarse only) for every stage: True
+  counts {"A": 840, "F": 2160, "G": 1, "coarse": 9, "ev": 22, "fine": 2931, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+  n_fine = 2910 per-step checks + 21 other-batch scorings = 2931
+  U1 counts                                                                      {'G': 1, 'load': 14, 'reload': 39, 'save': 21, 'F': 2160, 'A': 840, 'coarse': 9, 'fine': 2931, 'ev': 22, 'rag_dev': 1, 'test': 22, 'rag_test': 1}  == ARM_SPACE compute.upper_counts
+  [found x1] protocol: 13 U1 counts: «n_load 14(N 1、F 阶段 1 3、A 9(模型与两个阶段的 base 副本)、TEST 的 N 1)、n_reload 39(段 2–7 共 18、TEST 21)、n_save 21、n_F 2,160、n_A 840、n_coarse 9、n_fine 2,931(2,910 ...»
+  [found x1] Executor stdout: Executor stdout U1 counts: «upper U1 counts {"A": 840, "F": 2160, "G": 1, "coarse": 9, "ev": 22, "fine": 2931, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 2...»
+
+== expected: the E2B rule replayed on the SB2 records (+1 other-batch scoring per stage) ==
+  F-stage1       F-stage1-707   switch  30  coarse 5  per-step  45  steps  75
+  F-seq.stage2   F-seq-707      switch  30  coarse 5  per-step  18  steps  48  (s* not recorded; SB2's crossing step taken, as the protocol)
+  F-cons.stage3  F-cons-707     switch   0  coarse 0  per-step  12  steps  12
+  F-rep4.stage2  F-rep4-707     switch  36  coarse 6  per-step  33  steps  69
+  F-rep1.stage2  F-rep1-707     switch  30  coarse 5  per-step  25  steps  55
+  F-stage1       F-stage1-808   switch  30  coarse 5  per-step  37  steps  67
+  A-stage1       A-stage1-707   switch  24  coarse 4  per-step  28  steps  52
+  A-seq.stage2   A-seq-707      switch  30  coarse 5  per-step  18  steps  48  (s* not recorded; SB2's crossing step taken, as the protocol)
+  F-stage1       F-stage1-909   switch  30  coarse 5  per-step  35  steps  65
+  expected counts {"A": 300, "F": 849, "G": 1, "coarse": 99, "ev": 22, "fine": 540, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21, "test": 22}
+  [found x1] Executor stdout: Executor stdout expected counts: «expected counts {"A": 300, "F": 849, "G": 1, "coarse": 99, "ev": 22, "fine": 540, "load": 14, "rag_dev": 1, "rag_test": 1, "reload": 39, "save": 21...»
+  switch and steps (707, 808, 909 F stage 1)                                     ((30, 75), (30, 67), (30, 65))  == protocol 13 expected
+  switch and steps (A stage 1, F-seq, A-seq, F-rep1, F-rep4, F-cons)             ((24, 52), (30, 48), (30, 48), (30, 55), (36, 69), (0, 12))  == protocol 13 expected
+  [found x1] protocol: 13 expected basis: «F 阶段 1 用 SB2 的三个种子(707、808、909:都在第 30 步的粗检转逐步,s\* 75、67、65),其余阶段用 SB2 的一个运行 × 3(A 阶段 1:第 24 步转,52 步;F-seq:第 30 步转,48 步;A-seq:第 30 步转,48 步;F-rep1:第 ...»
+  [found x1] ARM_SPACE expected_basis: JSON expected_basis: «F stage 1 seeds 707, 808, 909 switch at 30, s* 75, 67, 65; A stage 1 switch 24, 52; F-seq switch 30, 48; A-seq switch 30, 48; F-rep1 switch 30, 55;...»
+
+== segment hours ==
+  segment    upper    x1.15  expected
+  1        0.2536   0.2536    0.2536
+  2        1.2893   1.4580    0.5273
+  3        0.9623   1.0845    0.3315
+  4        1.5148   1.7178    0.4498
+  5        1.1695   1.3220    0.3798
+  6        0.5479   0.6094    0.2163
+  7        2.2305   2.5153    0.7256
+  8        0.0000   0.0000    0.0000
+  TEST     1.1199   1.1199    1.1199
+  total    9.0878  10.0805    4.0038
+  ARM_SPACE compute.upper_hours (3 decimals)                                     {'1': 0.254, '2': 1.289, '3': 0.962, '4': 1.515, '5': 1.169, '6': 0.548, '7': 2.231, '8': 0.0, 'TEST': 1.12, 'total': 9.088}  == ARM_SPACE
+  ARM_SPACE compute.upper_hours_checks_x_1_15 (3 decimals)                       {'1': 0.254, '2': 1.458, '3': 1.084, '4': 1.718, '5': 1.322, '6': 0.609, '7': 2.515, '8': 0.0, 'TEST': 1.12, 'total': 10.081}  == ARM_SPACE
+  ARM_SPACE compute.expected_hours (3 decimals)                                  {'1': 0.254, '2': 0.527, '3': 0.331, '4': 0.45, '5': 0.38, '6': 0.216, '7': 0.726, '8': 0.0, 'TEST': 1.12, 'total': 4.004}  == ARM_SPACE
+  [found x1] protocol: 13 table row 1: «| 段 1(预检 G、N、RAG) | 0.254 | 0.254 | 0.254 |»
+  [found x1] protocol: 13 table row 2: «| 段 2(F 阶段 1 × 3 + Z × 3) | 1.289 | 1.458 | 0.527 |»
+  [found x1] protocol: 13 table row 3: «| 段 3(F-seq) | 0.962 | 1.084 | 0.331 |»
+  [found x1] protocol: 13 table row 4: «| 段 4(F-rep4) | 1.515 | 1.718 | 0.450 |»
+  [found x1] protocol: 13 table row 5: «| 段 5(F-rep1) | 1.169 | 1.322 | 0.380 |»
+  [found x1] protocol: 13 table row 6: «| 段 6(F-cons) | 0.548 | 0.609 | 0.216 |»
+  [found x1] protocol: 13 table row 7: «| 段 7(A-seq) | 2.231 | 2.515 | 0.726 |»
+  [found x1] protocol: 13 table row TEST: «| TEST(Owner 批准之后) | 1.120 | 1.120 | 1.120 |»
+  [found x1] protocol: 13 table total: «| 合计(计入 H) | **9.088** | **10.081** | **4.004** |»
+  checks in the upper bound 6.6180 h = 72.8%
+  contribution F-stage1       S_max 160: 1.112 h (x1.15 1.274 h)
+  contribution F-seq.stage2   S_max 120: 0.836 h (x1.15 0.958 h)
+  contribution F-rep4.stage2  S_max 200: 1.388 h (x1.15 1.591 h)
+  contribution F-rep1.stage2  S_max 150: 1.043 h (x1.15 1.195 h)
+  contribution F-cons.stage3  S_max  60: 0.421 h (x1.15 0.483 h)
+  contribution A-stage1       S_max 160: 1.131 h (x1.15 1.293 h)
+  contribution A-seq.stage2   S_max 120: 0.850 h (x1.15 0.972 h)
+  [found x1] protocol: 13 share and contributions: «上限中学习量检查占 72.8%。各阶段(3 个种子)对上限的贡献:F 阶段 1 1.112 小时、A 阶段 1 1.131、F-seq 0.836、A-seq 0.850、F-rep1 1.043、F-rep4 1.388、F-cons 0.421(两种检查 × 1.15 时 1.274、1....»
+
+== H, ST11 bound, margin ==
+  upper 9.0878 h / 0.875 = 10.3861 -> 10.5; x1.15 10.0805 h / 0.875 = 11.5206 -> 12.0; H = 12.0 (<= 12: True)
+  ST11 bound 10.5000 h; margin x1.15 0.4195 h = 1510.1 s; margin measured 1.4122 h; factor 1.2134 (t_coarse 19.94 s, t_fine 9.80 s); expected 4.0038 h
+  H, ST7, ST11 bound                                                             (12.0, 12.0, 10.5)  == ruling item 4 / ARM_SPACE gpu.H_hours
+  H <= 12 (F-rep1 130 not needed)                                                True  == ruling item 4
+  margin (x1.15, measured), factor (3 decimals)                                  (0.419, 1.412, 1.213)  == ARM_SPACE compute
+  margin x1.15 at full precision 0.4194637942886139 h -> 3 decimals 0.419; 4 decimals 0.4195; 4 then 3 decimals 0.419 (double rounding)
+  protocol 13 text at the margin: «两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒);按实测常数»; 10.500 - 10.081 = 0.419
+  protocol 15 text at the margin: «余量 0.419 小时) |»; ARM_SPACE compute.margin_hours {'checks_x_1_15': 0.419, 'measured': 1.412}
+  [found x1] protocol: 13 H: «上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**»
+  [found x1] protocol: 13 margin (full, round 2): «0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒)»
+  [found x1] protocol: 13 margin (rest): «小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限»
+  margin figure in protocol 13 and 15 (3 decimals)                               ('0.419', '0.419')  == protocol 13 / 15
+  [found x2] protocol: 13 ST7/ST11: «ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时»
+  [found x1] protocol: header: «H = 12.0 小时(ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时»
+  [found x1] protocol: 11.2 ST7 / ST11: «ST7:上限为 H = 12.0 小时(第 13、15 节)。ST11:界限为 0.875 × H = 10.5 小时»
+  [found x1] protocol: 15 row 1 (full, round 2): «**H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.419 小时)»
+  [found x1] ARM_SPACE H_rule: JSON H_rule: «9.088 / 0.875 = 10.386 -> 10.5; with both x 1.15 upper 10.081 h / 0.875 = 11.521 -> 12.0; H = 12.0 h»
+  ARM_SPACE stop_codes ST7 / ST11, gpu.ST11_bound                                ('cumulative GPU time > H = 12.0 h', 'preflight estimate > 0.875 x H = 10.5 h', '0.875 x H = 10.5 h')  == ARM_SPACE
+  [found x1] Executor stdout: Executor stdout H: «H = 12.0 h; ST7 = 12.0 h; ST11 bound = 0.875 x H = 10.5000 h»
+  [found x1] Executor stdout: Executor stdout margin: «= 10.5000 - 10.0805 = 0.4195 h (1510 s); with the measured check times: 1.4122 h»
+  (with the ARM_SPACE constants_seconds values instead: upper 9.0878 h, x1.15 10.0805 h; same at 3 decimals: True)
+
+== P1 effect, segment T, disk ==
+  inferred coarse as two groups 8.0780 + 7.8562 = 15.9342 s (+1.7% vs mixed mean 15.6657; -3.0% vs t_coarse); other-batch scorings 21 x t_fine = 169.6 s = 0.0471 h
+  [found x1] protocol: 13 P1: «P1 下为两组各 240 问,按 SB2 单独打一批的平均耗时推算为 8.08 + 7.86 = 15.93 秒(比交错成批的平均多 1.7%,比 t_coarse 少 3.0%)»
+  [found x1] protocol: 13 P1 total: «正式运行至多 21 次,按 t_fine 共 169.6 秒(0.047 小时)»
+  [found x1] ARM_SPACE p1_effect: JSON p1_effect: «about 8.08 + 7.86 = 15.93 s (mixed 480 mean 15.67 s, max 16.43 s; t_coarse kept at 16.43 s); per-step checks unchanged; at most 21 other-batch scor...»
+  segment T by the constants {"load": 5, "F": 84, "A": 24, "coarse": 16, "fine": 35, "save": 3, "reload": 7, "ev": 3, "rag": 1, "testpath": 1}: 1589.5 s = 0.4415 h (E2 content without the 35 per-step checks 0.3630 h; TEST code path at 1.26 t_ev as in E2 13)
+  E2 trial measured gpu_seconds 1082.1 + 35 x t_fine = 1364.8 s = 0.3791 h
+  trial hours (constants, E2 measured)                                           (0.442, 0.379)  == ARM_SPACE compute
+  [found x1] protocol: 13 trial: «按上面的常数估计 0.442 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次粗检、35 次逐步检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径评测);以 METRIX-E2 试跑的实测 1,082.1 秒»
+  [found x1] protocol: 13 trial measured: «加 35 × t_fine 为 0.379 小时»
+  [found x1] Executor stdout: Executor stdout trial: «segment T (not in H; limit 0.5 h): E2 content 0.363 h; with the per-step target-batch checks forced at steps 7-11 in the 7 trained parts that check...»
+  disk: 25 checkpoints x 6.88 GB = 172.0 GB; x 1.2 = 206.4 -> 250 GB
+  disk                                                                           (25, 172.0, 250)  == ARM_SPACE compute.disk
+  [found x1] protocol: 13 disk: «最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A-seq 各 3)、预检 1 个、试跑 3 个,共 172.0 GB;建议租用 **≥ 250 GB**»
+
+MISMATCHES: 0
+RESULT: PASS
