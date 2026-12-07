@@ -1,0 +1,141 @@
+# Review input (implementation-ruling patch, part B item 3): the staged tree 604bb9a33a2531252cae117a5b95e19c8bc15d90 against work commit 1 45b50f6a73ce397ba0dcb554d62f0936b8359e79 over src, run_e2b.py and tests.
+# Command (repository root): git diff --cached 45b50f6a73ce397ba0dcb554d62f0936b8359e79 -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests
+diff --git a/metrix/e2b/src/metrix_e2b/interpretations.py b/metrix/e2b/src/metrix_e2b/interpretations.py
+index 9223e85..8677beb 100644
+--- a/metrix/e2b/src/metrix_e2b/interpretations.py
++++ b/metrix/e2b/src/metrix_e2b/interpretations.py
+@@ -32,6 +32,12 @@ a historical record, carries the reason and names the E2B entry that replaces it
+ E2B_ENTRIES are the new readings E2B-I<n> of this implementation, status PENDING until the Review Gate rules; while any
+ is PENDING both TEST commands refuse (pending_problem; part C3). None changes a number, an arm, a metric, a threshold or
+ a step of the E2B protocol.
++
++Review Gate ruled on E2B-I1 to E2B-I6 on 2026-12-08 (JST), approved by the Owner (E2B_RULING: the status, the time of
++the ruling, who ruled and the source, the Owner message of the E2B implementation-ruling patch kept verbatim in
++metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md): A1 E2B-I1, I2, I3, I4, I5, I6 ACCEPTED with their text unchanged;
++A2 IM-4 (an assertion t_coarse <= 6 x t_fine) not added, the code unchanged, the reason recorded in E2B-I2's ruling.
++Each E2B entry carries its item in "ruling".
+ """
+ from . import interpretations_v1b as V1B
+ 
+@@ -301,8 +307,29 @@ _E2B_OVERRIDES = {
+ }
+ E2B_APPLICABILITY = dict(E2_APPLICABILITY, **_E2B_OVERRIDES)
+ 
++# Review Gate ruling of 2026-12-08 (JST) on E2B-I1 to E2B-I6, approved by the Owner (module docstring; Owner message
++# metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md, part A): the status of every E2B entry and the record of the ruling.
++ACCEPTED_E2B = "ACCEPTED（Review Gate 2026-12-08）"
++E2B_RULING_SOURCE = "metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md"
++# Part A item 2: the ruling on IM-4, recorded in E2B-I2's ruling.
++E2B_I2_IM4_NOTE = ("part A item 2 (IM-4): no assertion t_coarse <= 6 x t_fine is added and the code is unchanged. "
++                   "Reason: a coarse check scores two groups of 240 questions each, a per-step check one group of 240 "
++                   "questions, and the ratio measured in SB2 is about 1.97; a ratio above 6 can only come from a fault, "
++                   "and the preflight's ST11 estimate uses the measured value of each of the two checks.")
++
++
++def _ruling_e2b(item, note=None):
++    """The record of the ruling on an E2B entry: the time (2026-12-08 JST), who ruled, the source and the item of part
++    A; `note`, when given, the ruling's explanation."""
++    out = {"time": "2026-12-08 JST", "by": "Review Gate (approved by the Owner)", "source": E2B_RULING_SOURCE,
++           "item": "part A item %s" % item}
++    if note is not None:
++        out["note"] = note
++    return out
++
++
+ E2B_ENTRIES = (
+-    {"id": "E2B-I1", "status": PENDING, "where": "synthetic.Designed, synthetic.DEFAULT, pipeline.Run.acquisition_check",
++    {"id": "E2B-I1", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1"), "where": "synthetic.Designed, synthetic.DEFAULT, pipeline.Run.acquisition_check",
+      "protocol": "原消息 C 部分第 5 项(冒烟从段 T、段 1 到段 8 走完);E2B 6.1-6.3",
+      "text": "As E2-I1, with the E2B schedule: in the smoke test only, each check runs on the smoke model and the "
+              "values of the batches it scores are recorded as acq1_measured / acq2_measured; the values every decision "
+@@ -316,7 +343,7 @@ E2B_ENTRIES = (
+              "designed. The scenario tests set other designed values (NEVER, COARSE_JUMP, a_0 >= T, a_0 >= 0.80, "
+              "NO_FORGETTING).",
+      "reason": "A random small model learns no fact (E2-I1); the E2B decisions read different checks."},
+-    {"id": "E2B-I2", "status": PENDING, "where": "pipeline.Run.stage_seconds, pipeline.Run.eval_seconds",
++    {"id": "E2B-I2", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1", E2B_I2_IM4_NOTE), "where": "pipeline.Run.stage_seconds, pipeline.Run.eval_seconds",
+      "protocol": "E2B 13 (公式;上限 U1), 11.2 ST7 (沿用 v1b:任何一步若会使累计时间超过 H,按 ST7 停下)",
+      "text": "As E2-I4 (accepted with its text, Review Gate 2026-12-06 part A item 2), with the checks counted as the "
+              "E2B upper bound U1 counts them: a stage's look-ahead is t_load per model loaded (arm A 2) + t_reload per "
+@@ -324,7 +351,7 @@ E2B_ENTRIES = (
+              "S_max and the other-batch scoring) + t_save + t_ev; Z: its 3 coarse checks, 3 x t_coarse, no save or "
+              "evaluation. An evaluation outside a stage is looked ahead as in E2-I4.",
+      "reason": "E2B 13 states the upper bound per stage (U1); ST7's look-ahead is the implementation's."},
+-    {"id": "E2B-I3", "status": PENDING, "where": "train.CheckSchedule, train.train_stage, pipeline.check_groups, "
++    {"id": "E2B-I3", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1"), "where": "train.CheckSchedule, train.train_stage, pipeline.check_groups, "
+                                                 "pipeline.end_check_of, pipeline.Run.acquisition_check, pipeline.Run.stage",
+      "protocol": "E2B 6.1 (三种打分;组;终点检查), 6.2 (a_0;阶段起点), 6.3, 12 (记录), 14",
+      "text": "Every check event carries its kind (coarse, per-step, other-batch). A coarse check scores the batch-1 "
+@@ -339,7 +366,7 @@ E2B_ENTRIES = (
+              "S_max and the end-point check's values. a_0 is read from the end-point check named by E2B 6.2. In "
+              "stage 1 a_0 >= 4/5 is refused as an implementation failure (as E2-I2: after PN it cannot occur).",
+      "reason": "E2B 6.1 names the scorings and the end-point check; their records are the implementation's."},
+-    {"id": "E2B-I4", "status": PENDING, "where": "pipeline.Run.z_run, pipeline.z_compare_groups, pipeline.z_compare",
++    {"id": "E2B-I4", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1"), "where": "pipeline.Run.z_run, pipeline.z_compare_groups, pipeline.z_compare",
+      "protocol": "E2B 8 Z (i)(ii)(按 F-seq 阶段 2 的流程 … 在第 6、12、18 步各做一次粗检), 7 E4, 11.2 ST24",
+      "text": "Z trains all 30 steps with coarse checks at exactly 6, 12 and 18 (the fixed steps the protocol names): it "
+              "never switches to per-step checks and never stops on a check value, whatever its values (the F-seq "
+@@ -351,7 +378,7 @@ E2B_ENTRIES = (
+              "per-question results. Z (i) as E2-I6. Any unequal value or tensor: ST24.",
+      "reason": "E2B 8 names the steps and the groups; the reading of 'the F-seq procedure' and the record are the "
+                "implementation's."},
+-    {"id": "E2B-I5", "status": PENDING, "where": "pipeline.run_gpu_trial, pipeline.trial_spec, pipeline.Trial, "
++    {"id": "E2B-I5", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1"), "where": "pipeline.run_gpu_trial, pipeline.trial_spec, pipeline.Trial, "
+                                                 "pipeline.TrialParts",
+      "protocol": "E2B 12 段 T (第 6、12 步粗检,第 7–11 步强制做目标批的逐步检查;Z 只在第 6、12 步粗检)",
+      "text": "As E2-I10, with the E2B checks: the 7 trained trial parts (F stage 1, F-seq, F-rep4, F-rep1, F-cons stage "
+@@ -362,7 +389,7 @@ E2B_ENTRIES = (
+              "without checks. Z (ii) compares each of Z's coarse checks per group with the trial F stage 1's last "
+              "check (the coarse check at 12).",
+      "reason": "The protocol lists the content; the parts follow V1B-I11 and E2-I10."},
+-    {"id": "E2B-I6", "status": PENDING, "where": "pipeline.step2, pipeline.preflight_probe, compute.st11_estimate",
++    {"id": "E2B-I6", "status": ACCEPTED_E2B, "ruling": _ruling_e2b("1"), "where": "pipeline.step2, pipeline.preflight_probe, compute.st11_estimate",
+      "protocol": "E2B 12 第 2 步(F 与 A 各一次粗检与一次逐步检查,两种检查各自实测;粗检用 F、A 两次粗检实测值的较大者,逐步检查同样)",
+      "text": "After the 20th preflight step of F and of A, one coarse check (both groups) and then one per-step check "
+              "(the stage-1 target batch, batch 1) run on the guarded event path; t_coarse = the larger of the two "
+diff --git a/metrix/e2b/tests/test_testgate.py b/metrix/e2b/tests/test_testgate.py
+index 0b39a9e..6ce6806 100644
+--- a/metrix/e2b/tests/test_testgate.py
++++ b/metrix/e2b/tests/test_testgate.py
+@@ -2,11 +2,12 @@
+ code-reviewer work commit 1 round 1, MAJOR 3: the command-level refusals of the smoke test stop at the first check,
+ code_commit; these tests reach the later defenses). testgate.py, test_data.py, leakage.verify_authorization.
+ 
+-  - In the current state (E2B-I1 to E2B-I6 PENDING_REVIEW_GATE: pending() is non-empty; the E2 entries were ruled
+-    ACCEPTED by Review Gate on 2026-12-06; no selection freeze record and no approval in this repository) every TEST path refuses with a TEST-path refusal (the reason is
+-    not presupposed): the authorization, the authorization's re-check and the TEST builders; the two commands (the
+-    TEST generator and run_e2b.py test-evaluate) as subprocesses refuse and write nothing (in the real repository; the
+-    authorization fetches the remote branch, nothing else is written).
++  - In the current state (E2B-I1 to E2B-I6 ruled ACCEPTED by Review Gate on 2026-12-08: pending() is empty; the E2
++    entries were ruled ACCEPTED by Review Gate on 2026-12-06; no selection freeze record and no approval in this
++    repository) every TEST path refuses with a TEST-path refusal (the reason is not presupposed): the authorization,
++    the authorization's re-check and the TEST builders; the two commands (the TEST generator and run_e2b.py
++    test-evaluate) as subprocesses refuse and write nothing (in the real repository; the authorization fetches the
++    remote branch, nothing else is written).
+   - With artificial TEST rows in a throw-away git repository (the E2, v1b and v1 frozen files of this repository in the
+     working tree, the freeze commits borrowed from this repository's objects through objects/info/alternates (read
+     only), a bare remote named leotree2020/OpenMythos.git, the branch metrix-e2; the PENDING check replaced in this
+@@ -70,16 +71,14 @@ def results_status(root):
+ 
+ # ------------------------------------------------------------------------------------------- current state
+ 
+-PENDING_E2B = ["E2B-I1", "E2B-I2", "E2B-I3", "E2B-I4", "E2B-I5", "E2B-I6"]
+-
+-
+ def test_current_state_refuses_every_test_path(fz):
+-    """E2B (original message part C item 3): the new interpretations E2B-I1 to E2B-I6 are PENDING, so pending() is not
+-    empty and the authorization and its re-check refuse with that reason first (before the checkout, the fetch or the
+-    missing selection freeze record); a TEST builder without an authorization refuses."""
+-    assert INT.pending() == PENDING_E2B
+-    assert INT.pending_problem() == "interpretations not yet ruled by Review Gate: " + ", ".join(PENDING_E2B)
+-    pend = "TEST path refused: interpretations not yet ruled by Review Gate: E2B-I1, "
++    """E2B-I1 to E2B-I6 are ruled (implementation-ruling patch, metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md:
++    pending() is empty), and this repository holds no pushed selection freeze record: the authorization and its
++    re-check refuse with a TEST-path refusal (which one is not presupposed: the checkout, the fetch or the missing
++    record); a TEST builder without an authorization refuses."""
++    assert INT.pending() == []
++    assert INT.pending_problem() is None
++    pend = "TEST path refused: "
+     with pytest.raises(ProtocolStop, match=pend):
+         TG.authorize(fz, fz.repo_root)
+     a = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)

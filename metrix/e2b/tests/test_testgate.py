@@ -2,11 +2,12 @@
 code-reviewer work commit 1 round 1, MAJOR 3: the command-level refusals of the smoke test stop at the first check,
 code_commit; these tests reach the later defenses). testgate.py, test_data.py, leakage.verify_authorization.
 
-  - In the current state (E2B-I1 to E2B-I6 PENDING_REVIEW_GATE: pending() is non-empty; the E2 entries were ruled
-    ACCEPTED by Review Gate on 2026-12-06; no selection freeze record and no approval in this repository) every TEST path refuses with a TEST-path refusal (the reason is
-    not presupposed): the authorization, the authorization's re-check and the TEST builders; the two commands (the
-    TEST generator and run_e2b.py test-evaluate) as subprocesses refuse and write nothing (in the real repository; the
-    authorization fetches the remote branch, nothing else is written).
+  - In the current state (E2B-I1 to E2B-I6 ruled ACCEPTED by Review Gate on 2026-12-08: pending() is empty; the E2
+    entries were ruled ACCEPTED by Review Gate on 2026-12-06; no selection freeze record and no approval in this
+    repository) every TEST path refuses with a TEST-path refusal (the reason is not presupposed): the authorization,
+    the authorization's re-check and the TEST builders; the two commands (the TEST generator and run_e2b.py
+    test-evaluate) as subprocesses refuse and write nothing (in the real repository; the authorization fetches the
+    remote branch, nothing else is written).
   - With artificial TEST rows in a throw-away git repository (the E2, v1b and v1 frozen files of this repository in the
     working tree, the freeze commits borrowed from this repository's objects through objects/info/alternates (read
     only), a bare remote named leotree2020/OpenMythos.git, the branch metrix-e2; the PENDING check replaced in this
@@ -70,16 +71,14 @@ def results_status(root):
 
 # ------------------------------------------------------------------------------------------- current state
 
-PENDING_E2B = ["E2B-I1", "E2B-I2", "E2B-I3", "E2B-I4", "E2B-I5", "E2B-I6"]
-
-
 def test_current_state_refuses_every_test_path(fz):
-    """E2B (original message part C item 3): the new interpretations E2B-I1 to E2B-I6 are PENDING, so pending() is not
-    empty and the authorization and its re-check refuse with that reason first (before the checkout, the fetch or the
-    missing selection freeze record); a TEST builder without an authorization refuses."""
-    assert INT.pending() == PENDING_E2B
-    assert INT.pending_problem() == "interpretations not yet ruled by Review Gate: " + ", ".join(PENDING_E2B)
-    pend = "TEST path refused: interpretations not yet ruled by Review Gate: E2B-I1, "
+    """E2B-I1 to E2B-I6 are ruled (implementation-ruling patch, metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md:
+    pending() is empty), and this repository holds no pushed selection freeze record: the authorization and its
+    re-check refuse with a TEST-path refusal (which one is not presupposed: the checkout, the fetch or the missing
+    record); a TEST builder without an authorization refuses."""
+    assert INT.pending() == []
+    assert INT.pending_problem() is None
+    pend = "TEST path refused: "
     with pytest.raises(ProtocolStop, match=pend):
         TG.authorize(fz, fz.repo_root)
     a = LK.TestAuthorization(fz.record.commit, "0" * 64, "0" * 64)

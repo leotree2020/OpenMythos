@@ -1,0 +1,144 @@
+# E2B implementation-ruling patch (Owner message metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md, part B item 1): the CPU smoke test rerun once (segment T, segments 1-8, the refusal path of both TEST commands, a synthetic TEST evaluation with excluded D1 TEST windows, the termination self-check). Host vm (Claude Code cloud container, CPU only; the random small model of models.smoke_config, no weight file, no TEST; the MMLU test parquet is not on this host, --skip-input d2_test_source, E2-I13).
+# Run from 2026-12-07 15:39:41 UTC to 2026-12-07T15:49:11Z on the staged code (git write-tree below; the find shows no code file changed after the run began). --work $S/smoke_ruling, --inputs $S/inputs ($S = /tmp/claude-0/s/616624999877/scratchpad; outside the repository; the inputs are the four Qwen tokenizer files, qwen_model/config.json, the parcae tokenizer, the anchor parquet and the D2 DEV parquet, each checked against its frozen sha256 when downloaded). The smoke records are committed in <work>/smoke_repo and pushed to the local bare repository <work>/smoke_remote/leotree2020/OpenMythos.git (kept as metrix/e2b/reports/ruling/smoke/smoke_repo.bundle, branch metrix-e2; the smoke report is smoke/smoke_report.json). The command's stdout+stderr were written to $S/smoke_ruling.log by the shell redirection shown; reproduced below unedited. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh (used unchanged).
+$ git rev-parse HEAD
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+exit=0
+$ git write-tree
+9d3c1afd9de1948513f30acdd48f46fa0b749a72
+exit=0
+$ git diff --stat -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore
+exit=0
+$ find metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore -type f -not -path \*__pycache__\* -newermt 2026-12-07\ 15:39:41\ UTC   (code files changed after the run began: none expected)
+exit=0
+$ (time PYTHONPATH= $S/venv/bin/python metrix/e2b/run_e2b.py smoke --eval-units 2 --inputs $S/inputs --work $S/smoke_ruling --skip-input d2_test_source) > $S/smoke_ruling.log 2>&1
+[2026-12-07T15:41:02Z] the GPU trial record: committed and pushed 7fe91592add72d4c8c2c54e3701168b2f4e9f1be
+[2026-12-07T15:41:02Z] GPU trial: PASS
+[2026-12-07T15:41:02Z] segment 1 begins
+[2026-12-07T15:41:02Z] step 1: ST12 passed
+[2026-12-07T15:41:09Z] the step 1 record: committed and pushed baabced28de79ffedb2a337ab8c9e2b2d4b16b30
+[2026-12-07T15:41:09Z] step 1 done in 6.6 s
+[2026-12-07T15:41:09Z] step 2: ST12 passed
+[2026-12-07T15:41:47Z] preflight (smoke): t_F 0.2317 t_A 1.1999 s/step, t_coarse 0.40 s, t_fine 0.21 s, t_ev 1.7 s, t_load 0.2 s, t_save 0.2 s, t_reload 0.3 s, G 0 s; E = 0.626 h (ST11 bound 10.5 h)
+[2026-12-07T15:41:47Z] the step 2 record: committed and pushed 57113e641facce3c1e47a8b705fe846f48c74870
+[2026-12-07T15:41:47Z] step 2 done in 38.1 s
+[2026-12-07T15:41:48Z] step 3: ST12 passed
+[2026-12-07T15:41:50Z] step 3: N Acq1 0, Acq2 0, learned 0, unread 1/8, Acc_CB 1/4; PN does not hold
+[2026-12-07T15:41:50Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy PN (protocol 11.1) [第 12 节第 3 步 PN 不满足 → 停;不训练;PIPELINE_NOT_QUALIFIED;TEST 不生成。]
+[2026-12-07T15:41:50Z] the step 3 record: committed and pushed b5c00c91e65741a14009a4dc27a3d85a968c10c0
+[2026-12-07T15:41:50Z] step 3 done in 2.1 s
+[2026-12-07T15:41:52Z] step 3: RAG Acq1 1/2, Acq2 0, unread 1/4
+[2026-12-07T15:41:52Z] the step 3-RAG record: committed and pushed 11be53bd92d01cf70a0cbb21ae0365a4f46f3fb2
+[2026-12-07T15:41:52Z] step 3-RAG done in 2.4 s
+[2026-12-07T15:41:52Z] the segment 1 records: committed and pushed b7d10ea8d8b8c547afee4350dc7e47f1409b0991
+[2026-12-07T15:41:52Z] segment 1 ended
+[2026-12-07T15:41:52Z] segment 2 begins
+[2026-12-07T15:41:53Z] step 4: ST12 passed
+[2026-12-07T15:42:07Z] F-stage1-101: REACHED at step 32 (a_0 4/15, switch 12); checks ['6c:11/30/1/6', '12c:7/15/1/6', '13f:29/60/-', '14f:1/2/-', '15f:31/60/-', '16f:8/15/-', '17f:11/20/-', '18f:17/30/-', '19f:7/12/-', '20f:3/5/-', '21f:37/60/-', '22f:19/30/-', '23f:13/20/-', '24f:2/3/-', '25f:41/60/-', '26f:7/10/-', '27f:43/60/-', '28f:11/15/-', '29f:3/4/-', '30f:23/30/-', '31f:47/60/-', '32f:4/5/-', '32o:-/1/6']
+[2026-12-07T15:42:07Z] the run record F-stage1-101: committed and pushed b4fe7d9e47364ffafbcf0903b5125fd2a05a2cb6
+[2026-12-07T15:42:16Z] Z-101: (i) holds, (ii) ['6:0 unequal', '12:0 unequal', '18:0 unequal']
+[2026-12-07T15:42:16Z] the run record Z-101: committed and pushed d59cc8043ebf0c926a8f25ab4181aef7ff400828
+[2026-12-07T15:42:29Z] F-stage1-202: REACHED at step 32 (a_0 4/15, switch 12); checks ['6c:11/30/1/6', '12c:7/15/1/6', '13f:29/60/-', '14f:1/2/-', '15f:31/60/-', '16f:8/15/-', '17f:11/20/-', '18f:17/30/-', '19f:7/12/-', '20f:3/5/-', '21f:37/60/-', '22f:19/30/-', '23f:13/20/-', '24f:2/3/-', '25f:41/60/-', '26f:7/10/-', '27f:43/60/-', '28f:11/15/-', '29f:3/4/-', '30f:23/30/-', '31f:47/60/-', '32f:4/5/-', '32o:-/1/6']
+[2026-12-07T15:42:29Z] the run record F-stage1-202: committed and pushed 57889e65855bf513dbe391e539a1739ea8810277
+[2026-12-07T15:42:38Z] Z-202: (i) holds, (ii) ['6:0 unequal', '12:0 unequal', '18:0 unequal']
+[2026-12-07T15:42:38Z] the run record Z-202: committed and pushed c0d9231fff5c8351cd4c7ef585ed14ae62de78a9
+[2026-12-07T15:42:51Z] F-stage1-303: REACHED at step 32 (a_0 4/15, switch 12); checks ['6c:11/30/1/6', '12c:7/15/1/6', '13f:29/60/-', '14f:1/2/-', '15f:31/60/-', '16f:8/15/-', '17f:11/20/-', '18f:17/30/-', '19f:7/12/-', '20f:3/5/-', '21f:37/60/-', '22f:19/30/-', '23f:13/20/-', '24f:2/3/-', '25f:41/60/-', '26f:7/10/-', '27f:43/60/-', '28f:11/15/-', '29f:3/4/-', '30f:23/30/-', '31f:47/60/-', '32f:4/5/-', '32o:-/1/6']
+[2026-12-07T15:42:51Z] the run record F-stage1-303: committed and pushed 2e337f98e6becf7937d22589341edaea8a0a2b80
+[2026-12-07T15:42:59Z] Z-303: (i) holds, (ii) ['6:0 unequal', '12:0 unequal', '18:0 unequal']
+[2026-12-07T15:42:59Z] the run record Z-303: committed and pushed 7ece2a12eeed6ceb78e868709bedfe7669221b7e
+[2026-12-07T15:42:59Z] the segment 2 records: equal to HEAD, nothing to commit
+[2026-12-07T15:42:59Z] segment 2 ended
+[2026-12-07T15:42:59Z] segment 3 begins
+[2026-12-07T15:42:59Z] step 5: ST12 passed
+[2026-12-07T15:43:08Z] F-seq-101: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:89/120/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:139/240/-']
+[2026-12-07T15:43:08Z] the run record F-seq-101: committed and pushed 1eb4e9b302b051030db4dc1915159ae4517ff99a
+[2026-12-07T15:43:17Z] F-seq-202: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:89/120/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:139/240/-']
+[2026-12-07T15:43:17Z] the run record F-seq-202: committed and pushed 21f8b91d458d14fdb3f3bed68cdc6ed9b03a80df
+[2026-12-07T15:43:26Z] F-seq-303: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:89/120/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:139/240/-']
+[2026-12-07T15:43:26Z] the run record F-seq-303: committed and pushed bcc7adefbff0a43bfc790762911b1e0ee0699a83
+[2026-12-07T15:43:26Z] the segment 3 records: equal to HEAD, nothing to commit
+[2026-12-07T15:43:26Z] segment 3 ended
+[2026-12-07T15:43:26Z] ST25: mean DEV forgetting 53/240 (bound 1/10)
+[2026-12-07T15:43:26Z] segment 4 begins
+[2026-12-07T15:43:26Z] step 6: ST12 passed
+[2026-12-07T15:43:38Z] F-rep4-101: REACHED at step 26 (a_0 1/6, switch 6); checks ['6c:19/24/19/60', '7f:-/41/120', '8f:-/11/30', '9f:-/47/120', '10f:-/5/12', '11f:-/53/120', '12f:-/7/15', '13f:-/59/120', '14f:-/31/60', '15f:-/13/24', '16f:-/17/30', '17f:-/71/120', '18f:-/37/60', '19f:-/77/120', '20f:-/2/3', '21f:-/83/120', '22f:-/43/60', '23f:-/89/120', '24f:-/23/30', '25f:-/19/24', '26f:-/49/60', '26o:17/24/-']
+[2026-12-07T15:43:39Z] the run record F-rep4-101: committed and pushed 0a7c23af0c8168ae875171cbe0051328e34ac4d3
+[2026-12-07T15:43:52Z] F-rep4-202: REACHED at step 26 (a_0 1/6, switch 6); checks ['6c:19/24/19/60', '7f:-/41/120', '8f:-/11/30', '9f:-/47/120', '10f:-/5/12', '11f:-/53/120', '12f:-/7/15', '13f:-/59/120', '14f:-/31/60', '15f:-/13/24', '16f:-/17/30', '17f:-/71/120', '18f:-/37/60', '19f:-/77/120', '20f:-/2/3', '21f:-/83/120', '22f:-/43/60', '23f:-/89/120', '24f:-/23/30', '25f:-/19/24', '26f:-/49/60', '26o:17/24/-']
+[2026-12-07T15:43:52Z] the run record F-rep4-202: committed and pushed 70a63da83cd518e4cca46d4485da0769b65a6a65
+[2026-12-07T15:44:04Z] F-rep4-303: REACHED at step 26 (a_0 1/6, switch 6); checks ['6c:19/24/19/60', '7f:-/41/120', '8f:-/11/30', '9f:-/47/120', '10f:-/5/12', '11f:-/53/120', '12f:-/7/15', '13f:-/59/120', '14f:-/31/60', '15f:-/13/24', '16f:-/17/30', '17f:-/71/120', '18f:-/37/60', '19f:-/77/120', '20f:-/2/3', '21f:-/83/120', '22f:-/43/60', '23f:-/89/120', '24f:-/23/30', '25f:-/19/24', '26f:-/49/60', '26o:17/24/-']
+[2026-12-07T15:44:04Z] the run record F-rep4-303: committed and pushed 2da69b4ce26e5c575a6e145620082b1947b7e085
+[2026-12-07T15:44:04Z] the segment 4 records: equal to HEAD, nothing to commit
+[2026-12-07T15:44:04Z] segment 4 ended
+[2026-12-07T15:44:04Z] segment 5 begins
+[2026-12-07T15:44:05Z] step 7: ST12 passed
+[2026-12-07T15:44:16Z] F-rep1-101: REACHED at step 22 (a_0 1/6, switch 6); checks ['6c:23/30/41/120', '7f:-/89/240', '8f:-/2/5', '9f:-/103/240', '10f:-/11/24', '11f:-/39/80', '12f:-/31/60', '13f:-/131/240', '14f:-/23/40', '15f:-/29/48', '16f:-/19/30', '17f:-/53/80', '18f:-/83/120', '19f:-/173/240', '20f:-/3/4', '21f:-/187/240', '22f:-/97/120', '22o:19/30/-']
+[2026-12-07T15:44:16Z] the run record F-rep1-101: committed and pushed d546f8bbb9b556fcc841d62dc9a8ff7a3936437c
+[2026-12-07T15:44:27Z] F-rep1-202: REACHED at step 22 (a_0 1/6, switch 6); checks ['6c:23/30/41/120', '7f:-/89/240', '8f:-/2/5', '9f:-/103/240', '10f:-/11/24', '11f:-/39/80', '12f:-/31/60', '13f:-/131/240', '14f:-/23/40', '15f:-/29/48', '16f:-/19/30', '17f:-/53/80', '18f:-/83/120', '19f:-/173/240', '20f:-/3/4', '21f:-/187/240', '22f:-/97/120', '22o:19/30/-']
+[2026-12-07T15:44:27Z] the run record F-rep1-202: committed and pushed 558a69426c322cc899feaf39537c48a6b379dfa3
+[2026-12-07T15:44:38Z] F-rep1-303: REACHED at step 22 (a_0 1/6, switch 6); checks ['6c:23/30/41/120', '7f:-/89/240', '8f:-/2/5', '9f:-/103/240', '10f:-/11/24', '11f:-/39/80', '12f:-/31/60', '13f:-/131/240', '14f:-/23/40', '15f:-/29/48', '16f:-/19/30', '17f:-/53/80', '18f:-/83/120', '19f:-/173/240', '20f:-/3/4', '21f:-/187/240', '22f:-/97/120', '22o:19/30/-']
+[2026-12-07T15:44:38Z] the run record F-rep1-303: committed and pushed 90aff9c0262189a50bda8f1640ae7fcf5b5b7f7e
+[2026-12-07T15:44:38Z] the segment 5 records: equal to HEAD, nothing to commit
+[2026-12-07T15:44:38Z] segment 5 ended
+[2026-12-07T15:44:38Z] segment 6 begins
+[2026-12-07T15:44:39Z] step 8: ST12 passed
+[2026-12-07T15:44:47Z] F-cons-101: REACHED at step 12 (a_0 139/240, switch 0); checks ['1f:23/40/-', '2f:143/240/-', '3f:37/60/-', '4f:51/80/-', '5f:79/120/-', '6f:163/240/-', '7f:7/10/-', '8f:173/240/-', '9f:89/120/-', '10f:61/80/-', '11f:47/60/-', '12f:193/240/-', '12o:-/23/30']
+[2026-12-07T15:44:47Z] the run record F-cons-101: committed and pushed ccdd5d10481ce4829c34443a81e4e7a95508974d
+[2026-12-07T15:44:55Z] F-cons-202: REACHED at step 12 (a_0 139/240, switch 0); checks ['1f:23/40/-', '2f:143/240/-', '3f:37/60/-', '4f:51/80/-', '5f:79/120/-', '6f:163/240/-', '7f:7/10/-', '8f:173/240/-', '9f:89/120/-', '10f:61/80/-', '11f:47/60/-', '12f:193/240/-', '12o:-/23/30']
+[2026-12-07T15:44:55Z] the run record F-cons-202: committed and pushed cede6de4175a6aa84791c81a6bcadae838f69cef
+[2026-12-07T15:45:03Z] F-cons-303: REACHED at step 12 (a_0 139/240, switch 0); checks ['1f:23/40/-', '2f:143/240/-', '3f:37/60/-', '4f:51/80/-', '5f:79/120/-', '6f:163/240/-', '7f:7/10/-', '8f:173/240/-', '9f:89/120/-', '10f:61/80/-', '11f:47/60/-', '12f:193/240/-', '12o:-/23/30']
+[2026-12-07T15:45:03Z] the run record F-cons-303: committed and pushed 31eff4c6b7e7029d4f5b24eff4bac0fd1b6bf978
+[2026-12-07T15:45:03Z] the segment 6 records: equal to HEAD, nothing to commit
+[2026-12-07T15:45:03Z] segment 6 ended
+[2026-12-07T15:45:03Z] segment 7 begins
+[2026-12-07T15:45:03Z] step 8a: ST12 passed
+[2026-12-07T15:45:50Z] A-stage1-101: REACHED at step 31 (a_0 7/24, switch 12); checks ['6c:47/120/1/6', '12c:59/120/1/6', '13f:61/120/-', '14f:21/40/-', '15f:13/24/-', '16f:67/120/-', '17f:23/40/-', '18f:71/120/-', '19f:73/120/-', '20f:5/8/-', '21f:77/120/-', '22f:79/120/-', '23f:27/40/-', '24f:83/120/-', '25f:17/24/-', '26f:29/40/-', '27f:89/120/-', '28f:91/120/-', '29f:31/40/-', '30f:19/24/-', '31f:97/120/-', '31o:-/1/6']
+[2026-12-07T15:45:50Z] the run record A-stage1-101: committed and pushed 5ce1a203b72f73c236ba0c18d113b167ed846d88
+[2026-12-07T15:46:23Z] A-seq-101: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:23/30/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:29/48/-']
+[2026-12-07T15:46:23Z] the run record A-seq-101: committed and pushed ab9ee3ba79406090f031aa6f51e05baea2af337e
+[2026-12-07T15:47:09Z] A-stage1-202: REACHED at step 31 (a_0 7/24, switch 12); checks ['6c:47/120/1/6', '12c:59/120/1/6', '13f:61/120/-', '14f:21/40/-', '15f:13/24/-', '16f:67/120/-', '17f:23/40/-', '18f:71/120/-', '19f:73/120/-', '20f:5/8/-', '21f:77/120/-', '22f:79/120/-', '23f:27/40/-', '24f:83/120/-', '25f:17/24/-', '26f:29/40/-', '27f:89/120/-', '28f:91/120/-', '29f:31/40/-', '30f:19/24/-', '31f:97/120/-', '31o:-/1/6']
+[2026-12-07T15:47:09Z] the run record A-stage1-202: committed and pushed 4d0b5234a4e35d3f44ac519557e87de67466989c
+[2026-12-07T15:47:40Z] A-seq-202: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:23/30/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:29/48/-']
+[2026-12-07T15:47:40Z] the run record A-seq-202: committed and pushed 7a1b10de518951f710f6d5aae38515a40a47518c
+[2026-12-07T15:48:27Z] A-stage1-303: REACHED at step 31 (a_0 7/24, switch 12); checks ['6c:47/120/1/6', '12c:59/120/1/6', '13f:61/120/-', '14f:21/40/-', '15f:13/24/-', '16f:67/120/-', '17f:23/40/-', '18f:71/120/-', '19f:73/120/-', '20f:5/8/-', '21f:77/120/-', '22f:79/120/-', '23f:27/40/-', '24f:83/120/-', '25f:17/24/-', '26f:29/40/-', '27f:89/120/-', '28f:91/120/-', '29f:31/40/-', '30f:19/24/-', '31f:97/120/-', '31o:-/1/6']
+[2026-12-07T15:48:27Z] the run record A-stage1-303: committed and pushed 7b5265a08b560658582f06527f83a20a456b684a
+[2026-12-07T15:48:58Z] A-seq-303: REACHED at step 19 (a_0 1/6, switch 6); checks ['6c:23/30/11/30', '7f:-/2/5', '8f:-/13/30', '9f:-/7/15', '10f:-/1/2', '11f:-/8/15', '12f:-/17/30', '13f:-/3/5', '14f:-/19/30', '15f:-/2/3', '16f:-/7/10', '17f:-/11/15', '18f:-/23/30', '19f:-/4/5', '19o:29/48/-']
+[2026-12-07T15:48:58Z] the run record A-seq-303: committed and pushed 024a9d8a15dd773abc8959d6292e7fb7dbc988e9
+[2026-12-07T15:48:58Z] the segment 7 records: equal to HEAD, nothing to commit
+[2026-12-07T15:48:58Z] segment 7 ended
+[2026-12-07T15:48:58Z] segment 8 begins
+[2026-12-07T15:48:58Z] step 9: ST12 passed
+[2026-12-07T15:49:01Z] step 9: comparable {'F-stage1': True, 'A-stage1': True, 'F-seq': True, 'F-rep4': True, 'F-rep1': True, 'F-cons': True, 'A-seq': True}; 21 TEST checkpoints
+[2026-12-07T15:49:01Z] the step 9 record: committed and pushed 410baebff8425e2db0789251a31ba14c026bb324
+[2026-12-07T15:49:01Z] step 9 done in 3.1 s
+[2026-12-07T15:49:01Z] the segment 8 records: equal to HEAD, nothing to commit
+[2026-12-07T15:49:01Z] segment 8 ended
+[2026-12-07T15:49:02Z] the experiment record: committed and pushed a27b3a9de1a44af37183a887f9f6217ebb8eab38
+[2026-12-07T15:49:10Z] the synthetic TEST stage: committed and pushed dd38b62c1863b526c64be1cb7293bd01174dbda8
+[2026-12-07T15:49:11Z] the experiment record: committed and pushed 655bbfcde57ede4a1320781a2df229ad7302284f
+[2026-12-07T15:49:11Z] the smoke report: committed and pushed 45a31a9874384c5332d520577dba0e58d8a1a99a
+smoke completed: NOT_TESTED
+RESULT: PASS
+
+real	9m30.567s
+user	15m1.134s
+sys	15m9.056s
+exit=0
+$ git -C /tmp/claude-0/s/616624999877/scratchpad/smoke_ruling/smoke_remote/leotree2020/OpenMythos.git log --oneline -1 metrix-e2
+45a31a9 metrix: E2B SMOKE (not a result) smoke report
+exit=0
+$ git -C /tmp/claude-0/s/616624999877/scratchpad/smoke_ruling/smoke_remote/leotree2020/OpenMythos.git rev-list --count metrix-e2
+36
+exit=0
+$ git -C /tmp/claude-0/s/616624999877/scratchpad/smoke_ruling/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e2b/reports/ruling/smoke/smoke_repo.bundle metrix-e2
+exit=0
+$ git bundle list-heads metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+45a31a9874384c5332d520577dba0e58d8a1a99a refs/heads/metrix-e2
+exit=0
+$ cmp /tmp/claude-0/s/616624999877/scratchpad/smoke_ruling/smoke_repo/metrix/e2b/smoke/smoke_report.json metrix/e2b/reports/ruling/smoke/smoke_report.json
+exit=0
+$ git -C /tmp/claude-0/s/616624999877/scratchpad/smoke_ruling/smoke_repo log -1 --format=%H -- metrix/e2b/smoke/smoke_report.json
+45a31a9874384c5332d520577dba0e58d8a1a99a
+exit=0
+$ sha256sum metrix/e2b/reports/ruling/smoke/smoke_repo.bundle metrix/e2b/reports/ruling/smoke/smoke_report.json
+60b29acdc9d853e69048cf17b737db22979fb70f1a41af285bd0e8df72ee6c9b  metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+836ba5a75f74d48de6ffcfacd60611641fe2581ca01184b51d4f7930d14b8477  metrix/e2b/reports/ruling/smoke/smoke_report.json
+exit=0

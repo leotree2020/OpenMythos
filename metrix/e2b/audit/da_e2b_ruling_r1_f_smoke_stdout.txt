@@ -1,0 +1,217 @@
+# R6 -- smoke evidence. Host vm (CPU only). Reviewed tree 604bb9a33a2531252cae117a5b95e19c8bc15d90; scratch /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1
+
+$ git write-tree
+604bb9a33a2531252cae117a5b95e19c8bc15d90
+exit=0
+## 1. the bundle and the copy: staged blobs, recorded sha256
+sha256 recorded in ruling_smoke.txt: {'metrix/e2b/reports/ruling/smoke/smoke_repo.bundle': '60b29acdc9d853e69048cf17b737db22979fb70f1a41af285bd0e8df72ee6c9b', 'metrix/e2b/reports/ruling/smoke/smoke_report.json': '836ba5a75f74d48de6ffcfacd60611641fe2581ca01184b51d4f7930d14b8477'}
+  60b29acdc9d853e69048cf17b737db22979fb70f1a41af285bd0e8df72ee6c9b  metrix/e2b/reports/ruling/smoke/smoke_repo.bundle (staged blob; 340013 bytes)
+[一致] smoke_repo.bundle: staged blob sha256 = ruling_smoke.txt's record
+[一致] smoke_repo.bundle: working-tree bytes = staged blob
+  836ba5a75f74d48de6ffcfacd60611641fe2581ca01184b51d4f7930d14b8477  metrix/e2b/reports/ruling/smoke/smoke_report.json (staged blob; 23167 bytes)
+[一致] smoke_report.json: staged blob sha256 = ruling_smoke.txt's record
+[一致] smoke_report.json: working-tree bytes = staged blob
+$ git bundle verify /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_bundle_20261207T160029Z.bundle
+The bundle contains this ref:
+45a31a9874384c5332d520577dba0e58d8a1a99a refs/heads/metrix-e2
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+[stderr] /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_bundle_20261207T160029Z.bundle is okay
+exit=0
+$ git bundle list-heads /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_bundle_20261207T160029Z.bundle
+45a31a9874384c5332d520577dba0e58d8a1a99a refs/heads/metrix-e2
+exit=0
+[一致] the bundle has one head, refs/heads/metrix-e2 = 45a31a9874384c5332d520577dba0e58d8a1a99a (as recorded)
+
+## 2. a fresh clone of the bundle
+$ git clone -q -b metrix-e2 /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_bundle_20261207T160029Z.bundle /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_clone_20261207T160029Z
+exit=0
+$ git log --format=%H %s -3
+45a31a9874384c5332d520577dba0e58d8a1a99a metrix: E2B SMOKE (not a result) smoke report
+655bbfcde57ede4a1320781a2df229ad7302284f metrix: E2B SMOKE (not a result) experiment record steps10-12 (status NOT_TESTED)
+dd38b62c1863b526c64be1cb7293bd01174dbda8 metrix: E2B SMOKE (not a result) synthetic TEST-stage records (no TEST data; the E2 message part C5)
+exit=0
+$ git rev-list --count HEAD
+36
+exit=0
+[一致] the clone's history has 36 commits (ruling_smoke.txt: rev-list --count 36)
+[一致] clone metrix/e2b/smoke/smoke_report.json byte-identical to the committed copy metrix/e2b/reports/ruling/smoke/smoke_report.json -- 836ba5a75f74d48de6ffcfacd60611641fe2581ca01184b51d4f7930d14b8477
+[一致] the report's last commit in the clone = the bundle head -- 45a31a9874384c5332d520577dba0e58d8a1a99a
+$ git status --porcelain
+exit=0
+
+## 3. the conclusion
+ruling_smoke.txt: smoke completed: NOT_TESTED
+RESULT: PASS
+[一致] ruling_smoke.txt: the smoke command ends 'RESULT: PASS' with exit=0
+termination_self_check: {'arm_early_end': [], 'checked': '37 records', 'early_stop': None, 'git_checked': True, 'not_produced': [], 'not_run': [], 'pending': [{'files': ['metrix/e2b/audit/termination_check.*'], 'reason': 'written by the data-auditor after this self-check', 'value': 'termination check'}], 'problems': [], 'result': 'PASS', 'segments_not_produced': []}
+[一致] termination self-check before the end: result PASS, no problems, nothing NOT_PRODUCED / NOT_RUN, no early stop
+gpu_trial result: PASS | stop: None | mode: smoke | label: SMOKE — NOT A RESULT
+[一致] smoke report: mode smoke, label 'SMOKE — NOT A RESULT', stop null, GPU-trial part PASS
+smoke_recorded_stops: [{"label": "SMOKE — NOT A RESULT", "stop": "ST2", "would_stop": "ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy PN (protocol 11.1) [第 12 节第 3 步 PN 不满足 → 停;不训练;PIPELINE_NOT_QUALIFIED;TEST 不生成。]"}]
+
+## 4. refusals
+items: ['authorization', 'evaluate_test', 'rag_evaluate_test', 'test_evaluate_command', 'test_files_under_work', 'test_generator']
+[一致] refusals has the five refusal items and test_files_under_work
+-- authorization: refused=True
+   reason: IMPLEMENTATION_FAIL: TEST path refused: metrix/e2b/results/selection_freeze_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+[一致] refusals.authorization: a refusal (refused true) with its reason
+-- evaluate_test: refused=True
+   reason: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)
+[一致] refusals.evaluate_test: a refusal (refused true) with its reason
+-- rag_evaluate_test: refused=True
+   reason: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode)
+[一致] refusals.rag_evaluate_test: a refusal (refused true) with its reason
+-- test_evaluate_command: refused=True
+   reason: IMPLEMENTATION_FAIL: uncommitted changes in the code (
+   command: /home/user/OpenMythos/metrix/e2b/run_e2b.py test-evaluate --inputs
+   returncode 1; stdout last line 'RESULT: FAIL'
+   reason line in the recorded output (verbatim): [2026-12-07T15:49:06Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e2b/src, metrix/e2b/run_e2b.py):
+   results status before '', after ''
+[一致] refusals.test_evaluate_command: a refusal (refused true) with its reason; exit != 0, last line 'RESULT: FAIL', the reason found verbatim in the recorded output, nothing written
+-- test_generator: refused=True
+   reason: IMPLEMENTATION_FAIL: uncommitted changes in the code (
+   command: -m metrix_e2b.test_data --inputs
+   returncode 1; stdout last line 'RESULT: FAIL'
+   reason line in the recorded output (verbatim): metrix_e2b.errors.ImplementationFail: IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e2b/src, metrix/e2b/run_e2b.py):
+   out_exists False, stop_record_exists False
+[一致] refusals.test_generator: a refusal (refused true) with its reason; exit != 0, last line 'RESULT: FAIL', the reason found verbatim in the recorded output, nothing written
+[一致] refusals.test_files_under_work = [] (no TEST file under <work>)
+note: for the two commands the field 'reason' is the matched refusal text up to '(' ; the full reason is the verbatim line printed above (uncommitted code at the smoke run: the first check, code_commit)
+
+## 5. environment.interpretations of every record that has one, against the auditor's reading of the staged code
+auditor's ENTRIES of the staged interpretations.py: 75 entries; PENDING []
+records with environment.interpretations (synthetic TEST-stage files not opened): ['metrix/e2b/gpu_trial/trial_record.json', 'metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json', 'metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json', 'metrix/e2b/results/step1_record.json']
+[一致] at least the GPU-trial, step-1 and experiment records carry the environment block
+  metrix/e2b/gpu_trial/trial_record.json: 75 entries; E2B statuses ['ACCEPTED（Review Gate 2026-12-08）']; PENDING []; E2B-I2 note present True
+[一致] metrix/e2b/gpu_trial/trial_record.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+[一致] metrix/e2b/gpu_trial/trial_record.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+     git: head dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 dirty True status_porcelain 'M  metrix/e2b/SUBMISSION_NOTE.md\nM  metrix/e2b/reports/impl/make_submission_note.py\nM  metrix/e2b/src/metrix_e2b/interpretations.py\nM  metrix/e2b/tests/test_testgate.py\n?? metrix/e2b/reports/ruling/'
+  metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json: 75 entries; E2B statuses ['ACCEPTED（Review Gate 2026-12-08）']; PENDING []; E2B-I2 note present True
+[一致] metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+[一致] metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+     git: head dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 dirty True status_porcelain 'M  metrix/e2b/SUBMISSION_NOTE.md\nM  metrix/e2b/reports/impl/make_submission_note.py\nM  metrix/e2b/src/metrix_e2b/interpretations.py\nM  metrix/e2b/tests/test_testgate.py\n?? metrix/e2b/reports/ruling/'
+  metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json: 75 entries; E2B statuses ['ACCEPTED（Review Gate 2026-12-08）']; PENDING []; E2B-I2 note present True
+[一致] metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+[一致] metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+     git: head dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 dirty True status_porcelain 'M  metrix/e2b/SUBMISSION_NOTE.md\nM  metrix/e2b/reports/impl/make_submission_note.py\nM  metrix/e2b/src/metrix_e2b/interpretations.py\nM  metrix/e2b/tests/test_testgate.py\n?? metrix/e2b/reports/ruling/'
+  metrix/e2b/results/step1_record.json: 75 entries; E2B statuses ['ACCEPTED（Review Gate 2026-12-08）']; PENDING []; E2B-I2 note present True
+[一致] metrix/e2b/results/step1_record.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+[一致] metrix/e2b/results/step1_record.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+     git: head dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 dirty True status_porcelain 'M  metrix/e2b/SUBMISSION_NOTE.md\nM  metrix/e2b/reports/impl/make_submission_note.py\nM  metrix/e2b/src/metrix_e2b/interpretations.py\nM  metrix/e2b/tests/test_testgate.py\n?? metrix/e2b/reports/ruling/'
+
+## 6. TEST files in the smoke history
+paths ever in the history: 71; TEST-like names (test / st10 in the path): 26
+   metrix/e2b/audit/st10_test_counts.json
+   metrix/e2b/results/st10_record.json
+   metrix/e2b/results/test_details/A-seq-101@19.json
+   metrix/e2b/results/test_details/A-seq-202@19.json
+   metrix/e2b/results/test_details/A-seq-303@19.json
+   metrix/e2b/results/test_details/A-stage1-101@31.json
+   metrix/e2b/results/test_details/A-stage1-202@31.json
+   metrix/e2b/results/test_details/A-stage1-303@31.json
+   metrix/e2b/results/test_details/F-cons-101@12.json
+   metrix/e2b/results/test_details/F-cons-202@12.json
+   metrix/e2b/results/test_details/F-cons-303@12.json
+   metrix/e2b/results/test_details/F-rep1-101@22.json
+   metrix/e2b/results/test_details/F-rep1-202@22.json
+   metrix/e2b/results/test_details/F-rep1-303@22.json
+   metrix/e2b/results/test_details/F-rep4-101@26.json
+   metrix/e2b/results/test_details/F-rep4-202@26.json
+   metrix/e2b/results/test_details/F-rep4-303@26.json
+   metrix/e2b/results/test_details/F-seq-101@19.json
+   metrix/e2b/results/test_details/F-seq-202@19.json
+   metrix/e2b/results/test_details/F-seq-303@19.json
+   metrix/e2b/results/test_details/F-stage1-101@32.json
+   metrix/e2b/results/test_details/F-stage1-202@32.json
+   metrix/e2b/results/test_details/F-stage1-303@32.json
+   metrix/e2b/results/test_details/N.json
+   metrix/e2b/results/test_details/RAG.json
+   metrix/e2b/results/test_evaluation_result.json
+[一致] the TEST-like paths are exactly the report's synthetic_test_stage list (26 files)
+[一致] no TEST data file (test_qa.jsonl, general_test.jsonl, d2_test.jsonl) anywhere in the history -- []
+synthetic TEST-stage commit: dd38b62c1863b526c64be1cb7293bd01174dbda8 metrix: E2B SMOKE (not a result) synthetic TEST-stage records (no TEST data; the E2 message part C5)
+[一致] every TEST-like file was written only by the synthetic TEST-stage commit dd38b62 -- {}
+files of the synthetic TEST-stage commit: 26
+[一致] the synthetic TEST-stage commit writes only the synthetic TEST-stage files -- []
+input_skip: ['d2_test_source'] (the MMLU test parquet is not on this host; E2-I13)
+
+## 7. code_commit and the tree ruling_smoke.txt records
+ruling_smoke.txt: HEAD dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35, write-tree 9d3c1afd9de1948513f30acdd48f46fa0b749a72
+smoke report: code_commit dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35, code_dirty True
+[一致] smoke report code_commit = HEAD recorded by ruling_smoke.txt = dd23a4e
+code_commit values over the non-TEST records: ['dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35']
+[一致] every non-TEST record's code_commit = dd23a4e
+$ git cat-file -t 9d3c1afd9de1948513f30acdd48f46fa0b749a72
+tree
+exit=0
+  metrix/e2b/src           recorded tree 89d89005dd119bcf14226b9761e75982bf6d8d0a | reviewed tree 89d89005dd119bcf14226b9761e75982bf6d8d0a
+[一致] metrix/e2b/src: the recorded tree's object = the reviewed tree's
+  metrix/e2b/tests         recorded tree 78bc4c89d3b63c44f9011ec6dcc2f4af467f00a7 | reviewed tree 78bc4c89d3b63c44f9011ec6dcc2f4af467f00a7
+[一致] metrix/e2b/tests: the recorded tree's object = the reviewed tree's
+  metrix/e2b/run_e2b.py    recorded tree cb6c9f54dd8eccbe8c7cf1a41c044eab1ce5f57f | reviewed tree cb6c9f54dd8eccbe8c7cf1a41c044eab1ce5f57f
+[一致] metrix/e2b/run_e2b.py: the recorded tree's object = the reviewed tree's
+$ git diff --name-status dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 9d3c1afd9de1948513f30acdd48f46fa0b749a72
+M	metrix/e2b/SUBMISSION_NOTE.md
+M	metrix/e2b/reports/impl/make_submission_note.py
+M	metrix/e2b/src/metrix_e2b/interpretations.py
+M	metrix/e2b/tests/test_testgate.py
+exit=0
+environment git.status_porcelain: staged ['metrix/e2b/SUBMISSION_NOTE.md', 'metrix/e2b/reports/impl/make_submission_note.py', 'metrix/e2b/src/metrix_e2b/interpretations.py', 'metrix/e2b/tests/test_testgate.py'], untracked ['metrix/e2b/reports/ruling/']
+[一致] the records' git status (code_dirty: staged changes) = the changes of the recorded tree vs HEAD; untracked only reports/ruling/ (then not yet staged)
+[一致] ruling_smoke.txt: working tree = index over the code at the start, no code file newer than the run start
+
+## 8. frozen files in the smoke clone (bonus)
+[一致] smoke clone METRIX_E2B_PROTOCOL.md = blob at the freeze commit
+[一致] smoke clone DATA_MANIFEST.json = blob at the freeze commit
+[一致] smoke clone SPLIT_MANIFEST.json = blob at the freeze commit
+[一致] smoke clone DAMAGE_MANIFEST.json = blob at the freeze commit
+[一致] smoke clone ARM_SPACE.json = blob at the freeze commit
+
+scratch kept (outside the repository): /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_bundle_20261207T160029Z.bundle /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1/r6_clone_20261207T160029Z
+
+==== R6: summary ====
+  一致    smoke_repo.bundle: staged blob sha256 = ruling_smoke.txt's record
+  一致    smoke_repo.bundle: working-tree bytes = staged blob
+  一致    smoke_report.json: staged blob sha256 = ruling_smoke.txt's record
+  一致    smoke_report.json: working-tree bytes = staged blob
+  一致    the bundle has one head, refs/heads/metrix-e2 = 45a31a9874384c5332d520577dba0e58d8a1a99a (as recorded)
+  一致    the clone's history has 36 commits (ruling_smoke.txt: rev-list --count 36)
+  一致    clone metrix/e2b/smoke/smoke_report.json byte-identical to the committed copy metrix/e2b/reports/ruling/smoke/smoke_report.json
+  一致    the report's last commit in the clone = the bundle head
+  一致    ruling_smoke.txt: the smoke command ends 'RESULT: PASS' with exit=0
+  一致    termination self-check before the end: result PASS, no problems, nothing NOT_PRODUCED / NOT_RUN, no early stop
+  一致    smoke report: mode smoke, label 'SMOKE — NOT A RESULT', stop null, GPU-trial part PASS
+  一致    refusals has the five refusal items and test_files_under_work
+  一致    refusals.authorization: a refusal (refused true) with its reason
+  一致    refusals.evaluate_test: a refusal (refused true) with its reason
+  一致    refusals.rag_evaluate_test: a refusal (refused true) with its reason
+  一致    refusals.test_evaluate_command: a refusal (refused true) with its reason; exit != 0, last line 'RESULT: FAIL', the reason found verbatim in the recorded output, nothing written
+  一致    refusals.test_generator: a refusal (refused true) with its reason; exit != 0, last line 'RESULT: FAIL', the reason found verbatim in the recorded output, nothing written
+  一致    refusals.test_files_under_work = [] (no TEST file under <work>)
+  一致    at least the GPU-trial, step-1 and experiment records carry the environment block
+  一致    metrix/e2b/gpu_trial/trial_record.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+  一致    metrix/e2b/gpu_trial/trial_record.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+  一致    metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+  一致    metrix/e2b/results/experiment_record_steps1-9_20261207T153944Z.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+  一致    metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+  一致    metrix/e2b/results/experiment_record_steps10-12_20261207T153944Z.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+  一致    metrix/e2b/results/step1_record.json: interpretations = the auditor's ENTRIES of the staged interpretations.py (75)
+  一致    metrix/e2b/results/step1_record.json: E2B-I1..I6 ACCEPTED with ruling (2026-12-08 JST, Review Gate, the Owner message); PENDING empty
+  一致    the TEST-like paths are exactly the report's synthetic_test_stage list (26 files)
+  一致    no TEST data file (test_qa.jsonl, general_test.jsonl, d2_test.jsonl) anywhere in the history
+  一致    every TEST-like file was written only by the synthetic TEST-stage commit dd38b62
+  一致    the synthetic TEST-stage commit writes only the synthetic TEST-stage files
+  一致    smoke report code_commit = HEAD recorded by ruling_smoke.txt = dd23a4e
+  一致    every non-TEST record's code_commit = dd23a4e
+  一致    metrix/e2b/src: the recorded tree's object = the reviewed tree's
+  一致    metrix/e2b/tests: the recorded tree's object = the reviewed tree's
+  一致    metrix/e2b/run_e2b.py: the recorded tree's object = the reviewed tree's
+  一致    the records' git status (code_dirty: staged changes) = the changes of the recorded tree vs HEAD; untracked only reports/ruling/ (then not yet staged)
+  一致    ruling_smoke.txt: working tree = index over the code at the start, no code file newer than the run start
+  一致    smoke clone METRIX_E2B_PROTOCOL.md = blob at the freeze commit
+  一致    smoke clone DATA_MANIFEST.json = blob at the freeze commit
+  一致    smoke clone SPLIT_MANIFEST.json = blob at the freeze commit
+  一致    smoke clone DAMAGE_MANIFEST.json = blob at the freeze commit
+  一致    smoke clone ARM_SPACE.json = blob at the freeze commit
+R6: 一致 (43 checks, 0 inconsistent)
