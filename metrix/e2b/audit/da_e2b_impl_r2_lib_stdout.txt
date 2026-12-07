@@ -1,0 +1,15 @@
+da_e2b_impl_r2_lib.py (self-test of the shared helpers) ; data-auditor METRIX-E2B implementation work commit 1, round 2
+host vm (Claude Code cloud container, CPU only) ; python 3.13.18 ; standard library + git only ; no model weights ; no TEST data
+repository HEAD 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba (expected 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba) ; staged tree (git write-tree) f717a174ea0e497db42c1cc14c47c06cbf73c7cf (expected f717a174ea0e497db42c1cc14c47c06cbf73c7cf)
+started 2026-12-07 15:05:52 UTC
+  coarse zone, switch at 12 (a = T exactly), s* 15 (a = 4/5 exactly)     ok ; events [(6, 'coarse'), (12, 'coarse'), (13, 'fine'), (14, 'fine'), (15, 'fine'), (15, 'other')]
+  a0 >= T: per-step from step 1, s* 3                                    ok ; events [(1, 'fine'), (2, 'fine'), (3, 'fine'), (3, 'other')]
+  COARSE_JUMP at 6 (a = 4/5 exactly at a coarse check)                   ok ; events [(6, 'coarse')]
+  NEVER after a switch at 6 (S_max 9)                                    ok ; events [(6, 'coarse'), (7, 'fine'), (8, 'fine'), (9, 'fine')]
+  NEVER in the coarse zone (S_max 20; a just below T)                    ok ; events [(6, 'coarse'), (12, 'coarse'), (18, 'coarse')]
+  a0 >= 4/5: 0 steps                                                     ok ; events []
+  judge([1.0, 0.5, 0.2, 0.1], answer 0) = correct True, prediction 0, rank 1: ok
+  judge([1.0, 1.0, 0.2, 0.1], answer 0) = correct False, prediction 0, rank 1: ok
+  judge([1.0, 1.0, 0.2, 0.1], answer 1) = correct False, prediction 0, rank 1: ok
+  judge([0.1, 0.5, 0.9, 0.2], answer 0) = correct False, prediction 2, rank 4: ok
+SELF-TEST: PASS (0 wrong)

@@ -1,0 +1,20 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段与目录(调用文字指明):METRIX-E2B 的实现(冻结之后),目录 metrix/e2b/,协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md(冻结提交 89c64b089e7917541cfb36f6dc6daad5dfad1f1d,metrix/e2b/PROTOCOL_FROZEN)。任务来源:metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md 的 C 部分,经 metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md 修改;两者的原文也入库为 metrix/e2b/approvals/01_implementation_task_order.md。
+
+审查对象:暂存区的工作提交 1,第 2 轮(最后一轮;原消息 C 部分第 7 项:各最多 2 轮)。git write-tree = f717a174ea0e497db42c1cc14c47c06cbf73c7cf;HEAD = 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba(与 origin/metrix-e2 相同)。工作区与暂存区相同(已跟踪的文件);未跟踪的 metrix/e2b/RUNBOOK_A100_E2B.md 与 metrix/e2b/reports/impl/runbook_checks.py 属于随后的文档提交,不在本轮审查范围。
+
+第 1 轮:暂存树 8e2790a14e1d0731113012a8697418c4ab0f2334;你的第 1 轮原文 metrix/e2b/reviews/tree-8e2790a14e1d/code-reviewer_r1.md(PASS:1 MAJOR、12 MINOR);data-auditor 第 1 轮原文 metrix/e2b/reviews/tree-8e2790a14e1d/data-auditor_r1.md(BLOCK:预检的 4 次检查没有记录逐 fact Score)。
+
+输入:
+- metrix/e2b/reviews/tree-f717a174ea0e/R1_HANDLING.md:第 1 轮每条意见的处理(已修 / 登记不修及理由)。
+- metrix/e2b/reviews/tree-f717a174ea0e/review_input_r1_to_r2.diff:第 1 轮被审查的树与本轮的树在代码与生成脚本上的全部差异(生成命令写在文件头);metrix/e2b/reviews/tree-f717a174ea0e/review_input_e2_to_e2b_code.diff:本轮的每个实现文件与 METRIX-E2 45a0c52 对应文件的 diff(生成脚本 metrix/e2b/reviews/tree-f717a174ea0e/make_review_diff.sh)。
+- metrix/e2b/reviews/tree-f717a174ea0e/step0_tools.txt:本轮的树、证据记下的树与本轮的树在代码上的比较、agent 定义的 tools 行比对。
+- 第 2 轮重新运行的证据(修复之后,对暂存的代码;都在 metrix/e2b/reports/impl/ 下):wc1_pytest.txt、func_identity_stdout.txt、wc1_smoke.txt 与 wc1_smoke/、wc1_gpu_trial_smoke.txt、drills/make_drill_inputs.txt;metrix/e2b/SUBMISSION_NOTE.md 重新生成。第 1 轮的这些文件保存在 metrix/e2b/reviews/tree-8e2790a14e1d/r1_evidence/。
+
+请:
+(A) 逐条核对 R1_HANDLING.md 的「已修」各条是否确实修好、没有引入新问题(读 review_input_r1_to_r2.diff 与代码),特别是 data-auditor 的 BLOCK:预检(段 1 第 2 步)每次检查是否记录了所打各批的值与每个被打分 fact 的 Score,写法是否与运行记录中的检查一致;并说明「登记不修」各条的理由你是否接受(不接受的写明严重程度)。
+(B) 对本轮的树重新回答原消息 C 部分第 7 项的五个问题,每个写明结论与代码位置(文件:行;行号按本轮的树):(1) 改动是否都在 A 的范围之内(经裁决消息 A 部分修改后的检查与停止规则、记录、Z、段 T、预检、算力;以及改名:路径 metrix/e2b、包名 metrix_e2b、入口 run_e2b.py、手册名、提交说明前缀与记录中的实验名 E2B);(2) 逐步检查前后参数、优化器状态与随机流是否逐位不变(代码位置与测试);(3) 停止条件(s*、REACHED、NEVER、COARSE_JUMP、做法内提前结束、ST23–ST26)是否只读 DEV 的学习量 a(精确有理数),不读损伤数值或任何 TEST 量;(4) 与 METRIX-E2 相比 TEST 路径(testgate.py、test_data.py、leakage.py、pipeline.py 的 test-generate / test-evaluate、termination.py)有没有任何放松;(5) GPU 试跑(段 T)与预检(第 2 步)是否覆盖逐步检查的显存与时间。没有变化的可以写「同第 1 轮」并给出本轮的行号。
+(C) 按你的定义审查本轮改动的 bug、死代码、可读性、合理性与协议一致性。
+
+不修改任何文件;不读取任何 TEST 数据(metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json、MMLU 的 test parquet 都不读)。每条发现写明严重程度(BLOCKER / MAJOR / MINOR)与位置;最后一行写「结论:PASS」或「结论:BLOCK」。

@@ -1,0 +1,22 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段与目录(调用文字指明):METRIX-E2B 的实现(冻结之后),目录 metrix/e2b/,协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md(冻结提交 89c64b089e7917541cfb36f6dc6daad5dfad1f1d,metrix/e2b/PROTOCOL_FROZEN)。任务来源:metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md 的 C 部分,经 metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md 修改(该消息 A 部分是对检查规则的裁决,B 部分是继续任务);两者的原文也入库为 metrix/e2b/approvals/01_implementation_task_order.md。
+
+审查对象:暂存区的工作提交 1(git write-tree = 8e2790a14e1d0731113012a8697418c4ab0f2334;HEAD = 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba,与 origin/metrix-e2 相同)。代码从 METRIX-E2 的提交 45a0c52976aaa5ebb85e4253b555c6af866fc104(metrix/e2/src/metrix_e2/、metrix/e2/run_e2.py、metrix/e2/tests/)复制后修改,放在 metrix/e2b/src/metrix_e2b/、metrix/e2b/run_e2b.py、metrix/e2b/tests/。工作区与暂存区相同(已跟踪的文件),直接读 metrix/e2b/ 下的文件即可;未跟踪的 metrix/e2b/RUNBOOK_A100_E2B.md 与 metrix/e2b/reports/impl/runbook_checks.py 属于随后的文档提交,不在本轮审查范围(审查目录 metrix/e2b/reviews/tree-8e2790a14e1d/ 下的文件是本轮审查的输入)。这是本次审查的第 1 轮,最多 2 轮。
+
+输入:
+- metrix/e2b/reviews/tree-8e2790a14e1d/review_input_e2_to_e2b_code.diff:每个暂存的实现文件与它在 45a0c52 的 METRIX-E2 对应文件的 diff(没有对应文件的对 /dev/null);生成脚本 metrix/e2b/reviews/tree-8e2790a14e1d/make_review_diff.sh。与 E2 逐字节相同的 15 个文件不在 diff 中。
+- metrix/e2b/SUBMISSION_NOTE.md:每个文件的来源、sha256、改动理由与改动的单元。
+- metrix/e2b/reports/impl/func_identity_stdout.txt:函数级比较(函数、方法、类体、模块层;SAME / CHANGED / NEW / REMOVED,每个 CHANGED 单元的 diff);生成脚本 metrix/e2b/reports/impl/func_identity.py。
+- 证据(原始输出):metrix/e2b/reports/impl/wc1_pytest.txt(pyflakes 与 70 个测试,含 test_e2b_rules.py 中 (5) SB2 重放与 (6) METRIX-E2 F-stage1-202 重放的输出);wc1_smoke.txt(run_e2b.py smoke:段 T、段 1–8、TEST 命令的拒绝、合成的 TEST 阶段与自检);wc1_gpu_trial_smoke.txt(gpu-trial --smoke 与同一 --work 的重做拒绝);drills/make_drill_inputs.txt(两次演练的输入:normal;COARSE_JUMP 触发的 ST23)。都在 metrix/e2b/reports/impl/ 下。
+- 原消息 C 部分第 4 项要求的测试:metrix/e2b/tests/test_e2b_rules.py((1) 三种转换、(2) COARSE_JUMP 与三种后果的规则、(3) 逐元素相等、(5)、(6));(2) 的三种后果另见 tests/test_scenarios.py;(4) 有无逐步检查的 torch.equal 在 tests/test_equality.py。
+- 解释:metrix/e2b/src/metrix_e2b/interpretations.py(E2B_APPLICABILITY:v1、v1b、E2 的各条对 E2B 是否仍适用;E2B-I1..I6 为 PENDING,pending() 非空时两条 TEST 命令拒绝)。
+
+请回答原消息 C 部分第 7 项的五个问题,每个问题写明结论与代码位置(文件:行):
+(1) 改动是否都在 A 的范围之内(原消息 A 部分经裁决消息 A 部分修改后的检查与停止规则、记录、Z、段 T、预检、算力;以及改名:路径 metrix/e2b、包名 metrix_e2b、入口 run_e2b.py、手册名、提交说明前缀 "metrix: E2B")。逐一列出你认为超出范围的改动(若有)。
+(2) 逐步检查前后,参数、优化器状态与随机流是否逐位不变(代码中保证这一点的位置,以及证明它的测试)。
+(3) 停止条件(s*、REACHED、NEVER、COARSE_JUMP、做法内提前结束、ST23–ST26)是否只读 DEV 的学习量(检查的值 a,精确有理数),不读损伤数值或任何 TEST 量。
+(4) 与 METRIX-E2 相比,TEST 路径(testgate.py、test_data.py、leakage.py、pipeline.py 的 test-generate / test-evaluate、termination.py)有没有任何放松。
+(5) GPU 试跑(段 T)与预检(第 2 步)是否覆盖逐步检查的显存与时间(试跑的部分与窗口、预检的窗口、ST11 估算中的 t_coarse 与 t_fine)。
+
+另外按你的定义审查 bug、死代码、可读性、合理性与协议一致性。不修改任何文件;不读取任何 TEST 数据(metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json、MMLU 的 test parquet 都不读)。每条发现写明严重程度(BLOCKER / MAJOR / MINOR)与位置;最后一行写「结论:PASS」或「结论:BLOCK」。

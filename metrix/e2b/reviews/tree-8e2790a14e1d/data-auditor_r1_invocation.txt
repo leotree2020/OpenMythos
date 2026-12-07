@@ -1,0 +1,24 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段与目录(调用文字指明):METRIX-E2B 的实现(冻结之后),目录 metrix/e2b/,协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md 与同目录四个 JSON(冻结提交 89c64b089e7917541cfb36f6dc6daad5dfad1f1d,metrix/e2b/PROTOCOL_FROZEN)。你的脚本只写在 metrix/e2b/audit/ 下,文件名以 da_e2b_impl_r1_ 开头;每个脚本的完整 stdout 存为同名的 _stdout.txt(同一目录)。临时克隆与中间文件放在 /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1 下(仓库之外),不放进仓库。
+
+依据:原消息 metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md 的 C 部分(第 5 项:「data-auditor 演练两次（正常结束；COARSE_JUMP 触发的 ST23）」;第 7 项:代码与测试的提交由 code-reviewer 与 data-auditor 审查,各最多 2 轮),经裁决消息 metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md 修改(A 部分:P1(每批各自成组;s* 之后另一批打分一次);T 阶段 1 为 2/5、阶段 2、3 为 1/5;S_max 阶段 1 160、F-seq 120、A-seq 120、F-rep1 150、F-rep4 200、F-cons 60;读法 a–h)。
+
+本轮审查对象:暂存区的工作提交 1(git write-tree = 8e2790a14e1d0731113012a8697418c4ab0f2334;HEAD 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba)。实现在 metrix/e2b/src/metrix_e2b/、metrix/e2b/run_e2b.py,从 METRIX-E2 的 45a0c52 复制后修改(metrix/e2b/SUBMISSION_NOTE.md;函数级比较 metrix/e2b/reports/impl/func_identity_stdout.txt)。这是第 1 轮,最多 2 轮。
+
+禁止:import、调用或复制 Executor 的代码(metrix/e2b/src/、metrix/e2b/tests/、metrix/e2b/run_e2b.py、metrix/e2b/reports/ 下的脚本、metrix/e2/ 的代码)来做检查——你的检查全部由自写脚本完成(可以用 git、python 标准库与 json;可以读 Executor 的源码与输出作为被核对的对象);不得加载模型权重;不得生成或读取任何 TEST(不要打开 metrix/e1-v1b/results/test_details/、任何 st10_record.json、test_evaluation_result.json、MMLU 的 test parquet、research/mini_mythos/stage1/results/r1/eval_sets.jsonl 中 split 为 test 的行);演练仓库中的 TEST 阶段是合成的(冒烟模式,随机初始化的小模型,不是 TEST 数据),可以读;不修改 metrix/e2b/audit/ 以外的任何文件;不提交、不推送。
+
+输入(都已生成):
+- metrix/e2b/reports/impl/drills/normal.bundle 与 metrix/e2b/reports/impl/drills/st23_coarse_jump.bundle:两次演练的仓库(各自的分支 metrix-e2;由 metrix/e2b/reports/impl/drills/make_drill_inputs.py 用实现自己的代码在 CPU 上写出;它的输出 metrix/e2b/reports/impl/drills/make_drill_inputs.txt)。normal 是 run_e2b.py smoke 的完整运行(段 T、段 1–8、第 1–9 步的实验记录、TEST 命令的拒绝、合成的 TEST 阶段、第 10–12 步的实验记录);st23_coarse_jump 是段 1–8 按 formal 的停止处理运行,只把 F 阶段 1 种子 202 的设计值改为第 6 步之前 Acq1 64/240、从第 6 步起 200/240,使第一次粗检(第 6 步)a ≥ 4/5。
+- metrix/e2b/reports/impl/wc1_smoke/smoke_repo.bundle 与 smoke_report.json:冒烟测试(run_e2b.py smoke)的仓库与报告;原始输出 metrix/e2b/reports/impl/wc1_smoke.txt。
+- 冒烟与演练中做判定的检查值是设计值(解释 E2B-I1,metrix/e2b/src/metrix_e2b/synthetic.py 的 DEFAULT 与 interpretations.py 的 E2B-I1 文字),不是模型的实测;实测值记为 acq1_measured / acq2_measured。
+
+请用你自己写的脚本,在新克隆(git clone <bundle> /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/<名字>)上逐项核对并写明「一致 / 不一致」:
+D1. 演练 normal 的终止前核对(协议第 14 节;ARM_SPACE.json: reported_values):每个报告项的文件与字段存在;从入库的逐单位值独立重算汇总值(学习量检查的值与停止步、到达状态、DEV 报告量,能重算的都重算),与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,其余精确相等);报告比对项数、不一致数与缺项数。预期结论 PASS。
+D2. 演练 st23_coarse_jump 的终止前核对:同 D1,并核对:F-stage1-202 在第 6 步为 COARSE_JUMP(NOT_REACHED;该次粗检就是终点检查,两批都有值;checkpoint 已保存、完整 DEV 评测已做并记录);停止码 ST23 在段 2,F 的其余种子与段 3–7 的运行都列为 NOT_RUN(写明触发的运行与原因 COARSE_JUMP);选择冻结记录的 TEST 清单为空、写明停止码;最终状态 NOT_REACHED;第 10–12 步为 NOT_PRODUCED;没有任何 TEST 文件。预期结论 PASS_EARLY_STOP。
+D3. 检查规则(协议第 6.1–6.3 节;按设计值):在三个仓库(冒烟、两次演练)的全部 run 记录中,用你自己的实现,从每个阶段的 a_0 与各次检查的值重放检查日程,核对:粗检只在第 6、12、18、… 步且两批都打分;转逐步发生在第一次 T ≤ a < 4/5 的粗检之后(T 按阶段:阶段 1 为 2/5,阶段 2 为 1/5,阶段 3 为 1/5;精确有理数),此后每步一次逐步检查、只打目标批、不再粗检;a_0 ≥ T 时从第 1 步起逐步检查;s* = 逐步检查第一次 a ≥ 4/5 的步,其后紧跟一次另一批的打分(只打另一批);粗检 a ≥ 4/5 为 COARSE_JUMP;到 S_max 没有则 NEVER;S_max 与冻结值相同;记录中的停止步、状态、原因、转逐步的步与你的重放一致;Z 的 30 步只在第 6、12、18 步粗检。
+D4. 记录中的打分组(协议第 6.1 节;P1):每次检查记录的 Score 个数与所打的批一致(正式规模:粗检 240 条 learned fact,逐步检查与另一批的打分各 120 条;冒烟与演练按冒烟缩减,每批的条数由你从仓库中的记录或数据独立确定并写明,粗检为两批之和);终点检查(s* 的逐步检查 + 另一批的打分)两批的值与 Score 齐全;阶段 2、3 的 a_0 取自起点的终点检查中目标批的值(协议第 6.2 节)。
+D5. 数据与哈希:冒烟仓库的第 1 步记录中数据文件的 sha256 与冻结的 DATA_MANIFEST.json、DAMAGE_MANIFEST.json 中的参考哈希一致(列出比对的文件数与不一致数);三个仓库中都没有 TEST 文件(test_qa.jsonl、general_test.jsonl、d2_test.jsonl 只在合成的 TEST 阶段以冒烟的形式出现时,写明它们是合成的还是不存在)。
+D6. 重放的数字:用你自己的脚本,从 metrix/sandbox/sb2/results/ 的 SB2 记录与 metrix/e2/results/runs/F-stage1-202.json,按 T、S_max 与第 6.2、6.3 节的规则,找出各运行转逐步的粗检、s* 与停止值,与 metrix/e2b/reports/impl/wc1_pytest.txt 中 test_5_sb2_replay、test_6_e2_formal_f_stage1_202_replay 的输出逐项比对(SB2:7 个运行 s* 与停止值等于 SB2 的记录;F-seq-707、A-seq-707 只给转逐步的粗检;E2 F-stage1-202 的可能日程数与 s* 的范围)。
+
+结论格式:逐项列出核对结果(命令与原始输出写在脚本 stdout 中并引用文件名);最后附运行后的 git status --short 原始输出;最后一行写「结论：PASS」(全部一致)或「结论：BLOCK」(有不一致,逐条列出位置)。

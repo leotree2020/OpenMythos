@@ -1,0 +1,319 @@
+$ cd /home/user/OpenMythos && python3 -B -I metrix/e2b/audit/da_e2b_impl_r1_a_termination.py
+da_e2b_impl_r1_a_termination.py (items D1, D2) ; data-auditor METRIX-E2B implementation work commit 1, round 1
+host vm (Claude Code cloud container, CPU only) ; python 3.13.18 ; standard library + git only ; no model weights ; no TEST data
+repository HEAD 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba (expected 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba) ; staged tree (git write-tree) 8e2790a14e1d0731113012a8697418c4ab0f2334 (expected 8e2790a14e1d0731113012a8697418c4ab0f2334)
+started 2026-12-07 14:28:36 UTC
+ARM_SPACE.json, SPLIT_MANIFEST.json read from the freeze commit 89c64b089e7917541cfb36f6dc6daad5dfad1f1d (git show)
+======================================================================================================================
+DRILL normal (expected PASS)
+======================================================================================================================
+
+== normal: G. fresh clone of the bundle (only the pushed branch metrix-e2)
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2b/reports/impl/drills/normal.bundle
+    152e8ef1f8ed2dd21e9b90e7dab34f160ca2f23c refs/heads/metrix-e2
+    exit=0
+  $ git clone -q -b metrix-e2 /home/user/OpenMythos/metrix/e2b/reports/impl/drills/normal.bundle /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_normal_20261207T142836Z_13643
+    exit=0
+  clone /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_normal_20261207T142836Z_13643: HEAD 152e8ef1f8ed2dd21e9b90e7dab34f160ca2f23c ; refs ['refs/heads/metrix-e2', 'refs/remotes/origin/metrix-e2'] ; commits 36 ; git status --porcelain: ''
+  LABEL.txt: SMOKE — NOT A RESULT / the CPU smoke test of METRIX E2 (run_e2b.py, 20261207T134457Z)
+
+== normal: A1. ARM_SPACE.json reported_values (freeze commit): every file and field
+  [0] metrix/e2b/gpu_trial/trial_record.json, gpu_clock.json | field: trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file
+  [1] metrix/e2b/results/step1_record.json | field: files, batches, leakage, d1_dev, device
+  [2] metrix/e2b/results/preflight_record.json | field: preflight
+  [3] metrix/e2b/results/n_dev_record.json | field: summary, units, pn
+  [4] metrix/e2b/results/rag_dev_record.json | field: summary, retrieval, units
+  [5] metrix/e2b/results/runs/<run>.json | field: start, checks, stop, evaluation, cost, draws, z
+  [6] metrix/e2b/results/selection_freeze_record.json | field: statuses, not_run, equality, early_stop, dev_values, test_checkpoints
+  [7] metrix/e2b/results/st10_record.json | field: files, v1b_regeneration, counts, exclusions, d1_test, test_load
+  [8] metrix/e2b/results/test_evaluation_result.json and metrix/e2b/results/test_details/ | field: summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final
+  [9] metrix/e2b/results/gpu_clock.json, device_ledger.json | field: whole file
+  [10] metrix/e2b/audit/termination_check.* | field: result
+  [11] metrix/e2b/results/experiment_record_*.json | field: template
+  experiment records committed: ['metrix/e2b/results/experiment_record_steps1-9_20261207T134457Z.json', 'metrix/e2b/results/experiment_record_steps10-12_20261207T134457Z.json']
+  [10] metrix/e2b/audit/termination_check.*: this drill check is the termination check; its result is written to metrix/e2b/audit/da_e2b_impl_r1_drill_normal.json (not a record of the clone)
+  NOT_PRODUCED: 0
+
+  smoke reduction (from N's DEV units): 8 facts evaluated: batch1 ['E2-L-capital-nat-01', 'E2-L-capital-rnd-01'], batch2 ['E2-L-capital-nat-02', 'E2-L-capital-rnd-02'], unread 4
+
+== normal: A2a. GPU trial (segment T): parts, check schedule, streams (seed 909), E1, E2, Z
+  trial: E1 True, Z True, decision PASS; 7 parts coarse at 6, 12 and per-step at 7-11; Z coarse at 6, 12
+
+== normal: A2b. step 1 record (batches, files, leakage, D1 DEV) and preflight estimate (protocol 13)
+    MISSING preflight F step 20 coarse check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '0' acq2 '0' are not recomputable
+    MISSING preflight F step 20 fine check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '0' acq2 None are not recomputable
+    MISSING preflight A step 20 coarse check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '1/4' acq2 '0' are not recomputable
+    MISSING preflight A step 20 fine check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '1/4' acq2 None are not recomputable
+  recomputed preflight estimate 0.544687 h (record 0.544687 h); ST11 bound 10.5 h
+
+== normal: A2c. N DEV (PN) and RAG DEV from the per-unit values
+  N DEV: Acq1 0 Acq2 0 learned 0 unread 1/8 Acc_CB 1/4; PN holds False (record st2: 'smoke: would stop')
+  RAG DEV: Acq1 1/2 Acq2 0 unread 1/4
+  RAG retrieval recomputed from /tmp/claude-0/s/448800666423/scratchpad/drills_wc1/normal/data (the drill's <work>/data; listed ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl'])
+  full DEV (protocol 8 authoring self-check): learned questions 480, own sentence ranked 1st 480, in the top 4 480 ; questions with a tie at the 4th place 618 of 640
+
+== normal: A2d. every run record (start, checks, schedule, stop, evaluation, cost, draws, Z)
+  F-stage1-101   compared  299, mismatches 0; replay: a0 4/15, T 2/5, events coarse [6, 12] fine 13..32 (20) other [32], switch 12, REACHED  at 32
+  F-stage1-202   compared  299, mismatches 0; replay: a0 4/15, T 2/5, events coarse [6, 12] fine 13..32 (20) other [32], switch 12, REACHED  at 32
+  F-stage1-303   compared  299, mismatches 0; replay: a0 4/15, T 2/5, events coarse [6, 12] fine 13..32 (20) other [32], switch 12, REACHED  at 32
+  Z-101          compared   38, mismatches 0
+  Z-202          compared   38, mismatches 0
+  Z-303          compared   38, mismatches 0
+  F-seq-101      compared  244, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+  F-seq-202      compared  244, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+  F-seq-303      compared  244, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+  F-rep4-101     compared  293, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..26 (20) other [26], switch 6, REACHED  at 26
+  F-rep4-202     compared  293, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..26 (20) other [26], switch 6, REACHED  at 26
+  F-rep4-303     compared  293, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..26 (20) other [26], switch 6, REACHED  at 26
+  F-rep1-101     compared  265, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..22 (16) other [22], switch 6, REACHED  at 22
+  F-rep1-202     compared  265, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..22 (16) other [22], switch 6, REACHED  at 22
+  F-rep1-303     compared  265, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..22 (16) other [22], switch 6, REACHED  at 22
+  F-cons-101     compared  228, mismatches 0; replay: a0 139/240, T 1/5, events coarse [] fine 1..12 (12) other [12], switch 0, REACHED  at 12
+  F-cons-202     compared  228, mismatches 0; replay: a0 139/240, T 1/5, events coarse [] fine 1..12 (12) other [12], switch 0, REACHED  at 12
+  F-cons-303     compared  228, mismatches 0; replay: a0 139/240, T 1/5, events coarse [] fine 1..12 (12) other [12], switch 0, REACHED  at 12
+  A-stage1-101   compared  293, mismatches 0; replay: a0 7/24, T 2/5, events coarse [6, 12] fine 13..31 (19) other [31], switch 12, REACHED  at 31
+  A-stage1-202   compared  293, mismatches 0; replay: a0 7/24, T 2/5, events coarse [6, 12] fine 13..31 (19) other [31], switch 12, REACHED  at 31
+  A-stage1-303   compared  293, mismatches 0; replay: a0 7/24, T 2/5, events coarse [6, 12] fine 13..31 (19) other [31], switch 12, REACHED  at 31
+  A-seq-101      compared  245, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+  A-seq-202      compared  245, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+  A-seq-303      compared  245, mismatches 0; replay: a0 1/6, T 1/5, events coarse [6] fine 7..19 (13) other [19], switch 6, REACHED  at 19
+
+== normal: A2e. selection freeze record: runs, statuses, NOT_RUN, early stop, ST25, TEST list, equality
+  ST25: mean forgetting 53/240 (bound 1/10): does not fire
+  TEST list: 21 checkpoints recomputed (record 21)
+
+== normal: A2f. DEV quantities of protocol 10 (selection freeze record dev_values; all secondary)
+  DEV words / statuses (secondary, not conclusions): {'F-rep4-F-seq:R': 'non-inferior', 'F-rep1-F-seq:R': 'non-inferior', 'A-seq-F-seq:R': 'superior', 'F-cons-F-seq:Acq2': 'non-inferior'}
+
+== normal: A2g. ST10 record and the TEST result (synthetic TEST stage of the smoke; made-up per-unit values, no TEST data)
+  recomputed TEST (synthetic): T1 lower 0.055556 (holds False), T3 holds False, words {'F-rep4-F-seq:R': 'MATCH_FAILED', 'F-rep1-F-seq:R': 'MATCH_FAILED', 'A-seq-F-seq:R': 'MATCH_FAILED', 'F-cons-F-seq:Acq2': 'superior'}, final status PIPELINE_NOT_QUALIFIED
+
+== normal: A2h. experiment records (template), GPU clock and device ledger
+  metrix/e2b/results/experiment_record_steps1-9_20261207T134457Z.json: Experiment ID METRIX-E2-steps1-9-20261207T134457Z ; Status NOT_TESTED
+  metrix/e2b/results/experiment_record_steps10-12_20261207T134457Z.json: Experiment ID METRIX-E2-steps10-12-20261207T134457Z ; Status NOT_TESTED
+  metrix/e2b/results/gpu_clock.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no gpu_clock.json on the CPU"}
+  metrix/e2b/results/device_ledger.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no device_ledger.json on the CPU"}
+  metrix/e2b/gpu_trial/gpu_clock.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no GPU clock"}
+
+== normal: A2j. TEST data files in any commit of the clone (all refs, every path ever added)
+  paths ever committed: 71 ; named test_qa.jsonl/general_test.jsonl/d2_test.jsonl: []
+
+== normal: A2i. K (scored-token count of the candidates) per fact over every evaluation of a split
+  DEV capital natural: K values [3] (facts evaluated in the smoke reduction)
+  DEV capital random: K values [6] (facts evaluated in the smoke reduction)
+  TEST capital natural: K values [1] (facts evaluated in the smoke reduction)
+  TEST capital random: K values [1] (facts evaluated in the smoke reduction)
+
+-- normal summary by group:
+  -- drill normal: per group (compared / mismatches / missing)
+    [G clone] 8 / 0 / 0
+    [A1 presence] 213 / 0 / 0
+    [A2a GPU trial] 304 / 0 / 0
+    [A2b step1] 34 / 0 / 0
+    [A2b preflight] 21 / 0 / 4
+    [A2c N DEV] 119 / 0 / 0
+    [A2c RAG DEV] 70 / 0 / 0
+    [A2c RAG retrieval (protocol 8)] 20 / 0 / 0
+    [run F-stage1-101] 299 / 0 / 0
+    [run F-stage1-202] 299 / 0 / 0
+    [run F-stage1-303] 299 / 0 / 0
+    [run Z-101] 38 / 0 / 0
+    [run Z-202] 38 / 0 / 0
+    [run Z-303] 38 / 0 / 0
+    [run F-seq-101] 244 / 0 / 0
+    [run F-seq-202] 244 / 0 / 0
+    [run F-seq-303] 244 / 0 / 0
+    [run F-rep4-101] 293 / 0 / 0
+    [run F-rep4-202] 293 / 0 / 0
+    [run F-rep4-303] 293 / 0 / 0
+    [run F-rep1-101] 265 / 0 / 0
+    [run F-rep1-202] 265 / 0 / 0
+    [run F-rep1-303] 265 / 0 / 0
+    [run F-cons-101] 228 / 0 / 0
+    [run F-cons-202] 228 / 0 / 0
+    [run F-cons-303] 228 / 0 / 0
+    [run A-stage1-101] 293 / 0 / 0
+    [run A-stage1-202] 293 / 0 / 0
+    [run A-stage1-303] 293 / 0 / 0
+    [run A-seq-101] 245 / 0 / 0
+    [run A-seq-202] 245 / 0 / 0
+    [run A-seq-303] 245 / 0 / 0
+    [A2e selection: runs] 93 / 0 / 0
+    [A2e selection: statuses, NOT_RUN, early stop] 57 / 0 / 0
+    [A2e selection: ST25 forgetting] 9 / 0 / 0
+    [A2e selection: TEST list (protocol 9)] 189 / 0 / 0
+    [A2e selection: equality E2, E3] 42 / 0 / 0
+    [A2e selection: rag, draws] 10 / 0 / 0
+    [A2f dev_values] 3147 / 0 / 0
+    [A2g ST10 record (synthetic)] 29 / 0 / 0
+    [A2g TEST result: models and units] 117 / 0 / 0
+    [A2g TEST result: synthetic unit lists] 4 / 0 / 0
+    [A2g TEST result: summaries] 2471 / 0 / 0
+    [A2g TEST result: protocol 10] 2961 / 0 / 0
+    [A2g TEST result: T1, T3, final status (protocol 11)] 39 / 0 / 0
+    [A2h experiment records] 17 / 0 / 0
+    [A2j no TEST data files] 1 / 0 / 0
+    [A2i K consistency] 32 / 0 / 0
+  -- drill normal: compared 15722, mismatches 0, missing 4
+  NOT_PRODUCED 0 ; NOT_RUN 0
+  NOTE experiment_record_steps1-9_20261207T134457Z.json: Experiment ID 'METRIX-E2-steps1-9-20261207T134457Z' and texts such as 'E2 protocol 11.2' keep the METRIX-E2 name (ruling 5 g: experiment name E2 -> E2B); text only, no value
+  NOTE experiment_record_steps10-12_20261207T134457Z.json: Experiment ID 'METRIX-E2-steps10-12-20261207T134457Z' and texts such as 'E2 protocol 11.2' keep the METRIX-E2 name (ruling 5 g: experiment name E2 -> E2B); text only, no value
+-- normal: result FAIL (expected PASS); compared 15722, mismatches 0, missing 4, NOT_PRODUCED 0, NOT_RUN 0; clone HEAD 152e8ef1f8ed2dd21e9b90e7dab34f160ca2f23c
+  written: metrix/e2b/audit/da_e2b_impl_r1_drill_normal.json
+======================================================================================================================
+DRILL st23_coarse_jump (expected PASS_EARLY_STOP)
+======================================================================================================================
+
+== st23_coarse_jump: G. fresh clone of the bundle (only the pushed branch metrix-e2)
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2b/reports/impl/drills/st23_coarse_jump.bundle
+    97f61ee1eeeeaad447160dc367b56b800a860749 refs/heads/metrix-e2
+    exit=0
+  $ git clone -q -b metrix-e2 /home/user/OpenMythos/metrix/e2b/reports/impl/drills/st23_coarse_jump.bundle /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_st23_coarse_jump_20261207T142841Z_13643
+    exit=0
+  clone /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_st23_coarse_jump_20261207T142841Z_13643: HEAD 97f61ee1eeeeaad447160dc367b56b800a860749 ; refs ['refs/heads/metrix-e2', 'refs/remotes/origin/metrix-e2'] ; commits 12 ; git status --porcelain: ''
+  LABEL.txt: SMOKE — NOT A RESULT / the CPU smoke test of METRIX E2 (run_e2b.py, 20261207T135336Z)
+
+== st23_coarse_jump: A1. ARM_SPACE.json reported_values (freeze commit): every file and field
+  [0] metrix/e2b/gpu_trial/trial_record.json, gpu_clock.json | field: trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file
+  [1] metrix/e2b/results/step1_record.json | field: files, batches, leakage, d1_dev, device
+  [2] metrix/e2b/results/preflight_record.json | field: preflight
+  [3] metrix/e2b/results/n_dev_record.json | field: summary, units, pn
+  [4] metrix/e2b/results/rag_dev_record.json | field: summary, retrieval, units
+  [5] metrix/e2b/results/runs/<run>.json | field: start, checks, stop, evaluation, cost, draws, z
+  [6] metrix/e2b/results/selection_freeze_record.json | field: statuses, not_run, equality, early_stop, dev_values, test_checkpoints
+  [7] metrix/e2b/results/st10_record.json | field: files, v1b_regeneration, counts, exclusions, d1_test, test_load
+  [8] metrix/e2b/results/test_evaluation_result.json and metrix/e2b/results/test_details/ | field: summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final
+  [9] metrix/e2b/results/gpu_clock.json, device_ledger.json | field: whole file
+  [10] metrix/e2b/audit/termination_check.* | field: result
+  [11] metrix/e2b/results/experiment_record_*.json | field: template
+  experiment records committed: ['metrix/e2b/results/experiment_record_steps1-9_20261207T135336Z.json']
+  [10] metrix/e2b/audit/termination_check.*: this drill check is the termination check; its result is written to metrix/e2b/audit/da_e2b_impl_r1_drill_st23_coarse_jump.json (not a record of the clone)
+  NOT_PRODUCED: 8
+    NOT_PRODUCED {"item": "segment 3 (F-seq)", "records": ["metrix/e2b/results/runs/F-seq-101.json", "metrix/e2b/results/runs/F-seq-202.json", "metrix/e2b/results/runs/F-seq-303.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): segment not executed (protocol 11.2 ST23: F 的其余种子与段 3-7 不运行)"}
+    NOT_PRODUCED {"item": "segment 4 (F-rep4)", "records": ["metrix/e2b/results/runs/F-rep4-101.json", "metrix/e2b/results/runs/F-rep4-202.json", "metrix/e2b/results/runs/F-rep4-303.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): segment not executed (protocol 11.2 ST23: F 的其余种子与段 3-7 不运行)"}
+    NOT_PRODUCED {"item": "segment 5 (F-rep1)", "records": ["metrix/e2b/results/runs/F-rep1-101.json", "metrix/e2b/results/runs/F-rep1-202.json", "metrix/e2b/results/runs/F-rep1-303.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): segment not executed (protocol 11.2 ST23: F 的其余种子与段 3-7 不运行)"}
+    NOT_PRODUCED {"item": "segment 6 (F-cons)", "records": ["metrix/e2b/results/runs/F-cons-101.json", "metrix/e2b/results/runs/F-cons-202.json", "metrix/e2b/results/runs/F-cons-303.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): segment not executed (protocol 11.2 ST23: F 的其余种子与段 3-7 不运行)"}
+    NOT_PRODUCED {"item": "segment 7 (A-stage1, A-seq)", "records": ["metrix/e2b/results/runs/A-stage1-101.json", "metrix/e2b/results/runs/A-stage1-202.json", "metrix/e2b/results/runs/A-stage1-303.json", "metrix/e2b/results/runs/A-seq-101.json", "metrix/e2b/results/runs/A-seq-202.json", "metrix/e2b/results/runs/A-seq-303.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): segment not executed (protocol 11.2 ST23: F 的其余种子与段 3-7 不运行)"}
+    NOT_PRODUCED {"item": "step 10", "records": ["metrix/e2b/results/st10_record.json", "metrix/e2b/audit/st10_test_counts.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): TEST step not executed (protocol 11.2 ST23: TEST 不生成、不评测)"}
+    NOT_PRODUCED {"item": "step 11", "records": ["metrix/e2b/results/test_evaluation_result.json", "metrix/e2b/results/test_details/"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): TEST step not executed (protocol 11.2 ST23: TEST 不生成、不评测)"}
+    NOT_PRODUCED {"item": "step 12", "records": ["metrix/e2b/results/experiment_record_steps10-12_*.json"], "reason": "stop ST23 in segment 2 (step 4; trigger F-stage1-202 COARSE_JUMP): TEST step not executed (protocol 11.2 ST23: TEST 不生成、不评测)"}
+
+  smoke reduction (from N's DEV units): 8 facts evaluated: batch1 ['E2-L-capital-nat-01', 'E2-L-capital-rnd-01'], batch2 ['E2-L-capital-nat-02', 'E2-L-capital-rnd-02'], unread 4
+
+== st23_coarse_jump: A2a. GPU trial (segment T): parts, check schedule, streams (seed 909), E1, E2, Z
+  trial: E1 True, Z True, decision PASS; 7 parts coarse at 6, 12 and per-step at 7-11; Z coarse at 6, 12
+
+== st23_coarse_jump: A2b. step 1 record (batches, files, leakage, D1 DEV) and preflight estimate (protocol 13)
+    MISSING preflight F step 20 coarse check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '0' acq2 '0' are not recomputable
+    MISSING preflight F step 20 fine check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '0' acq2 None are not recomputable
+    MISSING preflight A step 20 coarse check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '1/4' acq2 '0' are not recomputable
+    MISSING preflight A step 20 fine check: per-fact Scores: not recorded (keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']); its values acq1 '1/4' acq2 None are not recomputable
+  recomputed preflight estimate 0.574249 h (record 0.574249 h); ST11 bound 10.5 h
+
+== st23_coarse_jump: A2c. N DEV (PN) and RAG DEV from the per-unit values
+  N DEV: Acq1 0 Acq2 0 learned 0 unread 1/8 Acc_CB 1/4; PN holds False (record st2: 'smoke: would stop')
+  RAG DEV: Acq1 1/2 Acq2 0 unread 1/4
+  RAG retrieval recomputed from /tmp/claude-0/s/448800666423/scratchpad/drills_wc1/st23_coarse_jump/data (the drill's <work>/data; listed ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'v1_d2_dev.jsonl', 'v1_facts.jsonl'])
+  full DEV (protocol 8 authoring self-check): learned questions 480, own sentence ranked 1st 480, in the top 4 480 ; questions with a tie at the 4th place 618 of 640
+
+== st23_coarse_jump: A2d. every run record (start, checks, schedule, stop, evaluation, cost, draws, Z)
+  F-stage1-101   compared  299, mismatches 0; replay: a0 4/15, T 2/5, events coarse [6, 12] fine 13..32 (20) other [32], switch 12, REACHED  at 32
+  F-stage1-202   compared  144, mismatches 0; replay: a0 4/15, T 2/5, events coarse [6], switch None, COARSE_JUMP COARSE_JUMP at 6
+  Z-101          compared   38, mismatches 0
+
+== st23_coarse_jump: A2e. selection freeze record: runs, statuses, NOT_RUN, early stop, ST25, TEST list, equality
+  TEST list: 0 checkpoints recomputed (record 0) -- empty, stop ST23
+
+== st23_coarse_jump: A2f. DEV quantities of protocol 10 (selection freeze record dev_values; all secondary)
+  DEV words / statuses (secondary, not conclusions): {'F-rep4-F-seq:R': 'NOT_REACHED', 'F-rep1-F-seq:R': 'NOT_REACHED', 'A-seq-F-seq:R': 'NOT_REACHED', 'F-cons-F-seq:Acq2': 'NOT_REACHED'}
+
+== st23_coarse_jump: A2h. experiment records (template), GPU clock and device ledger
+  metrix/e2b/results/experiment_record_steps1-9_20261207T135336Z.json: Experiment ID METRIX-E2-steps1-9-20261207T135336Z ; Status NOT_REACHED
+  metrix/e2b/results/gpu_clock.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no gpu_clock.json on the CPU"}
+  metrix/e2b/results/device_ledger.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no device_ledger.json on the CPU"}
+  metrix/e2b/gpu_trial/gpu_clock.json: {"label": "SMOKE — NOT A RESULT", "note": "smoke: no GPU clock"}
+
+== st23_coarse_jump: A2j. TEST data files in any commit of the clone (all refs, every path ever added)
+  paths ever committed: 22 ; named test_qa.jsonl/general_test.jsonl/d2_test.jsonl: []
+  paths with st10 / test_evaluation / test_details in any commit: []
+
+== st23_coarse_jump: D2. the COARSE_JUMP -> ST23 points one by one
+  一致: 1a F-stage1-202: a0 4/15 < T 2/5 (coarse-check zone)
+  一致: 1b F-stage1-202: only one check, the coarse check at step 6, scoring both batches with values and Scores
+  一致: 1c F-stage1-202: coarse Acq1 at 6 = 5/6 >= 4/5
+  一致: 1d F-stage1-202: stop outcome COARSE_JUMP, status NOT_REACHED, reason COARSE_JUMP, stop step 6, steps run 6, s* none
+  一致: 1e F-stage1-202: the end check is that coarse check (kind coarse, composed_of [coarse], step 6, both values)
+  一致: 1f F-stage1-202: checkpoint saved at step 6 (end F-stage1-202@6)
+  一致: 1g F-stage1-202: full DEV evaluation at step 6 recorded (qa 16 rows, d1 8 windows, d2 2 items, summary)
+  一致: 2a ST23 with trigger F-stage1-202 / seed 202 / stage F-stage1 / COARSE_JUMP
+  一致: 2b ST23 fires in segment 2: experiment record segments [('1', ''), ('2', 'stop ST23'), ('8', 'stop ST23')]
+  一致: 2c NOT_RUN = the remaining F seed (303), Z 202 / 303 and every run of segments 3-7 (21 runs)
+  一致: 2d every NOT_RUN names the trigger run F-stage1-202, reason COARSE_JUMP, stop ST23
+  一致: 2e Z-101 ran before the trigger (order: seed 101 stage 1, Z 101, seed 202 stage 1)
+  一致: 3 TEST list empty (test_checkpoints []) and the same record names the stop code (early_stop.stop ST23; message 'ST23 -> NOT_REACHED: F stage 1 seed 202: NOT_REACHED (COARSE')
+  一致: 4 final status NOT_REACHED (selection freeze final / final_status; experiment record Status, stop status)
+  一致: 5 steps 10-12 NOT_PRODUCED (listed: ['step 10', 'step 11', 'step 12'])
+  一致: 6 no TEST files (no path named test_qa.jsonl/general_test.jsonl/d2_test.jsonl, no ST10 / TEST result in any commit)
+
+== st23_coarse_jump: A2i. K (scored-token count of the candidates) per fact over every evaluation of a split
+  DEV capital natural: K values [3] (facts evaluated in the smoke reduction)
+  DEV capital random: K values [6] (facts evaluated in the smoke reduction)
+
+-- st23_coarse_jump summary by group:
+  -- drill st23_coarse_jump: per group (compared / mismatches / missing)
+    [G clone] 8 / 0 / 0
+    [A1 presence] 54 / 0 / 0
+    [A2a GPU trial] 304 / 0 / 0
+    [A2b step1] 34 / 0 / 0
+    [A2b preflight] 21 / 0 / 4
+    [A2c N DEV] 119 / 0 / 0
+    [A2c RAG DEV] 70 / 0 / 0
+    [A2c RAG retrieval (protocol 8)] 20 / 0 / 0
+    [run F-stage1-101] 299 / 0 / 0
+    [run F-stage1-202] 144 / 0 / 0
+    [run Z-101] 38 / 0 / 0
+    [A2e selection: runs] 11 / 0 / 0
+    [A2e selection: statuses, NOT_RUN, early stop] 195 / 0 / 0
+    [A2e selection: ST25 forgetting] 1 / 0 / 0
+    [A2e selection: TEST list (protocol 9)] 0 / 0 / 0
+    [A2e selection: equality E2, E3] 6 / 0 / 0
+    [A2e selection: rag, draws] 10 / 0 / 0
+    [A2f dev_values] 216 / 0 / 0
+    [A2h experiment records] 10 / 0 / 0
+    [A2j no TEST data files] 2 / 0 / 0
+    [D2 points] 16 / 0 / 0
+    [A2i K consistency] 16 / 0 / 0
+  -- drill st23_coarse_jump: compared 1594, mismatches 0, missing 4
+  NOT_PRODUCED 8 ; NOT_RUN 21
+    NOT_RUN A-seq-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN A-seq-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN A-seq-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN A-stage1-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN A-stage1-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN A-stage1-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-cons-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-cons-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-cons-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep1-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep1-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep1-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep4-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep4-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-rep4-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-seq-101 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-seq-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-seq-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN F-stage1-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN Z-202 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+    NOT_RUN Z-303 (stop ST23; trigger F-stage1-202 COARSE_JUMP, seed 202, stage F-stage1)
+  NOTE experiment_record_steps1-9_20261207T135336Z.json: Experiment ID 'METRIX-E2-steps1-9-20261207T135336Z' and texts such as 'E2 protocol 11.2' keep the METRIX-E2 name (ruling 5 g: experiment name E2 -> E2B); text only, no value
+-- st23_coarse_jump: result FAIL (expected PASS_EARLY_STOP); compared 1594, mismatches 0, missing 4, NOT_PRODUCED 8, NOT_RUN 21; clone HEAD 97f61ee1eeeeaad447160dc367b56b800a860749
+  written: metrix/e2b/audit/da_e2b_impl_r1_drill_st23_coarse_jump.json
+======================================================================================================================
+D1 / D2 RESULT
+======================================================================================================================
+  normal             FAIL (expected PASS): 不一致
+  st23_coarse_jump   FAIL (expected PASS_EARLY_STOP): 不一致
+  repository HEAD / staged tree as expected: True
+RESULT D1+D2: BLOCK
+exit=0
