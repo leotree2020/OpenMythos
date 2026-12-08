@@ -14,8 +14,16 @@ The three checks of OWNER_MESSAGE.md part C item 4:
 - with no extra item, train_stage_sb3 equals metrix_e2b.train.train_stage step by step (state_sha256 after every
   step, ce, loss, gradient norm; F stage 1, F-seq stage 2) and with A's plain-text KL only it equals E2B's arm-A step
   (also kl); the same with the checks and the stop.
-And: the KL pooling of M-KL equals train.anchor_kl over one batch of the 8 items; the gradient of each recipe (two
-phases) equals the gradient of its loss in one graph; the plan; the time rules and run_all's NOT_RUN / CUT handling;
+The three checks of the revision (the second Owner message of OWNER_MESSAGE.md, part A item 2):
+- (1) M-KL without its QA items equals E2B's arm-A step step by step (the test above, kept);
+- (2) KL_ans comes from one position of each QA item, the position the D2 scoring function reads: answer_kl reads
+  answer_position only (made-up logits; the gradient is zero elsewhere); with the smoke model, M-KL's QA input is the
+  D2 scoring context and the letter log-probabilities at answer_position equal evaluate.score_d2's scores; in the
+  training step, every item's kl_ans equals the KL at the last position of its D2 context (written independently);
+- (3) the gradient of each recipe (two phases) equals the gradient of its loss written in one graph, within the bound
+  of 4a1969c (1e-4 of the largest reference gradient of each tensor); M-KL's model is moved away from N's copy first,
+  so that KL_text, KL_ans and their gradients are not zero (at step 1 theta = N's copy and every KL is 0).
+And: the plan; the time rules and run_all's NOT_RUN / CUT handling;
 the steps, step times and switch kept by a run stopped in the middle (keep_progress);
 the simulated-clock scenarios; the analysis against the E2B records (with SB3_DATA: the stop-evaluation summary
 of the A100 path, applied to the recorded units of each E2B baseline, equals the summary E2B recorded).
@@ -258,39 +266,33 @@ def test_plan_matches_the_frozen_contract(contract):
 
 # ------------------------------------------------------------------------------------------------ losses
 
-def _rand(n, lens, V=37, seed=0):
-    g = torch.Generator().manual_seed(seed)
-    return [torch.randn(1, L, V, generator=g) for L in lens], [torch.randn(1, L, V, generator=g) for L in lens]
-
-
-def _pad(xs):
-    Lm = max(x.shape[1] for x in xs)
-    out = torch.full((len(xs), Lm, xs[0].shape[2]), 7.0)
-    mask = torch.zeros(len(xs), Lm, dtype=torch.long)
-    for i, x in enumerate(xs):
-        out[i, :x.shape[1]] = x[0]
-        mask[i, :x.shape[1]] = 1
-    return out, mask
-
-
-def test_kl_pooling_equals_anchor_kl_over_one_batch():
-    """M-KL's KL: [text KL sum + every QA item's KL sum] / [all their positions] = train.anchor_kl over one padded
-    batch of the 8 items; kl_parts over A's text batch alone = train.anchor_kl (E2B's arm A)."""
-    lens = [12, 9, 12, 5, 30, 7, 18, 11]
-    lt, lb = _rand(8, lens)
-    lt_all, m_all = _pad(lt)
-    lb_all, _ = _pad(lb)
-    ref = T.anchor_kl(lt_all, lb_all, m_all)
-    lt_t, m_t = _pad(lt[:4])
-    lb_t, _ = _pad(lb[:4])
-    s_t, c_t, _ = TR.kl_parts(lt_t, lb_t, m_t)
-    assert torch.allclose(s_t / c_t, T.anchor_kl(lt_t, lb_t, m_t), rtol=0, atol=0)
-    s_q = [TR.kl_parts(lt[i], lb[i], torch.ones(1, lens[i], dtype=torch.long))[0] for i in range(4, 8)]
-    total = int(c_t.item()) + sum(L - 1 for L in lens[4:])
-    assert total == sum(L - 1 for L in lens)
-    assert torch.allclose((s_t + sum(s_q)) / total, ref, rtol=1e-6, atol=0)
-    _, _, kl_pos = TR.kl_parts(lt[4], lb[4], torch.ones(1, 30, dtype=torch.long))
-    assert kl_pos.shape == (1, 29)                       # the last position (after the letter) predicts nothing
+def test_answer_kl_reads_one_position():
+    """(revision, test (2), made-up logits) KL_ans of one QA item is KL(p_base || p_theta) at answer_position (the
+    last position of the D2 context, context_len - 1) and at no other position: new logits at every other position
+    leave it bitwise unchanged, a change at that position changes it, its gradient is zero at every other position;
+    it is train.anchor_kl (A's KL) over a window holding that one position."""
+    g = torch.Generator().manual_seed(3)
+    L, V = 17, 41
+    item = {"ids": list(range(100, 100 + L)) + [5], "context_len": L, "letter_id": 5}
+    TR.check_qa_item(item)
+    assert TR.answer_input(item) == item["ids"][:L] and TR.answer_position(item) == L - 1
+    lt = torch.randn(1, L, V, generator=g, requires_grad=True)
+    lb = torch.randn(1, L, V, generator=g)
+    k = TR.answer_kl(lt, lb, item)
+    pb, pt = torch.log_softmax(lb[0, L - 1], -1), torch.log_softmax(lt[0, L - 1].detach(), -1)
+    assert torch.allclose(k.detach(), (pb.exp() * (pb - pt)).sum(), rtol=1e-6, atol=0) and k.item() > 0
+    one = T.anchor_kl(lt.detach()[:, L - 1:].repeat(1, 2, 1), lb[:, L - 1:].repeat(1, 2, 1),
+                      torch.ones(1, 2, dtype=torch.long))
+    assert torch.allclose(one, k.detach(), rtol=1e-6, atol=0)
+    lt2, lb2 = lt.detach().clone(), lb.clone()
+    lt2[0, :L - 1] = 5 * torch.randn(L - 1, V, generator=g)
+    lb2[0, :L - 1] = 5 * torch.randn(L - 1, V, generator=g)
+    assert torch.equal(TR.answer_kl(lt2, lb2, item), k.detach())
+    lt3 = lt.detach().clone()
+    lt3[0, L - 1] += torch.randn(V, generator=g)
+    assert not torch.equal(TR.answer_kl(lt3, lb, item), k.detach())
+    k.backward()
+    assert lt.grad[0, :L - 1].abs().max().item() == 0.0 and lt.grad[0, L - 1].abs().max().item() > 0.0
 
 
 def test_sequence_ce_and_letter_ce():
@@ -324,15 +326,24 @@ def smoke(fz, contract, tok):
     b_rows = {k: D.batch_rows(rows["train_F.jsonl"], v) for k, v in batches.items()}
     seqs = T.encode_batches(tok, b_rows, tr.endoftext_id)
     return {"rows": rows, "batches": batches, "cfg": cfg, "seqs": seqs, "qa": {"seqs": qa["seqs"], "order": qa["order"]},
-            "anchors": [r["ids"] for r in rows["anchor_text.jsonl"]], "n": len(seqs["batch1"])}
+            "qa_items": qa["items"], "anchors": [r["ids"] for r in rows["anchor_text.jsonl"]], "n": len(seqs["batch1"])}
 
 
 MODE = M.smoke_mode(1000)
+MOVE_SCALE = 0.01                               # the noise that moves theta away from N's copy (tests of KL only)
 
 
-def _model(sm, method):
+def _model(sm, method, moved=False):
+    """The smoke model and, for configuration A, N's frozen copy of it; `moved`: theta then moved away from N's copy
+    by seeded noise (MOVE_SCALE x N(0, 1) on every parameter), the same every call."""
     m = MD.smoke_model(sm["cfg"], "cpu")
-    return m, (T.make_base_copy(m) if method == "A" else None)
+    base = T.make_base_copy(m) if method == "A" else None
+    if moved:
+        g = torch.Generator().manual_seed(7)
+        with torch.no_grad():
+            for p in m.parameters():
+                p.add_(MOVE_SCALE * torch.randn(p.shape, generator=g, dtype=p.dtype))
+    return m, base
 
 
 def _e2b(contract, sm, spec, a0=None, on_event=None, checks=False):
@@ -394,11 +405,13 @@ def test_empty_extras_equal_e2b_with_checks_and_stop(contract, smoke, stage, rec
         assert [e[key] for e in log_e] == [e[key] for e in log_s], key
 
 
-def _reference_grads(contract, sm, spec, recipe):
+def _reference_grads(contract, sm, spec, recipe, moved=False):
     """The recipe's loss of step 1 written out directly in ONE graph (independent of train_stage_sb3): its value, the
-    KL / extra loss and the gradient of every parameter."""
+    KL terms / extra loss and the gradient of every parameter. M-KL: KL_text = A's KL over the 4 documents (positions
+    t >= 2, token mean); KL_ans = the mean over the 4 QA items of the KL at the LAST position of the item's D2 scoring
+    context (fed alone, as evaluate.score_d2 feeds it)."""
     tr, lam = contract.v1b.training, contract.anchor_lambda
-    m, base = _model(sm, recipe.config)
+    m, base = _model(sm, recipe.config, moved)
     m.train()
     streams = SS.StageStreams(spec.seed, spec.parts, contract.streams.purposes, sm["n"])
     ids, mask = T.pad_right([sm["seqs"][b][i] for b, i in streams.step(1)], tr.endoftext_id, "cpu")
@@ -410,20 +423,26 @@ def _reference_grads(contract, sm, spec, recipe):
     qs = [sm["qa"]["seqs"][j] for j in SD.qa_step(sm["qa"]["order"], 1)] if recipe.qa else []
     out = {}
     if recipe.extra == "kl":
-        def kl_sum(x_ids, x_mask):
+        def kl_rows(x_ids, x_mask):
+            """KL(p_N || p_theta) of every position that predicts a next token: [b, L - 1]."""
             with torch.no_grad(), torch.autocast(**ac):
                 lb = base(input_ids=x_ids, attention_mask=x_mask).logits
             with torch.autocast(**ac):
                 lt = m(input_ids=x_ids, attention_mask=x_mask).logits
             pb = torch.log_softmax(lb[:, :-1].float(), -1)
             pt = torch.log_softmax(lt[:, :-1].float(), -1)
-            k = (pb.exp() * (pb - pt)).sum(-1) * x_mask[:, 1:]
-            return k.sum(), int(x_mask[:, 1:].sum())
-        parts = [kl_sum(a_ids, a_mask)] + [kl_sum(torch.tensor([q["ids"]]), torch.ones(1, len(q["ids"]),
-                                                                                        dtype=torch.long)) for q in qs]
-        kl = sum(p[0] for p in parts) / sum(p[1] for p in parts)
-        loss = ce + lam * kl
-        out["kl"] = kl.item()
+            return (pb.exp() * (pb - pt)).sum(-1)
+        w = a_mask[:, 1:].float()
+        kl_text = (kl_rows(a_ids, a_mask) * w).sum() / w.sum()
+        ans = []
+        for q in qs:
+            ctx = q["ids"][:q["context_len"]]                       # the D2 scoring context
+            x = torch.tensor([ctx + [q["letter_id"]]])               # + the letter, so that its last row predicts it
+            ans.append(kl_rows(x, torch.ones_like(x))[0, -1])
+        kl_ans = sum(ans) / len(ans)
+        loss = ce + lam * (kl_text + kl_ans)
+        out.update(kl=(kl_text + kl_ans).item(), kl_text=kl_text.item(), kl_ans=kl_ans.item(),
+                   kl_ans_items=[a.item() for a in ans], context_lengths=[q["context_len"] for q in qs])
     else:
         with torch.autocast(**ac):
             lt = m(input_ids=a_ids, attention_mask=a_mask).logits
@@ -448,7 +467,14 @@ def _reference_grads(contract, sm, spec, recipe):
 @needs_inputs
 @pytest.mark.parametrize("name", ["M-KL", "R-TQ", "R-T"])
 def test_recipe_gradient_equals_its_loss_in_one_graph(contract, smoke, monkeypatch, name):
+    """(revision, tests (2) and (3)) One step of train_stage_sb3 (two phases) against the recipe's loss written in one
+    graph (_reference_grads): the gradient of every parameter tensor within 1e-4 of its largest reference gradient
+    (the bound of 4a1969c), ce, loss and the KL terms / extra loss. M-KL starts from a model moved away from N's copy
+    (_model moved=True), so that KL_text, KL_ans and their gradients are not zero; its kl_ans of every QA item equals
+    the KL at the last position of the item's D2 context in the reference (one position per item, the one that
+    predicts the letter), the logged position is that one and the tokens fed are the context's."""
     recipe = TR.RECIPES[name]
+    moved = recipe.extra == "kl"
     spec = dataclasses.replace(T.stage_spec(contract, TR.stage_key(recipe, 1), TR.SEED), steps=1)
     got = {}
     orig = torch.nn.utils.clip_grad_norm_
@@ -458,14 +484,14 @@ def test_recipe_gradient_equals_its_loss_in_one_graph(contract, smoke, monkeypat
         got["grads"] = [p.grad.detach().clone() for p in params]
         return orig(params, *a, **k)
     monkeypatch.setattr(torch.nn.utils, "clip_grad_norm_", grab)
-    m, base = _model(smoke, recipe.config)
+    m, base = _model(smoke, recipe.config, moved)
     names = [n for n, p in m.named_parameters() if p.requires_grad]
     res = TR.train_stage_sb3(m, smoke["seqs"], spec, contract, MODE, "cpu", None, lambda e: {}, recipe,
                              docs=smoke["anchors"], qa=smoke["qa"] if recipe.qa else None, base=base, checks=False,
                              streams_n=smoke["n"])
     monkeypatch.undo()
     entry = res["log"][0]
-    ref = _reference_grads(contract, smoke, spec, recipe)
+    ref = _reference_grads(contract, smoke, spec, recipe, moved)
     assert len(got["grads"]) == len(names) == len(ref["grads"])
     worst = 0.0
     for n, g in zip(names, got["grads"]):
@@ -477,13 +503,59 @@ def test_recipe_gradient_equals_its_loss_in_one_graph(contract, smoke, monkeypat
     assert entry["ce"] == pytest.approx(ref["ce"], rel=1e-6)
     assert entry["loss"] == pytest.approx(ref["loss"], rel=1e-5)
     if recipe.extra == "kl":
-        assert entry["kl"] == pytest.approx(ref["kl"], rel=1e-5)
-        assert len(entry["qa"]) == 4 and entry["kl_positions"] == entry["kl_text_positions"] + sum(
-            L - 1 for L in entry["qa_lengths"])
+        print("%s: kl_text %.6g (reference %.6g), kl_ans %.6g (reference %.6g), per item %s (reference %s)" % (
+            name, entry["kl_text"], ref["kl_text"], entry["kl_ans"], ref["kl_ans"],
+            ["%.6g" % v["kl_ans"] for v in entry["qa"]], ["%.6g" % v for v in ref["kl_ans_items"]]))
+        assert ref["kl_text"] > 0 and min(ref["kl_ans_items"]) > 0          # theta moved: neither term is zero
+        assert entry["kl_text"] == pytest.approx(ref["kl_text"], rel=1e-5)
+        assert entry["kl_ans"] == pytest.approx(ref["kl_ans"], rel=1e-4)
+        assert entry["kl"] == pytest.approx(entry["kl_text"] + entry["kl_ans"], rel=1e-12)
+        assert entry["kl"] == pytest.approx(ref["kl"], rel=1e-4)
+        assert [v["kl_ans"] for v in entry["qa"]] == pytest.approx(ref["kl_ans_items"], rel=1e-4)
+        assert [v["position"] for v in entry["qa"]] == [L - 1 for L in ref["context_lengths"]]
+        assert entry["qa_lengths"] == ref["context_lengths"] and len(entry["qa"]) == 4
+        assert "kl_positions" not in entry
     else:
         assert entry["extra_loss"] == pytest.approx(ref["extra_loss"], rel=1e-5)
         assert entry["extra_items"] == (8 if recipe.qa else 4) and len(entry["text_ce"]) == 4
     assert entry.get("qa_items", []) == (SD.qa_step(smoke["qa"]["order"], 1) if recipe.qa else [])
+
+
+@needs_inputs
+def test_kl_ans_position_is_the_d2_scoring_position(contract, smoke, tok):
+    """(revision, test (2), the smoke model) For every smoke QA item: M-KL's QA input (answer_input) is the D2 scoring
+    context of its prompt (evaluate.d2_context) and answer_position is the position evaluate.score_d2 reads: the four
+    letter log-probabilities of the model's float32 logits at that position equal score_d2's scores of the item (one
+    position earlier they do not). With theta moved away from N's copy, answer_kl is the KL of that one position and
+    not the mean over the context's positions."""
+    from metrix_e2b import evaluate as E
+    ev = contract.v1b.evaluation
+    items, seqs = smoke["qa_items"], smoke["qa"]["seqs"]
+    assert len(items) == len(seqs) >= 4
+    m, base = _model(smoke, "A", moved=True)
+    m.eval()
+    rows = E.score_d2(m, tok, [dict(it, item="qa-%d" % i) for i, it in enumerate(items)], ev, "cpu")
+    letters = torch.tensor(list(ev.d2_letter_ids))
+    worst = 0.0
+    for it, sq, row in zip(items, seqs, rows):
+        x = TR.answer_input(sq)
+        pos = TR.answer_position(sq)
+        assert x == E.d2_context(tok, it["prompt"], ev) and pos == len(x) - 1 == row["context_ids"] - 1
+        with torch.no_grad():
+            lt = m(input_ids=torch.tensor([x])).logits              # float32, no autocast, as score_d2
+            lb = base(input_ids=torch.tensor([x])).logits
+        want = torch.tensor(row["scores"], dtype=torch.float64)
+        at = torch.log_softmax(lt[0, pos].float(), -1)[letters].double()
+        before = torch.log_softmax(lt[0, pos - 1].float(), -1)[letters].double()
+        worst = max(worst, (at - want).abs().max().item())
+        assert torch.allclose(at, want, rtol=0, atol=1e-5)
+        assert not torch.allclose(before, want, rtol=0, atol=1e-3)
+        k = TR.answer_kl(lt, lb, sq)
+        every = [TR.answer_kl(lt, lb, {"context_len": t + 1}) for t in range(len(x))]     # KL at each position t
+        assert torch.equal(k, every[pos]) and k.item() > 0
+        mean_all = sum(every) / len(every)
+        assert abs(mean_all.item() - k.item()) > 1e-3 * k.item()
+    print("largest |letter log-probability at answer_position - score_d2| = %.3e over %d items" % (worst, len(items)))
 
 
 @needs_inputs
@@ -810,7 +882,8 @@ def test_analysis_retention_flags_and_summary():
              "stop_step": 60, "steps_run": 60, "switch_step": 48, "stop_value": F(4, 5), "start": {"a0": F(11, 48)},
              "step_seconds": {"n": 60, "mean": 0.7, "max": 0.9}, "gpu_seconds": 600.0, "end": "REACHED",
              "evaluation": _fake_eval(F(4, 5), F(1, 80), F(380, 700)), "seconds": {"evaluation": 113.0},
-             "memory": {"evaluation": {"max_memory_reserved": 53_000_000_000, "max_memory_allocated": 1}}},
+             "memory": {"evaluation": {"max_memory_reserved": 53_000_000_000, "max_memory_allocated": 1}},
+             "log": [{"step": q, "kl_text": 0.01 * q, "kl_ans": 0.001 * q, "kl": 0.011 * q} for q in range(1, 61)]},
             {"run": "R-TQ-s1", "recipe": "R-TQ", "number": 1, "status": TR.DONE, "outcome": T.COARSE_JUMP,
              "s_star": None, "stop_step": 12, "steps_run": 12, "switch_step": None, "stop_value": F(5, 6),
              "start": {"a0": F(11, 48)}, "gpu_seconds": 100.0, "end": "COARSE_JUMP",
@@ -830,6 +903,12 @@ def test_analysis_retention_flags_and_summary():
     md = AN.summary_md(res, an, None)
     assert md.startswith(SD.SANDBOX_LABEL) and "| R-T-s1 | CUT |" in md and "R-TQ-s1" in md.split("## R-TQ 的 D2")[1]
     assert "| N | metrix/e2b/results/n_dev_record.json |" in md and "53.0" in md
+    k = an["rows"][0]["kl_last10"]                    # M-KL: the means over steps 51-60 (the 10 steps up to the stop)
+    assert k["steps"] == [51, 60] and k["n"] == 10
+    assert k["kl_text"] == pytest.approx(0.555) and k["kl_ans"] == pytest.approx(0.0555)
+    row = [ln for ln in md.splitlines() if ln.startswith("| 1 | M-KL-s1 |")]
+    assert len(row) == 1 and row[0].endswith("| 0.555 / 0.0555（第 51–60 步） |")
+    assert all(r["kl_last10"] is None for r in an["rows"][1:])
     smoke_n = {"smoke_values": {"acq1": F(1, 5), "acq2": F(1, 5), "acc_unread": F(1, 4), "acc_d2": F(1, 6),
                                 "acc_c": 0.5}, "state_sha256": "ab"}
     an2 = AN.analyze(dict(res, n=smoke_n))

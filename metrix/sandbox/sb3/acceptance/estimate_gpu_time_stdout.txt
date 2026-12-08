@@ -1,5 +1,5 @@
 SANDBOX：不是证据
-Tue Dec  8 10:54:16 UTC 2026
+Tue Dec  8 13:19:34 UTC 2026
 SANDBOX：不是证据
 SB3 GPU time and memory estimate (OWNER_MESSAGE.md part C item 2)
 实测 constants (seconds):
@@ -13,60 +13,62 @@ SB3 GPU time and memory estimate (OWNER_MESSAGE.md part C item 2)
   check_fine   n 339 mean    7.812 max   10.221 min    7.660  实测: checks event_seconds (check_kind fine) of metrix/e2b/results/runs/{F-stage1,A-stage1,F-seq,A-seq}-{101,202,303}.json
   check_other  n  12 mean    7.743 max    8.044 min    7.619  实测: checks event_seconds (check_kind other) of metrix/e2b/results/runs/{F-stage1,A-stage1,F-seq,A-seq}-{101,202,303}.json
   evaluation   n  12 mean  112.595 max  113.043 min  112.023  实测: timing.evaluation of metrix/e2b/results/runs/{F-stage1,A-stage1,F-seq,A-seq}-{101,202,303}.json
-推算 step model: unit = (t_A - t_F) / (4 x 512 tokens) = 7.278e-05 s per token per forward unit (A's text part: N's pass 1 + theta's pass 1 + backward 2); M-KL = t_A + sum over its 4 QA items of (4 units x tokens + 0.02 s); R-TQ = t_F + text (3 units x 512 tokens + 0.01 s) + sum over its 4 QA items of (3 units x tokens + 0.02 s); R-T = t_F + text; t_A, t_F = the 实测 means; the N state_sha256 check 20 s (推算)
+推算 step model: unit = (t_A - t_F) / (4 x 512 tokens) = 7.278e-05 s per token per forward unit (A's text part: N's pass 1 + theta's pass 1 + backward 2); R-TQ = t_F + text (3 units x 512 tokens + 0.01 s) + sum over its 4 QA items of (3 units x tokens + 0.02 s); R-T = t_F + text; t_A, t_F = the 实测 means; the N state_sha256 check 20 s (推算)
+推算 M-KL (revised: KL_text = A's KL over the 4 documents; KL_ans = the KL at ONE position of each QA item, its input the D2 context alone): KL_POSITION = 24 passes x 151936 x 4 bytes / 1.5e+12 B/s = 9.72e-06 s per KL position (memory-traffic 推算, not measured); unit_pass = (4 x 512 x unit - 508 x KL_POSITION) / (4 x 512) = 7.037e-05 s; M-KL = t_A + sum over its 4 QA items of (4 x unit_pass x (tokens - 1) + 1 x KL_POSITION + 0.02 s)
 QA items: 284 (source sha256 2b19bde1ed8ca6b482fb283abc90e8e0d9d228947029c0b91795d64b28b3bc3f); QA tokens per step over steps 1-160 (exact): mean 508.0, max 1145 (step 10), min 284; longest item 553 tokens
-  推算 t_step M-KL  mean 0.693 s, max 0.878 s (steps 1-160)
+  KL positions of an M-KL step: 508 (text) + 4 (one per QA item) = 512; before the revision 508 + the QA tokens - 4: mean 1012.0, max 1649 (steps 1-160, exact)
+  推算 t_step M-KL  mean 0.687 s, max 0.866 s (steps 1-160)
   推算 t_step R-TQ  mean 0.628 s, max 0.767 s (steps 1-160)
   推算 t_step R-T   mean 0.437 s, max 0.437 s (steps 1-160)
 planning costs of the simulated-clock smoke: {"check_coarse": 17.0, "check_fine": 8.5, "check_other": 8.5, "evaluation": 120.0, "load": 8.0, "restore": 1.0, "snapshot": 28.0, "step_M-KL": 0.8, "step_R-T": 0.5, "step_R-TQ": 0.7, "verify_n": 20.0}
 
 EXPECTED (推算: (switch, s*) of the E2B seed-101 baseline of the same configuration and stage):
   run        base   sw   s* |  load+   steps  coarse    fine  other   eval   snap | minutes
-  M-KL-s1       A   18   52 |   27.6    36.0    46.5   265.6    7.7  112.6   27.4 |    8.73
+  M-KL-s1       A   18   52 |   27.6    35.7    46.5   265.6    7.7  112.6   27.4 |    8.72
   R-TQ-s1       F   30   65 |    4.8    40.7    77.5   273.4    7.7  112.6   27.4 |    9.07
   R-T-s1        F   30   65 |    4.8    28.4    77.5   273.4    7.7  112.6   27.4 |    8.86
-  M-KL-s2       A   24   43 |    8.4    30.0    62.0   148.4    7.7  112.6    0.0 |    6.15
+  M-KL-s2       A   24   43 |    8.4    29.7    62.0   148.4    7.7  112.6    0.0 |    6.15
   R-TQ-s2       F   30   49 |    5.6    30.8    77.5   148.4    7.7  112.6    0.0 |    6.38
   R-T-s2        F   30   49 |    5.6    21.4    77.5   148.4    7.7  112.6    0.0 |    6.22
   all six runs: 45.4 min (推算; without the 55 / 60-minute rules)
     M-KL-s1  DONE       0.0 ->   8.7 min  (run alone 8.7 min)
     R-TQ-s1  DONE       8.7 ->  17.8 min  (run alone 9.1 min)
     R-T-s1   DONE      17.8 ->  26.7 min  (run alone 8.9 min)
-    M-KL-s2  DONE      26.7 ->  32.8 min  (run alone 6.2 min)
+    M-KL-s2  DONE      26.7 ->  32.8 min  (run alone 6.1 min)
     R-TQ-s2  DONE      32.8 ->  39.2 min  (run alone 6.4 min)
     R-T-s2   DONE      39.2 ->  45.4 min  (run alone 6.2 min)
   runs not finished: none
 
 SLOW (推算: (switch, s*) the baseline's x 1.5, rounded up (switch to a coarse step)):
   run        base   sw   s* |  load+   steps  coarse    fine  other   eval   snap | minutes
-  M-KL-s1       A   30   78 |   27.6    53.6    77.5   375.0    7.7  112.6   27.4 |   11.36
+  M-KL-s1       A   30   78 |   27.6    53.1    77.5   375.0    7.7  112.6   27.4 |   11.35
   R-TQ-s1       F   48   98 |    4.8    61.6   123.9   390.6    7.7  112.6   27.4 |   12.14
   R-T-s1        F   48   98 |    4.8    42.9   123.9   390.6    7.7  112.6   27.4 |   11.83
-  M-KL-s2       A   36   65 |    8.4    44.8    93.0   226.6    7.7  112.6    0.0 |    8.22
+  M-KL-s2       A   36   65 |    8.4    44.4    93.0   226.6    7.7  112.6    0.0 |    8.21
   R-TQ-s2       F   48   74 |    5.6    46.3   123.9   203.1    7.7  112.6    0.0 |    8.32
   R-T-s2        F   48   74 |    5.6    32.4   123.9   203.1    7.7  112.6    0.0 |    8.09
-  all six runs: 60.0 min (推算; without the 55 / 60-minute rules)
-    M-KL-s1  DONE       0.0 ->  11.4 min  (run alone 11.4 min)
-    R-TQ-s1  DONE      11.4 ->  23.5 min  (run alone 12.1 min)
+  all six runs: 59.9 min (推算; without the 55 / 60-minute rules)
+    M-KL-s1  DONE       0.0 ->  11.3 min  (run alone 11.3 min)
+    R-TQ-s1  DONE      11.3 ->  23.5 min  (run alone 12.1 min)
     R-T-s1   DONE      23.5 ->  35.3 min  (run alone 11.8 min)
-    M-KL-s2  DONE      35.3 ->  43.6 min  (run alone 8.2 min)
-    R-TQ-s2  DONE      43.6 ->  51.9 min  (run alone 8.3 min)
+    M-KL-s2  DONE      35.3 ->  43.5 min  (run alone 8.2 min)
+    R-TQ-s2  DONE      43.5 ->  51.9 min  (run alone 8.3 min)
     R-T-s2   CUT (x 1.5)  51.9 ->  58.1 min  (run alone 8.1 min)
   runs not finished: R-T-s2
 
 LATEST (推算: (switch, s*) the baseline's switch, s* = S_max (the longest run that still stops)):
   run        base   sw   s* |  load+   steps  coarse    fine  other   eval   snap | minutes
-  M-KL-s1       A   18  160 |   27.6   110.8    46.5  1109.3    7.7  112.6   27.4 |   24.03
+  M-KL-s1       A   18  160 |   27.6   109.9    46.5  1109.3    7.7  112.6   27.4 |   24.02
   R-TQ-s1       F   30  160 |    4.8   100.5    77.5  1015.6    7.7  112.6   27.4 |   22.43
   R-T-s1        F   30  160 |    4.8    70.0    77.5  1015.6    7.7  112.6   27.4 |   21.93
-  M-KL-s2       A   24  120 |    8.4    83.0    62.0   750.0    7.7  112.6    0.0 |   17.06
+  M-KL-s2       A   24  120 |    8.4    82.3    62.0   750.0    7.7  112.6    0.0 |   17.05
   R-TQ-s2       F   30  120 |    5.6    75.3    77.5   703.1    7.7  112.6    0.0 |   16.36
   R-T-s2        F   30  120 |    5.6    52.5    77.5   703.1    7.7  112.6    0.0 |   15.98
   all six runs: 117.8 min (推算; without the 55 / 60-minute rules)
     M-KL-s1  DONE       0.0 ->  24.0 min  (run alone 24.0 min)
     R-TQ-s1  DONE      24.0 ->  46.5 min  (run alone 22.4 min)
     R-T-s1   CUT       46.5 ->  60.0 min  (run alone 21.9 min)
-    M-KL-s2  NOT_RUN  —  (run alone 17.1 min)
+    M-KL-s2  NOT_RUN  —  (run alone 17.0 min)
     R-TQ-s2  NOT_RUN  —  (run alone 16.4 min)
     R-T-s2   NOT_RUN  —  (run alone 16.0 min)
   runs not finished: R-T-s1, M-KL-s2, R-TQ-s2, R-T-s2
@@ -75,9 +77,9 @@ memory (GB; device total 85.1 GB, the 0.80 line 68.1 GB):
   实测 A training step: allocated 46.30, reserved 47.74; F training step: allocated 34.54, reserved 35.53
   实测 full DEV evaluation: A allocated 48.54, reserved 53.84; F allocated 41.66, reserved 46.52 (metrix/e2b/gpu_trial/trial_record.json parts memory (CUDA peaks reset before each part))
   推算 fixed tensors: weights 6.88, gradients 6.88, AdamW state 13.76, N's copy (M-KL) 6.88, one bf16 cast of the weights per autocast region with gradients 3.44
-  推算 (meta-device count, bf16..fp32 bounds) kept for backward by theta's pass: facts 8x24 0.87..1.41; text 4x128 2.46..3.96 (+ KL / CE 0.62); one QA item 1x553 3.30..5.14 (+ KL 0.67)
+  推算 (meta-device count, bf16..fp32 bounds) kept for backward by theta's pass: facts 8x24 0.87..1.41; text 4x128 2.46..3.96 (+ KL / CE 0.62); one QA item 1x553 (R-TQ) 3.30..5.14; one D2 context 1x552 (M-KL) 3.29..5.13 (+ KL of its last position 0.0012)
   M-KL phase 1 (facts + A's text KL, one graph) is A's step: 实测 A step reserved 47.74
-  M-KL phase 2, the longest QA item alone (553 tokens): weights + gradients + AdamW + N's copy + one cast + its activations + KL kept + transient = 43.2..45.0 allocated (推算) < A's 实测 step allocated 46.30
+  M-KL phase 2, the longest D2 context alone (552 tokens; the KL of one position): weights + gradients + AdamW + N's copy + one cast + its activations + KL kept + the two bf16 logits 0.34 = 41.5..43.3 allocated (推算) < A's 实测 step allocated 46.30
   M-KL full DEV evaluation: the same live tensors as A's: 实测 A reserved 53.84
   R-TQ / R-T phase 1 (facts + text CE; previous gradients still held in the forward pass, as E2B): weights + AdamW + previous gradients + 2 casts + facts + text activations + CE kept + transient = 39.0..41.0 allocated (推算; F's opt-step peak 实测 34.54)
   R-TQ phase 2, the longest QA item alone: weights + gradients + AdamW + one cast + 3.3..5.1 = 34.3..36.1 allocated (推算)
@@ -85,4 +87,4 @@ memory (GB; device total 85.1 GB, the 0.80 line 68.1 GB):
   => largest expected reserved: M-KL's evaluation 53.8 GB (实测 for A, the same tensors), below the 0.80 line 68.1 GB
 host memory (推算): three stage-1 snapshots can coexist in CPU memory (M-KL-s1 is kept until M-KL-s2 starts): 3 x 6.9 GB = 20.6 GB of free RAM needed, plus the data and the process
 exit=0
-Tue Dec  8 10:54:23 UTC 2026
+Tue Dec  8 13:19:48 UTC 2026

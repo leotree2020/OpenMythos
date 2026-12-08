@@ -2,48 +2,68 @@ SANDBOX：不是证据
 
 # SB3 · CPU 上的验收输出（acceptance/）
 
-运行环境：Claude Code 远程云容器（主机名 `vm`），仅 CPU（4 核，内存 15 GB），无 GPU；Python 3.13.18，venv 与 `metrix/e1-v1b/requirements.lock` 完全一致（torch 2.11.0+cu130、transformers 5.22.2；`pip freeze` 与锁定文件的 57 个版本逐一比对无差异；`pip check` 无问题），另装 pyflakes 3.4.0 只用于静态检查。没有下载或加载任何模型权重（只有 `config.json`，供随机初始化的冒烟小模型）；没有生成、下载或读取任何 TEST 文件。
+本目录的输出是 **脚本修订之后**（`OWNER_MESSAGE.md` 的第二条消息「SB3 的脚本修订」，Owner 2026-12-08 批准）在最终文件上重跑的结果；修订前（提交 4a1969c）的输出与命令在 git 历史中。
 
-命令原文见 `acceptance_commands.sh.txt`（从仓库根目录运行；`$S` 是本会话的临时目录）。每个文件的第一行是复制进仓库时加的标签，其余为命令的原始输出。strace 原始日志留在临时目录，未入库（prepare 的约 1.3 MB）。
+运行环境：Claude Code 远程云容器（主机名 `vm`；新开的容器，不是 4a1969c 所用的那一个），仅 CPU（4 核，内存 15 GB），无 GPU；Python 3.13.18，venv 按 `metrix/e1-v1b/requirements.lock` 重新安装（torch 2.11.0+cu130、transformers 5.22.2；`pip freeze` 与锁定文件的 57 个版本逐一比对无差异；`pip check`：No broken requirements found），另装 pyflakes 3.4.0 只用于静态检查。没有下载或加载任何模型权重（只有 `config.json`，供随机初始化的冒烟小模型）；没有生成、下载或读取任何 TEST 文件。
+
+命令原文见 `acceptance_commands.sh.txt`（从仓库根目录运行；`$S` 是本会话的临时目录）。每个文件的第一行是复制进仓库时加的标签，其余为命令的原始输出。strace 原始日志留在临时目录，未入库。
+
+## 修订的内容（第二条消息 A 部分）
+
+- **M-KL 的损失**（第 1 项）：事实损失 + λ ×（KL_text + KL_ans），λ = A 的冻结值 1.0。KL_text = E2B 的 `train.anchor_kl` 在 4 段普通文本上（位置 t ≥ 2 的 token 平均），即 A 的写法本身；KL_ans = 4 个问答提示各自只在预测答案字母的那一个位置上的 KL(p_N ‖ p_θ)，对 4 项取平均。实现：`sb3_train.answer_input`（问答项的输入只是 D2 的打分上下文 chat(p) + 'The answer is'，不含字母）、`answer_position`（这个上下文的最后一个位置 = `evaluate.next_token_logprobs` 读取字母分布的位置）、`answer_kl`（只在该位置计算 A 的 KL 公式）。M-KL 的第 1 阶段反向传播就是 A 的损失（事实损失 + λ × KL_text），第 2 阶段对每个问答项加 λ × KL_ans_i / 4。原先的 `kl_parts`（把文本与问答提示的全部位置合在一起按 token 平均）已删除。
+- **记录**（第 3 项）：M-KL 每步记录 `kl_text`、`kl_ans`、`kl`（= 两者之和）与每个问答项的 `kl_ans` 与 `position`；`sb3_summary.md` 运行表新增最后一列，M-KL 的两行给出两者在停止处前 10 步（含停止的那一步，不足 10 步取全部）的平均与步的范围（`sb3_analysis.kl_last`）。
+- **未改**（第 4 项）：R-TQ、R-T 的计算、`sb3_data.py`、`run_sb3.py`、`check_trace.py`。
+
+## 文件与结论
 
 | 文件 | 内容 | 结论 |
 |---|---|---|
-| `fetch_stdout.txt` | `sb3_data.py fetch`：只下载非 TEST 输入（E2B 的输入去掉 MMLU test parquet，加 MMLU dev parquet），逐个核对冻结的 sha256；MMLU dev parquet 核对 SB3 固定的 sha256（文件已在本地，这一次未重新下载） | `RESULT: PASS`；`qa_source sha256 2b19bde1… = SB3 fixed value`；`not downloaded: d2_test_source` |
+| `fetch_stdout.txt` | `sb3_data.py fetch`（新容器上第一次下载）：只下载非 TEST 输入，逐个核对冻结的 sha256；MMLU dev parquet 核对 SB3 固定的 sha256 | `RESULT: PASS`；`qa_source sha256 2b19bde1… = SB3 fixed value`；`not downloaded: d2_test_source` |
 | `fetch_config_stdout.txt` | E2B 的 `metrix_e2b.models fetch-config`：只取 `config.json`（冻结 revision） | `RESULT: PASS` |
-| `prepare_stdout.txt` | `sb3_data.py prepare`（新目录，在 strace 下运行）：按 E2B 规则生成 7 个非 TEST 文件与 3 个辅助文件，核对 E2B 冻结参考哈希与 E2B 第 1 步记录的哈希（含两批的 sha256）；问答项 | `RESULT: PASS`，全部相等；问答项 284 条（285 行，排除 1 条与 V1 D2 DEV 提示相同者；与 E2B D2 DEV 相同者 0 条），条目规范化 sha256 `5c8a3787…`；用时 13 秒 |
-| `check_trace_prepare_stdout.txt` | `check_trace.py`：prepare 打开过的输入文件、数据文件、仓库文件；任何被 TEST 守卫拒绝的路径（成功或失败的打开都算） | `RESULT: PASS`：输入只有 4 个 Qwen 分词器文件、parcae 分词器、anchor parquet、MMLU validation parquet、MMLU dev parquet；`metrix/e2b/results/` 只打开 `step1_record.json`；TEST 路径：none |
-| `estimate_gpu_time_stdout.txt` | `estimate_gpu_time.py --meta`：每个运行的 A100 时间（常数为实测，出处逐项打印；配方附加项的减速、情形、合计为推算）、显存推算、主机内存推算 | 预期 45.4 分钟，6 个全部跑完；慢情形 R-T-s2 CUT；最晚情形 R-T-s1 CUT、阶段 2 全部 NOT_RUN；最大显存预计为 M-KL 的评测 53.8 GB（A 的实测），低于 0.80 线 68.1 GB |
+| `prepare_stdout.txt` | `sb3_data.py prepare`（新目录，在 strace 下运行）：7 个非 TEST 文件与 3 个辅助文件，核对 E2B 冻结参考哈希与 E2B 第 1 步记录的哈希；问答项 | `RESULT: PASS`，全部相等；问答项 284 条，规范化 sha256 `5c8a3787…`（与 4a1969c 相同）；用时 19 秒 |
+| `check_trace_prepare_stdout.txt` | `check_trace.py`：prepare 打开过的文件；被 TEST 守卫拒绝的路径 | `RESULT: PASS`；`metrix/e2b/results/` 只打开 `step1_record.json`；TEST 路径：none |
+| `estimate_gpu_time_stdout.txt` | `estimate_gpu_time.py --meta`（按修订重算） | 见下节 |
 | `pyflakes_stdout.txt` | `pyflakes metrix/sandbox/sb3/*.py` | 无输出，`exit=0` |
-| `test_stdout.txt` | `pytest -v test_sb3.py`（`SB3_INPUTS`、`SB3_DATA` 均设置，40 项全部运行，没有跳过） | 40 passed |
-| `check_trace_smoke_stdout.txt` | 冒烟（6 个运行）的 strace 检查 | `RESULT: PASS`：`--inputs` 下只打开 Qwen 分词器的 4 个文件、`qwen_model/config.json` 与它的下载记录 `qwen_model/.cache/huggingface/download/config.json.metadata`（E2B 的 `models.check_model_dir` 读它核对冻结的 revision）；`metrix/e2b/results/` 只打开 `runs/{F,A}-{stage1,seq}-101.json`（四个基准）；TEST 路径：none |
-| `check_trace_sim_hard_stdout.txt`、`check_trace_sim_soft_stdout.txt` | 模拟时钟冒烟（hard / soft）的 strace 检查 | 两份都是 `RESULT: PASS`，打开的输入与结果文件同上；TEST 路径：none |
+| `test_stdout.txt` | `pytest -v test_sb3.py`（`SB3_INPUTS`、`SB3_DATA` 均设置，没有跳过） | **41 passed**（修订前 40：删去 1 项、新增 2 项，见下） |
+| `check_trace_smoke_stdout.txt`、`check_trace_sim_hard_stdout.txt`、`check_trace_sim_soft_stdout.txt` | 三种冒烟的 strace 检查 | 见「冒烟」一节 |
 
-## 任务要求的三项测试断言（OWNER_MESSAGE.md C 部分第 4 项）
+## 估算（重算；推算）
 
-- **不打开任何 TEST 文件**：`test_sources_name_no_test`（SB3 源码中 TEST 文件名只出现在 `sb3_data.py` 的守卫名单块与 `NOT_USED_INPUT` 一行；`evaluate_model` 只以 `parts=P.EVAL_PARTS` 调用）；`test_guard_refuses_the_test_files_of_this_checkout`（本仓库中实际存在的 `metrix/e2b/results/test_evaluation_result.json`、`test_evaluation_marker.json`、`test_details/` 与 `metrix/e2b/audit/`，打开或列目录一律 PermissionError）；`test_guard_lets_the_sb3_files_through`；`test_fetch_downloads_no_test_file`；另有四份 strace 检查（上表）。Python 守卫看不到原生代码（pyarrow、Rust 分词器、git）的打开，strace 检查覆盖这些。
-- **问答项与 D2 DEV 提示不重合**：`test_qa_items_exclude_d2_dev_prompts`（构造的行）、`test_smoke_qa_items_do_not_overlap_d2_dev`（冒烟数据）、`test_real_qa_items_do_not_overlap_d2_dev`（真实的 284 条与 E2B D2 DEV 700 条、V1 D2 DEV 800 条提示交集为空）。
-- **附加项为空时与 `train_stage` 相同**：`test_empty_extras_equal_e2b_train_stage`（F-stage1、F-seq 阶段 2 无附加项；A-stage1、A-seq 阶段 2 只有 A 的纯文本 KL；8 步，每步之后的 state_sha256 与 rows、lr、ce、loss、grad_norm（A 另加 kl）逐项相等）与 `test_empty_extras_equal_e2b_with_checks_and_stop`（带检查与停止：转逐步、s*、检查序列、stop 事件相同）。
+修订后 M-KL 每步的 KL 位置：文本 508 + 每个问答项 1 = 512 个；修订前为 508 + 问答提示的全部位置（步 1–160 平均 1012 个，最多 1649 个）。问答项的输入少 1 个 token（不含字母）。没有把一个 KL 位置的耗时与模型的前向 / 反向分开实测过，所以按显存带宽推算：一个位置的 float32 KL（词表 151936，前向约 10 次、反向约 14 次读写整条词表向量）24 × 151936 × 4 字节 ÷ 1.5 TB/s ≈ 9.7 微秒；A 的文本部分（实测 t_A − t_F）扣去它的 508 个 KL 位置后，按 token 计每个前向单位 7.037e-5 秒（修订前不分开为 7.278e-5 秒）。M-KL 每步预计由平均 0.693 秒变为 0.687 秒（推算），各情形的合计几乎不变：
 
-其他：`test_recipe_gradient_equals_its_loss_in_one_graph`（三个配方的两阶段反向传播得到的梯度等于把配方的损失直接写在一张图里的梯度：最大差 / 最大梯度 M-KL 1.4e-7、R-TQ 1.1e-7、R-T 0；loss、kl / extra_loss 相等）；`test_kl_pooling_equals_anchor_kl_over_one_batch`；`test_damage_reference_reproduces_the_e2b_baselines`（A100 路径的停止处评测摘要：E2B DEV 数据 + N 记录中的单元 + `pipeline.eval_summary`，用于四个基准的记录单元，与 E2B 记录的摘要完全相同）；时间规则、看门狗、`run_all` 的 NOT_RUN / CUT、模拟时钟两种情形的设计、分析与摘要。
+| 情形 | 合计 | 预计跑不完的运行 |
+|---|---|---|
+| 预期 EXPECTED | 45.4 分钟（修订前 45.4） | 无 |
+| 慢 SLOW | 59.9 分钟（修订前 60.0） | R-T-s2 CUT（× 1.5 规则：停止处的评测约在 58.1 分钟开始，不开始） |
+| 最晚 LATEST | 117.8 分钟（修订前 117.8） | R-T-s1 CUT；M-KL-s2、R-TQ-s2、R-T-s2 NOT_RUN |
+
+显存：M-KL 第 2 阶段改为最长的 D2 上下文（552 token）单独前向、只在 1 个位置计 KL，推算 41.5–43.3 GB allocated（修订前 43.2–45.0），低于 A 的实测训练步；最大的仍是 M-KL 的完整 DEV 评测 53.8 GB（A 的实测），低于 0.80 线 68.1 GB。
+
+## 修订要求的三项测试（第二条消息 A 部分第 2 项）
+
+- **(1) M-KL 去掉问答项时仍与 E2B 的 A 步逐步相同**：`test_empty_extras_equal_e2b_train_stage[A-stage1-recipe2]`、`[A-seq.stage2-recipe3]`（8 步，每步之后的 state_sha256 与 rows、lr、ce、loss、grad_norm、kl 逐项相等）与 `test_empty_extras_equal_e2b_with_checks_and_stop[A-stage1-recipe1]`，原样保留，通过。
+- **(2) KL_ans 只来自每个问答项的一个位置，且是 D2 打分函数读取字母分布的位置**：
+  - `test_answer_kl_reads_one_position`（新增，构造的 logits）：`answer_kl` 等于 `context_len − 1` 处的 KL，也等于 `train.anchor_kl` 在只含该位置的窗口上的值；其他位置的 logits 全部换掉，结果逐位相同；该位置一变结果就变；梯度在其他位置全为 0。
+  - `test_kl_ans_position_is_the_d2_scoring_position`（新增，冒烟小模型，θ 先偏离 N）：9 个冒烟问答项的每一个，`answer_input` 等于 `evaluate.d2_context(prompt)`；在 `answer_position` 处 float32 logits 的四个字母对数概率与 `evaluate.score_d2` 的打分**完全相同**（最大差 0.000e+00），前一个位置则不同；`answer_kl` 与逐位置 KL 在该位置的值逐位相同，且不等于全部位置的平均。
+  - `test_recipe_gradient_equals_its_loss_in_one_graph[M-KL]`：训练步记录的每个问答项的 `kl_ans` 等于参照实现在「上下文 + 字母」序列中预测字母那一行的 KL（逐项：0.00826371、0.00832667、0.00824557、0.00836927，两边相同）；记录的 `position` 是上下文长度 − 1，`qa_lengths` 是上下文长度。
+- **(3) 两阶段反向传播与单图梯度的相对差仍在原有界限内**（界限 1e-4，未改）：M-KL 1.123e-07、R-TQ 1.080e-07、R-T 0（每个参数张量的最大差 ÷ 该张量参照梯度的最大绝对值，取最大）。**测试的一处修改**：原测试在第 1 步比较，此时 θ 等于 N 的副本，所有 KL 及其梯度都为 0，M-KL 的比较实际上只检查了事实损失；现在 M-KL 的模型先以固定种子的噪声（0.01 × N(0, 1)）偏离 N 的副本，再与参照比较，KL_text = 0.0109、KL_ans = 0.0083，都不为 0。为确认这一比较能发现 KL_ans 梯度的错误，在临时副本中把第 2 阶段的 KL_ans 权重减半，该测试失败（相对差 1.489e-01）；随即恢复原文件（逐字节比对相同），这次临时修改不在任何提交中。
+
+删去的测试：`test_kl_pooling_equals_anchor_kl_over_one_batch`（检验的是被 Review Gate 否定的「全部位置合在一起平均」）及其两个辅助函数。`test_analysis_retention_flags_and_summary` 增加了 M-KL 停止处前 10 步均值（第 51–60 步）与摘要表最后一列的断言。
+
+原有的「不打开任何 TEST 文件」「问答项与 D2 DEV 提示不重合」等测试未改，全部通过。
 
 ## 冒烟（`../smoke/`、`../smoke_timelimit/`）
 
-冒烟用随机初始化的同构小模型（只有 `config.json`，没有权重）、合成数据（每批 20 条 learned fact）、9 条构造的问答项（10 行中 1 条的提示与构造的 D2 DEV 提示相同，被排除）。检查值按设计给出（实测值另记为 `*_measured`），以走通每一种停止路径；数值不是结果。三个冒烟同时运行（各 1 个 CPU 线程），各在 strace 下。
+冒烟用随机初始化的同构小模型（只有 `config.json`）、合成数据（每批 20 条 learned fact）、9 条构造的问答项。检查值按设计给出（实测值另记为 `*_measured`），以走通每一种停止路径；数值不是结果。三个冒烟同时运行（各 1 个 CPU 线程），各在 strace 下；测试与它们同时开始。
 
-| 冒烟 | 设计 | 结果 |
+| 冒烟 | 设计 | 结果（与 4a1969c 相同的设计与停止路径） |
 |---|---|---|
-| `smoke/`（普通计时） | M-KL-s1 粗检 12 转逐步、s* 20；R-TQ-s1 粗检 12 已 ≥ 0.80（COARSE_JUMP）；R-T-s1 粗检 6 转逐步、s* 11；阶段 2 的起点 a₀ 取阶段 1 停止处的检查值：M-KL-s2 s* 24、R-TQ-s2 s* 13、R-T-s2 a₀ 0.25 ≥ 0.20 从第 1 步逐步、s* 6 | 6 个全部 DONE，与设计相同；每个停止处做了完整 DEV 评测（E2B 的 `evaluate_model`，`parts=P.EVAL_PARTS`）；阶段 1 停止处存内存快照，阶段 2 恢复后核对 state_sha256 与快照相同；与基准并排的表、保持量、R-TQ 的 D2 一节均已写出；`exit=0`，`test_guard_refused` 为空；CPU 用时 726 秒 |
-| `smoke_timelimit/hard/`（模拟时钟：每个操作按 `estimate_gpu_time.SIM_COSTS` 推进） | 估算的最晚情形（每个 s* = S_max） | M-KL-s1 DONE（s* 160，时钟 1570 秒）；R-TQ-s1 DONE（s* 160，3037 秒）；R-T-s1 CUT：第 81 步之后的逐步检查按 × 1.5 规则不开始（3595.5 + 12.8 > 3600 秒），记录保留已训练的 81 步、转逐步 30、每步秒数与已做的检查；M-KL-s2、R-TQ-s2、R-T-s2 NOT_RUN；`exit=0` |
-| `smoke_timelimit/soft/`（同上） | M-KL-s1、R-TQ-s1 到 S_max，R-T-s1 转逐步 12、s* 30 | 3 个 DONE，R-T-s1 在时钟 3403 秒（56.7 分钟）结束；55 分钟规则：不再开始 M-KL-s2，阶段 2 三个运行 NOT_RUN；`exit=0` |
+| `smoke/`（普通计时） | M-KL-s1 粗检 12 转逐步、s* 20；R-TQ-s1 粗检 12 已 ≥ 0.80（COARSE_JUMP）；R-T-s1 粗检 6 转逐步、s* 11；M-KL-s2 s* 24、R-TQ-s2 s* 13、R-T-s2 a₀ 0.25 ≥ 0.20 从第 1 步逐步、s* 6 | 6 个全部 DONE，与设计相同；每个停止处做了完整 DEV 评测，阶段 1 存内存快照、阶段 2 恢复后核对 state_sha256；运行表最后一列：M-KL-s1 KL_text / KL_ans = 8.645e-06 / 1.846e-05（第 11–20 步）、M-KL-s2 6.863e-05 / 0.0001001（第 15–24 步）（随机小模型，数值不是结果）；每个 M-KL 步的每个问答项记录的 `position` = 上下文长度 − 1（51，上下文 52 token）；`exit=0`，`test_guard_refused` 为空；CPU 用时 676 秒；strace 检查 `RESULT: PASS`（`--inputs` 下只打开 Qwen 分词器的文件、`qwen_model/config.json` 与它的下载记录；`metrix/e2b/results/` 只打开四个基准 `runs/{F,A}-{stage1,seq}-101.json`；TEST 路径：none） |
+| `smoke_timelimit/hard/`（模拟时钟：每个操作按 `estimate_gpu_time.SIM_COSTS` 推进） | 估算的最晚情形（每个 s* = S_max） | M-KL-s1 DONE（s* 160，时钟 1570 秒）；R-TQ-s1 DONE（s* 160，3037 秒）；R-T-s1 CUT：第 81 步之后的逐步检查按 × 1.5 规则不开始（3595.5 + 12.8 > 3600 秒），记录保留已训练的 81 步、转逐步 30 与每步秒数；M-KL-s2、R-TQ-s2、R-T-s2 NOT_RUN；`exit=0`；strace 检查 `RESULT: PASS`，TEST 路径：none |
+| `smoke_timelimit/soft/`（同上） | M-KL-s1、R-TQ-s1 到 S_max，R-T-s1 转逐步 12、s* 30 | 3 个 DONE，R-T-s1 在时钟 3403 秒（56.7 分钟）结束；55 分钟规则：不再开始 M-KL-s2，阶段 2 三个运行 NOT_RUN；`exit=0`；strace 检查 `RESULT: PASS`，TEST 路径：none |
 
-三个结果文件的 `code_sha256` 与提交的 7 个 SB3 脚本逐一相同；`code_commit` 是 f6881b0（运行时脚本尚未提交，`code_status_sb3` 列出了未跟踪的文件）。A100 上的运行会记录包含这些脚本的提交。
+三个结果文件的 `code_commit` 是 df4ad18（运行时修订后的脚本尚未提交，`code_status_sb3` 列出了改动的文件）；`code_sha256` 与本次提交的 SB3 脚本逐一相同。A100 上的运行会记录包含这些脚本的提交。
 
-## 重跑与修正的经过（如实记录）
+## 其他
 
-- 冒烟共跑了三次，每次从头运行并覆盖输出：第一次在加入「基准摘要复现」测试时停下（约 6 分钟）；第二次（10:03–10:46 UTC）完整跑完：普通冒烟 6 个 DONE，hard / soft 与设计相同，三份 strace 检查 PASS；但 hard 冒烟显示 **CUT 的运行记成 0 步、没有每步秒数和转逐步步**（它实际训练了 81 步）。OWNER_MESSAGE.md C 部分第 3 项要求每个运行的步数与每步秒数，所以修正：`sb3_train.keep_progress`（CUT / MEMORY_STOP / ERROR 时保留已训练的步数（含硬停前刚做完的一步）、日志中各步的秒数、转逐步步，以及已停住而评测未做时的 outcome 与 s*），并加了测试 `test_a_stopped_run_keeps_its_steps_switch_and_step_times`（停在第 9 步之前 / 之后 / s* 的评测被拒三种情形）。第三次（10:49 UTC 起）用最终文件跑，保留的就是这一次的输出。
-- `check_trace.py` 在第二次冒烟进行中改过一次（10:15 UTC）：prepare 的第一次检查因 E2B 的 `check_model_dir` 读 `config.json` 的下载记录（`.cache/huggingface/download/config.json.metadata`）而 FAIL；改为允许输入文件的下载记录后重跑，PASS（上表）。`run_sb3.py` 不导入 `check_trace.py`。
-- 测试、pyflakes、估算在最终文件上重跑，保留的是重跑的输出（时间见各文件首行；估算与之前的输出除时间两行外相同）。命令与每次重跑的原因见 `acceptance_commands.sh.txt`。
-
-## 范围外的写入（偏离，未修复）
-
-09:44:33 UTC 我的一条临时命令（没有设 `PYTHONDONTWRITEBYTECODE=1`）导入了 E2B 的模块，在 `metrix/e2b/src/metrix_e2b/__pycache__/` 下写了 4 个字节码缓存文件（`__init__`、`errors`、`frozen`、`frozen_e2` 的 `.cpython-313.pyc`）。它们被 `.gitignore` 忽略，不进入提交；没有任何受跟踪的文件被改动（`git status` 只列出 `metrix/sandbox/sb3/` 下的文件）。之后的命令都设了 `PYTHONDONTWRITEBYTECODE=1`，strace 记录中只有读取这 4 个文件。按 `metrix/CLAUDE.md` 第 7 节，删除需要指令，所以没有删除。
+- 4a1969c 的 README 记录的「范围外的写入」（`metrix/e2b/src/metrix_e2b/__pycache__/` 下 4 个 .pyc）在之前的容器中；本容器是新的克隆，全部命令都设了 `PYTHONDONTWRITEBYTECODE=1`，仓库中没有任何 `__pycache__`（`find` 为空），`git status --ignored` 只列出 `metrix/sandbox/sb3/` 下的文件。Review Gate 裁决：那 4 个 .pyc 不处理。

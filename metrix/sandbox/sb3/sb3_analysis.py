@@ -12,7 +12,9 @@ E2B formal records of seed 101 (read only):
   evaluation.summary); N's DEV values (metrix/e2b/results/n_dev_record.json summary);
 - stage-2 retention of batch 1 = Acq1 at the stage-1 stop - Acq1 at the stage-2 stop (both from the full DEV
   evaluations; the baselines the same from their records);
-- R-TQ: a D2 accuracy above N's (D2 damage < 0) is flagged on its own (训练同类题会抬高 D2，不能读作「没有损伤」).
+- R-TQ: a D2 accuracy above N's (D2 damage < 0) is flagged on its own (训练同类题会抬高 D2，不能读作「没有损伤」);
+- M-KL (the second Owner message of OWNER_MESSAGE.md, part A item 3): the means of KL_text and KL_ans over the 10
+  steps up to the stop (the last 10 steps of the run's log, the stop step included; all of them when fewer).
 Nothing here reads a TEST file (the files read are the ones above; sb3_data's TEST guard refuses the rest).
 """
 import json
@@ -29,6 +31,7 @@ BASELINE_NAMES = {"F": "F（E2B 正式，种子 101）", "A": "A（E2B 正式，
 VALUE_KEYS = ("acq1", "acq2", "acc_unread", "D1-all", "D1-diff", "D1-same", "D2", "d2c", "acc_d2")
 D1_MAIN = ("D1-all", "D1-diff", "D1-same")
 RTQ_FLAG = "R-TQ 的 D2 高于 N（D2 损伤 < 0）：在同类题上训练会抬高 D2，不能读作「没有损伤」"
+KL_LAST = 10                                # M-KL: the steps up to the stop whose KL_text / KL_ans are averaged
 
 
 def frac(x):
@@ -95,6 +98,16 @@ def peak_reserved(run):
     return max((v["max_memory_reserved"] for v in (run.get("memory") or {}).values()), default=None)
 
 
+def kl_last(run, n=KL_LAST):
+    """M-KL: the means of the logged kl_text and kl_ans over the last n steps of the log (the steps up to the stop,
+    the stop step included); None for a run without such steps (another recipe, not run, 0 steps)."""
+    tail = [e for e in run.get("log") or [] if "kl_ans" in e][-n:]
+    if not tail:
+        return None
+    return {"steps": [tail[0]["step"], tail[-1]["step"]], "n": len(tail),
+            "kl_text": statistics.mean(e["kl_text"] for e in tail), "kl_ans": statistics.mean(e["kl_ans"] for e in tail)}
+
+
 def run_row(run):
     ev = run.get("evaluation")
     return {"run": run["run"], "recipe": run.get("recipe"), "number": run.get("number"), "status": run.get("status"),
@@ -102,7 +115,7 @@ def run_row(run):
             "steps": run.get("steps_run"), "switch_step": run.get("switch_step"),
             "stop_value": frac(run.get("stop_value")), "a0": frac((run.get("start") or {}).get("a0")),
             "step_seconds": run.get("step_seconds"), "memory_peak_reserved": peak_reserved(run),
-            "gpu_seconds": run.get("gpu_seconds"), "end": run.get("end"),
+            "gpu_seconds": run.get("gpu_seconds"), "end": run.get("end"), "kl_last10": kl_last(run),
             "values": None if not ev else values_of(ev["summary"])}
 
 
@@ -167,6 +180,10 @@ def gb(x):
     return "—" if x is None else "%.1f" % (x / 1e9)
 
 
+def kl_cell(k):
+    return "—" if not k else "%.4g / %.4g（第 %d–%d 步）" % (k["kl_text"], k["kl_ans"], k["steps"][0], k["steps"][1])
+
+
 def summary_md(res, an, smoke_note=None):
     L = [SD.SANDBOX_LABEL, ""]
     if smoke_note:
@@ -182,16 +199,20 @@ def summary_md(res, an, smoke_note=None):
           "- 全部为 DEV、单种子（101）。停止规则为 E2B 冻结规则（粗检每 6 步；阶段 1 Acq1 ≥ 0.40、阶段 2 Acq2 ≥ 0.20 "
           "后逐步；第一次 ≥ 0.80 即停；S_max 160 / 120）。损伤均相对 N（%s）。" % an["n"]["source"], ""]
     L += ["## 运行", "",
-          "| # | 运行 | 状态 | 结果 | 起点 a₀ | 转逐步 | s* | 步数 | 停止值 | 每步秒（均值 / 最大） | 显存峰值 reserved GB | GPU 秒 |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "| # | 运行 | 状态 | 结果 | 起点 a₀ | 转逐步 | s* | 步数 | 停止值 | 每步秒（均值 / 最大） | 显存峰值 reserved GB | GPU 秒 "
+          "| M-KL：KL_text / KL_ans（停止处前 10 步均值） |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(an["rows"], 1):
         ss = r.get("step_seconds") or {}
-        L.append("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+        L.append("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
             i, r["run"], r["status"], r["outcome"] or "—", fq(r["a0"]),
             "—" if r["switch_step"] is None else r["switch_step"], "—" if r["s_star"] is None else r["s_star"],
             "—" if r["steps"] is None else r["steps"], fq(r["stop_value"]),
             "—" if not ss.get("n") else "%.3f / %.3f" % (ss["mean"], ss["max"]), gb(r["memory_peak_reserved"]),
-            "—" if r["gpu_seconds"] is None else "%.0f" % r["gpu_seconds"]))
+            "—" if r["gpu_seconds"] is None else "%.0f" % r["gpu_seconds"], kl_cell(r["kl_last10"])))
+    L += ["", "M-KL 的损失 = 事实损失 + λ ×（KL_text + KL_ans）：KL_text 为 4 段普通文本上 A 的 KL（位置 t ≥ 2 的 token "
+          "平均），KL_ans 为 4 个问答提示各自在预测答案字母的那个位置上的 KL 的平均；最后一列为两者在停止处前 %d 步"
+          "（含停止的那一步；不足 %d 步取全部）的平均，括号内为步的范围。" % (KL_LAST, KL_LAST)]
     L += [""] + ["- %s：%s" % (r["run"], r["end"]) for r in an["rows"] if r.get("end")]
     head = "| 模型 | 来源 | s*（步数） | 停止值 | Acq1 | Acq2 | unread | D1-all | D1-diff | D1-same | D2 损伤 | D2c | acc_d2 |"
     sep = "|---|---|---|---|---|---|---|---|---|---|---|---|---|"

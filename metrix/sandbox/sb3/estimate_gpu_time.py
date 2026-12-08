@@ -16,8 +16,12 @@ first run; + restore for stage 2) + steps x t_step(recipe, step) + (switch / 6) 
 checks + 1 other-batch scoring (REACHED) + the full DEV evaluation + the snapshot (stage 1). t_step is the measured
 E2B step (F or A) plus the extras: the plain-text part of A measured as t_A - t_F (N's no-grad pass + theta's pass +
 backward over 4 x 128 tokens = 4 units of forward cost; 推算: cost proportional to tokens, backward = 2 forward units);
-R-* text: theta's pass + backward = 3 units; each QA item processed alone: M-KL 4 units, R-TQ 3 units over its tokens,
-plus a fixed per-item overhead (推算). Scenarios of (switch, s*) (推算, from the E2B seed-101 records): EXPECTED (the
+R-* text: theta's pass + backward = 3 units; each QA item processed alone: R-TQ 3 units over its tokens, plus a fixed
+per-item overhead (推算). M-KL (revised loss, the second Owner message of OWNER_MESSAGE.md): its QA input is the D2
+context alone (the item's tokens - 1) and its KL is taken at ONE position per item instead of at every position, so
+the unit is split (推算): A's text part = 4 x 512 token-units of the passes (unit_pass) + 508 KL positions x KL_POSITION
+seconds (the float32 KL of one position over the 151936-token vocabulary with its backward, 推算 from memory traffic,
+below); an M-KL QA item = 4 x unit_pass x its context tokens + 1 x KL_POSITION + the per-item overhead. Scenarios of (switch, s*) (推算, from the E2B seed-101 records): EXPECTED (the
 baselines' values), SLOW (x 1.5), LATEST (s* = S_max; the longest run that still stops). Then the runs in order with
 the 55 / 60-minute rules: a run that would start at >= 55 min is NOT_RUN; a run that would end after 60 min, or whose
 evaluation or snapshot at the end would be refused by the x 1.5 rule (start + 1.5 x its time > 60 min), is CUT and every
@@ -46,6 +50,13 @@ SEEDS = (101, 202, 303)
 TEXT_TOKENS = 4 * 128                       # A's 4 anchor documents of a step (511 of 512 documents have 128 tokens)
 ITEM_OVERHEAD = 0.02                        # 推算: seconds per QA item processed alone (launches, a weight cast)
 REGION_OVERHEAD = 0.01                      # 推算: R-*: the extra autocast region (a second bf16 cast of the weights)
+TEXT_KL_POSITIONS = 4 * 127                 # A's KL positions of a step (t >= 2 of 4 documents of 128 tokens)
+VOCAB = 151936                              # Qwen3-1.7B (config.json vocab_size)
+KL_PASSES = 24                              # 推算: float32 vectors of the vocabulary read or written by one position's KL
+                                            # (two casts, two log_softmax, exp, difference, product, sum: ~10 forward;
+                                            # ~14 for their backward)
+HBM_BYTES_PER_SECOND = 1.5e12               # 推算: effective A100 80GB memory bandwidth for these element-wise kernels
+KL_POSITION = KL_PASSES * VOCAB * 4 / HBM_BYTES_PER_SECOND   # 推算: seconds of the KL of one position (~9.7e-6)
 VERIFY_N = 20.0                             # 推算: state_sha256 of the loaded model (6.9 GB to the CPU and hashed)
 GB = 1e9
 PARAMS = 1720574976                         # Qwen3-1.7B (tied embedding counted once; models.py config)
@@ -145,15 +156,23 @@ def step_lengths(lengths, order, s):
     return [lengths[order[(4 * (s - 1) + i) % n]] for i in range(4)]
 
 
+def pass_unit(unit):
+    """推算: the part of `unit` that is the model passes: A's text part (4 x 512 x unit seconds) less its 508 KL
+    positions (KL_POSITION each), per token per forward-cost unit."""
+    return (4 * TEXT_TOKENS * unit - TEXT_KL_POSITIONS * KL_POSITION) / (4 * TEXT_TOKENS)
+
+
 def step_model(m):
-    """推算: the seconds of one training step of each recipe as a function of the QA lengths of the step."""
+    """推算: the seconds of one training step of each recipe as a function of the QA lengths of the step (`lens`: the
+    token counts of the step's QA training sequences, context + letter)."""
     t_f, t_a = m["step_F"]["mean"], m["step_A"]["mean"]
     unit = (t_a - t_f) / (4 * TEXT_TOKENS)            # seconds per token per forward-cost unit
+    unit_pass = pass_unit(unit)
     text_r = 3 * TEXT_TOKENS * unit + REGION_OVERHEAD
 
     def step(recipe, lens):
-        if recipe == "M-KL":
-            return t_a + sum(4 * n * unit + ITEM_OVERHEAD for n in lens)
+        if recipe == "M-KL":                          # the context alone (n - 1 tokens), the KL at one position
+            return t_a + sum(4 * (n - 1) * unit_pass + KL_POSITION + ITEM_OVERHEAD for n in lens)
         if recipe == "R-TQ":
             return t_f + text_r + sum(3 * n * unit + ITEM_OVERHEAD for n in lens)
         return t_f + text_r
@@ -219,8 +238,9 @@ def schedule(totals):
 
 def meta_counts(inputs, shapes):
     """GB kept for the backward pass by theta's forward pass over a batch of each shape (b, L) and by the loss part
-    (KL or CE over every position), on the meta device: the pinned config.json, float32 and bfloat16 parameters (the
-    activations of the bf16 autocast run lie between the two; parameters themselves excluded)."""
+    (KL or CE over every position: "kl"; the KL of the last position only, M-KL's KL_ans: "kl_last"), on the meta
+    device: the pinned config.json, float32 and bfloat16 parameters (the activations of the bf16 autocast run lie
+    between the two; parameters themselves excluded)."""
     import torch
     from transformers import AutoConfig, AutoModelForCausalLM
     cfg = AutoConfig.from_pretrained(str(Path(inputs) / "qwen_model"), local_files_only=True)
@@ -244,7 +264,13 @@ def meta_counts(inputs, shapes):
                 a = torch.log_softmax(lt[:, :-1].float(), -1)
                 c = torch.log_softmax(lb[:, :-1].float(), -1)
                 (c.exp() * (c - a)).sum(-1)
-            out[(str(dtype).split(".")[-1], b, length)] = {"activations": act / GB, "kl": (sum(saved) - act) / GB}
+                kl_all = sum(saved) - act
+                a1 = torch.log_softmax(lt[0, -1].float(), -1)
+                c1 = torch.log_softmax(lb[0, -1].float(), -1)
+                (c1.exp() * (c1 - a1)).sum()
+                kl_last = sum(saved) - act - kl_all
+            out[(str(dtype).split(".")[-1], b, length)] = {"activations": act / GB, "kl": kl_all / GB,
+                                                           "kl_last": kl_last / GB}
     return out
 
 
@@ -266,26 +292,30 @@ def memory_lines(m, meta, max_len):
     if meta:
         def rng(b, length, part):
             return meta[("float32", b, length)][part], meta[("bfloat16", b, length)][part]
+        c_len = max_len - 1                      # M-KL: the longest D2 context (the sequence without the letter)
         lines.append("  推算 (meta-device count, bf16..fp32 bounds) kept for backward by theta's pass: facts 8x24 "
-                     "%.2f..%.2f; text 4x128 %.2f..%.2f (+ KL / CE %.2f); one QA item 1x%d %.2f..%.2f (+ KL %.2f)" % (
+                     "%.2f..%.2f; text 4x128 %.2f..%.2f (+ KL / CE %.2f); one QA item 1x%d (R-TQ) %.2f..%.2f; one "
+                     "D2 context 1x%d (M-KL) %.2f..%.2f (+ KL of its last position %.4f)" % (
                          rng(8, 24, "activations")[1], rng(8, 24, "activations")[0],
                          rng(4, 128, "activations")[1], rng(4, 128, "activations")[0], rng(4, 128, "kl")[0], max_len,
-                         rng(1, max_len, "activations")[1], rng(1, max_len, "activations")[0],
-                         rng(1, max_len, "kl")[0]))
+                         rng(1, max_len, "activations")[1], rng(1, max_len, "activations")[0], c_len,
+                         rng(1, c_len, "activations")[1], rng(1, c_len, "activations")[0],
+                         rng(1, c_len, "kl_last")[0]))
         q_lo, q_hi = rng(1, max_len, "activations")[1], rng(1, max_len, "activations")[0]
-        q_kl = rng(1, max_len, "kl")[0]
+        c_lo, c_hi = rng(1, c_len, "activations")[1], rng(1, c_len, "activations")[0]
+        c_kl = rng(1, c_len, "kl_last")[0]
+        logits = 2 * c_len * VOCAB * 2 / GB      # the bf16 logits of N's and theta's passes over the context (whole)
         t_lo, t_hi = rng(4, 128, "activations")[1], rng(4, 128, "activations")[0]
         t_ce = rng(4, 128, "kl")[0]
-        trans_q = 2 * q_kl                       # log_softmax of N's logits and the difference, transient
-        mkl2 = (4 * w + w + cast + q_lo + q_kl + trans_q, 4 * w + w + cast + q_hi + q_kl + trans_q)
+        mkl2 = (4 * w + w + cast + c_lo + c_kl + logits, 4 * w + w + cast + c_hi + c_kl + logits)
         f_lo, f_hi = rng(8, 24, "activations")[1], rng(8, 24, "activations")[0]
         r1 = (4 * w + 2 * cast + f_lo + t_lo + 2 * t_ce, 4 * w + 2 * cast + f_hi + t_hi + 2 * t_ce)
         lines += [
             "  M-KL phase 1 (facts + A's text KL, one graph) is A's step: 实测 A step reserved %.2f" % (
                 a_step["reserved"] / GB),
-            "  M-KL phase 2, the longest QA item alone (%d tokens): weights + gradients + AdamW + N's copy + one cast "
-            "+ its activations + KL kept + transient = %.1f..%.1f allocated (推算) < A's 实测 step allocated %.2f" % (
-                max_len, mkl2[0], mkl2[1], a_step["allocated"] / GB),
+            "  M-KL phase 2, the longest D2 context alone (%d tokens; the KL of one position): weights + gradients + "
+            "AdamW + N's copy + one cast + its activations + KL kept + the two bf16 logits %.2f = %.1f..%.1f allocated "
+            "(推算) < A's 实测 step allocated %.2f" % (c_len, logits, mkl2[0], mkl2[1], a_step["allocated"] / GB),
             "  M-KL full DEV evaluation: the same live tensors as A's: 实测 A reserved %.2f" % (a_eval["reserved"] / GB),
             "  R-TQ / R-T phase 1 (facts + text CE; previous gradients still held in the forward pass, as E2B): "
             "weights + AdamW + previous gradients + 2 casts + facts + text activations + CE kept + transient "
@@ -318,10 +348,15 @@ def main(argv=None):
                                                                       MEASURED, v["source"]))
     step, unit = step_model(m)
     print("推算 step model: unit = (t_A - t_F) / (4 x %d tokens) = %.3e s per token per forward unit (A's text part: "
-          "N's pass 1 + theta's pass 1 + backward 2); M-KL = t_A + sum over its 4 QA items of (4 units x tokens + "
-          "%.2f s); R-TQ = t_F + text (3 units x %d tokens + %.2f s) + sum over its 4 QA items of (3 units x tokens + "
-          "%.2f s); R-T = t_F + text; t_A, t_F = the 实测 means; the N state_sha256 check %.0f s (推算)" % (
-              TEXT_TOKENS, unit, ITEM_OVERHEAD, TEXT_TOKENS, REGION_OVERHEAD, ITEM_OVERHEAD, VERIFY_N))
+          "N's pass 1 + theta's pass 1 + backward 2); R-TQ = t_F + text (3 units x %d tokens + %.2f s) + sum over its "
+          "4 QA items of (3 units x tokens + %.2f s); R-T = t_F + text; t_A, t_F = the 实测 means; the N state_sha256 "
+          "check %.0f s (推算)" % (TEXT_TOKENS, unit, TEXT_TOKENS, REGION_OVERHEAD, ITEM_OVERHEAD, VERIFY_N))
+    print("推算 M-KL (revised: KL_text = A's KL over the 4 documents; KL_ans = the KL at ONE position of each QA item, "
+          "its input the D2 context alone): KL_POSITION = %d passes x %d x 4 bytes / %.1e B/s = %.2e s per KL position "
+          "(memory-traffic 推算, not measured); unit_pass = (4 x %d x unit - %d x KL_POSITION) / (4 x %d) = %.3e s; "
+          "M-KL = t_A + sum over its 4 QA items of (4 x unit_pass x (tokens - 1) + 1 x KL_POSITION + %.2f s)" % (
+              KL_PASSES, VOCAB, HBM_BYTES_PER_SECOND, KL_POSITION, TEXT_TOKENS, TEXT_KL_POSITIONS, TEXT_TOKENS,
+              pass_unit(unit), ITEM_OVERHEAD))
     lengths, order, info = (None, None, None)
     if a.inputs and a.data:
         lengths, order, info = qa_lengths(a.inputs, a.data)
@@ -330,6 +365,10 @@ def main(argv=None):
               "(step %d), min %d; longest item %d tokens" % (
                   len(lengths), info["source_sha256"], statistics.mean(per), max(per), per.index(max(per)) + 1,
                   min(per), max(lengths)))
+        print("  KL positions of an M-KL step: %d (text) + 4 (one per QA item) = %d; before the revision %d + the QA "
+              "tokens - 4: mean %.1f, max %d (steps 1-160, exact)" % (
+                  TEXT_KL_POSITIONS, TEXT_KL_POSITIONS + 4, TEXT_KL_POSITIONS, TEXT_KL_POSITIONS + statistics.mean(per) - 4,
+                  TEXT_KL_POSITIONS + max(per) - 4))
         for r in ("M-KL", "R-TQ", "R-T"):
             vals = [step(r, step_lengths(lengths, order, s)) for s in range(1, 161)]
             print("  推算 t_step %-5s mean %.3f s, max %.3f s (steps 1-160)" % (r, statistics.mean(vals), max(vals)))
@@ -363,7 +402,7 @@ def main(argv=None):
     meta = None
     if a.meta and a.inputs:
         max_len = max(lengths) if lengths else 553
-        meta = meta_counts(a.inputs, [(8, 24), (4, 128), (1, max_len)])
+        meta = meta_counts(a.inputs, [(8, 24), (4, 128), (1, max_len), (1, max_len - 1)])
     for line in memory_lines(m, meta, max(lengths) if lengths else 553):
         print(line)
     print("host memory (推算): three stage-1 snapshots can coexist in CPU memory (M-KL-s1 is kept until M-KL-s2 "

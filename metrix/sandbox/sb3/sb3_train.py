@@ -8,12 +8,16 @@ Recipes (part A items 1-3; RECIPES). Every recipe trains the E2B fact stream of 
 1 seed 101; A stage 1 uses the same stream); stage 2 = batch 2, stream 'stage2' of seed 101 (E2B F-seq / A-seq stage 2),
 no replay of batch 1. Per step it adds:
   M-KL  configuration A of ARM_SPACE.json (learning rate, weight decay, lambda read from the frozen contract:
-        contract_e2.load; base = N's frozen copy in both stages): loss = fact loss + lambda * KL with A's KL
-        (train.anchor_kl: [sum over the items and their positions t >= 2 of KL(p_N || p_theta)] / [sum over the items of
-        (n_x - 1)]) over 8 items: the 4 plain-text documents of A (anchor_text.jsonl, documents (4 s + i) mod 512,
-        train.anchor_docs; A's source and schedule) and 4 QA prompts (sb3_data.qa_sequences: the D2 scoring context
-        chat(p) + 'The answer is' followed by the correct letter's token, so the position that predicts the answer
-        letter is one of the KL positions).
+        contract_e2.load; base = N's frozen copy in both stages). As revised by the second Owner message of
+        OWNER_MESSAGE.md (2026-12-08, part A item 1): loss = fact loss + lambda * (KL_text + KL_ans).
+        KL_text: A's KL over the 4 plain-text documents of A (anchor_text.jsonl, documents (4 s + i) mod 512,
+        train.anchor_docs; A's source and schedule), computed by train.anchor_kl itself ([sum over the documents and
+        their positions t >= 2 of KL(p_N || p_theta)] / [sum over the documents of (n_x - 1)]).
+        KL_ans: the mean over the step's 4 QA items of KL(p_N || p_theta) at ONE position of each, the position that
+        predicts the answer letter (answer_position: the last position of the D2 scoring context chat(p) + 'The answer
+        is', evaluate.d2_context; evaluate.score_d2 reads the letter distribution there). The QA input is that context
+        alone (answer_input; sb3_data.qa_sequences without the letter's token); no other position of a QA prompt enters
+        the loss. Logged per step: kl_text, kl_ans, kl = kl_text + kl_ans, and per QA item its kl_ans and position.
   R-TQ  configuration F: loss = fact loss + EXTRA_WEIGHT (1.0) * the mean over the 8 extra items of their losses: each
         of the 4 plain-text documents (A's documents of the step) its token-mean cross entropy (positions t >= 2, as
         train.token_ce for that one sequence); each of the 4 QA items the cross entropy of the correct letter's token at
@@ -25,14 +29,17 @@ The QA items of a step: sb3_data.qa_step (positions 4 (s - 1) + i of the seeded 
 The step (train_stage_sb3): the body of metrix_e2b.train.train_stage's step loop, statement for statement, with the
 extras added. Phase 1 is one graph: the fact forward pass (its own autocast region, as E2B), then the plain-text part
 (M-KL: N's no-grad pass and theta's pass, as E2B's arm A; R-*: theta's pass), one backward pass. Phase 2 (only with QA
-items): each QA item alone, forward and backward, its share of the loss (M-KL: lambda * its KL sum / the step's
-total KL positions; R-TQ: EXTRA_WEIGHT * its CE / the number of extra items). The total loss is the sum of these
+items): each QA item alone, forward and backward, its share of the loss (M-KL: lambda * its KL at the answer position
+/ the number of QA items; R-TQ: EXTRA_WEIGHT * its CE / the number of extra items). The total loss is the sum of these
 parts, so the accumulated gradient is the gradient of the recipe's loss (up to the order of floating-point
 summation); the QA items are kept out of the phase-1 graph only for device memory (a QA prompt has up to 553 tokens;
 four of them in one graph with phase 1 would come near the 0.80 memory line, estimate_gpu_time.py). Then gradient
 clipping (1.0) over the summed gradient and the AdamW step, as E2B. With no extra item the step IS E2B's F step (one
-backward pass of the fact loss) and M-KL without QA items IS E2B's arm-A step (train.anchor_kl); test_sb3.py checks
-both against metrix_e2b.train.train_stage step by step (state_sha256 after every step, ce, loss, kl, gradient norm).
+backward pass of the fact loss) and M-KL without QA items IS E2B's arm-A step (train.anchor_kl); with QA items M-KL's
+phase 1 is that arm-A loss itself (fact loss + lambda * KL_text) and phase 2 adds lambda * KL_ans. test_sb3.py checks
+both empty cases against metrix_e2b.train.train_stage step by step (state_sha256 after every step, ce, loss, kl,
+gradient norm), that KL_ans comes from one position of each QA item, the one evaluate.score_d2 reads, and that the
+two-phase gradient of each recipe equals the gradient of its loss written in one graph.
 
 Checks and stop (E2B, frozen; contract_e2.Checks; train.CheckSchedule and train.checks_after_step): the target (Acq1 in
 stage 1, Acq2 in stage 2) is checked at the coarse steps 6, 12, ...; after the first coarse check with a >= 2/5 (stage
@@ -103,7 +110,7 @@ class Recipe:
     config: str             # "A" or "F": the ARM_SPACE.json configuration (learning rate, weight decay, lambda)
     text: int               # plain-text documents per step (A's anchor documents of the step)
     qa: int                 # QA items per step
-    extra: str              # "kl": lambda x A's KL over all extra items; "ce": EXTRA_WEIGHT x mean item CE
+    extra: str              # "kl": lambda x (KL_text + KL_ans) (module docstring); "ce": EXTRA_WEIGHT x mean item CE
 
 
 RECIPES = {"M-KL": Recipe("M-KL", "A", 4, 4, "kl"),
@@ -163,14 +170,26 @@ def check_plan(contract, runs=RUNS):
 
 # ------------------------------------------------------------------------------------------------ losses
 
-def kl_parts(logits_theta, logits_base, attention_mask):
-    """train.anchor_kl's numerator and denominator (its statements) and the per-position KL: (sum over the sequences
-    and positions t >= 2 of KL(p_base || p_theta), the number of those positions, KL per position [b, n - 1])."""
-    lt = torch.log_softmax(logits_theta[:, :-1].float(), dim=-1)
-    lb = torch.log_softmax(logits_base[:, :-1].float(), dim=-1)
-    kl_pos = (lb.exp() * (lb - lt)).sum(-1)
-    m = attention_mask[:, 1:].to(kl_pos.dtype)
-    return (kl_pos * m).sum(), m.sum(), kl_pos
+def answer_input(item):
+    """M-KL's input of a QA item: the D2 scoring context alone (evaluate.d2_context: chat(p) + 'The answer is'; the
+    item's ids without the letter's token)."""
+    return item["ids"][:item["context_len"]]
+
+
+def answer_position(item):
+    """The one position of a QA item whose next-token distribution is the answer letter's: the last position of the
+    D2 scoring context (evaluate.next_token_logprobs reads logits[i, len(context) - 1])."""
+    return item["context_len"] - 1
+
+
+def answer_kl(logits_theta, logits_base, item):
+    """KL_ans of one QA item (logits [1, L, V] over answer_input(item)): KL(p_base || p_theta) at answer_position(item)
+    only, over the full vocabulary; A's KL (train.anchor_kl: float32 log_softmax, sum of p_base (log p_base - log
+    p_theta)) written for that one position."""
+    pos = answer_position(item)
+    lt = torch.log_softmax(logits_theta[0, pos].float(), dim=-1)
+    lb = torch.log_softmax(logits_base[0, pos].float(), dim=-1)
+    return (lb.exp() * (lb - lt)).sum()
 
 
 def sequence_ce(logits, input_ids, attention_mask):
@@ -317,16 +336,12 @@ def train_stage_sb3(model, seqs, spec, contract, mode, device, a0, on_event, rec
                     lb = base(input_ids=a_ids, attention_mask=a_mask).logits
                 with torch.autocast(device_type=dev_type, dtype=torch.bfloat16):
                     lt = model(input_ids=a_ids, attention_mask=a_mask).logits
+                kl = T.anchor_kl(lt, lb, a_mask)            # E2B's arm A, unchanged (M-KL's KL_text)
+                loss = ce + lam * kl
                 if not q_items:
-                    kl = T.anchor_kl(lt, lb, a_mask)        # E2B's arm A, unchanged
-                    loss = ce + lam * kl
                     entry["kl"] = T._finite(kl.item(), "KL", spec, s)
                 else:
-                    kl_positions = int(a_mask[:, 1:].sum()) + sum(len(q["ids"]) - 1 for q in q_items)
-                    s_text, c_text, _ = kl_parts(lt, lb, a_mask)
-                    loss = ce + lam * s_text / kl_positions
-                    entry.update({"kl_positions": kl_positions, "kl_text_positions": int(c_text.item()),
-                                  "kl_text_sum": T._finite(s_text.item(), "KL (text)", spec, s)})
+                    entry["kl_text"] = T._finite(kl.item(), "KL_text", spec, s)
                     later = list(zip(q_idx, q_items))
             elif recipe.extra == "ce" and n_items:
                 if docs_s:
@@ -341,24 +356,24 @@ def train_stage_sb3(model, seqs, spec, contract, mode, device, a0, on_event, rec
             entry["loss"] = T._finite(loss.item(), "loss", spec, s)
             opt.zero_grad(set_to_none=True)
             loss.backward()
-            logits = ce = loss = lb = lt = kl = doc_ce = s_text = None
+            logits = ce = loss = lb = lt = kl = doc_ce = None
             if later:
+                q_inputs = [answer_input(q) if recipe.extra == "kl" else q["ids"] for _, q in later]
                 entry["qa_items"] = [j for j, _ in later]
-                entry["qa_lengths"] = [len(q["ids"]) for _, q in later]
+                entry["qa_lengths"] = [len(x) for x in q_inputs]          # the tokens fed (M-KL: the context)
                 res["qa_tokens"] += sum(entry["qa_lengths"])
                 qa_values = []
-                for j, q in later:
-                    q_ids, q_mask = T.pad_right([q["ids"]], tr.endoftext_id, device)
+                for (j, q), x in zip(later, q_inputs):
+                    q_ids, q_mask = T.pad_right([x], tr.endoftext_id, device)
                     if recipe.extra == "kl":
                         with torch.no_grad(), torch.autocast(device_type=dev_type, dtype=torch.bfloat16):
                             lbq = base(input_ids=q_ids, attention_mask=q_mask).logits
                         with torch.autocast(device_type=dev_type, dtype=torch.bfloat16):
                             ltq = model(input_ids=q_ids, attention_mask=q_mask).logits
-                        s_q, _, kl_pos = kl_parts(ltq, lbq, q_mask)
-                        part = lam * s_q / entry["kl_positions"]
-                        qa_values.append({"kl_sum": T._finite(s_q.item(), "KL (QA)", spec, s),
-                                          "kl_letter_position": T._finite(
-                                              kl_pos[0, q["context_len"] - 1].item(), "KL (letter)", spec, s)})
+                        k_q = answer_kl(ltq, lbq, q)
+                        part = lam * k_q / len(later)
+                        qa_values.append({"kl_ans": T._finite(k_q.item(), "KL_ans", spec, s),
+                                          "position": answer_position(q)})
                     else:
                         with torch.autocast(device_type=dev_type, dtype=torch.bfloat16):
                             ltq = model(input_ids=q_ids, attention_mask=q_mask).logits
@@ -366,11 +381,12 @@ def train_stage_sb3(model, seqs, spec, contract, mode, device, a0, on_event, rec
                         part = EXTRA_WEIGHT * c_q / entry["extra_items"]
                         qa_values.append({"letter_ce": T._finite(c_q.item(), "QA CE", spec, s)})
                     part.backward()
-                    lbq = ltq = s_q = kl_pos = c_q = part = None
+                    lbq = ltq = k_q = c_q = part = None
                 entry["qa"] = qa_values
                 if recipe.extra == "kl":
-                    total = entry["kl_text_sum"] + sum(v["kl_sum"] for v in qa_values)
-                    entry["kl"] = T._finite(total / entry["kl_positions"], "KL", spec, s)
+                    entry["kl_ans"] = T._finite(sum(v["kl_ans"] for v in qa_values) / len(qa_values), "KL_ans",
+                                                spec, s)
+                    entry["kl"] = T._finite(entry["kl_text"] + entry["kl_ans"], "KL", spec, s)
                     entry["loss"] = T._finite(entry["ce"] + lam * entry["kl"], "loss", spec, s)
                 else:
                     extra = sum(entry.get("text_ce", [])) + sum(v["letter_ce"] for v in qa_values)
