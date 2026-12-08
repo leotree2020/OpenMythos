@@ -173,3 +173,84 @@ TEST 清单(`test_checkpoints`):21 个 checkpoint(F 阶段 1 的 3 个、F-seq�
 ## (9) 最后一次推送后的提交号
 
 本报告提交之前:`dea26925fc41b868490c17be654f55df9e7a5809`(本报告的提交号见 `git log -1 -- metrix/e2b/reports/STOP_B_REPORT.md`)。
+
+## Owner 的附加条件(正式运行指令第四部分 B 的 (1)–(4))
+
+核对时间 20261208T045855Z;所有值用 `git show origin/metrix-e2:<路径>` 从远端最新提交(`793df4f1`,即本报告第一次提交之后)读出。
+
+| 项 | 条件 | 读数 | 成立 |
+|---|---|---|---|
+| (1) | F-seq 可比较 | `statuses.F-seq.comparable` = true;三个种子 REACHED | 是 |
+| (2) | F-rep4、F-rep1、F-cons、A-seq 中可比较的 ≥ 3 个 | 四个都 comparable = true,计 4 | 是 |
+| (3) | 三个种子的 Z 的 (i)(ii) 全部成立;E2、E3 全部成立 | Z-101/202/303:(i) 311 个张量不等 0;(ii) 第 6、12、18 步各 480 问,不等 0,最大差 0.0;相等性 during_run 39 项、segment8 18 项、run 记录 start.equality 36 项全部成立,problems [] | 是 |
+| (4) | 累计 GPU 秒(不含段 T)+ 协议第 13 节 TEST 段的上限估算 ≤ 41,040 秒 | 10,457.6 + 4,032.0(1.120 小时,协议第 13 节表中 TEST 一行)= 14,489.6 秒;参考:以预检实测常数计的同一 TEST 项为 4,148.3 秒,和 14,605.9 秒 | 是 |
+
+**四项全部成立**:按指令不等待,依次执行 RUNBOOK 第 3.9、3.10、3.11 节。
+
+核对的原始输出(`/root/metrix-run/work/command_output/stop_b_conditions_20261208T045855Z.txt`):
+
+```
+remote origin/metrix-e2: 793df4f1380bb60a05ff29797d03d0486f7df218
+selection_freeze_record: mode = formal ; early_stop.stop = None
+(1) F-seq comparable = True ; seeds {'101': 'REACHED', '202': 'REACHED', '303': 'REACHED'} -> True
+(2) comparable among F-rep4, F-rep1, F-cons, A-seq: {'F-rep4': True, 'F-rep1': True, 'F-cons': True, 'A-seq': True} count 4 >= 3 -> True
+   Z-101: (i) holds=True tensors=311 unequal=0; (ii) [(6, 480, 0, 0.0), (12, 480, 0, 0.0), (18, 480, 0, 0.0)]; z.holds=True; freeze status {'holds': True, 'status': 'DONE'}
+   Z-202: (i) holds=True tensors=311 unequal=0; (ii) [(6, 480, 0, 0.0), (12, 480, 0, 0.0), (18, 480, 0, 0.0)]; z.holds=True; freeze status {'holds': True, 'status': 'DONE'}
+   Z-303: (i) holds=True tensors=311 unequal=0; (ii) [(6, 480, 0, 0.0), (12, 480, 0, 0.0), (18, 480, 0, 0.0)]; z.holds=True; freeze status {'holds': True, 'status': 'DONE'}
+   equality: during_run 39 (all hold True), segment8 18 (all hold True), kinds ['E2', 'E3'], problems []
+   run records start.equality: 36 items, all hold True
+(3) Z (i)(ii) all three seeds and E2, E3 all hold -> True
+(4) cumulative GPU seconds (formal, without segment T) = 10457.6; protocol 13 TEST segment upper bound = 1.120 h = 4032.0 s; sum = 14489.6; bound 0.95*12.0*3600 = 41040.0 -> True
+    (reference only: same TEST terms with the preflight-measured constants: 4148.3 s; sum 14605.9 <= 41040.0: True)
+ALL FOUR HOLD: True
+```
+
+核对脚本(Executor 自写,只读 `git show`):
+
+```python
+import json, subprocess, sys
+from fractions import Fraction as Fr
+def show(p):
+    return json.loads(subprocess.run(['git','show','origin/metrix-e2:'+p],check=True,capture_output=True).stdout)
+head=subprocess.run(['git','rev-parse','origin/metrix-e2'],check=True,capture_output=True,text=True).stdout.strip()
+print('remote origin/metrix-e2:', head)
+s=show('metrix/e2b/results/selection_freeze_record.json')
+print('selection_freeze_record: mode =', s['mode'], '; early_stop.stop =', s['early_stop']['stop'])
+st=s['statuses']
+c1=st['F-seq']['comparable'] is True
+print('(1) F-seq comparable =', st['F-seq']['comparable'], '; seeds', {k:v['status'] for k,v in st['F-seq']['seeds'].items()}, '->', c1)
+four=['F-rep4','F-rep1','F-cons','A-seq']; comp={a:st[a]['comparable'] for a in four}
+c2=sum(v is True for v in comp.values())>=3
+print('(2) comparable among F-rep4, F-rep1, F-cons, A-seq:', comp, 'count', sum(v is True for v in comp.values()), '>= 3 ->', c2)
+zs=[]
+for sd in ('101','202','303'):
+    z=show('metrix/e2b/results/runs/Z-%s.json'%sd)['z']
+    i=z['i']['holds'] is True; ii=all(c['unequal']==0 for c in z['ii']) and len(z['ii'])==3
+    print('   Z-%s: (i) holds=%s tensors=%d unequal=%d; (ii) %s; z.holds=%s; freeze status %s' % (sd, z['i']['holds'], z['i']['tensors'], len(z['i']['unequal']), [(c['step'],c['questions'],c['unequal'],c['max_abs_diff']) for c in z['ii']], z['holds'], st['Z']['seeds'][sd]))
+    zs.append(i and ii and z['holds'] is True and st['Z']['seeds'][sd]['holds'] is True)
+eq=s['equality']; allr=eq['during_run']+eq['segment8']
+eqok=all(e['holds'] is True for e in allr) and not eq['problems']
+print('   equality: during_run %d (all hold %s), segment8 %d (all hold %s), kinds %s, problems %s' % (len(eq['during_run']), all(e['holds'] for e in eq['during_run']), len(eq['segment8']), all(e['holds'] for e in eq['segment8']), sorted({e['check'] for e in allr}), eq['problems']))
+# also every run record's start equality
+runeq=[]
+for name in s['runs']:
+    r=show(s['runs'][name]['record'])
+    for k,v in ((r.get('start') or {}).get('equality') or {}).items():
+        runeq.append(v['holds'] is True)
+print('   run records start.equality: %d items, all hold %s' % (len(runeq), all(runeq)))
+c3=all(zs) and eqok and all(runeq)
+print('(3) Z (i)(ii) all three seeds and E2, E3 all hold ->', c3)
+g=show('metrix/e2b/results/gpu_clock.json')
+assert g['open'] is None
+gpu=sum(b-a for a,b in g['segments'])
+test_upper_h=1.120; test_upper=test_upper_h*3600
+bound=0.95*12.0*3600
+c4=gpu+test_upper<=bound
+print('(4) cumulative GPU seconds (formal, without segment T) = %.1f; protocol 13 TEST segment upper bound = %.3f h = %.1f s; sum = %.1f; bound 0.95*12.0*3600 = %.1f -> %s' % (gpu, test_upper_h, test_upper, gpu+test_upper, bound, c4))
+p=show('metrix/e2b/results/preflight_record.json')['preflight']['estimate']['terms']
+alt=sum(t[4] for t in p if t[0] in ('test','rag_test'))+1*show('metrix/e2b/results/preflight_record.json')['preflight']['measured_seconds']['t_load']+21*show('metrix/e2b/results/preflight_record.json')['preflight']['measured_seconds']['t_reload']
+print('    (reference only: same TEST terms with the preflight-measured constants: %.1f s; sum %.1f <= %.1f: %s)' % (alt, gpu+alt, bound, gpu+alt<=bound))
+ok=c1 and c2 and c3 and c4
+print('ALL FOUR HOLD:', ok)
+sys.exit(0 if ok else 1)
+```
