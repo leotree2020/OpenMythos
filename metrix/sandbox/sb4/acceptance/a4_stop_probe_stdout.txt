@@ -1,0 +1,49 @@
+SANDBOX：不是证据
+# A4 stop probe, rerun 2026-12-09T04:01:38Z on the CPU container (host vm); the first run (2026-12-09 ~02:41 UTC) printed the same to the terminal only
+## checker files (pinned commit cd1487a47bbe6d08ab025cd7a522ca3da0c79a58)
+35decc06000718487f44d7deafa6d3f48a8ec0886281edf40162c0265b7d248c  pkg/instruction_following_eval/evaluation_lib.py
+60e086f5342a03ce8e18b64bbcccf86308f523c08aa826707a562150a52f3edf  pkg/instruction_following_eval/instructions.py
+ec92d72c264f6d906978613085db262356174300370a3fffe6fefd5969ce9cfc  pkg/instruction_following_eval/instructions_registry.py
+a73797261eee5bf447e279d82a2b700b1bdd3cb1193412dbab1270a85832bc6b  pkg/instruction_following_eval/instructions_util.py
+## venv
+{'absl-py': '2.5.1', 'langdetect': '1.0.9', 'nltk': '3.10.4', 'immutabledict': '4.3.1'}
+ls: cannot access '/root/nltk_data': No such file or directory
+ls: cannot access '/usr/share/nltk_data': No such file or directory
+ls: cannot access '/usr/local/share/nltk_data': No such file or directory
+ls: cannot access '/usr/lib/nltk_data': No such file or directory
+ls: cannot access '/usr/local/lib/nltk_data': No such file or directory
+## 1) without NLTK data (NLTK_DATA = an empty directory)
+keywords:existence -> [True]
+length_constraints:number_words -> [True]
+length_constraints:number_sentences -> EXCEPTION LookupError ['', '**********************************************************************', "  Resource 'punkt_tab' not found."]
+change_case:capital_word_frequency -> EXCEPTION LookupError ['', '**********************************************************************', "  Resource 'punkt_tab' not found."]
+language:response_language -> [True]
+exit=0
+connect calls: 0
+## 2) NLTK_DATA = punkt_tab from nltk/nltk_data 550b6625bcef1f2abff2ff770a5a0d272c9c6b2a (zip sha256 below)
+e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106  nltkdl/punkt_tab.zip
+keywords:existence -> [True]
+length_constraints:number_words -> [True]
+length_constraints:number_sentences -> [True]
+change_case:capital_word_frequency -> [True]
+language:response_language -> [True]
+exit=0
+connect calls: 0
+## the probe script (probe_ife.py)
+import sys, traceback
+sys.path.insert(0, sys.argv[1])
+from instruction_following_eval import evaluation_lib as EL
+cases = [
+ ("keywords:existence", {"keywords": ["river"]}, "The river runs north."),
+ ("length_constraints:number_words", {"relation": "at least", "num_words": 3}, "one two three four"),
+ ("length_constraints:number_sentences", {"relation": "less than", "num_sentences": 3}, "One sentence. Two sentences."),
+ ("change_case:capital_word_frequency", {"capital_frequency": 2, "capital_relation": "at least"}, "THIS is VERY loud."),
+ ("language:response_language", {"language": "en"}, "This is a plain English sentence about the weather today."),
+]
+for iid, kw, resp in cases:
+    inp = EL.InputExample(key=0, instruction_id_list=[iid], prompt="p", kwargs=[kw])
+    try:
+        out = EL.test_instruction_following_strict(inp, {"p": resp})
+        print(iid, "->", out.follow_instruction_list)
+    except Exception as e:
+        print(iid, "-> EXCEPTION", type(e).__name__, str(e).splitlines()[0:3])

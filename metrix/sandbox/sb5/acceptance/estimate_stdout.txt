@@ -1,0 +1,64 @@
+SANDBOX：不是证据
+Wed Dec  9 05:09:03 UTC 2026
+SANDBOX：不是证据
+实测 (measured):
+  base_copy     mean 2.701, max 2.869  <- metrix/e2b/gpu_trial/trial_record.json base load of A's base copy (2; a load from disk, an upper side of the copy)
+  check_coarse  mean 15.144, max 16.056  <- metrix/sandbox/sb3/results/sb3_result.json checks of kind coarse (23)
+  check_end     mean 15.144, max 16.056  <- metrix/sandbox/sb3/results/sb3_result.json checks of kind coarse (23) (run 1's both-batch scoring is a coarse check's work)
+  check_fine    mean 7.605, max 9.530  <- metrix/sandbox/sb3/results/sb3_result.json checks of kind fine (254)
+  check_other   mean 7.594, max 7.626  <- metrix/sandbox/sb3/results/sb3_result.json checks of kind other (5)
+  evaluation    mean 112.446, max 114.975  <- E2B F-stage1-101 / A-stage1-101 timing.evaluation, metrix/e2b/gpu_trial/trial_record.json full DEV evaluation (3), metrix/sandbox/sb3/results/sb3_result.json seconds.evaluation (5)
+  load          mean 2.950, max 4.775  <- metrix/sandbox/sb3/results/sb3_result.json seconds.load (5 runs), metrix/e2b/gpu_trial/trial_record.json base load (5)
+  restore       mean 3.101, max 3.150  <- metrix/sandbox/sb3/results/sb3_result.json seconds.restore (2 runs)
+  snapshot      mean 3.075, max 3.481  <- metrix/sandbox/sb3/results/sb3_result.json seconds.snapshot (3 runs)
+  state_sha     mean 13.504, max 13.504  <- metrix/sandbox/sb3/results/sb3_result.json seconds.verify_n (state_sha256 of the loaded model) (the same computation)
+  step_A        mean 0.466, max 0.590  <- metrix/e2b/results/runs/A-stage1-101.json log step_seconds (52 steps)
+  step_F        mean 0.319, max 0.587  <- metrix/e2b/results/runs/F-stage1-101.json log step_seconds (65 steps)
+  step_R-T      mean 0.463, max 0.661  <- metrix/sandbox/sb3/results/sb3_result.json R-T-s1 log step_seconds (90 steps)
+  verify_n      mean 13.504, max 13.504  <- metrix/sandbox/sb3/results/sb3_result.json seconds.verify_n (state_sha256 of the loaded model)
+D2' (if SB4 selects one): the largest candidate, chat-only, 315176 padded tokens over 700 items (sb4_estimate.D2_TOKENS)
+
+== EXPECTED ==
+  schedules (switch, s*) [推算]: R-T-s2-101 (30, 49) <- e2b F-seq-101; R-T-s1-202 (36, 90) <- sb3 R-T-s1; R-T-s2-202 (30, 43) <- e2b F-seq-202; R-T-rep4-s2-101 (36, 66) <- e2b F-rep4-101
+  R-T-s1-101         1.3 min: load x1 4.8 s [实测]; verify_n x1 13.5 s [实测]; step_R-T x90 41.7 s [实测]; check_end x1 15.1 s [实测]; snapshot x1 3.1 s [实测]
+  R-T-s2-101         7.3 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x49 22.7 s [实测]; check_coarse x5 75.7 s [实测]; check_fine x19 144.5 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]
+  R-T-s1-202        12.3 min: load x1 4.8 s [实测]; step_R-T x90 41.7 s [实测]; check_coarse x6 90.9 s [实测]; check_fine x54 410.7 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]; snapshot x1 3.1 s [实测]
+  R-T-s2-202         6.5 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x43 19.9 s [实测]; check_coarse x5 75.7 s [实测]; check_fine x13 98.9 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]
+  R-T-rep4-s2-101    9.0 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x66 30.6 s [实测]; check_coarse x6 90.9 s [实测]; check_fine x30 228.2 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]
+  sum of every operation: 36.4 min (without D2': 32.0 min)
+  replay of the time rules: R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 DONE; clock at the end 36.4 min
+  without D2' (SB4 selects none): R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 DONE; clock at the end 32.0 min
+
+== SLOW ==
+  schedules (switch, s*) [推算]: R-T-s2-101 (48, 74); R-T-s1-202 (54, 135); R-T-s2-202 (48, 65); R-T-rep4-s2-101 (54, 99)
+  R-T-s1-101         1.3 min: load x1 4.8 s [实测]; verify_n x1 13.5 s [实测]; step_R-T x90 41.7 s [实测]; check_end x1 15.1 s [实测]; snapshot x1 3.1 s [实测]
+  R-T-s2-101         9.3 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x74 34.3 s [实测]; check_coarse x8 121.1 s [实测]; check_fine x26 197.7 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]
+  R-T-s1-202        17.0 min: load x1 4.8 s [实测]; step_R-T x135 62.6 s [实测]; check_coarse x9 136.3 s [实测]; check_fine x81 616.0 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]; snapshot x1 3.1 s [实测]
+  R-T-s2-202         8.1 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x65 30.1 s [实测]; check_coarse x8 121.1 s [实测]; check_fine x17 129.3 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]
+  R-T-rep4-s2-101   12.2 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x99 45.9 s [实测]; check_coarse x9 136.3 s [实测]; check_fine x45 342.2 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]
+  sum of every operation: 48.0 min (without D2': 42.7 min)
+  replay of the time rules: R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 DONE; clock at the end 48.0 min
+  without D2' (SB4 selects none): R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 DONE; clock at the end 42.7 min
+
+== LATEST ==
+  schedules (switch, s*) [推算]: R-T-s2-101 (30, 120); R-T-s1-202 (36, 160); R-T-s2-202 (30, 120); R-T-rep4-s2-101 (36, 200)
+  R-T-s1-101         1.3 min: load x1 4.8 s [实测]; verify_n x1 13.5 s [实测]; step_R-T x90 41.7 s [实测]; check_end x1 15.1 s [实测]; snapshot x1 3.1 s [实测]
+  R-T-s2-101        17.7 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x120 55.6 s [实测]; check_coarse x5 75.7 s [实测]; check_fine x90 684.5 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 119.5 s [推算 (the measured evaluation, by tokens: an upper side)]
+  R-T-s1-202        22.6 min: load x1 4.8 s [实测]; step_R-T x160 74.1 s [实测]; check_coarse x6 90.9 s [实测]; check_fine x124 943.1 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 119.5 s [推算 (the measured evaluation, by tokens: an upper side)]; snapshot x1 3.1 s [实测]
+  R-T-s2-202        17.7 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x120 55.6 s [实测]; check_coarse x5 75.7 s [实测]; check_fine x90 684.5 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 119.5 s [推算 (the measured evaluation, by tokens: an upper side)]
+  R-T-rep4-s2-101   28.0 min: load x1 4.8 s [实测]; restore x1 3.1 s [实测]; step_R-T x200 92.7 s [实测]; check_coarse x6 90.9 s [实测]; check_fine x164 1247.3 s [实测]; check_other x1 7.6 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 119.5 s [推算 (the measured evaluation, by tokens: an upper side)]
+  sum of every operation: 87.3 min (without D2': 79.3 min)
+  replay of the time rules: R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 CUT (d2prime not started at 3441 s (+ 179 s > 3600 s)); R-T-rep4-s2-101 NOT_RUN (time limit during R-T-s2-202); clock at the end 57.3 min
+  would not finish: R-T-s2-202, R-T-rep4-s2-101 (SB5 has no item count to lower; the runs above finish in this case)
+  without D2' (SB4 selects none): R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 CUT; clock at the end 59.9 min
+
+== memory ==
+  GPU: no new path: the training step, the checks and the evaluation are SB3's measured R-T operations (step 38.3 GB, evaluation 48.5 GB allocated, metrix/sandbox/sb3/results/sb3_result.json memory_peaks); D2' is SB4's scoring (sb4_estimate: at most about 33.6 GB [推算]).
+  CPU: the snapshots of run 1 (kept until run 5) and run 3 (until run 4): 2 x about 6.9 GB float32 state dicts [推算: 1720574976 parameters x 4 bytes].
+
+simulated-clock smoke 'hard': R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 CUT; R-T-rep4-s2-101 NOT_RUN; clock 59.9 min; designed outcome {'R-T-s1-101': 'DONE', 'R-T-s2-101': 'DONE', 'R-T-s1-202': 'DONE', 'R-T-s2-202': 'CUT', 'R-T-rep4-s2-101': 'NOT_RUN'}: met
+
+simulated-clock smoke 'soft': R-T-s1-101 DONE; R-T-s2-101 DONE; R-T-s1-202 DONE; R-T-s2-202 DONE; R-T-rep4-s2-101 NOT_RUN; clock 55.7 min; designed outcome {'R-T-s1-101': 'DONE', 'R-T-s2-101': 'DONE', 'R-T-s1-202': 'DONE', 'R-T-s2-202': 'DONE', 'R-T-rep4-s2-101': 'NOT_RUN'}: met
+RESULT: DONE
+exit=0
+Wed Dec  9 05:09:06 UTC 2026

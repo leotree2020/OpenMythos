@@ -1,0 +1,56 @@
+SANDBOX：不是证据
+# SB5 acceptance on the final files, on a CPU container (Claude Code remote cloud container, host vm, 4 CPUs, 15 GB RAM,
+# no GPU), run from the repository root on 2026-12-09 (bash $S/acc5_run.sh; its text follows). Raw outputs to $A, then
+# copied into metrix/sandbox/sb5/acceptance/ with the label line first; the strace logs stay in $A (not committed).
+# The smoke outputs are written by run_sb5.py into metrix/sandbox/sb5/smoke/ and smoke_timelimit/{hard,soft}/.
+#
+# The venv and the inputs are SB4's acceptance's (metrix/sandbox/sb4/acceptance/acceptance_commands.sh.txt: the venv
+# from metrix/e1-v1b/requirements.lock and metrix/sandbox/sb4/requirements_ifeval.lock, plus pyflakes 3.4.0; $S/inputs
+# from sb3_data.py fetch, the E2B fetch-config (config.json only; no weight file) and sb4_data.py fetch). SB5 downloads
+# nothing.
+#
+# Before this run (the same day, same container): a trial of the plain smoke ran to its end (all five designed paths
+# taken), and trials of the two simulated-clock smokes were stopped by hand at run 2, because run_sb5.py was then
+# changed (a run cut by the time rule after its full evaluation keeps that evaluation; the sha256 of the records read
+# are written into the result) and the test file was extended; none of the trial outputs is kept. A first run of the
+# script below was then stopped by hand during its smokes (after the plain smoke had ended, exit 0): a check outside
+# the repository (the analysis of that smoke output read back from the JSON and relabelled as an A100 result) showed
+# that sb5_analysis.summary_md failed on SB4's R-T values read from JSON ('p/q' strings; TypeError in fq). The fix
+# (sb5_analysis.stage1_rows: SB4's R-T values through frac, the keys of VALUE_KEYS only) and a test of it
+# (test_summary_renders_from_the_json_also_as_an_a100_result) were added, and the whole script below was run again
+# from the start on the final files; none of the first run's outputs is kept. That second run was stopped during its
+# two simulated-clock smokes (its plain smoke had ended, exit 0) by a restart of the container (about 04:24 UTC), which
+# ended all running processes; nothing was changed in the files, and the whole script below was run a third time from
+# the start; none of the second run's outputs is kept. The third run ran to its end (04:26-05:08 UTC): its estimate,
+# smokes, trace checks (PASS), tests (32 passed) and pyflakes were as expected, but its analysis recompute failed on
+# all three smoke outputs (ModuleNotFoundError: No module named 'sb4_data'): sb5_analysis.py run as a script, as
+# RUN_ON_A100.md section 4 runs it, did not put metrix/sandbox/sb4 on sys.path (the tests had imported it after
+# run_sb5, which does). The fix (sb5_analysis.py puts sb4/ on sys.path) and a test of it
+# (test_analysis_script_runs_as_run_on_a100_calls_it: a new interpreter, from the repository root, without PYTHONPATH)
+# were added, and the whole script below was run a fourth time from the start, on the final files. Of the third run
+# only the failed recompute is kept (analysis_recompute_run3_stdout.txt); none of its other outputs is kept.
+S=/tmp/claude-0/s/837631080124/scratchpad; PY=$S/venv/bin/python; A=$S/acc5; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+rm -rf $A; mkdir -p $A
+# the environment: the same venv as SB4's acceptance (metrix/e1-v1b/requirements.lock, metrix/sandbox/sb4/requirements_ifeval.lock, pyflakes 3.4.0)
+{ date -u; hostname; nproc; free -g | head -2; $PY --version; $PY -m pip check; git -C /home/user/OpenMythos log --oneline -1; git -C /home/user/OpenMythos status --short; echo "exit=$?"; date -u; } > $A/env_stdout.txt 2>&1
+# the GPU-time estimate (measured values from the committed E2B / SB3 records; the derived schedules; the replay of the time rules)
+{ date -u; $PY metrix/sandbox/sb5/sb5_estimate.py; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
+# the three smokes at the same time (1 CPU thread each), each under strace, then their trace checks (the outputs
+# overwrite smoke/ and smoke_timelimit/{hard,soft}/)
+rm -rf $S/w5_smoke $S/w5_hard $S/w5_soft metrix/sandbox/sb5/smoke metrix/sandbox/sb5/smoke_timelimit
+mkdir -p metrix/sandbox/sb5/smoke metrix/sandbox/sb5/smoke_timelimit/hard metrix/sandbox/sb5/smoke_timelimit/soft
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/smoke.strace.txt $PY metrix/sandbox/sb5/run_sb5.py --inputs $S/inputs --work $S/w5_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb5/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_hard.strace.txt $PY metrix/sandbox/sb5/run_sb5.py --inputs $S/inputs --work $S/w5_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb5/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_soft.strace.txt $PY metrix/sandbox/sb5/run_sb5.py --inputs $S/inputs --work $S/w5_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb5/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY metrix/sandbox/sb4/sb4_check_trace.py $A/$t.strace.txt --inputs $S/inputs --work $S/w5_$w; echo "exit=$?"; date -u; } > $A/check_trace_${t}_stdout.txt 2>&1; done
+unset OMP_NUM_THREADS
+# the analysis recomputed from the three smoke outputs (sb5_analysis.py: recomputed = stored)
+{ for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY metrix/sandbox/sb5/sb5_analysis.py metrix/sandbox/sb5/$d/sb5_result.json; echo "exit=$?"; done; date -u; } > $A/analysis_recompute_stdout.txt 2>&1
+# tests (SB5_INPUTS set: nothing skipped; after the smokes, so the smoke-output tests read them), and SB4's static scan of the SB4 / SB5 sources
+{ date -u; SB5_INPUTS=$S/inputs $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb5/test_sb5.py; echo "exit=$?"; SB4_INPUTS=$S/inputs $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb4/test_sb4.py -k "sources_name_no_test or guard_lets_the_sb4_sb5_files_through"; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1
+# static check
+{ date -u; $PY -m pyflakes metrix/sandbox/sb5/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1
+echo ACCEPTANCE_DONE > $A/done.txt
