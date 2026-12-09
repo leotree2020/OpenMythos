@@ -1,0 +1,58 @@
+SANDBOX：不是证据
+Wed Dec  9 03:38:40 UTC 2026
+SANDBOX：不是证据
+实测 (measured):
+  base_copy    mean 2.701, max 2.869  <- metrix/e2b/gpu_trial/trial_record.json base load of A's base copy (2; a load from disk, an upper side of the copy)
+  evaluation   mean 112.446, max 114.975  <- E2B F-stage1-101 / A-stage1-101 timing.evaluation, metrix/e2b/gpu_trial/trial_record.json full DEV evaluation (3), metrix/sandbox/sb3/results/sb3_result.json seconds.evaluation (5)
+  load         mean 2.950, max 4.775  <- metrix/sandbox/sb3/results/sb3_result.json seconds.load (5 runs), metrix/e2b/gpu_trial/trial_record.json base load (5)
+  state_sha    mean 13.504, max 13.504  <- metrix/sandbox/sb3/results/sb3_result.json seconds.verify_n (state_sha256 of the loaded model) (the same computation)
+  step_A       mean 0.466, max 0.590  <- metrix/e2b/results/runs/A-stage1-101.json log step_seconds (52 steps)
+  step_F       mean 0.319, max 0.587  <- metrix/e2b/results/runs/F-stage1-101.json log step_seconds (65 steps)
+  step_R-T     mean 0.463, max 0.661  <- metrix/sandbox/sb3/results/sb3_result.json R-T-s1 log step_seconds (90 steps)
+  verify_n     mean 13.504, max 13.504  <- metrix/sandbox/sb3/results/sb3_result.json seconds.verify_n (state_sha256 of the loaded model)
+D2 padded tokens (700 / first 200) recounted from --data: {"F1": [303116, 91496], "chat-first": [301016, 90896], "chat-only": [315176, 94960], "plain": [295576, 89360]}
+D2 longest context (tokens) recounted from --data: {"F1": 774, "chat-first": 771, "chat-only": 791, "plain": 763}
+gsm8k contexts: 200, tokens min 57, median 93.0, max 167; batches (sequences, longest): [(32, 160), (32, 144), (32, 164), (32, 160), (32, 134), (32, 140), (8, 167)]
+ifeval contexts: 150, tokens min 29, median 56.0, max 109; batches (sequences, longest): [(32, 105), (32, 109), (32, 105), (32, 104), (22, 108)]
+
+== EXPECTED (D2-style scoring efficiency 0.85; decode step 0.035 s) ==
+  N       9.3 min: load x1 3.0 s [实测]; verify_n x1 13.5 s [实测]; d2_diag x1 62.9 s [推算 (FP32 FLOPs)]; a2 x4 76.1 s [推算 (FP32 FLOPs)]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]; evaluation x1 112.4 s [实测]; gen_gsm8k x7 132.8 s [推算 (decode step 0.035 s)]; gen_ifeval x5 93.4 s [推算 (decode step 0.035 s)]
+  F       7.4 min: load x1 3.0 s [实测]; train steps x65 20.8 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 132.8 s [推算 (decode step 0.035 s)]; gen_ifeval x5 93.4 s [推算 (decode step 0.035 s)]
+  A       7.5 min: load x1 3.0 s [实测]; base_copy x1 2.7 s [实测]; train steps x52 24.2 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 132.8 s [推算 (decode step 0.035 s)]; gen_ifeval x5 93.4 s [推算 (decode step 0.035 s)]
+  R-T     7.7 min: load x1 3.0 s [实测]; train steps x90 41.7 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 112.4 s [实测]; d2prime x1 65.4 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 132.8 s [推算 (decode step 0.035 s)]; gen_ifeval x5 93.4 s [推算 (decode step 0.035 s)]
+  sum of every operation: 31.8 min
+  replay of the time rules: N DONE; F DONE; A DONE; R-T DONE; clock at the end 31.8 min
+
+== SLOW (D2-style scoring efficiency 0.70; decode step 0.060 s) ==
+  N      12.7 min: load x1 4.8 s [实测]; verify_n x1 13.5 s [实测]; d2_diag x1 76.4 s [推算 (FP32 FLOPs)]; a2 x4 92.4 s [推算 (FP32 FLOPs)]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]; evaluation x1 115.0 s [实测]; gen_gsm8k x7 222.2 s [推算 (decode step 0.060 s)]; gen_ifeval x5 157.3 s [推算 (decode step 0.060 s)]
+  F      10.5 min: load x1 4.8 s [实测]; train steps x65 38.1 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 222.2 s [推算 (decode step 0.060 s)]; gen_ifeval x5 157.3 s [推算 (decode step 0.060 s)]
+  A      10.4 min: load x1 4.8 s [实测]; base_copy x1 2.9 s [实测]; train steps x52 30.7 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 222.2 s [推算 (decode step 0.060 s)]; gen_ifeval x5 157.3 s [推算 (decode step 0.060 s)]
+  R-T    10.9 min: load x1 4.8 s [实测]; train steps x90 59.5 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 79.5 s [推算 (FP32 FLOPs)]; gen_gsm8k x7 222.2 s [推算 (decode step 0.060 s)]; gen_ifeval x5 157.3 s [推算 (decode step 0.060 s)]
+  sum of every operation: 44.5 min
+  replay of the time rules: N DONE; F DONE; A DONE; R-T DONE; clock at the end 44.5 min
+
+== LATEST (D2-style scoring efficiency 0.70; decode step 0.100 s) ==
+  N      18.9 min: load x1 4.8 s [实测]; verify_n x1 13.5 s [实测]; d2_diag x1 115.0 s [实测上界 (the full DEV evaluation, by tokens)]; a2 x4 139.1 s [实测上界 (the full DEV evaluation, by tokens)]; d2prime x1 119.5 s [实测上界 (the full DEV evaluation, by tokens)]; evaluation x1 115.0 s [实测]; gen_gsm8k x7 365.3 s [推算 (decode step 0.100 s)]; gen_ifeval x5 259.5 s [推算 (decode step 0.100 s)]
+  F      15.3 min: load x1 4.8 s [实测]; train steps x65 38.1 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 119.5 s [实测上界 (the full DEV evaluation, by tokens)]; gen_gsm8k x7 365.3 s [推算 (decode step 0.100 s)]; gen_ifeval x5 259.5 s [推算 (decode step 0.100 s)]
+  A      15.2 min: load x1 4.8 s [实测]; base_copy x1 2.9 s [实测]; train steps x52 30.7 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 119.5 s [实测上界 (the full DEV evaluation, by tokens)]; gen_gsm8k x7 365.3 s [推算 (decode step 0.100 s)]; gen_ifeval x5 259.5 s [推算 (decode step 0.100 s)]
+  R-T    15.6 min: load x1 4.8 s [实测]; train steps x90 59.5 s [实测]; state_sha x1 13.5 s [实测]; evaluation x1 115.0 s [实测]; d2prime x1 119.5 s [实测上界 (the full DEV evaluation, by tokens)]; gen_gsm8k x7 365.3 s [推算 (decode step 0.100 s)]; gen_ifeval x5 259.5 s [推算 (decode step 0.100 s)]
+  sum of every operation: 64.9 min
+  replay of the time rules: N DONE; F DONE; A DONE; R-T CUT (gen_gsm8k not started at 3533 s (+ 79 s > 3600 s)); clock at the end 58.9 min
+  would not finish: R-T; every model finishes with GSM8K 192 and IFEval 128 items (suggestion only; the run keeps 200 / 150)
+
+== memory (GB = 1e9 bytes) ==
+  实测 (metrix/sandbox/sb3/results/sb3_result.json, max_memory_allocated): device NVIDIA A100 80GB PCIe total 85.1; memory rule line 0.80 x total = 68.1; model load 13.8 (the resident model below); full DEV evaluation 48.5 (reserved 53.8); training step R-T 38.3, M-KL 46.3
+  scoring F1 (longest 774)                                    33.2 [推算] = resident 13.8 [实测] + logits 15.05 + attention 2.45 + mlp 1.83
+  scoring chat-first (longest 771)                            33.1 [推算] = resident 13.8 [实测] + logits 14.99 + attention 2.43 + mlp 1.82
+  scoring chat-only (longest 791)                             33.6 [推算] = resident 13.8 [实测] + logits 15.38 + attention 2.56 + mlp 1.87
+  scoring plain (longest 763)                                 32.9 [推算] = resident 13.8 [实测] + logits 14.84 + attention 2.38 + mlp 1.80
+  generation gsm8k (longest context 167, cache 678 tokens)    22.6 [推算] = resident 13.8 [实测] + kv_cache 4.98 + prefill 3.76
+  generation ifeval (longest context 109, cache 620 tokens)   20.8 [推算] = resident 13.8 [实测] + kv_cache 4.55 + prefill 2.43
+  largest new path 33.6; below the line 68.1: True; the measured evaluation peak 48.5 stays the largest operation: True
+
+simulated-clock smoke 'hard': N DONE; F DONE; A DONE; R-T CUT; clock 58.7 min; designed outcome {'N': 'DONE', 'F': 'DONE', 'A': 'DONE', 'R-T': 'CUT'}: met
+
+simulated-clock smoke 'soft': N DONE; F DONE; A DONE; R-T NOT_RUN; clock 58.2 min; designed outcome {'N': 'DONE', 'F': 'DONE', 'A': 'DONE', 'R-T': 'NOT_RUN'}: met
+RESULT: DONE
+exit=0
+Wed Dec  9 03:38:47 UTC 2026

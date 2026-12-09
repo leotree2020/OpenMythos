@@ -43,3 +43,17 @@ C. 共同要求
 
 D. 停点
 完成后停下。最终回复写明：全部提交；第 A2 项各候选方式的构造方法与示例解码文本；GSM8K 与 IFEval 的提示、抽取与判定规则；两个运行的分项估算与预计跑不完的部分；测试与冒烟结论；你认为定义含糊或结果可能难以解释之处；RUN_ON_A100.md 中 Owner 要粘贴的全部命令原文；正式运行应使用的提交 hash。发现某项无法按定义实现：停下报告，不自行改定义。
+
+---
+
+## 第二条消息：对停止点 A4 的答复（Owner）
+
+- 收到时间：2026-12-09 11:44:31 JST（2026-12-09 02:44:31 UTC）
+- 时间来源：Executor 收到消息后执行的第一条命令 `date -u` 与 `TZ=Asia/Tokyo date` 的输出
+- 背景：Executor 按 A 部分第 4 项在提交 d15ea5c 之后停下报告：IFEval 官方检查代码（google-research/google-research cd1487a47bbe6d08ab025cd7a522ca3da0c79a58 的 instruction_following_eval/）的 `length_constraints:number_sentences` 与 `change_case:capital_word_frequency` 需要 NLTK 的 punkt 数据（不联网下载则 LookupError）；列出三种办法（1：按固定 commit 与 sha256 下载 nltk_data 的 punkt_tab，官方代码不改；2：nltk ≤ 3.8.1 加 pickle 格式的 punkt；3：抽样时排除这两类指令），并提出 langdetect 未设种子与 GSM8K 的 max_new_tokens 未规定两点。
+
+以下为消息原文（逐字，未改动）：
+
+---
+
+采用办法 1，langdetect 设种子，GSM8K 用 512，继续
