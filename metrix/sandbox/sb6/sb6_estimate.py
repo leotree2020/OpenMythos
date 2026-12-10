@@ -15,7 +15,11 @@ checks, every coarse / per-step / other-batch check, the both-batch scoring (che
 new tokens (N, F, A, R-T), the GSM8K 200 / IFEval 150 measurements, N's answer lengths; SB3
 (metrix/sandbox/sb3/results/sb3_result.json): R-TQ's step (R-T + 4 QA items, each its own forward and backward) against
 R-T's: the cost of one phase-2 item and its dependence on the item's tokens (a least-squares line over R-TQ-s1's
-steps), the memory peaks of the step.
+steps), the memory peaks of the step; E2B (metrix/e2b/results/runs/<F-stage1|A-stage1|F-seq|A-seq|F-rep4>-<101|202|
+303>.json, the DEV run records sb4_data allows; read only): the save of a float32 checkpoint of the model
+(timing.save: train.save_checkpoint with its state_sha256; 15 records), its reload (timing.reload:
+train.reload_checkpoint with a fresh base model, the strict state dict and its state_sha256; the 9 records that
+reloaded) and its bytes (checkpoints[].bytes).
 Derived (推算):
 - DIET's step = phase 1 (8 or 12 fact sentences + 2 plain texts: R-T's measured step with 8 + 4, an upper side) + 4
   self-answer items. One item: SB3's measured cost of a phase-2 item (0.119 s at 127 tokens) plus, EXPECTED, SB3's
@@ -32,6 +36,19 @@ Derived (推算):
   SLOW: switch and s* x 1.5 (switch rounded up to a coarse step). LATEST: s* = S_max (NEVER: 160 / 200; SB5's R-T with
   replay did not reach 0.80 in 200 steps) with EXPECTED's switch. SB7's stage-1 replay runs to SB6's stop step of the
   same case.
+- The stage-1 model files (OWNER_MESSAGE_PATCH.md item 3). SB6's save: EXPECTED E2B's mean (实测); SLOW / LATEST
+  E2B's largest + SB5's largest verify_n (the state_sha256 inside the save took that long on SB5's machine; added in
+  full as an upper side). The file's sha256 (SB6 after the save, SB7 before the load): the same 6.88 GB through
+  sha256 as SB5's verify_n (state_sha256 of the loaded model; the bytes come from the page cache instead of the GPU):
+  EXPECTED SB5's mean verify_n, SLOW / LATEST SB5's largest + E2B's largest reload (the file read again from the disk,
+  not overlapped, at the slowest read E2B's reloads imply: 6.88 GB within that time). SB7's load: EXPECTED E2B's mean
+  reload (实测), SLOW / LATEST E2B's largest + SB5's largest verify_n (as the save). SB7's read of SB6's materials
+  file (OWNER_MESSAGE_PATCH.md item 2): at most READ_MATERIALS_BYTES (600 items of at most 736 token ids and their
+  texts, the plain-text pool about 0.6 MB) read, hashed and parsed: READ_MATERIALS seconds.
+  SB7 runs two ways: with SB6's files (the materials and both models read: the expected way) and without them (the
+  materials regenerated and stage 1 replayed: the earlier plan; both are estimated).
+- Disk (推算 from E2B's measured checkpoint bytes): SB6 writes two stage-1 model files to <work>/stage1 (2 x 6.88 GB)
+  besides the data directory and the materials file; run_sb6.py refuses to start below 2 x 6.88 GB + 1 GB free.
 Memory (推算, every value against the rule line 0.80 x 85.1 GB = 68.1 GB): the step's peak is phase 1's (SB3 measured
 R-T and R-TQ steps at 38.3 GB allocated / 40.5 GB reserved: R-TQ's separate items did not raise it); a DIET item alone
 has up to 736 tokens (SB3's QA items: up to 553): its logits and log-softmax in float32 (736 x 151,936 x 4 bytes x 2 =
@@ -64,7 +81,11 @@ S_MAX = {1: 160, 2: 200}
 FINE = {1: 1, 2: 3}
 SEEDS = (101, 202)
 CASES = ("EXPECTED", "SLOW", "LATEST")
-ORDER = {"sb6": ("generation", "DIET-s1-101", "DIET-s1-202"), "sb7": ("regeneration", "DIET-101", "DIET-202")}
+ORDER = {"sb6": ("generation", "DIET-s1-101", "DIET-s1-202"), "sb7": ("materials", "DIET-101", "DIET-202")}
+E2B_RUNS = SD.E2B_RESULTS / "runs"
+E2B_RECORDS = tuple("%s-%d" % (k, s) for k in SD.BASELINE_RUNS for s in (101, 202, 303))     # sb4_data allows these
+READ_MATERIALS_BYTES = 10 * 10 ** 6         # 600 x (736 ids x 7 bytes + texts) + the text pool, rounded up
+READ_MATERIALS = {"EXPECTED": 1.0, "SLOW": 2.0, "LATEST": 2.0}     # 推算: read, sha256 and JSON parse of <= 10 MB
 PARAMS = EST4.PARAMS
 BF16_PEAK = 312e12                          # A100 bf16 dense peak FLOP/s (NVIDIA data sheet)
 SLOW_EFFICIENCY = 0.25
@@ -80,24 +101,27 @@ STAGE2_SOURCE = {101: ("sb5", "R-T-s2-101"), 202: ("sb5", "R-T-s2-202")}
 # First estimates (seconds) before an operation kind has been measured once in the run (conservative; SB4 / SB5's).
 FIRST_ESTIMATE = {"load": 120.0, "verify_n": 120.0, "gen_math": 300.0, "gen_instruction": 300.0, "step_DIET": 10.0,
                   "check_coarse": 120.0, "check_fine": 90.0, "check_other": 90.0, "check_end": 120.0,
-                  "evaluation": 400.0, "d2prime": 150.0, "gen_gsm8k": 300.0, "gen_ifeval": 300.0}
+                  "evaluation": 400.0, "d2prime": 150.0, "gen_gsm8k": 300.0, "gen_ifeval": 300.0,
+                  "save": 90.0, "hash_file": 120.0, "reload": 120.0, "read_materials": 30.0}
 
 # Simulated-clock smokes (run_sb6.py / run_sb7.py --smoke --sim-clock): every operation of the smoke advances the
 # clock by these seconds; the smoke's operation counts (2 + 2 material batches, 7 + 5 generation batches) and the
 # designed schedules SIM_ROWS; the designed outcomes SIM_EXPECT (checked here and by the tests).
 _SIM6 = {"load": 5.0, "verify_n": 37.0, "gen_math": 400.0, "gen_instruction": 400.0, "step_DIET": 10.0,
          "check_coarse": 16.0, "check_fine": 8.0, "check_other": 8.0, "check_end": 16.0, "evaluation": 114.0,
-         "d2prime": 68.0, "gen_gsm8k": 60.0, "gen_ifeval": 80.0}
+         "d2prime": 68.0, "gen_gsm8k": 60.0, "gen_ifeval": 80.0, "save": 18.0, "hash_file": 37.0, "reload": 20.0,
+         "read_materials": 1.0}
 SIM_COSTS = {"sb6": {"hard": dict(_SIM6), "soft": dict(_SIM6, gen_math=475.0, gen_instruction=475.0)},
-             "sb7": {"hard": dict(_SIM6, step_DIET=15.0), "soft": dict(_SIM6, gen_math=470.0, gen_instruction=470.0,
-                                                                     step_DIET=15.0)}}
+             # SB7 reads SB6's files (no generation): its first unit is made long through read_materials
+             "sb7": {"hard": dict(_SIM6, step_DIET=15.0, read_materials=1930.0),
+                     "soft": dict(_SIM6, step_DIET=15.0, read_materials=2000.0)}}
 SIM_ROWS = {"sb6": {"DIET-s1-101": (12, 24), "DIET-s1-202": (12, 24)},
             # SB7: (SB6 smoke's stop step, the stage-2 switch, s*)
             "sb7": {"DIET-101": (15, 6, 15), "DIET-202": (12, 6, 15)}}
 SIM_EXPECT = {"sb6": {"hard": {"generation": "DONE", "DIET-s1-101": "DONE", "DIET-s1-202": "CUT"},
                       "soft": {"generation": "DONE", "DIET-s1-101": "DONE", "DIET-s1-202": "NOT_RUN"}},
-              "sb7": {"hard": {"regeneration": "DONE", "DIET-101": "DONE", "DIET-202": "CUT"},
-                      "soft": {"regeneration": "DONE", "DIET-101": "DONE", "DIET-202": "NOT_RUN"}}}
+              "sb7": {"hard": {"materials": "DONE", "DIET-101": "DONE", "DIET-202": "CUT"},
+                      "soft": {"materials": "DONE", "DIET-101": "DONE", "DIET-202": "NOT_RUN"}}}
 SMOKE_COUNTS = {"material_batches": {"math": 2, "instruction": 2}, "eval_batches": {"gsm8k": 7, "ifeval": 5}}
 
 
@@ -166,6 +190,14 @@ def measured():
                  "tokens": statistics.fmean(toks) / q_items}
     src["item"] = ("%s (R-TQ-s1 step mean - R-T-s1 step mean) / %d items; slope: least squares of R-TQ-s1's step "
                    "seconds on its QA tokens per step (steps 2..%d)" % (rel(SB3_RESULT), q_items, len(sq)))
+    e2b = [EST4.load_json(E2B_RUNS / ("%s.json" % n)) for n in E2B_RECORDS]
+    m["save"] = _stats([r["timing"]["save"] for r in e2b])
+    src["save"] = "E2B %s/<%s>-<101|202|303>.json timing.save (%d records)" % (
+        rel(E2B_RUNS), "|".join(SD.BASELINE_RUNS), m["save"]["n"])
+    m["reload"] = _stats([r["timing"]["reload"] for r in e2b if r["timing"].get("reload")])
+    src["reload"] = "E2B %s timing.reload of the records that reloaded (%d)" % (rel(E2B_RUNS), m["reload"]["n"])
+    m["checkpoint_bytes"] = _stats([c["bytes"] for r in e2b for c in r.get("checkpoints", [])])
+    src["checkpoint_bytes"] = "E2B %s checkpoints[].bytes" % rel(E2B_RUNS)
     pk3, pk4 = sb3["memory_peaks"], sb4["memory_peaks"]
     m["memory"] = {"total": sb3["device"]["total_memory"],
                    "step": max(pk3["step_R-TQ"]["max_memory_reserved"], pk3["step_R-T"]["max_memory_reserved"]),
@@ -204,6 +236,18 @@ def step_seconds(case, m, stage, checked=True):
         m["phase1_unchecked"]["mean"] if case == "EXPECTED" else m["phase1_checked"]["max"])
     extra = m["item"]["slope"] * 4 * 20 if stage == 2 else 0.0      # 4 more sentences of about 20 tokens
     return p1 + 4 * item_seconds(case, m) + extra
+
+
+def file_seconds(case, m):
+    """{kind: (seconds, basis)} of the model-file operations and the materials read (module docstring)."""
+    if case == "EXPECTED":
+        return {"save": (m["save"]["mean"], "实测 E2B"), "reload": (m["reload"]["mean"], "实测 E2B"),
+                "hash_file": (m["verify_n"]["mean"], "推算 (SB5 verify_n)"),
+                "read_materials": (READ_MATERIALS[case], "推算")}
+    return {"save": (m["save"]["max"] + m["verify_n"]["max"], "推算 (E2B save + SB5 verify_n)"),
+            "reload": (m["reload"]["max"] + m["verify_n"]["max"], "推算 (E2B reload + SB5 verify_n)"),
+            "hash_file": (m["verify_n"]["max"] + m["reload"]["max"], "推算 (SB5 verify_n + E2B reload)"),
+            "read_materials": (READ_MATERIALS[case], "推算")}
 
 
 def schedule_of(src):
@@ -281,26 +325,32 @@ def generation_ops(case, m, sec, n_math=SDD.MATH_N, n_instr=SDD.INSTRUCTION_N):
             [("gen_instruction", gi, "推算 (SB4 实测 per batch)")] * math.ceil(n_instr / EV.GEN_BATCH))
 
 
-def run_ops(run, case, m, sched=None, caps=None, **kw):
+def run_ops(run, case, m, sched=None, caps=None, files=True, **kw):
     """{unit: [(kind, seconds, basis)]} in the run's order of operations; caps: {stage: a smaller step cap} (only for
-    the suggestions)."""
+    the suggestions); files (SB7): SB6's materials and model files exist (else: regenerated and replayed)."""
     pick = "mean" if case == "EXPECTED" else "max"
     caps = caps or {}
     sec = {k: m[k][pick] for k in ("check_coarse", "check_fine", "check_other", "check_end", "evaluation",
                                     "d2prime", "load")}
     sec["_m"] = m
+    fop = {k: (k, v[0], v[1]) for k, v in file_seconds(case, m).items()}
     sched = sched or schedules(case)
     meas = {k: kw[k] for k in ("gsm8k_n", "ifeval_n") if k in kw}
     gen = {k: kw[k] for k in ("n_math", "n_instr") if k in kw}
-    ops = {ORDER[run][0]: generation_ops(case, m, sec, **gen)}
+    from_files = run == "sb7" and files
+    ops = {ORDER[run][0]: [fop["read_materials"]] if from_files else generation_ops(case, m, sec, **gen)}
     for seed, unit in zip(SEEDS, ORDER[run][1:]):
         sw1, ss1 = sched[seed]["s1"]
         cap1 = caps.get(1, S_MAX[1])
-        o = [("load", sec["load"], "实测")]
         if run == "sb6":
-            o += stage_ops(case, m, sec, 1, sw1, ss1, cap1)
+            o = [("load", sec["load"], "实测")] + stage_ops(case, m, sec, 1, sw1, ss1, cap1)
+            o += [fop["save"], fop["hash_file"]]
         else:
-            o += [("step_DIET", step_seconds(case, m, 1, checked=False), "推算")] * min(ss1 or cap1, cap1)
+            if from_files:
+                o = [fop["hash_file"], fop["reload"]]
+            else:
+                o = [("load", sec["load"], "实测")]
+                o += [("step_DIET", step_seconds(case, m, 1, checked=False), "推算")] * min(ss1 or cap1, cap1)
             o.append(("check_end", sec["check_end"], "实测"))
             sw2, ss2 = sched[seed]["s2"]
             o += stage_ops(case, m, sec, 2, sw2, ss2, caps.get(2))
@@ -323,21 +373,23 @@ def _counts(n):
     return [n] + list(range((n - 1) // EV.GEN_BATCH * EV.GEN_BATCH, -1, -EV.GEN_BATCH))
 
 
-def suggest(run, case, m):
+def suggest(run, case, m, files=True):
     """Where a unit would not finish: which single item, reduced to what, lets every unit finish under the time rules
     (a suggestion only; nothing is changed). Text."""
     out = []
-    g = next((x for x in _counts(SD.GSM8K_N) if _fits(run, case, m, gsm8k_n=x)), None)
+    g = next((x for x in _counts(SD.GSM8K_N) if _fits(run, case, m, gsm8k_n=x, files=files)), None)
     if g is not None:
         out.append("GSM8K %d -> %d items" % (SD.GSM8K_N, g))
-    f = next((x for x in _counts(SD.IFEVAL_N) if _fits(run, case, m, ifeval_n=x)), None)
+    f = next((x for x in _counts(SD.IFEVAL_N) if _fits(run, case, m, ifeval_n=x, files=files)), None)
     if f is not None:
         out.append("IFEval %d -> %d items" % (SD.IFEVAL_N, f))
-    k = next((x for x in _counts(SDD.MATH_N) if _fits(run, case, m, n_math=x, n_instr=x)), None)
-    if k is not None:
-        out.append("materials %d + %d -> %d + %d" % (SDD.MATH_N, SDD.INSTRUCTION_N, k, k))
+    if run == "sb6" or not files:
+        k = next((x for x in _counts(SDD.MATH_N) if _fits(run, case, m, n_math=x, n_instr=x, files=files)), None)
+        if k is not None:
+            out.append("materials %d + %d -> %d + %d" % (SDD.MATH_N, SDD.INSTRUCTION_N, k, k))
     stage = 1 if run == "sb6" else 2
-    cap = next((x for x in range(S_MAX[stage], 0, -COARSE) if _fits(run, case, m, caps={stage: x})), None)
+    cap = next((x for x in range(S_MAX[stage], 0, -COARSE) if _fits(run, case, m, caps={stage: x}, files=files)),
+               None)
     if cap is not None:
         out.append("stage-%d step cap %d -> %d (a model that has not reached 0.80 by then ends there: NEVER)" % (
             stage, S_MAX[stage], cap))
@@ -354,8 +406,11 @@ def sim_ops(run, name):
     """The operations of a simulated-clock smoke (the smoke's counts; constant costs per kind)."""
     c = SIM_COSTS[run][name]
     mb, eb = SMOKE_COUNTS["material_batches"], SMOKE_COUNTS["eval_batches"]
-    ops = {ORDER[run][0]: [("load", c["load"]), ("verify_n", c["verify_n"])] + [("gen_math", c["gen_math"])] *
-           mb["math"] + [("gen_instruction", c["gen_instruction"])] * mb["instruction"]}
+    if run == "sb6":
+        ops = {ORDER[run][0]: [("load", c["load"]), ("verify_n", c["verify_n"])] + [("gen_math", c["gen_math"])] *
+               mb["math"] + [("gen_instruction", c["gen_instruction"])] * mb["instruction"]}
+    else:                                       # the smoke's SB6 files exist: read, not regenerated
+        ops = {ORDER[run][0]: [("read_materials", c["read_materials"])]}
     meas = [("evaluation", c["evaluation"]), ("d2prime", c["d2prime"])] + [("gen_gsm8k", c["gen_gsm8k"])] * \
         eb["gsm8k"] + [("gen_ifeval", c["gen_ifeval"])] * eb["ifeval"]
 
@@ -366,25 +421,28 @@ def sim_ops(run, name):
             o += [(k, c[k]) for k in checks_after(q, sw, ss, FINE[stage_n], S_MAX[stage_n])]
         return o
     for unit, row in SIM_ROWS[run].items():
-        o = [("load", c["load"])]
         if run == "sb6":
-            o += stage(1, *row)
+            o = [("load", c["load"])] + stage(1, *row) + [("save", c["save"]), ("hash_file", c["hash_file"])]
         else:
-            s1, sw, ss = row
-            o += [("step_DIET", c["step_DIET"])] * s1 + [("check_end", c["check_end"])] + stage(2, sw, ss)
+            _, sw, ss = row
+            o = [("hash_file", c["hash_file"]), ("reload", c["reload"]), ("check_end", c["check_end"])] + \
+                stage(2, sw, ss)
         ops[unit] = o + meas
     return ops
 
 
 # ------------------------------------------------------------------------------------------------------ report
 
-def report(run, m):
-    print("\n######## %s ########" % run.upper())
+def report(run, m, files=True):
+    way = "" if run == "sb6" else (" (SB6's files read: the materials and both stage-1 models)" if files else
+                                   " (without SB6's files: the materials regenerated, stage 1 replayed)")
+    print("\n######## %s%s ########" % (run.upper(), way))
     for case in CASES:
         sched = schedules(case)
-        ops = run_ops(run, case, m, sched)
+        ops = run_ops(run, case, m, sched, files=files)
         res, end = simulate(ops, run)
-        print("\n== %s %s ==" % (run.upper(), case))
+        print("\n== %s %s%s ==" % (run.upper(), case, "" if run == "sb6" else (" with files" if files else
+                                                                               " without files")))
         print("  DIET step [推算]: stage 1 %.3f s (with checks), %.3f s (no checks, SB7's replay); stage 2 %.3f s; "
               "one self-answer item %.3f s" % (step_seconds(case, m, 1), step_seconds(case, m, 1, checked=False),
                                                step_seconds(case, m, 2), item_seconds(case, m)))
@@ -408,7 +466,7 @@ def report(run, m):
                       for r in res), end / 60))
         if any(r["status"] != "DONE" for r in res):
             print("  would not finish: %s. Suggestion (not applied): %s" % (
-                ", ".join(r["model"] for r in res if r["status"] != "DONE"), suggest(run, case, m)))
+                ", ".join(r["model"] for r in res if r["status"] != "DONE"), suggest(run, case, m, files)))
 
 
 def main(argv=None):
@@ -426,8 +484,13 @@ def main(argv=None):
     mean, longest = item_tokens(m)
     print("self-answer item tokens [推算]: mean %.1f (prompt: measured on the CPU %s; answer: N's SB4 mean n_new), "
           "longest %d (prompt maximum + 512)" % (mean, PROMPT_TOKENS, longest))
+    for case in CASES:
+        print("model files and materials read [%s]: %s" % (case, "; ".join(
+            "%s %.1f s [%s]" % (k, v[0], v[1]) for k, v in file_seconds(case, m).items())))
     for run in (("sb6", "sb7") if a.run == "both" else (a.run,)):
         report(run, m)
+        if run == "sb7":
+            report(run, m, files=False)
     mem = m["memory"]
     gb = 1e9
     print("\n== memory [推算 on measured peaks; rule line 0.80 x %.1f GB = %.1f GB] ==" % (mem["total"] / gb,
@@ -443,6 +506,11 @@ def main(argv=None):
               mem["generation"] / gb, PROMPT_TOKENS["math"]["max"],
               32 * (PROMPT_TOKENS["math"]["max"] - 167) * 28 * 2 * 8 * 128 * 4 / gb))
     print("  evaluation %.1f GB, D2' %.1f GB reserved (measured)" % (mem["evaluation"] / gb, mem["d2prime"] / gb))
+    cb = m["checkpoint_bytes"]["max"]
+    print("\n== disk [推算 on E2B's measured checkpoint bytes] ==")
+    print("  SB6 writes 2 stage-1 model files of %d bytes (%.2f GB) each = %.2f GB to <work>/stage1 (run_sb6.py "
+          "refuses to start below %.2f GB free); SB7 writes none (it reads them); the materials file <= %.0f MB" % (
+              cb, cb / gb, 2 * cb / gb, (2 * cb + 1e9) / gb, READ_MATERIALS_BYTES / 1e6))
     for run in ("sb6", "sb7"):
         for name in SIM_COSTS[run]:
             res, end = simulate(sim_ops(run, name), run)

@@ -1,22 +1,30 @@
 """SANDBOX：不是证据
 
-SB7 (metrix/sandbox/sb7/OWNER_MESSAGE.md part C2; the verdict of part D: sb7_analysis.py): on the same machine
-right after SB6, from SB6's result (metrix/sandbox/sb6/results/sb6_result.json, committed and pushed first; read
+SB7 (metrix/sandbox/sb7/OWNER_MESSAGE.md part C2, OWNER_MESSAGE_PATCH.md items 2 and 3; the verdict of part D:
+sb7_analysis.py): on the same machine right after SB6, from SB6's result (metrix/sandbox/sb6/results/sb6_result.json,
+committed and pushed first; read only) and SB6's work directory (its materials file and stage-1 model files, read
 only). One run, GPU time <= 60 minutes, three units in this order (UNITS = sb6_estimate.ORDER["sb7"]):
-  1. regeneration  N (loaded fresh; its state_sha256 checked) generates the review materials again with SB6's code
-                   and plan (run_sb6.make_materials) into <work>/sb7_materials.json; their sha256 must equal SB6's
-                   (for_sb7.materials.sha256). Not equal: this unit is MATERIALS_MISMATCH and the run stops (every
-                   later unit NOT_RUN; the verdict INVALID unless a measured value already fails);
-  2. DIET-101      from N: DIET stage 1 without checks to SB6's stop step of seed 101 (the same streams, review items
-                   and learning rates: nothing depends on the checks), then one scoring of both batches; its Acq1,
-                   Acq2 and every fact's Score must equal SB6's end-point check (measured values). Not equal: the seed
-                   is REPLAY_MISMATCH and stops (its stage 2 is missing: INVALID unless something fails). Then DIET
-                   stage 2 (sb6_train: 8 batch-2 + 4 batch-1 sentences of E2B F-rep4 + the same 6 review items per
-                   step): coarse every 6 steps, a check of batch 2 every 3 steps after Acq2 >= 0.20, the first Acq2 >=
-                   0.80 stops, S_max 200; a_0 = the Acq2 of the replay's scoring (a_0 >= 0.80: 0 steps, the end is the
-                   replayed model). At the stop (REACHED: s*; COARSE_JUMP: that coarse step; NEVER: step 200, one
-                   scoring of both batches) the model is measured as in SB6 (run_sb6.measure: E2B's full DEV
-                   evaluation, D2' method 4, GSM8K 200, IFEval 150);
+  1. materials     SB6's materials file (for_sb7.materials.file) exists: it is read (a timed operation) and its
+                   sha256 must equal SB6's record (for_sb7.materials.sha256) -- source "SB6's file". It does not
+                   exist: N (loaded fresh; its state_sha256 checked) generates the review materials again with SB6's
+                   code and plan (run_sb6.make_materials) into <work>/sb7_materials.json, whose sha256 must equal
+                   SB6's -- source "regenerated". Not equal (either source): this unit is MATERIALS_MISMATCH and the
+                   run stops (every later unit NOT_RUN; the verdict INVALID unless a measured value already fails);
+  2. DIET-101      the stage-1 model of seed 101 at SB6's stop step. SB6's model file (for_sb7.seeds.101.checkpoint)
+                   exists -- source "checkpoint": its sha256 (a timed operation) must equal SB6's record, then it is
+                   loaded (E2B's train.reload_checkpoint: N's architecture, the state dict strict) and its
+                   state_sha256 must equal SB6's record; not equal: the seed is CHECKPOINT_MISMATCH and stops (its
+                   stage 2 is missing: INVALID unless something fails). It does not exist -- source "replay": from N,
+                   DIET stage 1 without checks to SB6's stop step (the same streams, review items and learning rates:
+                   nothing depends on the checks). Then one scoring of both batches; its Acq1, Acq2 and every fact's
+                   Score must equal SB6's end-point check (measured values); not equal: CHECKPOINT_MISMATCH /
+                   REPLAY_MISMATCH, the seed stops. Then DIET stage 2 (sb6_train: a new optimizer and its own warmup;
+                   8 batch-2 + 4 batch-1 sentences of E2B F-rep4 + the same 6 review items per step): coarse every 6
+                   steps, a check of batch 2 every 3 steps after Acq2 >= 0.20, the first Acq2 >= 0.80 stops, S_max
+                   200; a_0 = the Acq2 of that scoring (a_0 >= 0.80: 0 steps, the end is the stage-1 model). At the
+                   stop (REACHED: s*; COARSE_JUMP: that coarse step; NEVER: step 200, one scoring of both batches)
+                   the model is measured as in SB6 (run_sb6.measure: E2B's full DEV evaluation, D2' method 4, GSM8K
+                   200, IFEval 150);
   3. DIET-202      the same, seed 202.
 A seed whose SB6 stage 1 did not end its training (CUT, NOT_RUN, ...) has no stop step: its unit is NOT_RUN.
 Limits as SB6 (sb4_limits.Guard with sb6_estimate.FIRST_ESTIMATE; 55-minute rule before each unit, the 60-minute rule
@@ -78,8 +86,11 @@ SB6_SMOKE = SB6_DIR / "smoke" / "sb6_result.json"
 MATERIALS_FILE = "sb7_materials.json"
 RECORDS_READ = R6.RECORDS_READ + tuple(AN.AN5.E2B_RUNS / ("%s.json" % n) for n in AN.E2B_REP4)   # read only
 SEEDS = R6.SEEDS
-UNITS = ("regeneration",) + tuple("DIET-%d" % s for s in SEEDS)
-MATERIALS_MISMATCH, REPLAY_MISMATCH = AN.MATERIALS_MISMATCH, AN.REPLAY_MISMATCH
+UNITS = ("materials",) + tuple("DIET-%d" % s for s in SEEDS)
+MATERIALS_MISMATCH, REPLAY_MISMATCH, CHECKPOINT_MISMATCH = (AN.MATERIALS_MISMATCH, AN.REPLAY_MISMATCH,
+                                                           AN.CHECKPOINT_MISMATCH)
+FROM_FILE, REGENERATED = AN.FROM_FILE, AN.REGENERATED       # the materials' source
+CHECKPOINT, REPLAY = AN.CHECKPOINT, AN.REPLAY               # the stage-1 model's source
 DONE, CUT, NOT_RUN, ERROR, MEMORY_STOP = R6.DONE, R6.CUT, R6.NOT_RUN, R6.ERROR, R6.MEMORY_STOP
 ZERO_STEPS = TR.ZERO_STEPS
 SIM_NOTE = ("SMOKE — CPU smoke run with a simulated GPU clock (every operation advances it by "
@@ -165,31 +176,54 @@ def sb6_summary(sb6):
 
 # ------------------------------------------------------------------------------------------------ units
 
-def unit_regeneration(ctx, out):
+def materials_from_file(ctx, out, op, path):
+    """SB6's materials file (OWNER_MESSAGE_PATCH.md item 2): its bytes and sha256 (one timed operation), the record
+    parsed only after the sha256. Returns (data, sha256, record or None)."""
+    with op("read_materials", "materials: read %s" % path):
+        data = Path(path).read_bytes()
+        sha = hashlib.sha256(data).hexdigest()
+        rec = SDD.parse_materials(data, path) if sha == ctx.shared["sb6"]["for_sb7"]["materials"]["sha256"] else None
+    return data, sha, rec
+
+
+def unit_materials(ctx, out):
     """Unit 1 (module docstring)."""
     g = ctx.guard
-    R6.new_entry(out, "regeneration", g)
+    R6.new_entry(out, "materials", g)
     op = LM.operation(g, ctx.memory, out["seconds"], out["memory"])
     want = ctx.shared["sb6"]["for_sb7"]["materials"]
     try:
         if want.get("status") != DONE or not want.get("sha256"):
             raise R6.StopRun("SB6's materials are %s: nothing to compare (INVALID)" % want.get("status"))
-        torch.manual_seed(SDD.SEED)
-        data, sha, rec = R6.make_materials(ctx, out, op)
-        path = ctx.materials["path"]
-        R6.write_materials(path, data)
-        out["materials"] = R6.materials_summary(data, sha, rec, path)
-        pools = SDD.pool_sha256(rec)
+        f6 = want.get("file")
+        out["sb6_file"] = {"path": f6, "exists": bool(f6) and Path(f6).is_file()}
+        if out["sb6_file"]["exists"]:
+            out["source"] = FROM_FILE
+            data, sha, rec = materials_from_file(ctx, out, op, f6)
+            path = Path(f6)
+        else:
+            out["source"] = REGENERATED
+            torch.manual_seed(SDD.SEED)
+            data, sha, rec = R6.make_materials(ctx, out, op)
+            path = ctx.materials["path"]
+            R6.write_materials(path, data)
+        R4.log("materials: source %s (%s)" % (out["source"], path))
+        out["materials"] = {"file": str(path), "sha256": sha, "bytes": len(data)}
+        if rec is not None:
+            out["materials"] = R6.materials_summary(data, sha, rec, path)
+        pools = SDD.pool_sha256(rec) if rec is not None else {}
         out["sb6_materials"] = {"sha256": want["sha256"], "equal": sha == want["sha256"],
-                                "pools_equal": {p: pools[p] == want["pool_sha256"].get(p) for p in pools}}
+                                "pools_equal": {p: pools[p] == (want.get("pool_sha256") or {}).get(p)
+                                                for p in pools}}
         if sha != want["sha256"]:
             out["status"] = MATERIALS_MISMATCH
-            out["end"] = "the regenerated materials have sha256 %s, SB6's %s (pools equal: %s)" % (
-                sha, want["sha256"], out["sb6_materials"]["pools_equal"])
+            out["end"] = "the %s materials have sha256 %s, SB6's %s%s" % (
+                "read" if out["source"] == FROM_FILE else "regenerated", sha, want["sha256"],
+                "" if not pools else " (pools equal: %s)" % out["sb6_materials"]["pools_equal"])
             raise R6.StopRun("INVALID: %s" % out["end"])
         R6.set_review(ctx, rec)
-        out["status"], out["end"] = DONE, "materials equal to SB6's (sha256 %s)" % sha
-        R4.log("regeneration: the materials equal SB6's (sha256 %s)" % sha)
+        out["status"], out["end"] = DONE, "materials (%s) equal to SB6's (sha256 %s)" % (out["source"], sha)
+        R4.log("materials: %s" % out["end"])
     except R6.StopRun:
         if out["status"] is None:
             out["status"], out["end"] = NOT_RUN, "SB6's materials are missing"
@@ -224,6 +258,49 @@ def replay_compare(end, want):
     return out
 
 
+def load_stage1(ctx, op, out, ck):
+    """OWNER_MESSAGE_PATCH.md item 3: SB6's stage-1 model from its file. The file's sha256 (a timed operation) must
+    equal SB6's record; then the model is loaded (E2B's train.reload_checkpoint: a fresh N from load_base, the state
+    dict loaded strict; a timed operation) and its state_sha256 must equal SB6's record. Returns (model or None if a
+    hash differs, the record)."""
+    path = ck["path"]
+    rec = {"path": path, "sb6_sha256": ck.get("sha256"), "sb6_state_sha256": ck.get("state_sha256"),
+           "sb6_bytes": ck.get("bytes"), "bytes": Path(path).stat().st_size, "sha256": None, "state_sha256": None}
+    with op("hash_file", "%s: sha256 of %s" % (out["name"], path)) as t:
+        rec["sha256"] = R6.file_sha256(path)
+    rec["hash_seconds"] = t["seconds"]
+    rec["sha256_equal"] = rec["sha256"] == ck.get("sha256")
+    if not rec["sha256_equal"]:
+        return None, rec
+    with op("reload", "%s: load the stage-1 model %s" % (out["name"], path)) as t:
+        model, sha = T.reload_checkpoint(path, ctx.load_base)
+        T._sync(ctx.device)
+    rec["reload_seconds"] = t["seconds"]
+    rec["state_sha256"] = sha
+    rec["state_sha256_equal"] = sha == ck.get("state_sha256")
+    if not rec["state_sha256_equal"]:
+        del model
+        return None, rec
+    return model, rec
+
+
+def replay_stage1(ctx, op, out, spec1, stop1, progress, holder):
+    """Without SB6's model file: from N, DIET stage 1 without checks to SB6's stop step (module docstring); the record
+    in out["stage1"]["replay"]. Returns the model (also in holder)."""
+    rec = {"steps": stop1, "parts": [list(p) for p in spec1.parts], "log": [], "steps_run": 0}
+    out["stage1"]["replay"] = rec
+    holder["model"] = model = R6.load_n(ctx, op, out)
+    res1 = DT.train_stage_diet(model, ctx.seqs, spec1, ctx.contract, ctx.mode, ctx.device, None, None,
+                               review=ctx.review, checks=False, op=op, log_fn=lambda e: rec["log"].append(e),
+                               streams_n=len(ctx.seqs["batch1"]), progress=progress)
+    rec["steps_run"] = res1["steps_run"]
+    rec["step_seconds"] = TR.step_stats(res1["log"])
+    if res1["steps_run"] != stop1 or res1["outcome"] is not None:
+        raise ImplementationFail("%s: the replay ran %d steps (outcome %r), SB6's stop is step %d" % (
+            out["name"], res1["steps_run"], res1["outcome"], stop1))
+    return model
+
+
 def unit_seed(ctx, out, seed):
     """Units 2 and 3 (module docstring)."""
     c, g = ctx.contract, ctx.guard
@@ -231,59 +308,65 @@ def unit_seed(ctx, out, seed):
     R6.new_entry(out, name, g)
     s6 = ctx.shared["sb6"]["for_sb7"]["seeds"].get(str(seed)) or {}
     if ctx.review is None:
-        out["status"], out["end"] = NOT_RUN, "no review materials (the regeneration unit did not finish)"
+        out["status"], out["end"] = NOT_RUN, "no review materials (the materials unit did not finish)"
         return
     if not s6.get("trained_to_stop") or s6.get("stop_step") is None or s6.get("end_check") is None:
-        out["status"], out["end"] = NOT_RUN, "SB6's DIET-s1-%d is %s without a finished stage 1: no stop step to " \
-                                              "replay" % (seed, s6.get("status"))
+        out["status"], out["end"] = NOT_RUN, "SB6's DIET-s1-%d is %s without a finished stage 1: no stop step" % (
+            seed, s6.get("status"))
         return
     stop1 = s6["stop_step"]
     spec1 = DT.stage_spec(c, 1, seed, run="DIET-s1-%d" % seed, steps=stop1)
     spec2 = DT.stage_spec(c, 2, seed, run="DIET-s2-%d" % seed)
     rule2 = DT.check_rule(c, 2)
+    ck = s6.get("checkpoint") or {}
+    source = CHECKPOINT if ck.get("path") and Path(ck["path"]).is_file() else REPLAY
     out.update({"seed": seed, "number": 2, "stage": spec2.stage, "parts": [list(p) for p in spec2.parts],
                 "learning_rate": spec2.learning_rate, "weight_decay": spec2.weight_decay, "warmup_steps": c.warmup,
                 "s_max": spec2.steps, "target": spec2.target, "rule": R6.rule_record(rule2),
                 "review_per_step": dict(SDD.PER_STEP), "extra_weight": DT.EXTRA_WEIGHT,
-                "replay": {"sb6_unit": s6.get("name"), "sb6_outcome": s6.get("outcome"), "steps": stop1,
-                           "parts": [list(p) for p in spec1.parts], "log": [], "steps_run": 0},
+                "stage1": {"source": source, "sb6_unit": s6.get("name"), "sb6_outcome": s6.get("outcome"),
+                           "step": stop1, "sb6_checkpoint": ck.get("path"), "checkpoint": None, "replay": None,
+                           "end_check": None, "compare": None},
                 "start": None, "checks": [], "log": [], "outcome": None, "steps_run": 0, "s_star": None,
                 "stop_step": None, "switch_step": None, "end_check": None, "evaluation": None, "d2prime": None})
     op = LM.operation(g, ctx.memory, out["seconds"], out["memory"])
     holder, progress = {}, {"replay": {}, "stage2": {}}
+    st1 = out["stage1"]
     try:
         torch.manual_seed(seed)                         # nothing in the training draws from it (E2B's streams)
-        holder["model"] = model = R6.load_n(ctx, op, out)
-        rep = out["replay"]
-        res1 = DT.train_stage_diet(model, ctx.seqs, spec1, c, ctx.mode, ctx.device, None, None, review=ctx.review,
-                                   checks=False, op=op, log_fn=lambda e: rep["log"].append(e),
-                                   streams_n=len(ctx.seqs["batch1"]), progress=progress["replay"])
-        rep["steps_run"] = res1["steps_run"]
-        rep["step_seconds"] = TR.step_stats(res1["log"])
-        if res1["steps_run"] != stop1 or res1["outcome"] is not None:
-            raise ImplementationFail("%s: the replay ran %d steps (outcome %r), SB6's stop is step %d" % (
-                name, res1["steps_run"], res1["outcome"], stop1))
+        if source == CHECKPOINT:
+            model, st1["checkpoint"] = load_stage1(ctx, op, out, ck)
+            if model is None:
+                crec = st1["checkpoint"]
+                out["status"] = CHECKPOINT_MISMATCH
+                out["end"] = "SB6's stage-1 model file %s: %s differs from SB6's record: the seed stops (INVALID)" % (
+                    ck["path"], "the file's sha256" if not crec["sha256_equal"] else "the loaded state_sha256")
+                return
+            holder["model"] = model
+        else:
+            model = replay_stage1(ctx, op, out, spec1, stop1, progress["replay"], holder)
         rec = R6.score_both(ctx, spec1, model, stop1, op, out)
-        end1 = R6.end_record(rec, stop1, "replay: scoring of both batches", [T.COARSE])
-        rep["end_check"] = end1
-        rep["compare"] = cmp = replay_compare(end1, s6["end_check"])
-        out["parts_done"].append("replay")
-        ctx.log("%s: replay of SB6's stage 1 to step %d: Acq1 %s, Acq2 %s (SB6: %s, %s); %d facts, %d differ: %s" % (
-            name, stop1, cmp["acq1"], cmp["acq2"], cmp["sb6_acq1"], cmp["sb6_acq2"], cmp["facts"],
+        end1 = R6.end_record(rec, stop1, "stage-1 model (%s): scoring of both batches" % source, [T.COARSE])
+        st1["end_check"] = end1
+        st1["compare"] = cmp = replay_compare(end1, s6["end_check"])
+        out["parts_done"].append("stage1")
+        ctx.log("%s: stage-1 model at step %d (%s): Acq1 %s, Acq2 %s (SB6: %s, %s); %d facts, %d differ: %s" % (
+            name, stop1, source, cmp["acq1"], cmp["acq2"], cmp["sb6_acq1"], cmp["sb6_acq2"], cmp["facts"],
             len(cmp["differing_facts"]), "EQUAL" if cmp["equal"] else "NOT EQUAL"))
         if not cmp["equal"]:
-            out["status"] = REPLAY_MISMATCH
-            out["end"] = "the replay of stage 1 differs from SB6's end-point check: the seed stops (INVALID)"
+            out["status"] = CHECKPOINT_MISMATCH if source == CHECKPOINT else REPLAY_MISMATCH
+            out["end"] = "the stage-1 model's scoring (%s) differs from SB6's end-point check: the seed stops " \
+                         "(INVALID)" % source
             return
         a0 = end1["acq2"]
-        out["start"] = {"from": "the replayed stage-1 model (step %d)" % stop1, "a0": a0,
-                        "a0_from": "the Acq2 of the replay's scoring" + (" (designed: smoke)" if "acq2_measured" in
-                                                                         end1 else "")}
+        out["start"] = {"from": "the stage-1 model (step %d; %s)" % (stop1, source), "a0": a0,
+                        "a0_from": "the Acq2 of the stage-1 model's scoring" + (" (designed: smoke)" if
+                                                                               "acq2_measured" in end1 else "")}
         model.train()
         if a0 >= rule2.stop_level:
-            # E2B protocol 6.3 item 5: 0 steps; the end is the replayed stage-1 model
+            # E2B protocol 6.3 item 5: 0 steps; the end is the stage-1 model
             out.update(outcome=ZERO_STEPS, s_star=0, stop_step=0, steps_run=0, stop_value=a0,
-                       end_check=dict(end1, step=0, note="the replayed stage-1 model's"),
+                       end_check=dict(end1, step=0, note="the stage-1 model's"),
                        end_detail="a_0 = %s >= 4/5: 0 steps" % a0)
         else:
             R6.train_with_checks(ctx, spec2, model, a0, rule2, op, out, progress["stage2"])
@@ -294,8 +377,9 @@ def unit_seed(ctx, out, seed):
         out["status"], out["end"] = DONE, "%s; measured at stage-2 step %d" % (out["end_detail"], out["stop_step"])
     except LM.TimeLimit as e:
         out["status"], out["end"] = CUT, "time limit: %s" % e
-        if "replay" not in out["parts_done"]:
-            out["replay"]["steps_run"] = progress["replay"].get("trained", 0)
+        if "stage1" not in out["parts_done"]:
+            if st1["replay"] is not None:
+                st1["replay"]["steps_run"] = progress["replay"].get("trained", 0)
         elif "train" not in out["parts_done"]:
             TR.keep_progress(out, progress["stage2"])
         raise
@@ -318,15 +402,16 @@ SMOKE_DESIGN = {           # designed check values (numerators over 100) per che
     "DIET-s2-202": {"batch2": lambda q: 50 if q < 6 else 80, "batch1": lambda q: 85},
 }
 SMOKE_PATHS = {
-    "DIET-101": "replay to SB6's stop step; a_0 (Acq2 of the replay's scoring) 0.10; coarse 6 (0.28 >= 0.20: every 3 "
-                "steps from 9); 9 (0.50), 12 (0.60), 15 (0.80): REACHED s* 15; batch 1 scored at 15 (0.85)",
-    "DIET-202": "replay to SB6's stop step; a_0 0.25 >= 0.20: every 3 steps from step 3; 3 (0.50), 6 (0.80): "
-                "REACHED s* 6; batch 1 scored at 6 (0.85)",
+    "DIET-101": "the stage-1 model at SB6's stop step (SB6's file, else replay); a_0 (Acq2 of its scoring) 0.10; "
+                "coarse 6 (0.28 >= 0.20: every 3 steps from 9); 9 (0.50), 12 (0.60), 15 (0.80): REACHED s* 15; "
+                "batch 1 scored at 15 (0.85)",
+    "DIET-202": "the stage-1 model at SB6's stop step (SB6's file, else replay); a_0 0.25 >= 0.20: every 3 steps "
+                "from step 3; 3 (0.50), 6 (0.80): REACHED s* 6; batch 1 scored at 6 (0.85)",
 }
 
 
 def sim_design(rows):
-    """Designed values of a simulated-clock smoke from {unit: (replay steps, switch, s*)} (sb6_estimate.SIM_ROWS):
+    """Designed values of a simulated-clock smoke from {unit: (SB6's stop step, switch, s*)} (sb6_estimate.SIM_ROWS):
     a_0 0.10; Acq2 0.10 before the switch, 0.50 from it, 0.80 at s*; batch 1 0.85."""
     design = {}
     for unit, (_, sw, ss) in rows.items():
@@ -351,16 +436,20 @@ def main(argv=None):
     st["materials_file"] = MATERIALS_FILE
     check_plan(st["contract"])
     smoke, sim, note, out_dir = st["smoke"], st["sim"], st["note"], st["out_dir"]
-    res = R6.run_record(st, "SB7 (OWNER_MESSAGE.md C2, D): the regenerated materials, the replay of DIET stage 1 and "
-                            "DIET stage 2, seeds 101 and 202; the verdict", "SB7", (HERE, SB6_DIR, R6.SB4_DIR))
+    res = R6.run_record(st, "SB7 (OWNER_MESSAGE.md C2, D; OWNER_MESSAGE_PATCH.md items 2, 3): SB6's materials, "
+                            "SB6's stage-1 models, DIET stage 2, seeds 101 and 202; the verdict", "SB7",
+                        (HERE, SB6_DIR, R6.SB4_DIR))
     plan = res["materials_plan"]
     sb6 = read_sb6(a.sb6_result or (SB6_SMOKE if smoke else SB6_RESULT), smoke, plan, st["device_rec"]["name"])
     rec6 = sb6["record"]
     res["sb6"] = sb6_summary(sb6)
     res["sb6"]["same_host"] = rec6.get("host") == socket.gethostname()
     res["notes"] = ["values on DEV, GSM8K train and IFEval only; no TEST file is generated or read (sb4_data TEST "
-                    "guard)", "the regenerated materials are written outside the repository; their sha256 is "
-                    "compared with SB6's", "the trained models are kept in memory only (no checkpoint on disk)",
+                    "guard)", "the materials: SB6's file if it exists (units[0].source), else regenerated outside the "
+                    "repository; their sha256 is compared with SB6's (OWNER_MESSAGE_PATCH.md item 2)",
+                    "the stage-1 models: SB6's files if they exist (units[i].stage1.source; file sha256 and "
+                    "state_sha256 compared with SB6's), else replayed (OWNER_MESSAGE_PATCH.md item 3); SB7 writes no "
+                    "model file",
                     "N's reference values are SB6's n_reference (SB4's N); D1 damage against E2B's N DEV units",
                     "the verdict (OWNER_MESSAGE.md D) is computed by sb7_analysis.verdict from SB6's stage-1 "
                     "models and SB7's stage-2 models"]
@@ -399,15 +488,16 @@ def main(argv=None):
         if sim:
             rows = EST.sim_rows("sb7", sim)
             ctx.designer = R6.designer_of(sim_design(rows))
-            res["smoke_design"] = {"scenario": sim, "units (replay steps, switch, s*)": rows}
+            res["smoke_design"] = {"scenario": sim, "units (SB6's stop step, switch, s*)": rows}
         else:
             ctx.designer = R6.designer_of(SMOKE_DESIGN)
             res["smoke_design"] = SMOKE_PATHS
-    R4.log("SB6's result %s (sha256 %s…): materials sha256 %s…; stop steps %s" % (
+    R4.log("SB6's result %s (sha256 %s…): materials sha256 %s…; stop steps %s; model files %s" % (
         res["sb6"]["path"], sb6["sha256"][:16], (rec6["for_sb7"]["materials"].get("sha256") or "—")[:16],
-        {s: e.get("stop_step") for s, e in rec6["for_sb7"]["seeds"].items()}))
-    units = [("regeneration", unit_regeneration)] + [("DIET-%d" % s, (lambda s_: lambda c, o: unit_seed(c, o, s_))(s))
-                                                     for s in SEEDS]
+        {s: e.get("stop_step") for s, e in rec6["for_sb7"]["seeds"].items()},
+        {s: (e.get("checkpoint") or {}).get("path") for s, e in rec6["for_sb7"]["seeds"].items()}))
+    units = [("materials", unit_materials)] + [("DIET-%d" % s, (lambda s_: lambda c, o: unit_seed(c, o, s_))(s))
+                                               for s in SEEDS]
     code = 1
     try:
         guard.start()

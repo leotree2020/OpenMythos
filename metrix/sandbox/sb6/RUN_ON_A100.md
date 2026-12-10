@@ -2,7 +2,7 @@ SANDBOX：不是证据
 
 # SB6 · 在租用的 A100 上执行的命令（RUN_ON_A100.md）
 
-依据：`metrix/sandbox/sb6/OWNER_MESSAGE.md`（Owner 2026-12-10 的 METRIX-E3 SB6 / SB7 准备任务：A、B、C1 部分为 SB6 的定义；E 部分：两份 RUN_ON_A100.md，同一台机器先跑 SB6 再跑 SB7）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb4/RUN_ON_A100.md`（下称“SB4 手册”，第 1–5 节的安装步骤在这里照录，只改了路径名中的 sb4 / sb5 与新增的 Dolly 下载）。
+依据：`metrix/sandbox/sb6/OWNER_MESSAGE.md`（Owner 2026-12-10 的 METRIX-E3 SB6 / SB7 准备任务：A、B、C1 部分为 SB6 的定义；E 部分：两份 RUN_ON_A100.md，同一台机器先跑 SB6 再跑 SB7）；`metrix/sandbox/sb6/OWNER_MESSAGE_PATCH.md`（同日的修正：第 2 项 SB7 先读 SB6 的材料文件，第 3 项 SB6 保存阶段 1 停止处的权重、SB7 直接加载，第 4 项本文件同步）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb4/RUN_ON_A100.md`（下称“SB4 手册”，第 1–5 节的安装步骤在这里照录，只改了路径名中的 sb4 / sb5 与新增的 Dolly 下载）。
 
 本文件不是租卡的批准：租用 GPU 由 Owner 决定（`metrix/CLAUDE.md` 第 7 节）。SB6 的结果不参与任何 Gate，不进入任何正式结论。
 
@@ -12,12 +12,12 @@ SANDBOX：不是证据
 
 - **Owner 消息**：`metrix/sandbox/sb6/OWNER_MESSAGE.md` 与 `metrix/sandbox/sb7/OWNER_MESSAGE.md` 已提交并推送到 `metrix-e2`（提交 e44b505）。`run_sb6.py` 开始时核对：工作区中的 `metrix/sandbox/sb6/OWNER_MESSAGE.md` 与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则拒绝运行（第 11 节 b 款）。代码是否已提交由第 6 节的 `git status --short` 核对。
 - **运行所用的提交**：准备任务的报告写明（SB6 与 SB7 用同一个提交）。第 1 节 (2a) 打印的 `git log --oneline -3` 的第一行应与之相同，不同则停下报告 Owner。`run_sb6.py` 把运行时的提交号与每个 SB6 / SB4 脚本的 sha256 写进结果文件（`code_commit`、`code_sha256`）；SB7 核对它运行的 sb6 / sb4 代码与这些 sha256 相同。
-- **机器**：单张 NVIDIA A100 80GB（PCIe 或 SXM4），用 E2B 的设备检查（`metrix_e2b.compute.check_device`，正式模式），不符即拒绝运行。`nvidia-smi` 的 CUDA Version ≥ 13.0；能访问 github.com、raw.githubusercontent.com、huggingface.co、pypi.org / files.pythonhosted.org。**内存 ≥ 64 GB**。磁盘约 11 GB（同 SB4 手册第 0 节；Dolly 13 MB）；`owner_setup_a100.sh` 检查根分区可用 ≥ 300 GB，Owner 仍租 Container disk 350 GB（v1b 手册第 1 节）。不写 checkpoint 文件，训练出的模型只在内存中。运行期间不得 Stop。SB6 与 SB7 必须在同一台机器上（SB7 核对设备全名与 SB6 相同，主机名写进结果）。
+- **机器**：单张 NVIDIA A100 80GB（PCIe 或 SXM4），用 E2B 的设备检查（`metrix_e2b.compute.check_device`，正式模式），不符即拒绝运行。`nvidia-smi` 的 CUDA Version ≥ 13.0；能访问 github.com、raw.githubusercontent.com、huggingface.co、pypi.org / files.pythonhosted.org。**内存 ≥ 64 GB**。磁盘约 11 GB（同 SB4 手册第 0 节；Dolly 13 MB），另加两个阶段 1 权重文件 2 × 6.88 GB = 13.8 GB（推算：E2B 实测的 checkpoint 字节数 6,882,432,207），合计约 25 GB；`run_sb6.py` 在 `$WORK` 可用磁盘少于 2 × 6.88 GB + 1 GB 时拒绝运行；`owner_setup_a100.sh` 检查根分区可用 ≥ 300 GB，Owner 仍租 Container disk 350 GB（v1b 手册第 1 节）。运行期间不得 Stop。**SB6 结束后不得删除或移动工作目录 `$WORK/sb6`**（其中的材料文件 `sb6_materials.json` 与 `stage1/` 下的两个权重文件由 SB7 读取；文件不在时 SB7 改为重新生成材料、重放阶段 1，见 SB7 手册第 0 节的时间表）。SB6 与 SB7 必须在同一台机器上（SB7 核对设备全名与 SB6 相同，主机名写进结果）。
 - **SB6 做什么**（`run_sb6.py` 的 `UNITS`，顺序固定，时间不够时后面的记为 NOT_RUN）：
   1. `generation`：N（基座，新加载，核对 state_sha256 = E2B 的 N 记录）生成复习材料：GSM8K train 在 SB4 的同一打乱顺序中第 200–499 位的 300 题（与 SB4 评测的 200 题不相交），提示 = SB4 的 GSM8K 提示；Dolly 中 context 为空、且不等于 SB4 的 150 条 IFEval 提示的指令，种子 101 打乱后的前 300 条，提示 = 指令原文；chat template、thinking 关、贪心、最多 512 个新 token、每批 32（同 SB4）；不看标准答案、不筛选。普通文本 = anchor_text.jsonl（A / R-T 用的文档）。材料文件写到 `$WORK/sb6/sb6_materials.json`（仓库之外），它的 sha256、每池的 sha256、条数、长度分布、被 512 截断的条数、生成时间写进 `sb6_result.json`。
-  2. `DIET-s1-101`：DIET 阶段 1，从 N 出发、种子 101：每步 8 句批 1 事实（E2B F-stage1 的流）+ 6 个复习项（2 段普通文本、2 道数学自答、2 条指令自答；每池按种子 101 固定打乱后循环取）；损失 = 事实损失（8 句的 token 均值，同 F）+ 1.0 × 6 项的均值（文本 = token 均值交叉熵；自答 = 只对回答 token 取均值）；学习率、权重衰减、预热同 F（E2B 冻结合同）。检查与停止 = E2B 冻结规则：每 6 步粗检，Acq1 ≥ 0.40 之后每步检查，第一次 ≥ 0.80 即停，上限 160 步。停止模型（REACHED：s*；COARSE_JUMP：那一步；NEVER：第 160 步）做：E2B 完整 DEV 评测、D2'（方式 4 plain，700 条 D2 DEV）、GSM8K 200 题、IFEval 150 条（SB4 的题与做法）。
+  2. `DIET-s1-101`：DIET 阶段 1，从 N 出发、种子 101：每步 8 句批 1 事实（E2B F-stage1 的流）+ 6 个复习项（2 段普通文本、2 道数学自答、2 条指令自答；每池按种子 101 固定打乱后循环取）；损失 = 事实损失（8 句的 token 均值，同 F）+ 1.0 × 6 项的均值（文本 = token 均值交叉熵；自答 = 只对回答 token 取均值）；学习率、权重衰减、预热同 F（E2B 冻结合同）。检查与停止 = E2B 冻结规则：每 6 步粗检，Acq1 ≥ 0.40 之后每步检查，第一次 ≥ 0.80 即停，上限 160 步。停止模型（REACHED：s*；COARSE_JUMP：那一步；NEVER：第 160 步）先存盘（修正第 3 项）：`$WORK/sb6/stage1/DIET-s1-<种子>-step<三位步数>.pt`，用 E2B 的 `train.save_checkpoint`（float32 的 state dict，不含优化器状态，先写临时文件再改名，已存在则拒绝覆盖），再读回算文件的 sha256；这两步都是计时操作，60 分钟规则把它们算在内（按同类最大耗时 × 1.5，第一次按第一估计 90 秒 / 120 秒预计会在 60 分钟之后结束则不开始，单元记为 CUT）。然后做：E2B 完整 DEV 评测、D2'（方式 4 plain，700 条 D2 DEV）、GSM8K 200 题、IFEval 150 条（SB4 的题与做法）。
   3. `DIET-s1-202`：同上，种子 202。
-  终点检查的 Acq1 / Acq2 与每个事实的得分、停止步数写进 `sb6_result.json` 的 `for_sb7`（SB7 重放阶段 1 到这一步并逐项比较）。
+  终点检查的 Acq1 / Acq2 与每个事实的得分、停止步数、材料文件的路径与 sha256、每个种子的权重文件（路径、文件 sha256、state_sha256、字节数）写进 `sb6_result.json` 的 `for_sb7`。SB7 读材料文件并核对 sha256；加载权重文件，核对文件 sha256 与加载后的 state_sha256，再对两批各打一次分并与终点检查逐项比较；文件不在时才重新生成材料、重放阶段 1。
 - **N 的参照**：SB4 的 N（`metrix/sandbox/sb4/results/sb4_result.json`，只读；核对 SB4 选定的 D2' 是方式 4、题目相同）：D2' 403/700（0.5757）、GSM8K 169/200（0.845）、IFEval loose 99/150（0.660），复制进 `n_reference`。
 - **新输入**（OWNER_MESSAGE.md A 部分第 2 项；固定在 `sb6_data.py` 的 `DOLLY`，下载后核对，不符即停）：
 
@@ -35,13 +35,13 @@ SANDBOX：不是证据
 
 - **TEST**：下载命令只下载非 TEST 输入；`run_sb6.py` 只生成 TRAIN 与 DEV 文件，只评测 DEV、GSM8K train 与 IFEval。每个入口先装上 SB4 的 TEST 守卫（`sb4_data.install_test_guard`），被拒绝的路径写进结果文件的 `test_guard_refused`（应为空）。
 - **显存**（推算，`metrix/sandbox/sb6/acceptance/estimate_stdout.txt` 的 memory 一节）：训练步的峰值是第一段（8 句事实 + 2 段文本；以 SB3 实测的 R-T / R-TQ 训练步（8 句事实 + 4 段文本）40.6 GB reserved 为上界）；一个自答项单独前向反传，最长 736 token，float32 logits 与 log-softmax 约 0.9 GB，低于第一段；材料生成走 SB4 的生成路径（实测 22.5 GB reserved），提示最长 224 token（SB4 的 GSM8K 167），key-value cache 约多 0.4 GB；完整评测实测 53.8 GB。都低于显存规则线 0.80 × 85.1 GB = 68.1 GB。
-- **时间**：GPU 时间由脚本限制（`sb4_limits.Guard`，第一估计 `sb6_estimate.FIRST_ESTIMATE`）：累计 55 分钟起不再开始新的单元；任何操作按同类已测最大耗时 × 1.5（第一次按第一估计）预计会在 60 分钟之后结束则不开始，当前单元记为 CUT（已完成的部分留在记录中），后面的记为 NOT_RUN；看门狗在 62 分钟结束进程。每个单元结束后写一次结果文件。估算（`acceptance/estimate_stdout.txt`）：加载、各类检查、完整评测、D2'、GSM8K / IFEval 生成是 SB4 / SB5 在 A100 上的实测；DIET 的每步时间是推算（第一段 = SB5 实测的 R-T 带检查的步，每个自答项 = SB3 实测的 R-TQ 每项耗时按 token 数外推）；材料生成按 SB4 实测的每批时间推算；转逐步与 s* 是推算（没有跑过 DIET；取 R-T 的实测）：
+- **时间**：GPU 时间由脚本限制（`sb4_limits.Guard`，第一估计 `sb6_estimate.FIRST_ESTIMATE`）：累计 55 分钟起不再开始新的单元；任何操作（含存盘与文件哈希）按同类已测最大耗时 × 1.5（第一次按第一估计）预计会在 60 分钟之后结束则不开始，当前单元记为 CUT（已完成的部分留在记录中），后面的记为 NOT_RUN；看门狗在 62 分钟结束进程。每个单元结束后写一次结果文件。估算（`acceptance/estimate_stdout.txt`）：加载、各类检查、完整评测、D2'、GSM8K / IFEval 生成是 SB4 / SB5 在 A100 上的实测；DIET 的每步时间是推算（第一段 = SB5 实测的 R-T 带检查的步，每个自答项 = SB3 实测的 R-TQ 每项耗时按 token 数外推）；材料生成按 SB4 实测的每批时间推算；转逐步与 s* 是推算（没有跑过 DIET；取 R-T 的实测）。存盘与文件哈希（修正第 3 项）：EXPECTED 的存盘 = E2B 实测（`metrix/e2b/results/runs/` 下 sb4_data 允许读的 15 个 DEV 运行记录的 `timing.save`，均值 17.5 秒，含 state_sha256）；文件哈希是推算：同样 6.88 GB 过一遍 sha256，按 SB5 实测的 `verify_n`（加载后模型的 state_sha256）37.1 秒；SLOW / LATEST 的存盘 = E2B 最大 18.9 秒 + SB5 的 `verify_n` 37.1 秒 = 56.0 秒（推算的上界），文件哈希 = 37.1 秒 + 从磁盘再读一遍（按 E2B 重载最慢的 20.6 秒）= 57.6 秒（推算）：
 
 | 情形 | 依据（推算） | 各操作之和 | 预计跑不完的 |
 |---|---|---|---|
-| 预期 EXPECTED | 每步 1.17 秒；种子 101 = SB3 R-T-s1（36, 90），种子 202 = SB5 R-T-s1-202（30, 69） | 约 42.5 分钟（生成 8.6，种子 101 18.3，种子 202 15.6） | 无 |
-| 慢 SLOW | 每步 1.37 秒；转逐步与 s* 各 × 1.5 | 约 55.0 分钟 | 无 |
-| 最晚 LATEST | 每步 1.61 秒；两个种子都到 160 步不停（NEVER） | 约 73.6 分钟 | 种子 202 CUT（约 59.9 分钟时下一次逐步检查按 × 1.5 规则不开始；训练未完成，SB7 不能做种子 202，判定为 INVALID）。建议（不改动）：阶段 1 上限 160 → 118 步时两个种子都能做完；只减 GSM8K、只减 IFEval 或只减材料条数都不够（估算脚本逐项试过） |
+| 预期 EXPECTED | 每步 1.17 秒；种子 101 = SB3 R-T-s1（36, 90），种子 202 = SB5 R-T-s1-202（30, 69）；每个种子存盘 17.5 秒 + 文件哈希 37.1 秒 | 约 44.3 分钟（生成 8.6，种子 101 19.2，种子 202 16.6） | 无 |
+| 慢 SLOW | 每步 1.37 秒；转逐步与 s* 各 × 1.5；存盘 56.0 秒 + 文件哈希 57.6 秒 | 约 58.8 分钟（生成 9.3，种子 101 27.1，种子 202 22.5） | 无（时间规则的回放：58.8 分钟结束） |
+| 最晚 LATEST | 每步 1.61 秒；两个种子都到 160 步不停（NEVER）；存盘与哈希同 SLOW | 约 77.4 分钟（生成 9.3，种子 101 33.8，种子 202 34.3） | 种子 202 CUT（约 59.9 分钟时下一次逐步检查按 × 1.5 规则不开始；训练未完成，SB7 不能做种子 202，判定为 INVALID）。建议（不改动）：阶段 1 上限 160 → 106 步时两个种子都能做完；只减 GSM8K、只减 IFEval 或只减材料条数都不够（估算脚本逐项试过） |
 
   另加环境安装与下载（v1b 手册第 7 节：约 1.5–2 小时）与数据生成（CPU，在 GPU 时钟开始之前）。
 
@@ -184,10 +184,10 @@ source ~/metrix-vars.sh && { date -u; find "$INPUTS" -name '*.parquet' -o -name 
 
 ```bash
 source ~/metrix-vars.sh && cd "$REPO"
-{ date -u; hostname; git branch --show-current; git status --short; git log --oneline -3; git fetch origin metrix-e2 && git rev-parse HEAD origin/metrix-e2; ls -d "$WORK/sb6" 2>&1; ls -la metrix/sandbox/sb6/results 2>&1; free -g; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv; } 2>&1 | tee "$WORK/command_output/sb6_pre.txt"
+{ date -u; hostname; git branch --show-current; git status --short; git log --oneline -3; git fetch origin metrix-e2 && git rev-parse HEAD origin/metrix-e2; ls -d "$WORK/sb6" 2>&1; ls -la metrix/sandbox/sb6/results 2>&1; df -h "$WORK"; free -g; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv; } 2>&1 | tee "$WORK/command_output/sb6_pre.txt"
 ```
 
-核对：分支 `metrix-e2`；`git status --short` 没有输出；`git log` 的第一行是准备任务报告中的提交；`rev-parse` 的两行相同；`ls: cannot access '/root/metrix-run/work/sb6': No such file or directory`；`metrix/sandbox/sb6/results` 不存在；GPU 的 memory.used 接近 0。有一项不符：停下报告 Owner。
+核对：分支 `metrix-e2`；`git status --short` 没有输出；`git log` 的第一行是准备任务报告中的提交；`rev-parse` 的两行相同；`ls: cannot access '/root/metrix-run/work/sb6': No such file or directory`；`metrix/sandbox/sb6/results` 不存在；`df -h` 的 `$WORK` 一行可用 ≥ 15G；GPU 的 memory.used 接近 0。有一项不符：停下报告 Owner。
 
 ## 7. SB6 运行（长命令 `sb6_run`）
 
@@ -202,7 +202,7 @@ EOF
 tmux new-window -n sb6_run "bash $WORK/command_output/sb6_run.sh; echo exit=\$? >> $WORK/command_output/sb6_run.end"
 ```
 
-`run_sb6.py` 依次：装上 TEST 守卫；核对 Owner 消息已入库；读取 E2B 的冻结文件与合同，核对计划（E2B 的检查规则 = 消息的规则；F-stage1 与 F-rep4.stage2 的流与 S_max 160 / 200；DIET 阶段 2 取旧句的方式 = F-rep4；每步 6 个复习项、权重 1.0；D2' = 方式 4；单元顺序 = 估算的顺序）；确定性设置同 E2B；设备检查；按 E2B 的规则生成非 TEST 数据到 `$WORK/sb6/data` 并核对哈希；核对 Dolly 与 SB4 输入的哈希，选出复习题目（核对与 GSM8K 评测题不相交）；读 SB4 的 N 参照；GPU 时钟开始；3 个单元依次进行。每个单元结束后重写一次 `metrix/sandbox/sb6/results/sb6_result.json` 与 `sb6_summary.md`；GPU 时钟停止之后，在 CPU 上算区间，再写一次。
+`run_sb6.py` 依次：装上 TEST 守卫；核对 Owner 消息已入库；核对 `$WORK/sb6/stage1` 中没有文件、`$WORK` 的可用磁盘 ≥ 2 × 6.88 GB + 1 GB（结果文件的 `disk`）；读取 E2B 的冻结文件与合同，核对计划（E2B 的检查规则 = 消息的规则；F-stage1 与 F-rep4.stage2 的流与 S_max 160 / 200；DIET 阶段 2 取旧句的方式 = F-rep4；每步 6 个复习项、权重 1.0；D2' = 方式 4；单元顺序 = 估算的顺序）；确定性设置同 E2B；设备检查；按 E2B 的规则生成非 TEST 数据到 `$WORK/sb6/data` 并核对哈希；核对 Dolly 与 SB4 输入的哈希，选出复习题目（核对与 GSM8K 评测题不相交）；读 SB4 的 N 参照；GPU 时钟开始；3 个单元依次进行（每个种子在阶段 1 停止处存权重并算文件 sha256，之后再做测量）。每个单元结束后重写一次 `metrix/sandbox/sb6/results/sb6_result.json` 与 `sb6_summary.md`；GPU 时钟停止之后，在 CPU 上算区间，再写一次。
 
 进度：`tmux select-window -t sb6_run`，或 `tail -5 "$WORK/command_output/sb6_run.txt"`。
 
@@ -233,7 +233,7 @@ git push origin metrix-e2
 git status --short; git log --oneline -1; git rev-parse HEAD origin/metrix-e2
 ```
 
-核对：`git diff --cached --stat` 只列出上面七个路径；结果文件不存在时（第 7 节 `exit=1` 的早期停止），从 `git add` 中去掉 `sb6_result.json` 与 `sb6_summary.md` 两项再提交命令输出，然后停下报告 Owner（没有 SB6 的结果，SB7 不能做）。`git push` 只做普通推送，不 force push，不推送标签，不经 PR；最后两行相同。push 因远端有新提交被拒时：`git pull --no-rebase origin metrix-e2` 之后再 push 一次，仍失败则停下报告 Owner。材料文件 `$WORK/sb6/sb6_materials.json` 不提交（仓库之外；它的 sha256 在结果文件中）。
+核对：`git diff --cached --stat` 只列出上面七个路径；结果文件不存在时（第 7 节 `exit=1` 的早期停止），从 `git add` 中去掉 `sb6_result.json` 与 `sb6_summary.md` 两项再提交命令输出，然后停下报告 Owner（没有 SB6 的结果，SB7 不能做）。`git push` 只做普通推送，不 force push，不推送标签，不经 PR；最后两行相同。push 因远端有新提交被拒时：`git pull --no-rebase origin metrix-e2` 之后再 push 一次，仍失败则停下报告 Owner。材料文件 `$WORK/sb6/sb6_materials.json` 与两个权重文件 `$WORK/sb6/stage1/*.pt` 不提交（仓库之外；它们的 sha256 在结果文件中）。
 
 复核（CPU，只读，不提交）：
 
@@ -246,5 +246,6 @@ source ~/metrix-vars.sh && cd "$REPO" && { date -u; $PY metrix/sandbox/sb6/sb6_a
 ## 9. 之后
 
 - 报告 Owner：SB6 结果的提交号、`sb6_summary.md` 的各表（材料、阶段 1、尺子）、`end_reason`、GPU 秒数、设备全名与主机名、CUT / NOT_RUN 的单元、`test_guard_refused`（应为空）。
-- 接着在同一台机器上做 SB7：`metrix/sandbox/sb7/RUN_ON_A100.md`（不重装环境，不重新下载；SB7 读取本节提交的 `sb6_result.json`）。SB6 的退出码不为 0 时先报告 Owner，由 Owner 决定是否做 SB7。
-- 不提交：模型权重、`$WORK` 下的数据目录与材料文件。机器上的文件不删除（删除需 Owner 指令）。终止（Terminate）机器由 Owner 在 SB7 推送之后决定。
+- 接着在同一台机器上做 SB7：`metrix/sandbox/sb7/RUN_ON_A100.md`（不重装环境，不重新下载；SB7 读取本节提交的 `sb6_result.json`，以及 `$WORK/sb6` 中的材料文件与两个阶段 1 权重文件）。SB6 的退出码不为 0 时先报告 Owner，由 Owner 决定是否做 SB7。
+- **SB6 结束后不得删除或移动 `$WORK/sb6`**（含 `sb6_materials.json` 与 `stage1/`）：SB7 按 `for_sb7` 中记录的绝对路径读取它们。
+- 不提交：模型权重（含两个阶段 1 权重文件）、`$WORK` 下的数据目录与材料文件。机器上的文件不删除（删除需 Owner 指令）。终止（Terminate）机器由 Owner 在 SB7 推送之后决定。

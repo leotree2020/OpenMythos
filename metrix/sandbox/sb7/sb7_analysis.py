@@ -12,15 +12,17 @@ D1-diff (delta NLL against N's DEV units), the drops N - model of D2' (method 4)
 values, exact: 403/700, 169/200, 99/150; the message gives them rounded: 0.5757, 0.845, 0.660).
 
 The verdict (D):
-  D2 (learn and keep, per seed): SB6's stage 1 ended REACHED (the outcome word: COARSE_JUMP and NEVER do not satisfy
-     it); the stage-2 end's full evaluation has Acq2 >= 0.75 and Acq1 >= 0.75.
+  D2 (learn and keep, per seed): SB6's stage-1 outcome is REACHED or COARSE_JUMP (batch 1 learned to 0.80: a
+     COARSE_JUMP had Acq1 >= 0.80 at a coarse check; NEVER does not satisfy it; OWNER_MESSAGE_PATCH.md item 1); the
+     stage-2 end's full evaluation has Acq2 >= 0.75 and Acq1 >= 0.75.
   D3 (no damage to the base; stage-1 end and stage-2 end judged separately): for each of D1-diff <= +0.0555, D2' drop
      <= 0.03, GSM8K drop <= 0.05, IFEval loose drop <= 0.06: the mean over the two seeds <= the threshold, and every
      seed <= 2 x the threshold (each its own item).
   D4: every item satisfied -> DIET_PASS; some item not satisfied -> DIET_FAIL (the unsatisfied items and their values
      are listed; missing items are listed too); no item unsatisfied but some item missing (its evaluation cut by the
-     time rules, a unit NOT_RUN, the materials' sha256 different from SB6's, the stage-1 replay different from SB6's)
-     -> INVALID (the missing items listed). A measured value that fails decides DIET_FAIL whatever is missing (no
+     time rules, a unit NOT_RUN, the materials' sha256 different from SB6's, SB6's stage-1 model file or the loaded
+     model's state_sha256 different from SB6's record, the stage-1 model's scoring (loaded or replayed) different
+     from SB6's end-point check) -> INVALID (the missing items listed). A measured value that fails decides DIET_FAIL whatever is missing (no
      missing value can make every item satisfied).
 The thresholds of D3's last three items are recomputed from sb4_result.json (the 95% interval of each model's paired
 per-item difference from N: half-width / sqrt(2), rounded up to 0.01; F, A and R-T each) and reported; the verdict uses
@@ -53,8 +55,12 @@ REPO = SD.REPO_ROOT
 RESULT_JSON, SUMMARY_MD = "sb7_result.json", "sb7_summary.md"
 SB4_RESULT = REPO / "metrix" / "sandbox" / "sb4" / "results" / "sb4_result.json"
 PASS, FAIL, INVALID = "DIET_PASS", "DIET_FAIL", "INVALID"
-MATERIALS_MISMATCH, REPLAY_MISMATCH = "MATERIALS_MISMATCH", "REPLAY_MISMATCH"
-REACHED = "REACHED"
+MATERIALS_MISMATCH, REPLAY_MISMATCH, CHECKPOINT_MISMATCH = "MATERIALS_MISMATCH", "REPLAY_MISMATCH", "CHECKPOINT_MISMATCH"
+FROM_FILE, REGENERATED = "SB6's file", "regenerated"           # the materials' source (OWNER_MESSAGE_PATCH.md 2)
+CHECKPOINT, REPLAY = "checkpoint", "replay"                    # the stage-1 model's source (OWNER_MESSAGE_PATCH.md 3)
+REACHED, COARSE_JUMP = "REACHED", "COARSE_JUMP"
+LEARNED = (REACHED, COARSE_JUMP)              # OWNER_MESSAGE_PATCH.md item 1: stage 1 learned batch 1 to 0.80
+LEARNED_TEXT = "REACHED 或 COARSE_JUMP"
 SEEDS = (101, 202)
 STAGES = (("stage1", "阶段 1 终点（SB6）"), ("stage2", "阶段 2 终点（SB7）"))
 # OWNER_MESSAGE.md D2 / D3 (hard-coded)
@@ -96,7 +102,8 @@ def verdict(values, outcomes, why=None):
 
     for seed in SEEDS:
         o = outcomes.get(seed)
-        add("D2", "种子 %d：阶段 1 结束为 REACHED" % seed, o, REACHED, None if o is None else o == REACHED,
+        add("D2", "种子 %d：阶段 1 的结果为 %s" % (seed, LEARNED_TEXT), o, LEARNED_TEXT,
+            None if o is None else o in LEARNED,
             why.get(("stage1", seed), "SB6 阶段 1 未训练到停止点"))
         v2 = values.get(("stage2", seed)) or {}
         for k, label in (("acq2", "Acq2"), ("acq1", "Acq1")):
@@ -139,8 +146,8 @@ def stage1_entries(rec6):
     return {int(u["name"].rsplit("-", 1)[1]): u for u in AN6.seed_entries(rec6)}
 
 
-def regeneration(res):
-    return next((u for u in res.get("units", []) if u.get("name") == "regeneration"), None)
+def materials_unit(res):
+    return next((u for u in res.get("units", []) if u.get("name") == "materials"), None)
 
 
 def _why(entry, what):
@@ -155,7 +162,7 @@ def models(res, rec6):
     nref = res["n_reference"]
     out = {}
     e1, e2 = stage1_entries(rec6), stage2_entries(res)
-    regen = regeneration(res)
+    mat = materials_unit(res)
     for seed in SEEDS:
         u1 = e1.get(seed)
         out[("stage1", seed)] = {"name": "DIET-s1-%d" % seed, "source": "SB6", "entry": u1,
@@ -163,8 +170,8 @@ def models(res, rec6):
                                  "why": _why(u1, "SB6 DIET-s1-%d" % seed)}
         u2 = e2.get(seed)
         why2 = _why(u2, "SB7 DIET-%d" % seed)
-        if regen is not None and regen.get("status") == MATERIALS_MISMATCH:
-            why2 = "材料哈希与 SB6 不符（%s）；%s" % (regen.get("end"), why2)
+        if mat is not None and mat.get("status") == MATERIALS_MISMATCH:
+            why2 = "材料哈希与 SB6 不符（%s）；%s" % (mat.get("end"), why2)
         out[("stage2", seed)] = {"name": "DIET-%d" % seed, "source": "SB7", "entry": u2,
                                  "values": AN6.model_values(u2, nref) if u2 else None, "why": why2}
     return out
@@ -229,14 +236,19 @@ def e2b_rows():
 
 
 def stage2_row(u):
-    rep = u.get("replay") or {}
-    cmp = rep.get("compare") or {}
+    s1 = u.get("stage1") or {}
+    rep, ck = s1.get("replay") or {}, s1.get("checkpoint") or {}
+    cmp = s1.get("compare") or {}
     ec = u.get("end_check") or {}
     return {"name": u.get("name"), "seed": u.get("seed"), "status": u.get("status"), "end": u.get("end"),
-            "replay_steps": rep.get("steps"), "replay_steps_run": rep.get("steps_run"),
-            "replay_equal": cmp.get("equal"), "replay_acq": [frac(cmp.get("acq1")), frac(cmp.get("acq2"))],
+            "stage1_source": s1.get("source"), "stage1_step": s1.get("step"),
+            "checkpoint": {k: ck.get(k) for k in ("path", "sha256_equal", "state_sha256_equal", "hash_seconds",
+                                                  "reload_seconds")} if ck else None,
+            "replay_steps_run": rep.get("steps_run") if rep else None,
+            "stage1_equal": cmp.get("equal"), "stage1_acq": [frac(cmp.get("acq1")), frac(cmp.get("acq2"))],
             "sb6_acq": [frac(cmp.get("sb6_acq1")), frac(cmp.get("sb6_acq2"))],
-            "replay_differing_facts": cmp.get("differing_facts"), "replay_step_seconds": rep.get("step_seconds"),
+            "stage1_differing_facts": cmp.get("differing_facts"),
+            "replay_step_seconds": rep.get("step_seconds") if rep else None,
             "a0": frac((u.get("start") or {}).get("a0")), "outcome": u.get("outcome"),
             "switch_step": u.get("switch_step"), "s_star": u.get("s_star"), "stop_step": u.get("stop_step"),
             "steps": u.get("steps_run"),
@@ -247,15 +259,16 @@ def stage2_row(u):
 
 def analyze(res, rec6):
     ms = models(res, rec6)
-    regen = regeneration(res) or {}
+    mat = materials_unit(res) or {}
     v = judge(res, rec6)
     return {"verdict": v,
             "models": {"%s-%d" % k: {"name": m["name"], "source": m["source"], "values": m["values"],
                                      "status": (m["entry"] or {}).get("status"), "why": m["why"]}
                        for k, m in ms.items()},
-            "regeneration": {"status": regen.get("status"), "end": regen.get("end"),
-                             "sha256": (regen.get("materials") or {}).get("sha256"),
-                             "sb6": regen.get("sb6_materials"), "gpu_seconds": regen.get("gpu_seconds")},
+            "materials": {"status": mat.get("status"), "end": mat.get("end"), "source": mat.get("source"),
+                          "file": (mat.get("materials") or {}).get("file"),
+                          "sha256": (mat.get("materials") or {}).get("sha256"),
+                          "sb6": mat.get("sb6_materials"), "gpu_seconds": mat.get("gpu_seconds")},
             "stage2": [stage2_row(u) for _, u in sorted(stage2_entries(res).items())],
             "thresholds": recompute_thresholds(),
             "n": AN6.n_values(res["n_reference"]), "n_message": MESSAGE_N,
@@ -331,7 +344,7 @@ def summary_md(res, rec6, an, note=None):
     for i in v["items"]:
         thr = i["threshold"]
         L.append("| %s | %s | %s | %s | %s |" % (i["rule"], i["item"], _show(i["value"]),
-                                                 thr if thr == REACHED else AN6.f4(thr),
+                                                 thr if thr == LEARNED_TEXT else AN6.f4(thr),
                                                  _sat(i["satisfied"]) + ("" if i["missing"] is None else
                                                                          "（%s）" % i["missing"])))
     n = an["n"]
@@ -347,23 +360,27 @@ def summary_md(res, rec6, an, note=None):
             L.append("| %s | SB4 %s | [%+.4f, %+.4f] | %.4f | %.4f | %s | %s |" % (
                 key, m, p["ci_low"], p["ci_high"], p["half_width"], p["over_sqrt2"], p["threshold"], it["message"]))
         L.append("| %s | 与消息相同的模型 | %s | | | | |" % (key, ", ".join(it["equal_to_message"]) or "无"))
-    rg = an["regeneration"]
-    L += ["", "## 复习材料的重新生成（C2）", "",
-          "状态 %s；sha256 `%s`；SB6 的 sha256 `%s`；相同：%s；%s" % (
-              rg["status"], rg["sha256"], (rg["sb6"] or {}).get("sha256"), (rg["sb6"] or {}).get("equal"),
-              rg["end"]), "",
-          "## DIET 阶段 2（C2）", "",
-          "| 模型 | 状态 | 重放步数 | 重放检查相同 | 重放 Acq1 / Acq2（SB6） | a₀ | 结果 | 转细检之后 | s* | 训练步数 | "
-          "终点 Acq1 / Acq2 | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    mt = an["materials"]
+    L += ["", "## 复习材料（C2；修正第 2 项）", "",
+          "来源：%s；文件 `%s`；状态 %s；sha256 `%s`；SB6 的 sha256 `%s`；相同：%s；%s" % (
+              {FROM_FILE: "SB6 的文件", REGENERATED: "重新生成"}.get(mt["source"], mt["source"]), mt["file"],
+              mt["status"], mt["sha256"], (mt["sb6"] or {}).get("sha256"), (mt["sb6"] or {}).get("equal"),
+              mt["end"]), "",
+          "## DIET 阶段 2（C2；阶段 1 模型的来源：修正第 3 项）", "",
+          "| 模型 | 状态 | 阶段 1 模型来源 | 阶段 1 步 | 文件 sha256 / state_sha256 相同 | 阶段 1 打分相同 | 阶段 1 Acq1 / Acq2（SB6） | "
+          "a₀ | 结果 | 转细检之后 | s* | 训练步数 | 终点 Acq1 / Acq2 | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in an["stage2"]:
         ss, ec = r.get("step_seconds") or {}, r.get("end_check") or {}
-        L.append("| %s | %s | %s | %s | %s / %s（%s / %s） | %s | %s | %s | %s | %s | %s / %s | %s / %s | %.0f | %s |" % (
-            r["name"], r["status"], r["replay_steps"], r["replay_equal"], f4(r["replay_acq"][0]),
-            f4(r["replay_acq"][1]), f4(r["sb6_acq"][0]), f4(r["sb6_acq"][1]), f4(r["a0"]), r["outcome"],
-            r["switch_step"], r["s_star"], r["steps"], f4(ec.get("acq1")), f4(ec.get("acq2")), f4(ss.get("mean")),
-            f4(ss.get("max")), r["gpu_seconds"] or 0.0,
-            "—" if r["memory_peak_reserved"] is None else "%.1f GB" % (r["memory_peak_reserved"] / 1e9)))
+        ck = r.get("checkpoint")
+        cells = (r["name"], r["status"], r["stage1_source"], r["stage1_step"],
+                 "—" if not ck else "%s / %s" % (ck["sha256_equal"], ck["state_sha256_equal"]), r["stage1_equal"],
+                 "%s / %s（%s / %s）" % (f4(r["stage1_acq"][0]), f4(r["stage1_acq"][1]), f4(r["sb6_acq"][0]),
+                                      f4(r["sb6_acq"][1])), f4(r["a0"]), r["outcome"], r["switch_step"], r["s_star"],
+                 r["steps"], "%s / %s" % (f4(ec.get("acq1")), f4(ec.get("acq2"))),
+                 "%s / %s" % (f4(ss.get("mean")), f4(ss.get("max"))), "%.0f" % (r["gpu_seconds"] or 0.0),
+                 "—" if r["memory_peak_reserved"] is None else "%.1f GB" % (r["memory_peak_reserved"] / 1e9))
+        L.append("| " + " | ".join(str(x) for x in cells) + " |")
     for r in an["stage2"]:
         if r["status"] is not None and r["status"] != "DONE":
             L.append("")

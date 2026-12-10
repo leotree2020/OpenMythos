@@ -5,15 +5,20 @@ Tests of SB7 (CPU only; no model weights). From the repository root:
 (the smoke-output tests read metrix/sandbox/sb6/smoke/ and metrix/sandbox/sb7/smoke*/ when present).
 
 OWNER_MESSAGE.md part E for SB7:
-- the verdict rules of part D on artificial values: DIET_PASS; every class of DIET_FAIL (stage 1 not REACHED, stage-2
+- the verdict rules of part D on artificial values: DIET_PASS (also with one seed's stage 1 COARSE_JUMP:
+  OWNER_MESSAGE_PATCH.md item 1); every class of DIET_FAIL (stage 1 NEVER, stage-2
   Acq2 or Acq1 below 0.75, each damage item over its threshold in the mean or in one seed over 2 x, at either stage);
   INVALID (a model missing: cut, NOT_RUN, materials' sha256 different, replay different); a failure with something
   missing is DIET_FAIL; the boundaries (equal to the threshold is satisfied);
 - the thresholds of D3 recomputed from sb4_result.json; N's reference values against the message's;
 - SB7's checks of SB6's record: refusals (missing, a smoke file in the A100 run and the reverse, outside the
-  repository, the plan of the materials different), the materials' sha256 compared (different: the run stops, later
-  units NOT_RUN, the verdict INVALID), the replay compared fact by fact (different: the seed stops, REPLAY_MISMATCH),
-  a seed whose SB6 stage 1 did not finish (NOT_RUN), a_0 >= 4/5 (0 steps), the stage-2 rule handed to the training;
+  repository, the plan of the materials different); the materials (OWNER_MESSAGE_PATCH.md item 2): SB6's file
+  present and equal (read, source recorded), present and different (the run stops, later units NOT_RUN, the verdict
+  INVALID), absent (regenerated, compared; different: the same stop); the stage-1 model (item 3): SB6's file present
+  (its sha256 and the loaded state_sha256 checked, then the scoring; any different: the seed stops,
+  CHECKPOINT_MISMATCH) or absent (the replay, compared fact by fact; different: REPLAY_MISMATCH); a seed whose SB6
+  stage 1 did not finish (NOT_RUN), a_0 >= 4/5 (0 steps), the stage-2 rule handed to the training (load then stage 2
+  = replay then stage 2: test_sb6.py);
 - the smoke designs, the smoke outputs when present, the analysis recomputed by the script, the RUN_ON_A100.md
   commands.
 """
@@ -56,7 +61,7 @@ def contract():
 
 def test_plan(contract):
     assert RUN.check_plan(contract)
-    assert RUN.UNITS == EST.ORDER["sb7"] == ("regeneration", "DIET-101", "DIET-202")
+    assert RUN.UNITS == EST.ORDER["sb7"] == ("materials", "DIET-101", "DIET-202")
 
 
 # ------------------------------------------------------------------------------------------------ the verdict
@@ -102,9 +107,29 @@ def test_verdict_boundaries_are_satisfied():
     assert v["word"] == AN.FAIL and v["failed"] == 1 and "种子 101 ≤ 2 × 阈值" in v["listed"][0]
 
 
+def test_verdict_coarse_jump_counts_as_learned():
+    """OWNER_MESSAGE_PATCH.md item 1: one seed COARSE_JUMP, everything else satisfied -> DIET_PASS; the row's text."""
+    for outcomes in ({101: "COARSE_JUMP", 202: "REACHED"}, {101: "REACHED", 202: "COARSE_JUMP"},
+                     {101: "COARSE_JUMP", 202: "COARSE_JUMP"}):
+        v = AN.verdict(_values(), outcomes)
+        assert v["word"] == AN.PASS and v["failed"] == v["missing"] == 0, outcomes
+    row = AN.verdict(_values(), {101: "COARSE_JUMP", 202: "REACHED"})["items"][0]
+    assert row["item"] == "种子 101：阶段 1 的结果为 REACHED 或 COARSE_JUMP" and row["satisfied"] is True
+    assert row["threshold"] == "REACHED 或 COARSE_JUMP" and row["value"] == "COARSE_JUMP"
+
+
+def test_verdict_never_fails():
+    """OWNER_MESSAGE_PATCH.md item 1: one seed NEVER (everything else satisfied) -> DIET_FAIL."""
+    for seed in AN.SEEDS:
+        outcomes = {101: "REACHED", 202: "REACHED"}
+        outcomes[seed] = "NEVER"
+        v = AN.verdict(_values(), outcomes)
+        assert v["word"] == AN.FAIL and v["failed"] == 1 and v["missing"] == 0
+        assert v["listed"] == ["种子 %d：阶段 1 的结果为 REACHED 或 COARSE_JUMP = NEVER" % seed]
+
+
 @pytest.mark.parametrize("changes,outcomes,expect", [
-    ({}, {101: "COARSE_JUMP", 202: "REACHED"}, "种子 101：阶段 1 结束为 REACHED = COARSE_JUMP"),
-    ({}, {101: "REACHED", 202: "NEVER"}, "种子 202：阶段 1 结束为 REACHED = NEVER"),
+    ({}, {101: "REACHED", 202: "NEVER"}, "种子 202：阶段 1 的结果为 REACHED 或 COARSE_JUMP = NEVER"),
     ({"stage2_101_acq2": F(74, 100)}, REACHED, "种子 101：阶段 2 终点全量评测 Acq2 ≥ 0.75 = 37/50"),
     ({"stage2_202_acq1": F(1, 2)}, REACHED, "种子 202：阶段 2 终点全量评测 Acq1 ≥ 0.75 = 1/2"),
     ({"stage1_101_d1_diff": 0.06, "stage1_202_d1_diff": 0.06}, REACHED, "阶段 1 终点（SB6）：D1-diff（ΔNLL） 两种子平均"),
@@ -255,7 +280,8 @@ def _ctx(contract, seeds, tmp_path=None):
 
 def _seed6(**kw):
     rec = {"name": "DIET-s1-101", "status": "DONE", "outcome": "REACHED", "stop_step": 15, "trained_to_stop": True,
-           "end_check": {"step": 15, "acq1": "4/5", "acq2": "1/10", "scores": {"a": "1", "b": "0"}}}
+           "end_check": {"step": 15, "acq1": "4/5", "acq2": "1/10", "scores": {"a": "1", "b": "0"}},
+           "checkpoint": None}
     rec.update(kw)
     return rec
 
@@ -290,18 +316,23 @@ def fakes(monkeypatch):
 
 def test_unit_seed_paths(contract, fakes):
     calls, state = fakes
-    # normal: replay to 15 without checks, equal, stage 2 with a_0 = 1/10 and the rule every 3 steps
-    ctx = _ctx(contract, {"101": _seed6()})
-    out = {"name": "DIET-101"}
-    RUN.unit_seed(ctx, out, 101)
-    assert out["status"] == "DONE" and out["replay"]["compare"]["equal"]
-    assert calls["diet"] == [(15, False, (("stage1", 8),))]
-    assert calls["train"] == [((("stage2", 8), ("replay", 4)), 200, F(1, 10), 3)] and calls["measure"] == 1
+    # no model file of SB6: replay to 15 without checks, equal, stage 2 with a_0 = 1/10 and the rule every 3 steps
+    for ck in (None, {"path": "/nonexistent/DIET-s1-101-step015.pt", "sha256": "a" * 64, "state_sha256": "b" * 64}):
+        calls["diet"].clear()
+        calls["train"].clear()
+        calls["measure"] = 0
+        ctx = _ctx(contract, {"101": _seed6(checkpoint=ck)})
+        out = {"name": "DIET-101"}
+        RUN.unit_seed(ctx, out, 101)
+        assert out["status"] == "DONE" and out["stage1"]["source"] == RUN.REPLAY and out["stage1"]["compare"]["equal"]
+        assert out["stage1"]["checkpoint"] is None and out["stage1"]["replay"]["steps"] == 15
+        assert calls["diet"] == [(15, False, (("stage1", 8),))]
+        assert calls["train"] == [((("stage2", 8), ("replay", 4)), 200, F(1, 10), 3)] and calls["measure"] == 1
     # the replay differs: REPLAY_MISMATCH, no stage 2, no measurement
     state["rec"] = {"acq1": F(4, 5), "acq2": F(1, 10), "scores": {"a": F(1), "b": F(1)}}
     out = {"name": "DIET-101"}
     RUN.unit_seed(_ctx(contract, {"101": _seed6()}), out, 101)
-    assert out["status"] == RUN.REPLAY_MISMATCH and out["replay"]["compare"]["differing_facts"] == ["b"]
+    assert out["status"] == RUN.REPLAY_MISMATCH and out["stage1"]["compare"]["differing_facts"] == ["b"]
     assert len(calls["train"]) == 1 and calls["measure"] == 1
     # a_0 >= 4/5: 0 steps, the replayed model measured
     state["rec"] = {"acq1": F(4, 5), "acq2": F(4, 5), "scores": {"a": F(1), "b": F(0)}}
@@ -317,21 +348,144 @@ def test_unit_seed_paths(contract, fakes):
         assert out["status"] == "NOT_RUN" and "no stop step" in out["end"]
 
 
-def test_regeneration_mismatch_stops_the_run(contract, monkeypatch, tmp_path):
-    rec = {"text": [], "math": [], "instruction": []}
-    monkeypatch.setattr(R6, "make_materials", lambda ctx, out, op: (b"x", "b" * 64, rec))
+def test_unit_seed_from_sb6s_model_file(contract, fakes, monkeypatch, tmp_path):
+    """OWNER_MESSAGE_PATCH.md item 3: SB6's model file exists: its sha256, then the load and its state_sha256, then
+    the scoring, each against SB6's record; equal: stage 2 without any replay step; any different: the seed stops
+    (CHECKPOINT_MISMATCH), nothing trained or measured."""
+    calls, state = fakes
+    f = tmp_path / "DIET-s1-101-step015.pt"
+    f.write_bytes(b"model")
+    seen = {"hash": 0, "load": 0}
+
+    def file_sha(path):
+        seen["hash"] += 1
+        return seen.get("file_sha", "a" * 64)
+
+    class Loaded:
+        def train(self):
+            return self
+
+    def reload(path, load_base):
+        seen["load"] += 1
+        assert Path(path) == f and load_base is ctx.load_base
+        return Loaded(), seen.get("state_sha", "b" * 64)
+    monkeypatch.setattr(R6, "file_sha256", file_sha)
+    monkeypatch.setattr(T, "reload_checkpoint", reload)
+    ck = {"path": str(f), "sha256": "a" * 64, "state_sha256": "b" * 64, "bytes": 5, "step": 15}
+    ctx = _ctx(contract, {"101": _seed6(checkpoint=ck)})
+    ctx.load_base = object()
+    out = {"name": "DIET-101"}
+    RUN.unit_seed(ctx, out, 101)
+    assert out["status"] == "DONE" and out["stage1"]["source"] == RUN.CHECKPOINT
+    c = out["stage1"]["checkpoint"]
+    assert c["sha256_equal"] and c["state_sha256_equal"] and c["bytes"] == 5 and out["stage1"]["replay"] is None
+    assert calls["diet"] == [] and seen == {"hash": 1, "load": 1} and "load" not in out["seconds"]
+    assert set(out["seconds"]) == {"hash_file", "reload"} and out["stage1"]["compare"]["equal"]      # score_both faked
+    assert calls["train"] == [((("stage2", 8), ("replay", 4)), 200, F(1, 10), 3)] and calls["measure"] == 1
+    assert out["start"]["from"] == "the stage-1 model (step 15; checkpoint)"
+    # the file's sha256 differs: no load
+    seen.update(hash=0, load=0, file_sha="c" * 64)
+    ctx = _ctx(contract, {"101": _seed6(checkpoint=ck)})
+    ctx.load_base = None
+    out = {"name": "DIET-101"}
+    RUN.unit_seed(ctx, out, 101)
+    assert out["status"] == RUN.CHECKPOINT_MISMATCH and "the file's sha256" in out["end"]
+    assert (seen["hash"], seen["load"]) == (1, 0) and not out["stage1"]["checkpoint"]["sha256_equal"]
+    # the loaded state_sha256 differs
+    seen.update(hash=0, load=0, file_sha="a" * 64, state_sha="d" * 64)
+    out = {"name": "DIET-101"}
+    RUN.unit_seed(ctx, out, 101)
+    assert out["status"] == RUN.CHECKPOINT_MISMATCH and "the loaded state_sha256" in out["end"]
+    assert (seen["hash"], seen["load"]) == (1, 1) and out["stage1"]["checkpoint"]["state_sha256_equal"] is False
+    # both hashes equal, the scoring differs
+    del seen["state_sha"]
+    state["rec"] = {"acq1": F(4, 5), "acq2": F(1, 10), "scores": {"a": F(1), "b": F(1)}}
+    out = {"name": "DIET-101"}
+    RUN.unit_seed(ctx, out, 101)
+    assert out["status"] == RUN.CHECKPOINT_MISMATCH and out["stage1"]["compare"]["differing_facts"] == ["b"]
+    assert len(calls["train"]) == 1 and calls["measure"] == 1 and calls["diet"] == []
+
+
+def _materials():
+    items = lambda pool, n: [dict({"row": i} if pool == "math" else {"index": i, "category": "c"},   # noqa: E731
+                                  user_text="u", prompt_ids=[5, 6, i], answer_ids=[8, i], answer_text="a", n_new=2,
+                                  stopped=True, truncated=False) for i in range(n)]
+    return SDD.build_materials(items("math", 3), items("instruction", 3), [{"doc": i, "ids": [1, 2, i]}
+                                                                           for i in range(3)], {"s": 1}, {"g": 2})
+
+
+def _materials_ctx(contract, tmp_path, sha, file):
     ctx = _ctx(contract, {"101": _seed6(), "202": _seed6(name="DIET-s1-202")}, tmp_path)
     ctx.review = None
+    ctx.shared["sb6"]["for_sb7"]["materials"] = {"status": "DONE", "sha256": sha, "file": str(file),
+                                                 "pool_sha256": {}}
+    return ctx
+
+
+def _run_three(ctx):
     units_out = []
-    units = [("regeneration", RUN.unit_regeneration)] + [
+    units = [("materials", RUN.unit_materials)] + [
         ("DIET-%d" % s, (lambda s_: lambda c, o: RUN.unit_seed(c, o, s_))(s)) for s in (101, 202)]
-    end = R6.run_units(ctx, units_out, units)
-    assert end.startswith("INVALID: the regenerated materials have sha256 " + "b" * 64)
+    return R6.run_units(ctx, units_out, units), units_out
+
+
+def test_materials_from_sb6s_file(contract, monkeypatch, tmp_path):
+    """OWNER_MESSAGE_PATCH.md item 2, case 1: SB6's file exists and its sha256 equals SB6's record: read (a timed
+    operation), nothing regenerated, the source recorded, the review set from it."""
+    data, sha, rec = _materials()
+    f6 = tmp_path / "sb6_materials.json"
+    f6.write_bytes(data)
+    monkeypatch.setattr(R6, "make_materials", lambda *a: pytest.fail("regenerated although SB6's file exists"))
+    ctx = _materials_ctx(contract, tmp_path, sha, f6)
+    out = {"name": "materials"}
+    RUN.unit_materials(ctx, out)
+    assert out["status"] == "DONE" and out["source"] == RUN.FROM_FILE == AN.FROM_FILE
+    assert out["sb6_file"] == {"path": str(f6), "exists": True} and out["sb6_materials"]["equal"]
+    assert out["materials"]["file"] == str(f6) and out["materials"]["sha256"] == sha
+    assert set(out["seconds"]) == {"read_materials"} and not (tmp_path / "m.json").exists()
+    assert ctx.review["pools"] == SDD.review_pools(json.loads(json.dumps(rec)))
+
+
+def test_materials_from_sb6s_file_different_stops_the_run(contract, monkeypatch, tmp_path):
+    """Case 2: SB6's file exists, its sha256 differs from SB6's record: MATERIALS_MISMATCH, the run stops (later
+    units NOT_RUN), no review, nothing regenerated."""
+    data, sha, _ = _materials()
+    f6 = tmp_path / "sb6_materials.json"
+    f6.write_bytes(data)
+    monkeypatch.setattr(R6, "make_materials", lambda *a: pytest.fail("regenerated although SB6's file exists"))
+    ctx = _materials_ctx(contract, tmp_path, "b" * 64, f6)
+    end, units_out = _run_three(ctx)
+    assert end == "INVALID: the read materials have sha256 %s, SB6's %s" % (sha, "b" * 64)
     assert [u["status"] for u in units_out] == [RUN.MATERIALS_MISMATCH, "NOT_RUN", "NOT_RUN"]
-    assert units_out[0]["sb6_materials"]["equal"] is False and ctx.review is None
+    assert units_out[0]["source"] == RUN.FROM_FILE and units_out[0]["sb6_materials"]["equal"] is False
+    assert ctx.review is None
 
 
-def test_regeneration_mismatch_gives_invalid():
+def test_materials_regenerated_without_sb6s_file(contract, monkeypatch, tmp_path):
+    """Case 3: SB6's file does not exist: regenerated into SB7's work directory and compared (equal: DONE, source
+    regenerated; different: MATERIALS_MISMATCH and the run stops)."""
+    data, sha, rec = _materials()
+    made = []
+
+    def make(ctx, out, op):
+        made.append(1)
+        return data, sha, rec
+    monkeypatch.setattr(R6, "make_materials", make)
+    ctx = _materials_ctx(contract, tmp_path, sha, tmp_path / "gone" / "sb6_materials.json")
+    out = {"name": "materials"}
+    RUN.unit_materials(ctx, out)
+    assert out["status"] == "DONE" and out["source"] == RUN.REGENERATED and made == [1]
+    assert out["sb6_file"]["exists"] is False and (tmp_path / "m.json").read_bytes() == data
+    assert out["materials"]["file"] == str(tmp_path / "m.json") and ctx.review is not None
+    (tmp_path / "m.json").unlink()
+    ctx = _materials_ctx(contract, tmp_path, "b" * 64, tmp_path / "gone" / "sb6_materials.json")
+    end, units_out = _run_three(ctx)
+    assert end.startswith("INVALID: the regenerated materials have sha256 " + sha)
+    assert [u["status"] for u in units_out] == [RUN.MATERIALS_MISMATCH, "NOT_RUN", "NOT_RUN"]
+    assert units_out[0]["source"] == RUN.REGENERATED and ctx.review is None
+
+
+def test_materials_mismatch_gives_invalid():
     p7 = RUN.SMOKE_DIR / RUN.RESULT_JSON
     if not p7.exists():
         pytest.skip("no SB7 smoke output")
@@ -340,7 +494,7 @@ def test_regeneration_mismatch_gives_invalid():
     for u in rec6["units"]:
         if u["name"] == "DIET-s1-202":
             u["outcome"] = "REACHED"
-    res["units"] = [{"name": "regeneration", "status": RUN.MATERIALS_MISMATCH, "end": "differ", "parts_done": []},
+    res["units"] = [{"name": "materials", "status": RUN.MATERIALS_MISMATCH, "end": "differ", "parts_done": []},
                     {"name": "DIET-101", "status": "NOT_RUN", "end": "x"},
                     {"name": "DIET-202", "status": "NOT_RUN", "end": "x"}]
     v = AN.judge(res, rec6)
@@ -398,12 +552,19 @@ def test_smoke_output_when_present():
     assert summ.split("\n", 1)[0] == "SANDBOX：不是证据 · 判定：%s" % word
     u = {x["name"]: x for x in res["units"]}
     assert [x["status"] for x in res["units"]] == ["DONE", "DONE", "DONE"]
-    assert u["regeneration"]["sb6_materials"]["equal"] is True
+    six = _sb6_smoke()["for_sb7"]
+    m = u["materials"]
+    assert m["source"] == AN.FROM_FILE and m["sb6_materials"]["equal"] is True and m["sb6_file"]["exists"]
+    assert m["materials"]["file"] == six["materials"]["file"] and set(m["seconds"]) == {"read_materials"}
     for name, (stop1, a0, sw, ss) in {"DIET-101": (15, "1/10", 6, 15), "DIET-202": (12, "1/4", 0, 6)}.items():
-        e = u[name]
-        assert e["replay"]["compare"]["equal"] and e["replay"]["steps_run"] == stop1
+        e, ck = u[name], six["seeds"][name[-3:]]["checkpoint"]
+        s1 = e["stage1"]
+        assert s1["source"] == AN.CHECKPOINT and s1["step"] == stop1 and s1["replay"] is None
+        assert s1["checkpoint"]["path"] == ck["path"] and s1["checkpoint"]["sha256"] == ck["sha256"]
+        assert s1["checkpoint"]["state_sha256"] == ck["state_sha256"] and s1["compare"]["equal"]
+        assert "load" not in e["seconds"] and {"hash_file", "reload", "check_end"} <= set(e["seconds"])
         assert (e["start"]["a0"], e["switch_step"], e["s_star"], e["outcome"]) == (a0, sw, ss, "REACHED")
-        assert {"replay", "train", "evaluation", "d2prime", "gsm8k", "ifeval"} <= set(e["parts_done"])
+        assert {"stage1", "train", "evaluation", "d2prime", "gsm8k", "ifeval"} <= set(e["parts_done"])
         assert all(x["review_items"] == 6 and len(x["rows"]) == 12 for x in e["log"])
         assert [c["step"] for c in e["checks"] if c["check_kind"] == "fine"] == list(range(sw + 3, ss + 1, 3))
     assert res["test_guard_refused"] == []

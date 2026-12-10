@@ -6,8 +6,8 @@ SANDBOX：不是证据
 
 依据：metrix/sandbox/sb6/OWNER_MESSAGE.md（A、B、C1 部分）。只用 TRAIN 与 DEV（GSM8K train、IFEval、Dolly），不生成、不读取任何 TEST。判定（D 部分）由 SB7 的分析脚本给出；本文件只列 SB6 的数值。
 
-- 运行：2026-12-10T07:38:21Z；主机 vm；设备 cpu (smoke)；提交 e44b505ebe6a109f458dc13c5a8c43df9fcaf1a6
-- GPU 时钟：3325 秒；结束原因：GPU clock 3325 s >= 3300 s before DIET-s1-202: no new unit；退出码 0
+- 运行：2026-12-10T10:17:13Z；主机 vm；设备 cpu (smoke)；提交 b115f78fc6becaf883da2be13f7140fedd6e6d7f
+- GPU 时钟：3380 秒；结束原因：GPU clock 3380 s >= 3300 s before DIET-s1-202: no new unit；退出码 0
 - TEST 守卫拒绝的路径：无
 
 ## 复习材料（A 部分第 4 项）
@@ -28,8 +28,15 @@ SANDBOX：不是证据
 
 | 模型 | 状态 | 结果 | a₀ | 转细检之后（步） | s* | 训练步数 | 终点 Acq1 / Acq2 | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
 |---|---|---|---|---|---|---|---|---|---|---|
-| DIET-s1-101 | DONE | REACHED | 0.2000 | 12 | 24 | 24 | 0.8000 / 0.1000 | 10.0000 / 10.0000 | 1383 | — |
+| DIET-s1-101 | DONE | REACHED | 0.2000 | 12 | 24 | 24 | 0.8000 / 0.1000 | 10.0000 / 10.0000 | 1438 | — |
 | DIET-s1-202 | NOT_RUN | None | — | None | None | None | — / — | — / — | 0 | — |
+
+## 阶段 1 停止处的权重文件（修正第 3 项；仓库之外，SB7 加载）
+
+| 模型 | 步 | 文件 | 字节 | 文件 sha256 | state_sha256 | 存盘秒数 | 哈希秒数 |
+|---|---|---|---|---|---|---|---|
+| DIET-s1-101 | 24 | `/tmp/claude-0/s/602149564011/scratchpad/w6_soft/stage1/DIET-s1-101-step024.pt` | 39202461 | `e9a11a079722d6189aee57e3cc681a4b9a7fc19280afd94ac45d386f1e2d51e7` | `9da9d8318ab419cb3c329d9969c8a743bb4711d166e595c0350f9610bb1dc89f` | 18.0 | 37.0 |
+| DIET-s1-202 | — | 未保存（NOT_RUN） | — | — | — | — | — |
 
 ## 尺子（相对 N；区间为与 N 之差的 95% 区间）
 
@@ -52,4 +59,4 @@ N 的参照：the smoke model, measured by this smoke run。
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 32.0, check_fine 96.0, check_other 8.0, d2prime 68.0, evaluation 114.0, gen_gsm8k 420.0, gen_ifeval 400.0, gen_instruction 950.0, gen_math 950.0, load 10.0, step_DIET 240.0, verify_n 37.0
+check_coarse 32.0, check_fine 96.0, check_other 8.0, d2prime 68.0, evaluation 114.0, gen_gsm8k 420.0, gen_ifeval 400.0, gen_instruction 950.0, gen_math 950.0, hash_file 37.0, load 10.0, save 18.0, step_DIET 240.0, verify_n 37.0

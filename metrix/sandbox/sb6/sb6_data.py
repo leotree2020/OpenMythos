@@ -196,16 +196,21 @@ def pool_sha256(rec):
     return {p: hashlib.sha256(canonical(rec[p])).hexdigest() for p in POOLS}
 
 
+def parse_materials(data, what):
+    """The record of a materials file's bytes (`what` names the file in an error)."""
+    first, _, body = data.partition(b"\n")
+    if first.decode("utf-8") != SANDBOX_LABEL:
+        raise ImplementationFail("%s does not start with the SANDBOX label" % what)
+    rec = json.loads(body)
+    if rec.get("kind") != MATERIALS_KIND:
+        raise ImplementationFail("%s is not a review materials record" % what)
+    return rec
+
+
 def read_materials(path):
     """A materials file: (record, sha256 of the file)."""
     data = Path(path).read_bytes()
-    first, _, body = data.partition(b"\n")
-    if first.decode("utf-8") != SANDBOX_LABEL:
-        raise ImplementationFail("%s does not start with the SANDBOX label" % path)
-    rec = json.loads(body)
-    if rec.get("kind") != MATERIALS_KIND:
-        raise ImplementationFail("%s is not a review materials record" % path)
-    return rec, hashlib.sha256(data).hexdigest()
+    return parse_materials(data, path), hashlib.sha256(data).hexdigest()
 
 
 def _dist(x):

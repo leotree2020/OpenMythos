@@ -16,7 +16,11 @@ OWNER_MESSAGE.md part E for SB6:
   written in one graph; the self-answer loss comes from the answer positions only (its gradient on every prompt
   position is zero; changing a prompt target changes nothing); stage 2 takes F-rep4's old sentences;
 - the plan, the smoke designs, the NEVER end point, the time rules (Guard, run_units, the simulated scenarios), the
-  smoke outputs when present, the analysis recomputed, the RUN_ON_A100.md commands.
+  smoke outputs when present, the analysis recomputed, the RUN_ON_A100.md commands;
+- OWNER_MESSAGE_PATCH.md item 3: the stage-1 model saved at its stop (file, its sha256, state_sha256, bytes; timed;
+  never overwritten; the work directory refused if it holds files or, on the A100, too little disk), for_sb7 carries
+  it, and stage 2 from the loaded file equals stage 2 from the replay step by step (state_sha256, loss);
+- the estimate's model-file items (save, file sha256, load) and SB7 with and without SB6's files.
 """
 import dataclasses
 import hashlib
@@ -379,6 +383,132 @@ def test_replay_without_checks_equals_the_checked_run(contract, smoke):
     assert sha_r == sha_c and r2["outcome"] is None and r2["stop_step"] == 12
 
 
+class _Clock:
+    t = 0.0
+
+    def now(self):
+        return self.t
+
+
+def _op():
+    g = LM.Guard(EST.FIRST_ESTIMATE, "T", now=_Clock().now, watchdog=False)
+    g.start()
+    out = {"seconds": {}, "memory": {}}
+    return LM.operation(g, LM.Memory("cpu"), out["seconds"], out["memory"]), out
+
+
+def test_save_stage1_writes_the_file_and_its_hashes(tmp_path):
+    """OWNER_MESSAGE_PATCH.md item 3 (SB6): the file under <work>/stage1, its sha256 = the bytes', its state_sha256 =
+    the model's, its bytes; both steps timed (kinds save, hash_file); a second save of the same step refused."""
+    torch.manual_seed(0)
+    model = torch.nn.Linear(4, 3)
+    op, timed = _op()
+    ctx = SimpleNamespace(checkpoint_dir=tmp_path / RUN.STAGE1_DIR, device="cpu", log=lambda m: None)
+    rec = RUN.save_stage1(ctx, model, "DIET-s1-101", 15, op, {"name": "DIET-s1-101"})
+    path = Path(rec["path"])
+    assert path == tmp_path / "stage1" / "DIET-s1-101-step015.pt" and path.is_file()
+    assert rec["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest() == RUN.file_sha256(path)
+    assert rec["state_sha256"] == T.state_sha256(model) and rec["bytes"] == path.stat().st_size
+    assert rec["step"] == 15 and set(timed["seconds"]) == {"save", "hash_file"}
+    back, sha = T.reload_checkpoint(path, lambda: torch.nn.Linear(4, 3))
+    assert sha == rec["state_sha256"] and torch.equal(back.weight, model.weight)
+    with pytest.raises(Exception, match="not overwritten"):
+        RUN.save_stage1(ctx, model, "DIET-s1-101", 15, op, {"name": "DIET-s1-101"})
+
+
+def test_save_counts_in_the_60_minute_rule(tmp_path):
+    """The save is an operation of the guard: it does not start when it would end after 60 minutes."""
+    c = _Clock()
+    g = LM.Guard(EST.FIRST_ESTIMATE, "T", now=c.now, watchdog=False)
+    g.start()
+    c.t = LM.HARD_SECONDS - EST.FIRST_ESTIMATE["save"] + 1.0
+    op = LM.operation(g, LM.Memory("cpu"), {}, {})
+    ctx = SimpleNamespace(checkpoint_dir=tmp_path / "stage1", device="cpu", log=lambda m: None)
+    with pytest.raises(LM.TimeLimit, match="not started"):
+        RUN.save_stage1(ctx, torch.nn.Linear(2, 2), "DIET-s1-202", 12, op, {"name": "DIET-s1-202"})
+    assert not (tmp_path / "stage1").exists()
+
+
+def test_check_stage1_dir(tmp_path, monkeypatch):
+    rec = RUN.check_stage1_dir(tmp_path, smoke=True)
+    assert rec["needed_bytes"] is None
+    (tmp_path / "stage1").mkdir()
+    assert RUN.check_stage1_dir(tmp_path, smoke=True)["dir"] == str(tmp_path / "stage1")
+    (tmp_path / "stage1" / "x.pt").write_bytes(b"x")
+    with pytest.raises(SystemExit, match="already holds files"):
+        RUN.check_stage1_dir(tmp_path, smoke=True)
+    w = tmp_path / "w"
+    w.mkdir()
+    need = 2 * RUN.CHECKPOINT_BYTES + RUN.DISK_MARGIN
+    monkeypatch.setattr(RUN.shutil, "disk_usage", lambda p: SimpleNamespace(free=need - 1))
+    with pytest.raises(SystemExit, match="bytes free"):
+        RUN.check_stage1_dir(w, smoke=False)
+    monkeypatch.setattr(RUN.shutil, "disk_usage", lambda p: SimpleNamespace(free=need))
+    assert RUN.check_stage1_dir(w, smoke=False)["needed_bytes"] == need
+
+
+def test_for_sb7_carries_the_checkpoint():
+    ck = {"path": "/w/stage1/DIET-s1-101-step015.pt", "sha256": "a" * 64, "state_sha256": "b" * 64, "bytes": 9,
+          "step": 15, "save_seconds": 1.0, "hash_seconds": 2.0}
+    res = {"units": [{"name": "generation", "status": "DONE", "materials": {"sha256": "c" * 64, "file": "/w/m.json"}},
+                     {"name": "DIET-s1-101", "status": "DONE", "stop_step": 15, "parts_done": ["train", "save"],
+                      "checkpoint": ck},
+                     {"name": "DIET-s1-202", "status": "CUT", "stop_step": 12, "parts_done": ["train"],
+                      "checkpoint": None}]}
+    f7 = AN.for_sb7(res)
+    assert f7["seeds"]["101"]["checkpoint"] == {k: ck[k] for k in ("path", "sha256", "state_sha256", "bytes", "step")}
+    assert f7["seeds"]["202"]["checkpoint"] is None and f7["seeds"]["202"]["trained_to_stop"]
+    assert f7["materials"]["file"] == "/w/m.json"
+
+
+@needs_inputs
+def test_loaded_stage1_then_stage2_equals_replay_then_stage2(contract, smoke, tmp_path):
+    """OWNER_MESSAGE_PATCH.md item 3: SB6's stage 1 with checks to a COARSE_JUMP at 12, its model saved
+    (run_sb6.save_stage1); SB7's two ways to the stage-1 model -- the file (run_sb7.load_stage1: both hashes checked)
+    and the replay without checks (run_sb7.replay_stage1) -- then stage 2 (a new optimizer and warmup) from each for
+    15 steps: every step's state_sha256 and loss equal."""
+    sys.path.insert(0, str(SB7))
+    import run_sb7 as R7
+    ctx = SimpleNamespace(checkpoint_dir=tmp_path / "stage1", device="cpu", log=lambda m: None, contract=contract,
+                          mode=MODE, seqs=smoke["seqs"], review=smoke["review"], load_base=lambda: _model(smoke),
+                          n_verified=True, n_sha=None, guard=None)
+
+    def on_event(ev):
+        if ev["kind"] != "check":
+            return {}
+        return {"acq1": F(17, 20) if ev["step"] >= 12 else F(3, 10), "acq2": F(1, 10)}
+    m6 = _model(smoke)
+    r6 = DT.train_stage_diet(m6, smoke["seqs"], DT.stage_spec(contract, 1, 202), contract, MODE, "cpu", F(1, 5),
+                             on_event, review=smoke["review"], checks=True, streams_n=smoke["n"])
+    assert (r6["outcome"], r6["stop_step"]) == (T.COARSE_JUMP, 12)
+    op, _ = _op()
+    ck = RUN.save_stage1(ctx, m6, "DIET-s1-202", 12, op, {"name": "DIET-s1-202"})
+    del m6
+    out = {"name": "DIET-202", "stage1": {"replay": None}}
+    loaded, crec = R7.load_stage1(ctx, op, out, ck)
+    assert crec["sha256_equal"] and crec["state_sha256_equal"] and crec["bytes"] == ck["bytes"]
+    holder = {}
+    replayed = R7.replay_stage1(ctx, op, out, DT.stage_spec(contract, 1, 202, run="DIET-s1-202", steps=12), 12, {},
+                                holder)
+    assert holder["model"] is replayed and out["stage1"]["replay"]["steps_run"] == 12
+    assert T.state_sha256(loaded) == T.state_sha256(replayed) == ck["state_sha256"]
+    spec2 = DT.stage_spec(contract, 2, 202, run="DIET-s2-202", steps=15)
+    runs = []
+    for model in (loaded, replayed):
+        T.release_gradients(T.trainable_parameters(model), "cpu")          # as run_sb6.score_both before stage 2
+        model.eval()
+        model.train()
+        shas = []
+        r = DT.train_stage_diet(model, smoke["seqs"], spec2, contract, MODE, "cpu", None, None,
+                                review=smoke["review"], checks=False, log_fn=lambda e, m=model: shas.append(
+                                    T.state_sha256(m)), streams_n=smoke["n"])
+        runs.append((shas, r["log"]))
+    (sha_l, log_l), (sha_r, log_r) = runs
+    assert len(sha_l) == 15 and sha_l == sha_r and len(set(sha_l)) == 15
+    for key in ("loss", "ce", "extra_loss", "grad_norm", "lr", "rows"):
+        assert [e[key] for e in log_l] == [e[key] for e in log_r], key
+
+
 @needs_inputs
 @pytest.mark.parametrize("number", [1, 2])
 def test_diet_gradient_equals_its_loss_in_one_graph(contract, smoke, monkeypatch, number):
@@ -571,6 +701,36 @@ def test_estimate_cases_and_suggestions():
     res, _ = EST.simulate(EST.run_ops("sb6", "LATEST", m), "sb6")
     assert [r["status"] for r in res] == ["DONE", "DONE", "CUT"]
     assert "stage-1 step cap 160 -> " in EST.suggest("sb6", "LATEST", m)
+    for case in EST.CASES:
+        res, _ = EST.simulate(EST.run_ops("sb7", case, m), "sb7")
+        assert all(r["status"] == "DONE" for r in res), case
+
+
+def test_estimate_model_file_items():
+    """OWNER_MESSAGE_PATCH.md item 3: the save and the file's sha256 in each SB6 seed, after its training; SB7 with
+    SB6's files reads the materials and loads each model (no replay step, no generation); without them it regenerates
+    and replays. The measured inputs come from E2B's allowed DEV run records."""
+    m, src = EST.measured()
+    assert m["save"]["n"] == 15 and m["reload"]["n"] == 9 and m["checkpoint_bytes"]["max"] == RUN.CHECKPOINT_BYTES
+    assert 13.0 < m["save"]["mean"] < 19.0 and 18.0 < m["reload"]["mean"] < 21.0
+    for case in EST.CASES:
+        ops6 = EST.run_ops("sb6", case, m)
+        for unit in EST.ORDER["sb6"][1:]:
+            kinds = [k for k, _, _ in ops6[unit]]
+            assert kinds.index("save") == kinds.index("hash_file") - 1 and kinds.index("save") > max(
+                i for i, k in enumerate(kinds) if k == "step_DIET") and kinds.index("hash_file") < kinds.index(
+                "evaluation")
+        with_f, without = EST.run_ops("sb7", case, m), EST.run_ops("sb7", case, m, files=False)
+        assert [k for k, _, _ in with_f["materials"]] == ["read_materials"]
+        assert "gen_math" in [k for k, _, _ in without["materials"]]
+        for unit in EST.ORDER["sb7"][1:]:
+            assert [k for k, _, _ in with_f[unit][:3]] == ["hash_file", "reload", "check_end"]
+            assert [k for k, _, _ in without[unit][:2]] == ["load", "step_DIET"]
+        fs = EST.file_seconds(case, m)
+        if case == "EXPECTED":
+            assert (fs["save"][0], fs["reload"][0]) == (m["save"]["mean"], m["reload"]["mean"])
+        else:
+            assert fs["save"][0] == m["save"]["max"] + m["verify_n"]["max"]
 
 
 @needs_inputs
@@ -636,7 +796,12 @@ def test_smoke_output_when_present():
     assert (u["DIET-s1-202"]["outcome"], u["DIET-s1-202"]["stop_step"]) == ("COARSE_JUMP", 12)
     for name in ("DIET-s1-101", "DIET-s1-202"):
         e = u[name]
-        assert {"evaluation", "d2prime", "gsm8k", "ifeval", "train"} <= set(e["parts_done"])
+        assert {"evaluation", "d2prime", "gsm8k", "ifeval", "train", "save"} <= set(e["parts_done"])
+        ck = e["checkpoint"]
+        assert Path(ck["path"]).name == "%s-step%03d.pt" % (name, e["stop_step"]) and ck["step"] == e["stop_step"]
+        assert len(ck["sha256"]) == len(ck["state_sha256"]) == 64 and ck["bytes"] > 0
+        if Path(ck["path"]).is_file():                  # the smoke's work directory (outside the repository)
+            assert RUN.file_sha256(ck["path"]) == ck["sha256"] and Path(ck["path"]).stat().st_size == ck["bytes"]
         assert all(x["review_items"] == 6 for x in e["log"]) and len(e["log"]) == e["stop_step"]
         assert e["end_check"]["acq1"] and e["end_check"]["scores"]
     assert res["test_guard_refused"] == []
@@ -644,6 +809,9 @@ def test_smoke_output_when_present():
     assert f7["materials"]["sha256"] == u["generation"]["materials"]["sha256"]
     assert {s: (v["stop_step"], v["trained_to_stop"]) for s, v in f7["seeds"].items()} == {"101": (15, True),
                                                                                            "202": (12, True)}
+    assert {s: v["checkpoint"]["sha256"] for s, v in f7["seeds"].items()} == {
+        "101": u["DIET-s1-101"]["checkpoint"]["sha256"], "202": u["DIET-s1-202"]["checkpoint"]["sha256"]}
+    assert f7["materials"]["file"] == u["generation"]["materials"]["file"] and res["disk"]["needed_bytes"] is None
 
 
 @pytest.mark.parametrize("name", ["hard", "soft"])

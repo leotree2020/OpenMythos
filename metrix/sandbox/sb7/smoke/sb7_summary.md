@@ -6,9 +6,9 @@ SANDBOX：不是证据 · 判定：DIET_FAIL
 
 依据：metrix/sandbox/sb7/OWNER_MESSAGE.md（C2、D 部分）；判定规则写死在 sb7_analysis.py。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-10T07:44:40Z；主机 vm；设备 cpu (smoke)；提交 e44b505ebe6a109f458dc13c5a8c43df9fcaf1a6
-- GPU 时钟：209 秒；结束原因：complete: 3 units；退出码 0
-- SB6 的结果：`metrix/sandbox/sb6/smoke/sb6_result.json`（sha256 `2bb3f9f62ea88b4f…`，提交 e44b505ebe6a109f458dc13c5a8c43df9fcaf1a6，主机 vm，同一主机：True）
+- 运行：2026-12-10T10:21:48Z；主机 vm；设备 cpu (smoke)；提交 b115f78fc6becaf883da2be13f7140fedd6e6d7f
+- GPU 时钟：137 秒；结束原因：complete: 3 units；退出码 0
+- SB6 的结果：`metrix/sandbox/sb6/smoke/sb6_result.json`（sha256 `e64c63c0d74c0538…`，提交 b115f78fc6becaf883da2be13f7140fedd6e6d7f，主机 vm，同一主机：True）
 - TEST 守卫拒绝的路径：无
 
 ## 判定：DIET_FAIL
@@ -17,16 +17,15 @@ SANDBOX：不是证据 · 判定：DIET_FAIL
 
 - 种子 101：阶段 2 终点全量评测 Acq2 ≥ 0.75 = 1/5 (0.2000)
 - 种子 101：阶段 2 终点全量评测 Acq1 ≥ 0.75 = 3/10 (0.3000)
-- 种子 202：阶段 1 结束为 REACHED = COARSE_JUMP
 - 种子 202：阶段 2 终点全量评测 Acq2 ≥ 0.75 = 1/5 (0.2000)
 - 种子 202：阶段 2 终点全量评测 Acq1 ≥ 0.75 = 3/10 (0.3000)
 
 | 规则 | 项 | 数值 | 阈值 | 满足 |
 |---|---|---|---|---|
-| D2 | 种子 101：阶段 1 结束为 REACHED | REACHED | REACHED | 是 |
+| D2 | 种子 101：阶段 1 的结果为 REACHED 或 COARSE_JUMP | REACHED | REACHED 或 COARSE_JUMP | 是 |
 | D2 | 种子 101：阶段 2 终点全量评测 Acq2 ≥ 0.75 | 1/5 (0.2000) | 0.7500 | 否 |
 | D2 | 种子 101：阶段 2 终点全量评测 Acq1 ≥ 0.75 | 3/10 (0.3000) | 0.7500 | 否 |
-| D2 | 种子 202：阶段 1 结束为 REACHED | COARSE_JUMP | REACHED | 否 |
+| D2 | 种子 202：阶段 1 的结果为 REACHED 或 COARSE_JUMP | COARSE_JUMP | REACHED 或 COARSE_JUMP | 是 |
 | D2 | 种子 202：阶段 2 终点全量评测 Acq2 ≥ 0.75 | 1/5 (0.2000) | 0.7500 | 否 |
 | D2 | 种子 202：阶段 2 终点全量评测 Acq1 ≥ 0.75 | 3/10 (0.3000) | 0.7500 | 否 |
 | D3 | 阶段 1 终点（SB6）：D1-diff（ΔNLL） 两种子平均 ≤ +0.0555 | -0.0007 | 0.0555 | 是 |
@@ -75,16 +74,16 @@ N 的参照（the smoke model, measured by this smoke run；精确值）：D2' 1
 | ifeval_loose_drop | SB4 R-T | [-0.1133, +0.0467] | 0.0800 | 0.0566 | 0.06 | 0.06 |
 | ifeval_loose_drop | 与消息相同的模型 | A, R-T | | | | |
 
-## 复习材料的重新生成（C2）
+## 复习材料（C2；修正第 2 项）
 
-状态 DONE；sha256 `689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c`；SB6 的 sha256 `689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c`；相同：True；materials equal to SB6's (sha256 689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c)
+来源：SB6 的文件；文件 `/tmp/claude-0/s/602149564011/scratchpad/w6_smoke/sb6_materials.json`；状态 DONE；sha256 `689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c`；SB6 的 sha256 `689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c`；相同：True；materials (SB6's file) equal to SB6's (sha256 689459152df54377a9d04296b0bfb252023cdcaaff55d3c112a9e70bb5f3e59c)
 
-## DIET 阶段 2（C2）
+## DIET 阶段 2（C2；阶段 1 模型的来源：修正第 3 项）
 
-| 模型 | 状态 | 重放步数 | 重放检查相同 | 重放 Acq1 / Acq2（SB6） | a₀ | 结果 | 转细检之后 | s* | 训练步数 | 终点 Acq1 / Acq2 | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| DIET-101 | DONE | 15 | True | 0.3000 / 0.2000（0.3000 / 0.2000） | 0.1000 | REACHED | 6 | 15 | 15 | 0.8500 / 0.8000 | 1.6024 / 1.6670 | 126 | — |
-| DIET-202 | DONE | 12 | True | 0.3000 / 0.2000（0.3000 / 0.2000） | 0.2500 | REACHED | 0 | 6 | 6 | 0.8500 / 0.8000 | 1.4881 / 1.5214 | 79 | — |
+| 模型 | 状态 | 阶段 1 模型来源 | 阶段 1 步 | 文件 sha256 / state_sha256 相同 | 阶段 1 打分相同 | 阶段 1 Acq1 / Acq2（SB6） | a₀ | 结果 | 转细检之后 | s* | 训练步数 | 终点 Acq1 / Acq2 | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DIET-101 | DONE | checkpoint | 15 | True / True | True | 0.3000 / 0.2000（0.3000 / 0.2000） | 0.1000 | REACHED | 6 | 15 | 15 | 0.8500 / 0.8000 | 1.3975 / 1.6052 | 84 | — |
+| DIET-202 | DONE | checkpoint | 12 | True / True | True | 0.3000 / 0.2000（0.3000 / 0.2000） | 0.2500 | REACHED | 0 | 6 | 6 | 0.8500 / 0.8000 | 1.2809 / 1.3343 | 53 | — |
 
 ## 四个模型的全部尺子（相对 N；区间为与 N 之差的 95% 区间）
 
@@ -100,4 +99,4 @@ N 的参照：the smoke model, measured by this smoke run。SB4 的模型只有�
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 14.9, check_end 28.1, check_fine 29.7, check_other 11.2, d2prime 0.3, evaluation 47.5, gen_gsm8k 1.6, gen_ifeval 0.7, gen_instruction 0.4, gen_math 0.9, load 2.0, step_DIET 69.8, verify_n 0.1
+check_coarse 10.2, check_end 19.9, check_fine 24.9, check_other 10.0, d2prime 0.2, evaluation 39.4, gen_gsm8k 1.1, gen_ifeval 0.5, hash_file 0.1, read_materials 0.0, reload 1.4, step_DIET 28.6

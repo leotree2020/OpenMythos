@@ -1,5 +1,5 @@
 SANDBOX：不是证据
-Thu Dec 10 07:37:54 UTC 2026
+Thu Dec 10 10:16:48 UTC 2026
 SANDBOX：不是证据
 实测 (measured):
   answer_tokens        math 211.9, instruction 235.2  <- metrix/sandbox/sb4/results/sb4_result.json N's mean n_new: GSM8K (math), IFEval (instructions: Dolly not measured)
@@ -7,6 +7,7 @@ SANDBOX：不是证据
   check_end            mean 15.81, max 15.81, n 1  <- metrix/sandbox/sb5/results/sb5_result.json seconds.check_end (1 runs)
   check_fine           mean 7.946, max 8.599, n 265  <- metrix/sandbox/sb5/results/sb5_result.json checks of kind fine
   check_other          mean 7.944, max 7.993, n 3  <- metrix/sandbox/sb5/results/sb5_result.json checks of kind other
+  checkpoint_bytes     mean 6.882e+09, max 6.882e+09, n 15  <- E2B metrix/e2b/results/runs checkpoints[].bytes
   d2prime              mean 67.76, max 67.89, n 3  <- metrix/sandbox/sb5/results/sb5_result.json seconds.d2prime (3 runs)
   evaluation           mean 114.2, max 114.7, n 3  <- metrix/sandbox/sb5/results/sb5_result.json seconds.evaluation (3 runs)
   gen_batch_n_gsm8k    mean 22.15, max 22.93, n 7  <- metrix/sandbox/sb4/results/sb4_result.json N gsm8k seconds / batches (mean = N's; max = the largest of N, F, A, R-T)
@@ -17,8 +18,13 @@ SANDBOX：不是证据
   load                 mean 4.898, max 5.13, n 5  <- metrix/sandbox/sb5/results/sb5_result.json seconds.load (5 runs)
   phase1_checked       mean 0.6884, max 0.7406, n 4  <- metrix/sandbox/sb5/results/sb5_result.json step_seconds.mean of the R-T runs with checks (4 runs)
   phase1_unchecked     mean 0.5107, max 0.5107, n 1  <- metrix/sandbox/sb5/results/sb5_result.json step_seconds.mean of R-T-s1-101 (no checks)
+  reload               mean 19.89, max 20.56, n 9  <- E2B metrix/e2b/results/runs timing.reload of the records that reloaded (9)
+  save                 mean 17.53, max 18.9, n 15  <- E2B metrix/e2b/results/runs/<F-stage1|A-stage1|F-seq|A-seq|F-rep4>-<101|202|303>.json timing.save (15 records)
   verify_n             mean 37.08, max 37.08, n 1  <- metrix/sandbox/sb5/results/sb5_result.json seconds.verify_n (1 runs)
 self-answer item tokens [推算]: mean 284.7 (prompt: measured on the CPU {'math': {'mean': 93.5, 'max': 224}, 'instruction': {'mean': 28.8, 'max': 183}}; answer: N's SB4 mean n_new), longest 736 (prompt maximum + 512)
+model files and materials read [EXPECTED]: save 17.5 s [实测 E2B]; reload 19.9 s [实测 E2B]; hash_file 37.1 s [推算 (SB5 verify_n)]; read_materials 1.0 s [推算]
+model files and materials read [SLOW]: save 56.0 s [推算 (E2B save + SB5 verify_n)]; reload 57.6 s [推算 (E2B reload + SB5 verify_n)]; hash_file 57.6 s [推算 (SB5 verify_n + E2B reload)]; read_materials 2.0 s [推算]
+model files and materials read [LATEST]: save 56.0 s [推算 (E2B save + SB5 verify_n)]; reload 57.6 s [推算 (E2B reload + SB5 verify_n)]; hash_file 57.6 s [推算 (SB5 verify_n + E2B reload)]; read_materials 2.0 s [推算]
 
 ######## SB6 ########
 
@@ -26,68 +32,100 @@ self-answer item tokens [推算]: mean 284.7 (prompt: measured on the CPU {'math
   DIET step [推算]: stage 1 1.168 s (with checks), 0.990 s (no checks, SB7's replay); stage 2 1.168 s; one self-answer item 0.120 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, 90); seed 202 stage 1 (30, 69)
   generation      8.6 min: load x1 4.9 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 221.5 s [推算 (SB4 实测 per batch)]; gen_instruction x10 249.9 s [推算 (SB4 实测 per batch)]
-  DIET-s1-101    18.3 min: load x1 4.9 s [实测]; step_DIET x90 105.1 s [推算]; check_coarse x6 94.9 s [实测]; check_fine x54 429.1 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
-  DIET-s1-202    15.6 min: load x1 4.9 s [实测]; step_DIET x69 80.6 s [推算]; check_coarse x5 79.1 s [实测]; check_fine x39 309.9 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
-  sum of every operation: 42.5 min
-  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 DONE; clock at the end 42.5 min
+  DIET-s1-101    19.2 min: load x1 4.9 s [实测]; step_DIET x90 105.1 s [推算]; check_coarse x6 94.9 s [实测]; check_fine x54 429.1 s [实测]; check_other x1 7.9 s [实测]; save x1 17.5 s [实测 E2B]; hash_file x1 37.1 s [推算 (SB5 verify_n)]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
+  DIET-s1-202    16.6 min: load x1 4.9 s [实测]; step_DIET x69 80.6 s [推算]; check_coarse x5 79.1 s [实测]; check_fine x39 309.9 s [实测]; check_other x1 7.9 s [实测]; save x1 17.5 s [实测 E2B]; hash_file x1 37.1 s [推算 (SB5 verify_n)]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
+  sum of every operation: 44.3 min
+  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 DONE; clock at the end 44.3 min
 
 == SB6 SLOW ==
   DIET step [推算]: stage 1 1.367 s (with checks), 1.367 s (no checks, SB7's replay); stage 2 1.368 s; one self-answer item 0.157 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (54, 135); seed 202 stage 1 (48, 104)
   generation      9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
-  DIET-s1-101    25.2 min: load x1 5.1 s [实测]; step_DIET x135 184.6 s [推算]; check_coarse x9 143.8 s [实测]; check_fine x81 696.5 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
-  DIET-s1-202    20.6 min: load x1 5.1 s [实测]; step_DIET x104 142.2 s [推算]; check_coarse x8 127.8 s [实测]; check_fine x56 481.5 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
-  sum of every operation: 55.0 min
-  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 DONE; clock at the end 55.0 min
+  DIET-s1-101    27.1 min: load x1 5.1 s [实测]; step_DIET x135 184.6 s [推算]; check_coarse x9 143.8 s [实测]; check_fine x81 696.5 s [实测]; check_other x1 8.0 s [实测]; save x1 56.0 s [推算 (E2B save + SB5 verify_n)]; hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  DIET-s1-202    22.5 min: load x1 5.1 s [实测]; step_DIET x104 142.2 s [推算]; check_coarse x8 127.8 s [实测]; check_fine x56 481.5 s [实测]; check_other x1 8.0 s [实测]; save x1 56.0 s [推算 (E2B save + SB5 verify_n)]; hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  sum of every operation: 58.8 min
+  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 DONE; clock at the end 58.8 min
 
 == SB6 LATEST ==
   DIET step [推算]: stage 1 1.606 s (with checks), 1.606 s (no checks, SB7's replay); stage 2 1.607 s; one self-answer item 0.216 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, None); seed 202 stage 1 (30, None)
   generation      9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
-  DIET-s1-101    31.9 min: load x1 5.1 s [实测]; step_DIET x160 257.0 s [推算]; check_coarse x6 95.9 s [实测]; check_fine x124 1066.3 s [实测]; check_end x1 15.8 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
-  DIET-s1-202    32.5 min: load x1 5.1 s [实测]; step_DIET x160 257.0 s [推算]; check_coarse x5 79.9 s [实测]; check_fine x130 1117.9 s [实测]; check_end x1 15.8 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
-  sum of every operation: 73.6 min
-  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 CUT (check_fine not started at 3592 s (+ 13 s > 3600 s)); clock at the end 59.9 min
-  would not finish: DIET-s1-202. Suggestion (not applied): stage-1 step cap 160 -> 118 (a model that has not reached 0.80 by then ends there: NEVER)
+  DIET-s1-101    33.8 min: load x1 5.1 s [实测]; step_DIET x160 257.0 s [推算]; check_coarse x6 95.9 s [实测]; check_fine x124 1066.3 s [实测]; check_end x1 15.8 s [实测]; save x1 56.0 s [推算 (E2B save + SB5 verify_n)]; hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  DIET-s1-202    34.3 min: load x1 5.1 s [实测]; step_DIET x160 257.0 s [推算]; check_coarse x5 79.9 s [实测]; check_fine x130 1117.9 s [实测]; check_end x1 15.8 s [实测]; save x1 56.0 s [推算 (E2B save + SB5 verify_n)]; hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  sum of every operation: 77.4 min
+  replay of the time rules: generation DONE; DIET-s1-101 DONE; DIET-s1-202 CUT (check_fine not started at 3593 s (+ 13 s > 3600 s)); clock at the end 59.9 min
+  would not finish: DIET-s1-202. Suggestion (not applied): stage-1 step cap 160 -> 106 (a model that has not reached 0.80 by then ends there: NEVER)
 
-######## SB7 ########
+######## SB7 (SB6's files read: the materials and both stage-1 models) ########
 
-== SB7 EXPECTED ==
+== SB7 EXPECTED with files ==
   DIET step [推算]: stage 1 1.168 s (with checks), 0.990 s (no checks, SB7's replay); stage 2 1.168 s; one self-answer item 0.120 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, 90), stage 2 (30, 60); seed 202 stage 1 (30, 69), stage 2 (30, 66)
-  regeneration    8.6 min: load x1 4.9 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 221.5 s [推算 (SB4 实测 per batch)]; gen_instruction x10 249.9 s [推算 (SB4 实测 per batch)]
+  materials       0.0 min: read_materials x1 1.0 s [推算]
+  DIET-101       12.8 min: hash_file x1 37.1 s [推算 (SB5 verify_n)]; reload x1 19.9 s [实测 E2B]; check_end x1 15.8 s [实测]; step_DIET x60 70.1 s [推算]; check_coarse x5 79.1 s [实测]; check_fine x10 79.5 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
+  DIET-202       13.1 min: hash_file x1 37.1 s [推算 (SB5 verify_n)]; reload x1 19.9 s [实测 E2B]; check_end x1 15.8 s [实测]; step_DIET x66 77.1 s [推算]; check_coarse x5 79.1 s [实测]; check_fine x12 95.4 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
+  sum of every operation: 25.9 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 25.9 min
+
+== SB7 SLOW with files ==
+  DIET step [推算]: stage 1 1.367 s (with checks), 1.367 s (no checks, SB7's replay); stage 2 1.368 s; one self-answer item 0.157 s
+  schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (54, 135), stage 2 (48, 87); seed 202 stage 1 (48, 104), stage 2 (48, 96)
+  materials       0.0 min: read_materials x1 2.0 s [推算]
+  DIET-101       16.2 min: hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; reload x1 57.6 s [推算 (E2B reload + SB5 verify_n)]; check_end x1 15.8 s [实测]; step_DIET x87 119.0 s [推算]; check_coarse x8 127.8 s [实测]; check_fine x13 111.8 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  DIET-202       16.8 min: hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; reload x1 57.6 s [推算 (E2B reload + SB5 verify_n)]; check_end x1 15.8 s [实测]; step_DIET x96 131.3 s [推算]; check_coarse x8 127.8 s [实测]; check_fine x16 137.6 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  sum of every operation: 33.0 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 33.0 min
+
+== SB7 LATEST with files ==
+  DIET step [推算]: stage 1 1.606 s (with checks), 1.606 s (no checks, SB7's replay); stage 2 1.607 s; one self-answer item 0.216 s
+  schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, None), stage 2 (30, None); seed 202 stage 1 (30, None), stage 2 (30, None)
+  materials       0.0 min: read_materials x1 2.0 s [推算]
+  DIET-101       25.0 min: hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; reload x1 57.6 s [推算 (E2B reload + SB5 verify_n)]; check_end x2 31.6 s [实测]; step_DIET x200 321.3 s [推算]; check_coarse x5 79.9 s [实测]; check_fine x56 481.5 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  DIET-202       25.0 min: hash_file x1 57.6 s [推算 (SB5 verify_n + E2B reload)]; reload x1 57.6 s [推算 (E2B reload + SB5 verify_n)]; check_end x2 31.6 s [实测]; step_DIET x200 321.3 s [推算]; check_coarse x5 79.9 s [实测]; check_fine x56 481.5 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
+  sum of every operation: 50.1 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 50.1 min
+
+######## SB7 (without SB6's files: the materials regenerated, stage 1 replayed) ########
+
+== SB7 EXPECTED without files ==
+  DIET step [推算]: stage 1 1.168 s (with checks), 0.990 s (no checks, SB7's replay); stage 2 1.168 s; one self-answer item 0.120 s
+  schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, 90), stage 2 (30, 60); seed 202 stage 1 (30, 69), stage 2 (30, 66)
+  materials       8.6 min: load x1 4.9 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 221.5 s [推算 (SB4 实测 per batch)]; gen_instruction x10 249.9 s [推算 (SB4 实测 per batch)]
   DIET-101       13.4 min: load x1 4.9 s [实测]; step_DIET x150 159.2 s [推算]; check_end x1 15.8 s [实测]; check_coarse x5 79.1 s [实测]; check_fine x10 79.5 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
   DIET-202       13.4 min: load x1 4.9 s [实测]; step_DIET x135 145.4 s [推算]; check_end x1 15.8 s [实测]; check_coarse x5 79.1 s [实测]; check_fine x12 95.4 s [实测]; check_other x1 7.9 s [实测]; evaluation x1 114.2 s [实测]; d2prime x1 67.8 s [实测]; gen_gsm8k x7 148.6 s [实测]; gen_ifeval x5 125.7 s [实测]
   sum of every operation: 35.3 min
-  replay of the time rules: regeneration DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 35.3 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 35.3 min
 
-== SB7 SLOW ==
+== SB7 SLOW without files ==
   DIET step [推算]: stage 1 1.367 s (with checks), 1.367 s (no checks, SB7's replay); stage 2 1.368 s; one self-answer item 0.157 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (54, 135), stage 2 (48, 87); seed 202 stage 1 (48, 104), stage 2 (48, 96)
-  regeneration    9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
+  materials       9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
   DIET-101       17.4 min: load x1 5.1 s [实测]; step_DIET x222 303.6 s [推算]; check_end x1 15.8 s [实测]; check_coarse x8 127.8 s [实测]; check_fine x13 111.8 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
   DIET-202       17.3 min: load x1 5.1 s [实测]; step_DIET x200 273.5 s [推算]; check_end x1 15.8 s [实测]; check_coarse x8 127.8 s [实测]; check_fine x16 137.6 s [实测]; check_other x1 8.0 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
   sum of every operation: 44.0 min
-  replay of the time rules: regeneration DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 44.0 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 DONE; clock at the end 44.0 min
 
-== SB7 LATEST ==
+== SB7 LATEST without files ==
   DIET step [推算]: stage 1 1.606 s (with checks), 1.606 s (no checks, SB7's replay); stage 2 1.607 s; one self-answer item 0.216 s
   schedules [推算] (switch, s*; None = NEVER at S_max): seed 101 stage 1 (36, None), stage 2 (30, None); seed 202 stage 1 (30, None), stage 2 (30, None)
-  regeneration    9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
+  materials       9.3 min: load x1 5.1 s [实测]; verify_n x1 37.1 s [实测]; gen_math x10 256.7 s [推算 (SB4 实测 per batch)]; gen_instruction x10 256.7 s [推算 (SB4 实测 per batch)]
   DIET-101       27.5 min: load x1 5.1 s [实测]; step_DIET x360 578.3 s [推算]; check_end x2 31.6 s [实测]; check_coarse x5 79.9 s [实测]; check_fine x56 481.5 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
   DIET-202       27.5 min: load x1 5.1 s [实测]; step_DIET x360 578.3 s [推算]; check_end x2 31.6 s [实测]; check_coarse x5 79.9 s [实测]; check_fine x56 481.5 s [实测]; evaluation x1 114.7 s [实测]; d2prime x1 67.9 s [实测]; gen_gsm8k x7 160.5 s [实测]; gen_ifeval x5 128.4 s [实测]
   sum of every operation: 64.2 min
-  replay of the time rules: regeneration DONE; DIET-101 DONE; DIET-202 CUT (gen_gsm8k not started at 3586 s (+ 34 s > 3600 s)); clock at the end 59.8 min
+  replay of the time rules: materials DONE; DIET-101 DONE; DIET-202 CUT (gen_gsm8k not started at 3586 s (+ 34 s > 3600 s)); clock at the end 59.8 min
   would not finish: DIET-202. Suggestion (not applied): GSM8K 200 -> 32 items; or materials 300 + 300 -> 128 + 128; or stage-2 step cap 200 -> 170 (a model that has not reached 0.80 by then ends there: NEVER)
 
 == memory [推算 on measured peaks; rule line 0.80 x 85.1 GB = 68.1 GB] ==
   DIET step: phase 1 = SB3's measured R-T / R-TQ step peak 40.6 GB reserved (38.3 GB allocated); one self-answer item of 736 tokens alone adds its float32 logits + log-softmax 0.89 GB and its activations to the resident 27.5 GB (weights, gradients, AdamW states: 4 x 6.9 GB) -- below phase 1's peak
   materials generation: SB4's path (batch 32, 512 new tokens) measured 22.5 GB reserved; contexts up to 224 tokens (SB4's GSM8K up to 167): the key-value cache grows by 0.42 GB [推算]
   evaluation 53.8 GB, D2' 40.9 GB reserved (measured)
-simulated-clock smoke sb6 'hard': generation DONE; DIET-s1-101 DONE; DIET-s1-202 CUT (d2prime not started at 3520 s (+ 102 s > 3600 s)); clock 58.7 min; designed outcome met
-simulated-clock smoke sb6 'soft': generation DONE; DIET-s1-101 DONE; DIET-s1-202 NOT_RUN (GPU clock 3325 s >= 3300 s before DIET-s1-202: no new model); clock 55.4 min; designed outcome met
-simulated-clock smoke sb7 'hard': regeneration DONE; DIET-101 DONE; DIET-202 CUT (step_DIET not started at 3591 s (+ 22 s > 3600 s)); clock 59.9 min; designed outcome met
-simulated-clock smoke sb7 'soft': regeneration DONE; DIET-101 DONE; DIET-202 NOT_RUN (GPU clock 3443 s >= 3300 s before DIET-202: no new model); clock 57.4 min; designed outcome met
+
+== disk [推算 on E2B's measured checkpoint bytes] ==
+  SB6 writes 2 stage-1 model files of 6882432207 bytes (6.88 GB) each = 13.76 GB to <work>/stage1 (run_sb6.py refuses to start below 14.76 GB free); SB7 writes none (it reads them); the materials file <= 10 MB
+simulated-clock smoke sb6 'hard': generation DONE; DIET-s1-101 DONE; DIET-s1-202 CUT (evaluation not started at 3516 s (+ 171 s > 3600 s)); clock 58.6 min; designed outcome met
+simulated-clock smoke sb6 'soft': generation DONE; DIET-s1-101 DONE; DIET-s1-202 NOT_RUN (GPU clock 3380 s >= 3300 s before DIET-s1-202: no new model); clock 56.3 min; designed outcome met
+simulated-clock smoke sb7 'hard': materials DONE; DIET-101 DONE; DIET-202 CUT (step_DIET not started at 3578 s (+ 22 s > 3600 s)); clock 59.6 min; designed outcome met
+simulated-clock smoke sb7 'soft': materials DONE; DIET-101 DONE; DIET-202 NOT_RUN (GPU clock 3348 s >= 3300 s before DIET-202: no new model); clock 55.8 min; designed outcome met
 RESULT: DONE
 exit=0
-Thu Dec 10 07:38:06 UTC 2026
+Thu Dec 10 10:17:00 UTC 2026

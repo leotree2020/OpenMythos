@@ -16,7 +16,10 @@ GSM8K / IFEval reference copied from SB4's result into res["n_reference"] by run
   IFEval strict / loose (stats.d2_bootstrap over the paired per-item differences); purposes
   'SB6:<what>:<model>-N';
 - the stage-1 values beside the thresholds of D3 (for reading only: the verdict is SB7's, sb7_analysis.py);
-- for_sb7: what SB7 needs (the materials' sha256, the stop step and end-point check of each seed).
+- the stage-1 model files (OWNER_MESSAGE_PATCH.md item 3): path, file sha256, state_sha256, bytes, save and hash
+  seconds;
+- for_sb7: what SB7 needs (the materials' file and sha256, the stop step, end-point check and model file of each
+  seed).
 
   python metrix/sandbox/sb6/sb6_analysis.py metrix/sandbox/sb6/results/sb6_result.json
       recomputes the analysis and the intervals from the JSON and compares them with the stored ones (PASS if equal)
@@ -184,7 +187,8 @@ def seed_row(u, nref):
             "steps": u.get("steps_run"), "end_check": {k: frac(ec.get(k)) for k in ("acq1", "acq2")} if ec else None,
             "values": model_values(u, nref) if u.get("status") is not None else None,
             "step_seconds": u.get("step_seconds"), "gpu_seconds": u.get("gpu_seconds"),
-            "memory_peak_reserved": peak_reserved(u), "parts_done": u.get("parts_done")}
+            "memory_peak_reserved": peak_reserved(u), "parts_done": u.get("parts_done"),
+            "checkpoint": u.get("checkpoint")}
 
 
 def seconds_by_kind(entries):
@@ -222,7 +226,8 @@ def intervals(res):
 
 
 def for_sb7(res):
-    """What SB7 reads (OWNER_MESSAGE.md C1: the materials' sha256 and the stop steps)."""
+    """What SB7 reads (OWNER_MESSAGE.md C1: the materials' sha256 and the stop steps; OWNER_MESSAGE_PATCH.md items 2
+    and 3: the materials' file, each seed's stage-1 model file with its sha256, state_sha256 and bytes)."""
     g = units_by_name(res).get("generation") or {}
     mat = g.get("materials") or {}
     seeds = {}
@@ -230,7 +235,9 @@ def for_sb7(res):
         seeds[str(u["name"]).rsplit("-", 1)[1]] = {
             "name": u.get("name"), "status": u.get("status"), "outcome": u.get("outcome"), "s_star": u.get("s_star"),
             "stop_step": u.get("stop_step"), "switch_step": u.get("switch_step"), "end_check": u.get("end_check"),
-            "trained_to_stop": "train" in (u.get("parts_done") or [])}
+            "trained_to_stop": "train" in (u.get("parts_done") or []),
+            "checkpoint": None if not u.get("checkpoint") else {
+                k: u["checkpoint"].get(k) for k in ("path", "sha256", "state_sha256", "bytes", "step")}}
     return {"materials": {"status": g.get("status"), "sha256": mat.get("sha256"),
                           "pool_sha256": mat.get("pool_sha256"), "bytes": mat.get("bytes"), "file": mat.get("file")},
             "materials_plan": res.get("materials_plan"), "seeds": seeds, "code_commit": res.get("code_commit"),
@@ -340,6 +347,16 @@ def summary_md(res, an, note=None):
             r["name"], r["status"], r["outcome"], f4(r["a0"]), r["switch_step"], r["s_star"], r["steps"],
             f4(ec.get("acq1")), f4(ec.get("acq2")), f4(ss.get("mean")), f4(ss.get("max")), r["gpu_seconds"] or 0.0,
             "—" if r["memory_peak_reserved"] is None else "%.1f GB" % (r["memory_peak_reserved"] / 1e9)))
+    L += ["", "## 阶段 1 停止处的权重文件（修正第 3 项；仓库之外，SB7 加载）", "",
+          "| 模型 | 步 | 文件 | 字节 | 文件 sha256 | state_sha256 | 存盘秒数 | 哈希秒数 |", "|---|---|---|---|---|---|---|---|"]
+    for r in an["seeds"]:
+        ck = r.get("checkpoint")
+        if ck:
+            L.append("| %s | %s | `%s` | %s | `%s` | `%s` | %.1f | %.1f |" % (
+                r["name"], ck.get("step"), ck.get("path"), ck.get("bytes"), ck.get("sha256"), ck.get("state_sha256"),
+                ck.get("save_seconds") or 0.0, ck.get("hash_seconds") or 0.0))
+        else:
+            L.append("| %s | — | 未保存（%s） | — | — | — | — | — |" % (r["name"], r["status"]))
     nref = res.get("n_reference")
     if nref:
         L += ["", "## 尺子（相对 N；区间为与 N 之差的 95% 区间）", "",

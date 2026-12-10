@@ -11,19 +11,25 @@ stage 1. One run, GPU time <= 60 minutes, three units in this order (UNITS):
                   steps, per step after Acq1 >= 0.40, the first >= 0.80 stops, S_max 160; a_0 = N's Acq1 of E2B's N
                   record);
   3. DIET-s1-202  the same, seed 202.
-Each stage-1 model at its stop (REACHED: s*; COARSE_JUMP: that coarse step; NEVER: step 160) is measured (measure):
+Each stage-1 model at its stop (REACHED: s*; COARSE_JUMP: that coarse step; NEVER: step 160) is saved outside the
+repository (OWNER_MESSAGE_PATCH.md item 3: <work>/stage1/DIET-s1-<seed>-stepNNN.pt, E2B's train.save_checkpoint:
+the float32 state dict, no optimizer state, never overwritten; then the file's sha256 is computed; both are timed
+operations under the time rules) and its path, file sha256, state_sha256 and bytes go into for_sb7 (SB7 loads it and
+checks both hashes); then it is measured (measure):
 E2B's full DEV evaluation (evaluate.evaluate_model, pipeline.EVAL_PARTS; damage against N's DEV units of E2B's N
 record), D2' (method 4 plain, sb4_eval.score_method on the 700 D2 DEV items), GSM8K (SB4's 200 train rows) and IFEval
 (SB4's 150 prompts, the official checker), both generated as in SB4 (sb4_eval, run_sb4.part_generation). The
 end-point Acq1 / Acq2 and the Score of every scored fact (E2B's end-point check; at NEVER one scoring of both batches
-at step 160) are recorded for SB7, which replays stage 1 without checks to the same step and compares (C2).
+at step 160) are recorded for SB7, which scores the loaded stage-1 model (or, without the file, replays stage 1
+without checks to the same step) and compares (C2).
 N's reference values (OWNER_MESSAGE.md D1: D2' 0.5757, GSM8K 0.845, IFEval loose 0.660) are SB4's N
 (metrix/sandbox/sb4/results/sb4_result.json, read only; checked: SB4 selected D2' = method 4, the same D2 items,
 GSM8K rows and IFEval keys); they are copied into sb6_result.json (n_reference).
 
 Limits (sb4_limits.Guard with sb6_estimate.FIRST_ESTIMATE; metrix/CLAUDE.md 11 b): the GPU clock starts right before
 the first model load; a unit that would start at 55 minutes or later is NOT_RUN (and every unit after it); no
-operation (load, generation batch, step, check, evaluation, D2', generation batch of GSM8K / IFEval) starts that would
+operation (load, generation batch, step, check, save, file sha256, evaluation, D2', generation batch of GSM8K /
+IFEval) starts that would
 end after 60 minutes by 1.5 x the largest time of its kind so far (the first estimates before that); the unit in
 progress is then CUT (what it finished stays in its record) and every later one NOT_RUN; watchdog at 62 minutes
 (exit 4); memory above 0.80 of the device: exit 3. The results are written after every unit. DEV and TRAIN-side
@@ -36,7 +42,9 @@ sources only; no TEST file is generated or read (sb4_data's TEST guard, installe
 
 --inputs: SB3's non-TEST inputs, SB4's new inputs, the Dolly file (sb6_data.py fetch) and qwen_model/ (A100: config +
 weights; smoke: config.json only). --work: outside the repository (the A100 run writes E2B's non-TEST data to
-<work>/data and the materials to <work>/sb6_materials.json).
+<work>/data, the materials to <work>/sb6_materials.json and the two stage-1 models to <work>/stage1/; SB7 reads the
+materials and the models from there: the directory is not deleted or moved after SB6). The run refuses to start if
+<work>/stage1 already holds a file or (A100) the free disk of <work> is below 2 x 6.88 GB + 1 GB.
 Smoke: the random smoke model and SB3's synthetic data; N is measured here (evaluation, D2', GSM8K, IFEval: the smoke
 reference); 6 + 6 review items of at most 12 new tokens; SB4's smoke sizes for GSM8K / IFEval; designed check values
 (SMOKE_DESIGN; the measured ones kept as *_measured). Outputs (each starts with "SANDBOX：不是证据"):
@@ -50,6 +58,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import socket
 import sys
 import time
@@ -94,6 +103,9 @@ RESULT_JSON, SUMMARY_MD = "sb6_result.json", "sb6_summary.md"
 SB4_RESULT = SB4_DIR / "results" / "sb4_result.json"
 SEEDS = (101, 202)
 UNITS = ("generation",) + tuple("DIET-s1-%d" % s for s in SEEDS)
+STAGE1_DIR = "stage1"                                   # <work>/stage1: the stage-1 models (OWNER_MESSAGE_PATCH.md 3)
+CHECKPOINT_BYTES = 6_882_432_207                        # E2B's float32 checkpoint of the model (runs/F-stage1-101.json)
+DISK_MARGIN = 10 ** 9
 D2PRIME = EV.BY_NAME["plain"]                           # OWNER_MESSAGE.md C1: D2' = method 4 (plain)
 SMOKE_EVAL_UNITS = 1000
 SMOKE_MATERIALS = {"math": 6, "instruction": 6, "max_new": 12, "batch": 4}
@@ -154,6 +166,7 @@ class Context:
     n_verified: bool = False
     review: dict = None           # {"pools", "orders"} once the materials exist
     materials_record: dict = None
+    checkpoint_dir: Path = None   # SB6: <work>/stage1
     log: object = R4.log
     write: object = None
     shared: dict = field(default_factory=dict)
@@ -432,7 +445,7 @@ def unit_seed(ctx, out, seed):
                 "review_per_step": dict(SDD.PER_STEP), "extra_weight": DT.EXTRA_WEIGHT,
                 "start": {"from": "N", "a0": a0, "a0_from": a0_from}, "checks": [], "log": [], "outcome": None,
                 "steps_run": 0, "s_star": None, "stop_step": None, "switch_step": None, "end_check": None,
-                "evaluation": None, "d2prime": None})
+                "checkpoint": None, "evaluation": None, "d2prime": None})
     op = LM.operation(g, ctx.memory, out["seconds"], out["memory"])
     holder, progress = {}, {}
     try:
@@ -442,6 +455,8 @@ def unit_seed(ctx, out, seed):
         out["parts_done"].append("train")
         ctx.log("%s: %s; end point step %d: Acq1 %s, Acq2 %s" % (name, out["end_detail"], out["stop_step"],
                                                                  out["end_check"]["acq1"], out["end_check"]["acq2"]))
+        out["checkpoint"] = save_stage1(ctx, holder["model"], name, out["stop_step"], op, out)
+        out["parts_done"].append("save")
         measure(ctx, holder["model"], out, op)
         out["status"], out["end"] = DONE, "%s; measured at step %d" % (out["end_detail"], out["stop_step"])
     except LM.TimeLimit as e:
@@ -457,6 +472,48 @@ def unit_seed(ctx, out, seed):
         raise
     finally:
         close_entry(ctx, out, holder)
+
+
+def file_sha256(path, chunk=1 << 24):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(chunk), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def save_stage1(ctx, model, run, step, op, out):
+    """OWNER_MESSAGE_PATCH.md item 3: the stage-1 model at its stop saved to <work>/stage1 (E2B's
+    train.save_checkpoint: the float32 state dict, no optimizer state, written to a temporary file and renamed, never
+    overwritten; its state_sha256 computed), then the file's sha256 (read back). Both are timed operations (the
+    60-minute rule counts them). Returns the record for SB7."""
+    with op("save", "%s: save the stage-1 model at step %d" % (out["name"], step)) as t:
+        ck = T.save_checkpoint(model, run, step, ctx.checkpoint_dir)
+        T._sync(ctx.device)
+    with op("hash_file", "%s: sha256 of %s" % (out["name"], ck["path"])) as th:
+        sha = file_sha256(ck["path"])
+    rec = {"path": ck["path"], "sha256": sha, "state_sha256": ck["state_sha256"], "bytes": ck["bytes"],
+           "step": step, "save_seconds": t["seconds"], "hash_seconds": th["seconds"]}
+    ctx.log("%s: stage-1 model saved: %s (%d bytes, sha256 %s, state_sha256 %s; %.1f s + %.1f s)" % (
+        out["name"], ck["path"], ck["bytes"], sha, ck["state_sha256"], t["seconds"], th["seconds"]))
+    return rec
+
+
+def check_stage1_dir(work, smoke):
+    """Before the run: <work>/stage1 holds no file (checkpoints are never overwritten) and, on the A100, the free
+    disk of <work> holds the two stage-1 models (2 x 6.88 GB) + 1 GB. Returns the record."""
+    d = Path(work) / STAGE1_DIR
+    if d.exists() and any(d.iterdir()):
+        raise SystemExit("REFUSED: %s already holds files (the stage-1 models are never overwritten; use a new "
+                         "--work)" % d)
+    free = shutil.disk_usage(work).free
+    need = None if smoke else len(SEEDS) * CHECKPOINT_BYTES + DISK_MARGIN
+    if need is not None and free < need:
+        raise SystemExit("REFUSED: %s has %d bytes free; the two stage-1 models need %d (2 x %d + %d)" % (
+            work, free, need, CHECKPOINT_BYTES, DISK_MARGIN))
+    return {"dir": str(d), "free_bytes": free, "needed_bytes": need,
+            "note": "smoke: the smoke model's files are small; not checked" if smoke else
+            "2 x E2B's checkpoint bytes + 1 GB"}
 
 
 def rule_record(rule):
@@ -784,7 +841,7 @@ def make_context(st, guard, memory, load_base, n_units, n_acq1, n_sha, write):
                    load_base=load_base, n_units=n_units, n_acq1=n_acq1, n_sha=n_sha, ev=st["ev"],
                    dp=EV.d2_params(st["fz"]), d2_items=st["eval_rows"]["d2_dev.jsonl"], gen=st["gen"],
                    gen_batch=st["gen_batch"], max_new=st["max_new"], checker=st["checker"],
-                   materials=st["materials"], write=write)
+                   materials=st["materials"], write=write, checkpoint_dir=st["work"] / STAGE1_DIR)
 
 
 def finish(res, guard, write, intervals_fn, code, ivs_label):
@@ -819,16 +876,20 @@ def main(argv=None):
     a = ap.parse_args(argv)
     st = common_setup(a, OWNER_REL, "SB6", RESULTS_DIR, SMOKE_DIR, SIM_DIR, (RESULT_JSON, SUMMARY_MD), SIM_NOTE)
     smoke, sim, note, out_dir = st["smoke"], st["sim"], st["note"], st["out_dir"]
+    disk = check_stage1_dir(st["work"], smoke)
     res = run_record(st, "SB6 (OWNER_MESSAGE.md A, B, C1): the self-generated review materials and DIET stage 1, "
                          "seeds 101 and 202", "SB6", (HERE, SB4_DIR))
     res["notes"] = ["values on DEV, GSM8K train and IFEval only; no TEST file is generated or read (sb4_data TEST "
                     "guard)", "the review materials are written outside the repository (materials.file); their "
-                    "sha256 is SB7's check", "the trained models are kept in memory only (no checkpoint on disk)",
+                    "sha256 is SB7's check", "each stage-1 model at its stop is saved outside the repository "
+                    "(<work>/stage1; for_sb7.seeds.<seed>.checkpoint: path, file sha256, state_sha256, bytes); SB7 "
+                    "loads it (OWNER_MESSAGE_PATCH.md item 3); the directory is not deleted or moved after SB6",
                     "N's reference values (D2', GSM8K, IFEval) are SB4's N (n_reference); D1 damage against E2B's "
                     "N DEV units"]
     load_base, n_sha, n_acq1, n_units, n_src, model_rec = base_loader(st)
     res["model"] = model_rec
     res["records_read"] = records_sha256(RECORDS_READ)
+    res["disk"] = disk
     if sim:
         clock = LM.SimClock(EST.SIM_COSTS["sb6"][sim])
         guard = LM.Guard(EST.FIRST_ESTIMATE, "SB6", now=clock.now, sim=clock, watchdog=False)
