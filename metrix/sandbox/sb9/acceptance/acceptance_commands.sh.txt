@@ -1,0 +1,76 @@
+SANDBOX：不是证据
+# SB9 / SB10 / SB11 acceptance on the final files, on a CPU container (Claude Code remote cloud container, host vm,
+# 4 CPUs, 15 GB RAM, no GPU), run from the repository root on 2026-12-11 (bash $S/acc_run.sh > $S/acc_run.log; its
+# text follows). Raw outputs to $A, then copied into metrix/sandbox/sb9/acceptance/ (the shared part and SB9's),
+# metrix/sandbox/sb10/acceptance/ and metrix/sandbox/sb11/acceptance/ with the label line first; the strace logs stay
+# in $A (not committed). The smoke outputs are written by run_sb9.py / run_sb10.py / run_sb11.py into
+# metrix/sandbox/sb9|sb10|sb11/smoke/ and smoke_timelimit/{hard,soft}/. The work directories ($S/w9_*, $S/w10_*,
+# $S/w11_*) are made new by this run; SB10's table files of the smokes (the random 28-layer smoke model's tables) stay in
+# $S/w10_*/tables/ (not committed).
+#
+# The venv: metrix/e1-v1b/requirements.lock and metrix/sandbox/sb4/requirements_ifeval.lock, plus pyflakes and pytest
+# (checks only). $S/inputs: sb3_data.py fetch, the E2B fetch-config (config.json only; no weight file), sb4_data.py
+# fetch (and sb6_data.py fetch from an earlier session: not read here).
+#
+# Before this run (the same day, same container), during the work: plain smokes of SB9, SB10 and SB11 with 4 CPU
+# threads (work directories $S/work/sb9|sb10|sb11; exit 0; their outputs are overwritten by this run) and trial runs of
+# the three test files (every test passed except, in test_sb10, the two that read SB10's old smoke output written before
+# sb10_analysis.py's first line was changed to start with the label; this run writes it anew). None of those outputs is
+# kept.
+S=/tmp/claude-0/s/331098600184/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+rm -rf $A; mkdir -p $A
+SB=metrix/sandbox
+# the environment
+{ date -u; hostname; nproc; free -g | head -2; $PY --version; $PY -m pip check; $PY -m pip freeze --all | grep -E '^(torch|transformers|tokenizers|huggingface.hub|pyarrow|pyflakes|pytest)=='; command -v strace; strace -V | head -1; git log --oneline -1; git status --short; echo "exit=$?"; date -u; } > $A/env_stdout.txt 2>&1
+# the GPU-time, memory and disk estimate of SB9 / SB10 / SB11 under strace, and its trace check
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/estimate.strace.txt $PY $SB/sb9/sb9_estimate.py --run all; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
+{ date -u; $PY $SB/sb9/sb9_check_trace.py $A/estimate.strace.txt --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_trace_estimate_stdout.txt 2>&1
+export OMP_NUM_THREADS=1
+# SB9: the three smokes at the same time (1 CPU thread each), each under strace, each in a new work directory
+rm -rf $S/w9_smoke $S/w9_hard $S/w9_soft $SB/sb9/smoke $SB/sb9/smoke_timelimit
+mkdir -p $SB/sb9/smoke $SB/sb9/smoke_timelimit/hard $SB/sb9/smoke_timelimit/soft
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb9_smoke.strace.txt $PY $SB/sb9/run_sb9.py --inputs $S/inputs --work $S/w9_smoke --smoke; echo "exit=$?"; } > $SB/sb9/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb9_sim_hard.strace.txt $PY $SB/sb9/run_sb9.py --inputs $S/inputs --work $S/w9_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb9/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb9_sim_soft.strace.txt $PY $SB/sb9/run_sb9.py --inputs $S/inputs --work $S/w9_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb9/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+# SB10: the three smokes; each reads SB9's plain smoke result (metrix/sandbox/sb9/smoke/sb9_result.json); tables to <work>/tables
+rm -rf $S/w10_smoke $S/w10_hard $S/w10_soft $SB/sb10/smoke $SB/sb10/smoke_timelimit
+mkdir -p $SB/sb10/smoke $SB/sb10/smoke_timelimit/hard $SB/sb10/smoke_timelimit/soft
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb10_smoke.strace.txt $PY $SB/sb10/run_sb10.py --inputs $S/inputs --work $S/w10_smoke --smoke; echo "exit=$?"; } > $SB/sb10/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb10_sim_hard.strace.txt $PY $SB/sb10/run_sb10.py --inputs $S/inputs --work $S/w10_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb10/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb10_sim_soft.strace.txt $PY $SB/sb10/run_sb10.py --inputs $S/inputs --work $S/w10_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb10/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+# SB11: the three smokes; each reads SB10's plain smoke result and, through its for_sb11, the table files in $S/w10_smoke/tables
+rm -rf $S/w11_smoke $S/w11_hard $S/w11_soft $SB/sb11/smoke $SB/sb11/smoke_timelimit
+mkdir -p $SB/sb11/smoke $SB/sb11/smoke_timelimit/hard $SB/sb11/smoke_timelimit/soft
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb11_smoke.strace.txt $PY $SB/sb11/run_sb11.py --inputs $S/inputs --work $S/w11_smoke --smoke; echo "exit=$?"; } > $SB/sb11/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb11_sim_hard.strace.txt $PY $SB/sb11/run_sb11.py --inputs $S/inputs --work $S/w11_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb11/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb11_sim_soft.strace.txt $PY $SB/sb11/run_sb11.py --inputs $S/inputs --work $S/w11_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb11/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+unset OMP_NUM_THREADS
+# the trace checks of the nine smokes (sb9_check_trace.py: sb4_check_trace.py with E2B's RAG DEV record allowed; SB11's: the opens under SB10's work directory listed too)
+for r in 9 10; do for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb${r}_$t.strace.txt --inputs $S/inputs --work $S/w${r}_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb${r}_${t}_stdout.txt 2>&1; done; done
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb11_$t.strace.txt --inputs $S/inputs --work $S/w11_$w --prev-work $S/w10_smoke; echo "exit=$?"; date -u; } > $A/check_trace_sb11_${t}_stdout.txt 2>&1; done
+# the analyses recomputed from the nine smoke outputs (recomputed = stored; the first lines; SB11: the verdict, and SB10's result unchanged since SB11 read it)
+for r in 9 10 11; do { for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY $SB/sb$r/sb${r}_analysis.py $SB/sb$r/$d/sb${r}_result.json; echo "exit=$?"; done; date -u; } > $A/sb${r}_analysis_recompute_stdout.txt 2>&1; done
+# the NO_CONFIG wrap-up command on a copy of SB9's plain smoke result whose selection is set to NO_CONFIG (outputs to $A/no_config_out), its recompute, and its refusal for results/ with a smoke result
+{ date -u; $PY - <<'EOF'
+import json
+src = "metrix/sandbox/sb9/smoke/sb9_result.json"
+rec = json.load(open(src, encoding="utf-8"))
+print("copy of %s; selection %s -> NO_CONFIG" % (src, rec["for_sb10"]["selection"]["word"]))
+rec["for_sb10"]["selection"] = {"word": "NO_CONFIG", "selected": None, "config": None, "why": "acceptance copy: set to NO_CONFIG"}
+json.dump(rec, open("/tmp/claude-0/s/331098600184/scratchpad/acc/sb9_no_config_copy.json", "w", encoding="utf-8"), ensure_ascii=False)
+EOF
+$PY $SB/sb11/sb11_analysis.py --no-config $A/sb9_no_config_copy.json --out $A/no_config_out; echo "exit=$?"
+head -1 $A/no_config_out/sb11_result.json; head -1 $A/no_config_out/sb11_summary.md
+$PY $SB/sb11/sb11_analysis.py $A/no_config_out/sb11_result.json; echo "exit=$?"
+$PY $SB/sb11/sb11_analysis.py --no-config $A/sb9_no_config_copy.json; echo "exit=$?"
+ls $SB/sb11/results 2>&1; date -u; } > $A/no_config_stdout.txt 2>&1
+# the three test files (SB9_INPUTS set: the A5 e tests run), then pyflakes
+{ date -u; SB9_INPUTS=$S/inputs OMP_NUM_THREADS=4 $PY -m pytest -v -p no:cacheprovider $SB/sb9/test_sb9.py; echo "exit=$?"; date -u; } > $A/sb9_test_stdout.txt 2>&1
+{ date -u; OMP_NUM_THREADS=4 $PY -m pytest -v -p no:cacheprovider $SB/sb10/test_sb10.py; echo "exit=$?"; date -u; } > $A/sb10_test_stdout.txt 2>&1
+{ date -u; OMP_NUM_THREADS=4 $PY -m pytest -v -p no:cacheprovider $SB/sb11/test_sb11.py; echo "exit=$?"; date -u; } > $A/sb11_test_stdout.txt 2>&1
+{ date -u; $PY -m pyflakes $SB/sb9/*.py $SB/sb10/*.py $SB/sb11/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1
+echo done > $A/DONE
