@@ -6,9 +6,9 @@ SANDBOX：不是证据 · 判定：GROW2_FAIL
 
 依据：metrix/sandbox/sb14/OWNER_MESSAGE.md（D、E 部分）；判定规则写在 sb14_analysis.py（E1、E2 的门槛与 SB7、SB11 相同，复用 sb7_analysis.verdict）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:23:52Z；主机 None；设备 None；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
+- 运行：2026-12-12T17:31:39Z；主机 None；设备 None；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
 - GPU 时钟：0 秒；结束原因：SB12 NO_CONFIG: SB13 and SB14 not run；退出码 0
-- SB12 没有合格配置（NO_CONFIG）：SB13、SB14 未运行（B 部分）；SB12 的结果 `/tmp/claude-0/s/096203595555/scratchpad/acc/sb12_no_config_copy.json`（sha256 `3bf8fa12075e2e15…`）；本文件由 `python metrix/sandbox/sb14/sb14_analysis.py --no-config /tmp/claude-0/s/096203595555/scratchpad/acc/sb12_no_config_copy.json --out /tmp/claude-0/s/096203595555/scratchpad/acc/no_config_out` 在 CPU 上写出
+- SB12 没有合格配置（NO_CONFIG）：SB13、SB14 未运行（B 部分）；SB12 的结果 `/tmp/claude-0/s/096203595555/scratchpad/accB/sb12_no_config_copy.json`（sha256 `aee18407cdf70263…`）；本文件由 `python metrix/sandbox/sb14/sb14_analysis.py --no-config /tmp/claude-0/s/096203595555/scratchpad/accB/sb12_no_config_copy.json --out /tmp/claude-0/s/096203595555/scratchpad/accB/no_config_out` 在 CPU 上写出
 - TEST 守卫拒绝的路径：无
 
 ## 判定：GROW2_FAIL

@@ -46,10 +46,53 @@ def test_plan(contract):
     spec = G2.grow2_spec(contract, 1, 101, 3e-2, run="GROW2-s1-101")
     assert (spec.steps, spec.target, tuple(spec.parts), spec.weight_decay, spec.learning_rate, spec.run) == \
         (240, "Acq1", (("stage1", 8),), 0.0, 3e-2, "GROW2-s1-101")
-    sched = T.CheckSchedule(GR.DT.check_rule(contract, 1), 1, spec.steps, F(1, 5))
+    rule = RUN.stage1_rule(contract)
+    assert (rule.coarse, rule.fine, rule.threshold[1], rule.stop_level) == (6, 3, F(2, 5), F(4, 5))
+    assert RUN.STAGE1_FINE == EST.FINE[1] == 3 and contract.checks.fine == 1           # E2B's own rule: every step
+    sched = T.CheckSchedule(rule, 1, spec.steps, F(1, 5))
     assert [q for q in range(1, 250) if sched.kind(q)] == list(range(6, 241, 6))       # coarse to the cap 240
-    sched.record(6, T.COARSE, F(2, 5))                                                  # >= 0.40: per step from 7
-    assert [q for q in range(7, 12) if sched.kind(q)] == [7, 8, 9, 10, 11]
+    sched.record(6, T.COARSE, F(2, 5))                                  # >= 0.40: a check every 3 steps from 9
+    assert [q for q in range(7, 250) if sched.kind(q)] == list(range(9, 241, 3))
+    assert all(sched.kind(q) == T.FINE for q in range(9, 241, 3))
+
+
+def _replay(contract, values, a0=F(1, 5)):
+    """Stage 1 under SB13's rule with the check value values(q) at every check: (outcome, s*, last step, switch,
+    [check steps])."""
+    sched = T.CheckSchedule(RUN.stage1_rule(contract), 1, 240, a0)
+    for q in range(1, 241):
+        k = sched.kind(q)
+        if k is not None:
+            sched.record(q, k, F(values(q), 100))
+        sched.after_step(q)
+        if sched.stopped:
+            return sched.outcome, sched.s_star, q, sched.switch_step, [c[0] for c in sched.checks]
+
+
+def test_stage1_checks_every_3_steps_after_the_switch(contract):
+    """OWNER_MESSAGE_PATCH.md item 1: after Acq1 >= 0.40 the check steps are 3 apart, counted from the switch; a
+    value >= 0.80 between check steps does not stop the stage (at most 2 more steps); coarse 6 and the cap 240
+    unchanged."""
+    # switch at the coarse check of step 12; the value is >= 0.80 from step 16: no check at 16 or 17, the stop at 18
+    got = _replay(contract, lambda q: 30 if q < 12 else (50 if q < 16 else 85))
+    assert got == (T.REACHED, 18, 18, 12, [6, 12, 15, 18])
+    # >= 0.80 exactly at a check step: stops there
+    assert _replay(contract, lambda q: 30 if q < 12 else (50 if q < 21 else 80))[:3] == (T.REACHED, 21, 21)
+    # the check steps after any switch sw (a coarse step) are sw + 3, sw + 6, ... up to the cap
+    for sw in (6, 18, 48, 234):
+        steps = _replay(contract, lambda q, sw=sw: 30 if q < sw else 50)[4]
+        fine = [q for q in steps if q > sw]
+        assert fine == list(range(sw + 3, 241, 3)) and [q for q in steps if q <= sw] == list(range(6, sw + 1, 6))
+    assert RUN.outcome_text({"outcome": T.REACHED, "s_star": 18, "switch_step": 12}, None) == \
+        "REACHED: s* = 18 (a check every 3 steps from step 15)"
+    # never >= 0.40: coarse checks only, NEVER at 240; switch at 48 and never 0.80: 8 coarse + 64 fine checks
+    assert _replay(contract, lambda q: 30)[:3] == (T.NEVER, None, 240)
+    got = _replay(contract, lambda q: 30 if q < 48 else 50)
+    assert got[:4] == (T.NEVER, None, 240, 48) and len(got[4]) == 8 + 64
+    # a_0 >= 0.40: checks every 3 steps from step 3 on
+    assert _replay(contract, lambda q: 50, a0=F(1, 2))[4] == list(range(3, 241, 3))
+    # a coarse value >= 0.80 before any switch: COARSE_JUMP at that coarse step
+    assert _replay(contract, lambda q: 85)[:3] == (T.COARSE_JUMP, None, 6)
     assert RUN.SB12_CODE == GR2.SHARED_CODE and RUN.CODE_DIRS[0] == HERE
 
 
@@ -218,7 +261,7 @@ def test_for_sb14():
 def test_smoke_designs_follow_the_rule(contract):
     """The smoke design's paths under E2B's stage-1 rule (CheckSchedule, cap 240) as SMOKE_PATHS says."""
     def run(design):
-        sched = T.CheckSchedule(GR.DT.check_rule(contract, 1), 1, 240, F(1, 5))
+        sched = T.CheckSchedule(RUN.stage1_rule(contract), 1, 240, F(1, 5))
         for q in range(1, 241):
             k = sched.kind(q)
             if k is not None:

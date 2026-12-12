@@ -128,6 +128,19 @@ def a3_table(rows):
     return L
 
 
+def rule_text(res):
+    """The stage-1 check rule of the result (run_sb13.py: stage1_rule; every unit's own record compared)."""
+    r = res.get("stage1_rule")
+    if not r:
+        return "结果文件中没有记录"
+    keys = ("coarse", "fine", "threshold", "stop_level")
+    same = all({k: u["rule"].get(k) for k in keys} == {k: r.get(k) for k in keys}
+               for u in res.get("units") or [] if u.get("rule"))
+    return ("粗检每 %s 步；Acq1 ≥ %s 之后每 %s 步检查一次（检查间隔 %s，只对批 1 打分；检查步之间不停止）；第一次 Acq1 ≥ %s "
+            "即停；上限 240 步%s" % (r["coarse"], f4((r["threshold"] or {}).get("1", (r["threshold"] or {}).get(1))),
+                               r["fine"], r["fine"], f4(r["stop_level"]), "" if same else "（有单元记录的规则与此不同）"))
+
+
 def summary_md(res, an, note=None):
     cfg = res.get("config") or {}
     L = ["%s · SB13：GROW2 阶段 1（配置 %s）" % (SD.SANDBOX_LABEL, cfg.get("name")), ""]
@@ -143,9 +156,10 @@ def summary_md(res, an, note=None):
               ((res.get("sb12") or {}).get("sha256") or "")[:16]),
           "- GPU 时钟：%.0f 秒；结束原因：%s；退出码 %s" % (res.get("gpu_seconds") or 0.0, res.get("end_reason"),
                                                   res.get("exit_code")),
-          "- TEST 守卫拒绝的路径：%s" % (res.get("test_guard_refused") or "无"), "",
+          "- TEST 守卫拒绝的路径：%s" % (res.get("test_guard_refused") or "无"),
+          "- 检查规则（OWNER_MESSAGE_PATCH.md 第 1 项）：%s" % rule_text(res), "",
           "## 每个种子的阶段 1", "",
-          "| 模型 | 状态 | a₀ | 结果 | 转逐步 | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | "
+          "| 模型 | 状态 | a₀ | 结果 | 转细检（之后每 3 步检查） | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | "
           "每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in an["seeds"]:
         ec, ss, tf = r["end_check"] or {}, r["step_seconds"] or {}, r["tables_file"] or {}

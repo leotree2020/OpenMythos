@@ -6,19 +6,20 @@ SANDBOX：不是证据 · SB13：GROW2 阶段 1（配置 H4）
 
 依据：metrix/sandbox/sb13/OWNER_MESSAGE.md（C 部分）；判定在 SB14（sb14_analysis.py）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:13:22Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
-- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `1cff6ea3d72abbe2…`）
-- GPU 时钟：3436 秒；结束原因：GPU clock 3436 s >= 3300 s before GROW2-s1-202: no new unit；退出码 0
+- 运行：2026-12-12T17:23:09Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
+- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `2bb9ac7674f400c1…`）
+- GPU 时钟：3372 秒；结束原因：GPU clock 3372 s >= 3300 s before GROW2-s1-202: no new unit；退出码 0
 - TEST 守卫拒绝的路径：无
+- 检查规则（OWNER_MESSAGE_PATCH.md 第 1 项）：粗检每 6 步；Acq1 ≥ 0.4000 之后每 3 步检查一次（检查间隔 3，只对批 1 打分；检查步之间不停止）；第一次 Acq1 ≥ 0.8000 即停；上限 240 步
 
 ## 每个种子的阶段 1
 
-| 模型 | 状态 | a₀ | 结果 | 转逐步 | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
+| 模型 | 状态 | a₀ | 结果 | 转细检（之后每 3 步检查） | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/w13_soft/tables/GROW2-s1-101-step024.pt` `61a14a300f44696d…` / 56637 / 52 | 90.0000 / 90.0000 | 3436 | — |
+| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/y13_soft/tables/GROW2-s1-101-step024.pt` `61a14a300f44696d…` / 56637 / 52 | 90.0000 / 90.0000 | 3372 | — |
 | GROW2-s1-202 | NOT_RUN | — | None | None | None | None | — / — | — | — / — | 0 | — |
 
-- GROW2-s1-202：GPU clock 3436 s >= 3300 s before GROW2-s1-202: no new unit
+- GROW2-s1-202：GPU clock 3372 s >= 3300 s before GROW2-s1-202: no new unit
 
 ## 字典（A3 中不依赖模型的记录）
 
@@ -59,4 +60,4 @@ N 的参照：the smoke model, measured by this smoke run。
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 32.0, check_fine 96.0, check_other 8.0, d2prime 68.0, evaluation 114.0, gen_gsm8k 420.0, gen_ifeval 400.0, grow_stats 5.0, hash_file 37.0, load 5.0, save_tables 18.0, state_sha_n 36.0, step_GROW 2160.0, verify_n 37.0
+check_coarse 32.0, check_fine 32.0, check_other 8.0, d2prime 68.0, evaluation 114.0, gen_gsm8k 420.0, gen_ifeval 400.0, grow_stats 5.0, hash_file 37.0, load 5.0, save_tables 18.0, state_sha_n 36.0, step_GROW 2160.0, verify_n 37.0

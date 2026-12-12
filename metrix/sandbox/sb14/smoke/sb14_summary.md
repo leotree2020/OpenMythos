@@ -6,10 +6,10 @@ SANDBOX：不是证据 · 判定：GROW2_FAIL
 
 依据：metrix/sandbox/sb14/OWNER_MESSAGE.md（D、E 部分）；判定规则写在 sb14_analysis.py（E1、E2 的门槛与 SB7、SB11 相同，复用 sb7_analysis.verdict）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:19:02Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
-- GPU 时钟：180 秒；结束原因：complete: 2 units；退出码 0
+- 运行：2026-12-12T17:27:25Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
+- GPU 时钟：167 秒；结束原因：complete: 2 units；退出码 0
 - 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01
-- SB13 的结果：`metrix/sandbox/sb13/smoke/sb13_result.json`（sha256 `113ca3eadd5cc857…`，提交 8f816405b5058c8bfea77e2e4919bc53a3e50048，主机 vm，同一主机：True）
+- SB13 的结果：`metrix/sandbox/sb13/smoke/sb13_result.json`（sha256 `3167fe6ec26ec712…`，提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1，主机 vm，同一主机：True）
 - TEST 守卫拒绝的路径：无
 
 ## 判定：GROW2_FAIL
@@ -79,8 +79,8 @@ N 的参照（the smoke model, measured by this smoke run；精确值）：D2' 1
 
 | 模型 | 状态 | 阶段 1 步 | 文件 sha256 / tables_sha256 / dictionary_sha256 相同 | 载入后批 1 的行与文件相同、其余行为零 | 文件行数 / 阶段 2 字典行数 | 阶段 1 打分相同 | 阶段 1 Acq1 / Acq2（SB13） | a₀ | 结果 | 转细检 | s* | 训练步数 | 终点 Acq1 / Acq2（检查） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GROW2-101 | DONE | 15 | True / True / True | True | 52 / 63 | True | 0.5000 / 0.0000（0.5000 / 0.0000） | 0.1000 | REACHED | 6 | 15 | 15 | 0.8500 / 0.8000 | 0.9283 / 1.1336 | 104 | — |
-| GROW2-202 | DONE | 12 | True / True / True | True | 52 / 63 | True | 0.5000 / 0.0000（0.5000 / 0.0000） | 0.1000 | COARSE_JUMP | None | None | 12 | 0.8500 / 0.8200 | 0.8488 / 0.9262 | 74 | — |
+| GROW2-101 | DONE | 15 | True / True / True | True | 52 / 63 | True | 0.5000 / 0.0000（0.5000 / 0.0000） | 0.1000 | REACHED | 6 | 15 | 15 | 0.8500 / 0.8000 | 0.8410 / 0.9686 | 96 | — |
+| GROW2-202 | DONE | 12 | True / True / True | True | 52 / 63 | True | 0.5000 / 0.0000（0.5000 / 0.0000） | 0.1000 | COARSE_JUMP | None | None | 12 | 0.8500 / 0.8200 | 0.7676 / 0.8424 | 71 | — |
 
 ## A3 的记录
 
@@ -139,4 +139,4 @@ N 的参照：the smoke model, measured by this smoke run。SB4 的模型只有�
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 38.9, check_end 31.5, check_fine 18.9, check_other 6.6, d2prime 0.3, evaluation 49.5, gen_gsm8k 3.0, gen_ifeval 1.8, grow_stats 0.7, hash_file 0.0, load 1.5, load_tables 0.0, state_sha_n 0.2, step_GROW 24.1, verify_n 0.1
+check_coarse 35.5, check_end 26.0, check_fine 19.2, check_other 6.7, d2prime 0.3, evaluation 48.5, gen_gsm8k 2.8, gen_ifeval 1.6, grow_stats 0.9, hash_file 0.0, load 1.4, load_tables 0.0, state_sha_n 0.2, step_GROW 21.8, verify_n 0.1

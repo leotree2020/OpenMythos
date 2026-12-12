@@ -1,7 +1,7 @@
 SANDBOX：不是证据
-# the commands of the acceptance run, from the repository root; part 1, then part 2. Before this run: trial runs of the same scripts during development (outputs overwritten by this run).
+# the commands of the acceptance run after OWNER_MESSAGE_PATCH.md, from the repository root: part 1; then part 3 (after one change of run_sb13.py: SB13 and SB14 again, in new work directories), which ends by running part 2 (tests, pyflakes). Before this run: trial runs of single tests and of the estimate during development.
 # ---- part 1 ----
-S=/tmp/claude-0/s/096203595555/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+S=/tmp/claude-0/s/096203595555/scratchpad; PY=$S/venv/bin/python; A=$S/accB; export PYTHONDONTWRITEBYTECODE=1
 cd /home/user/OpenMythos
 mkdir -p $A
 SB=metrix/sandbox
@@ -11,31 +11,31 @@ SB=metrix/sandbox
 { date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/estimate.strace.txt $PY $SB/sb12/sb12_estimate.py --run all; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
 { date -u; $PY $SB/sb9/sb9_check_trace.py $A/estimate.strace.txt --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_trace_estimate_stdout.txt 2>&1
 # the dictionary of the real TRAIN files (CPU, tokenizer only) under strace, and its trace check
-{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/dictionary.strace.txt $PY $SB/sb12/sb12_dictionary.py --inputs $S/inputs --work $S/w12_dict; echo "exit=$?"; date -u; } > $A/dictionary_stdout.txt 2>&1
-{ date -u; $PY $SB/sb9/sb9_check_trace.py $A/dictionary.strace.txt --inputs $S/inputs --work $S/w12_dict; echo "exit=$?"; date -u; } > $A/check_trace_dictionary_stdout.txt 2>&1
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/dictionary.strace.txt $PY $SB/sb12/sb12_dictionary.py --inputs $S/inputs --work $S/x12_dict; echo "exit=$?"; date -u; } > $A/dictionary_stdout.txt 2>&1
+{ date -u; $PY $SB/sb9/sb9_check_trace.py $A/dictionary.strace.txt --inputs $S/inputs --work $S/x12_dict; echo "exit=$?"; date -u; } > $A/check_trace_dictionary_stdout.txt 2>&1
 export OMP_NUM_THREADS=1
 # SB12: the three smokes at the same time (1 CPU thread each), each under strace, each in a new work directory
 mkdir -p $SB/sb12/smoke $SB/sb12/smoke_timelimit/hard $SB/sb12/smoke_timelimit/soft
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_smoke.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/w12_smoke --smoke; echo "exit=$?"; } > $SB/sb12/smoke/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_sim_hard.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/w12_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb12/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_sim_soft.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/w12_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb12/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_smoke.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/x12_smoke --smoke; echo "exit=$?"; } > $SB/sb12/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_sim_hard.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/x12_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb12/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb12_sim_soft.strace.txt $PY $SB/sb12/run_sb12.py --inputs $S/inputs --work $S/x12_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb12/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
 wait
 # SB13: the three smokes; each reads SB12's plain smoke result (metrix/sandbox/sb12/smoke/sb12_result.json); tables and dictionary to <work>/tables
 mkdir -p $SB/sb13/smoke $SB/sb13/smoke_timelimit/hard $SB/sb13/smoke_timelimit/soft
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_smoke.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/w13_smoke --smoke; echo "exit=$?"; } > $SB/sb13/smoke/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_hard.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/w13_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_soft.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/w13_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_smoke.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/x13_smoke --smoke; echo "exit=$?"; } > $SB/sb13/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_hard.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/x13_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_soft.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/x13_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
 wait
-# SB14: the three smokes; each reads SB13's plain smoke result and, through its for_sb14, the files in $S/w13_smoke/tables
+# SB14: the three smokes; each reads SB13's plain smoke result and, through its for_sb14, the files in $S/x13_smoke/tables
 mkdir -p $SB/sb14/smoke $SB/sb14/smoke_timelimit/hard $SB/sb14/smoke_timelimit/soft
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_smoke.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/w14_smoke --smoke; echo "exit=$?"; } > $SB/sb14/smoke/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_hard.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/w14_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
-{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_soft.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/w14_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_smoke.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/x14_smoke --smoke; echo "exit=$?"; } > $SB/sb14/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_hard.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/x14_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_soft.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/x14_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
 wait
 unset OMP_NUM_THREADS
 # the trace checks of the nine smokes (sb9_check_trace.py, read only: sb4_check_trace.py with E2B's RAG DEV record allowed; SB14's: the opens under SB13's work directory listed too)
-for r in 12 13; do for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb${r}_$t.strace.txt --inputs $S/inputs --work $S/w${r}_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb${r}_${t}_stdout.txt 2>&1; done; done
-for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb14_$t.strace.txt --inputs $S/inputs --work $S/w14_$w --prev-work $S/w13_smoke; echo "exit=$?"; date -u; } > $A/check_trace_sb14_${t}_stdout.txt 2>&1; done
+for r in 12 13; do for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb${r}_$t.strace.txt --inputs $S/inputs --work $S/x${r}_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb${r}_${t}_stdout.txt 2>&1; done; done
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb14_$t.strace.txt --inputs $S/inputs --work $S/x14_$w --prev-work $S/x13_smoke; echo "exit=$?"; date -u; } > $A/check_trace_sb14_${t}_stdout.txt 2>&1; done
 # the analyses recomputed from the nine smoke outputs (recomputed = stored; the first lines; SB14: the verdict, and SB13's result unchanged since SB14 read it)
 for r in 12 13 14; do { for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY $SB/sb$r/sb${r}_analysis.py $SB/sb$r/$d/sb${r}_result.json; echo "exit=$?"; done; date -u; } > $A/sb${r}_analysis_recompute_stdout.txt 2>&1; done
 # the NO_CONFIG wrap-up command on a copy of SB12's plain smoke result whose selection is set to NO_CONFIG (outputs to $A/no_config_out), its recompute, and its refusal for results/ with a smoke result
@@ -45,7 +45,7 @@ src = "metrix/sandbox/sb12/smoke/sb12_result.json"
 rec = json.load(open(src, encoding="utf-8"))
 print("copy of %s; selection %s -> NO_CONFIG" % (src, rec["for_sb13"]["selection"]["word"]))
 rec["for_sb13"]["selection"] = {"word": "NO_CONFIG", "selected": None, "config": None, "not_run": [], "why": "acceptance copy: set to NO_CONFIG"}
-json.dump(rec, open("/tmp/claude-0/s/096203595555/scratchpad/acc/sb12_no_config_copy.json", "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(rec, open("/tmp/claude-0/s/096203595555/scratchpad/accB/sb12_no_config_copy.json", "w", encoding="utf-8"), ensure_ascii=False)
 PYEOF
 $PY $SB/sb14/sb14_analysis.py --no-config $A/sb12_no_config_copy.json --out $A/no_config_out; echo "exit=$?"
 head -1 $A/no_config_out/sb14_result.json; head -1 $A/no_config_out/sb14_summary.md
@@ -53,8 +53,44 @@ $PY $SB/sb14/sb14_analysis.py $A/no_config_out/sb14_result.json; echo "exit=$?"
 $PY $SB/sb14/sb14_analysis.py --no-config $A/sb12_no_config_copy.json; echo "exit=$?"
 ls $SB/sb14/results 2>&1; date -u; } > $A/no_config_stdout.txt 2>&1
 echo done > $A/DONE1
-# ---- part 2 ----
-S=/tmp/claude-0/s/096203595555/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+# ---- part 3 ----
+S=/tmp/claude-0/s/096203595555/scratchpad; PY=$S/venv/bin/python; A=$S/accB; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+SB=metrix/sandbox
+# ---- part 3: after a change of run_sb13.py's stop text (outcome_text; SB12's code unchanged): SB13's and SB14's smokes, their trace checks,
+# recomputes and the NO_CONFIG wrap-up again, in new work directories; then part 2 (tests, pyflakes) again
+{ date -u; git status --short; git log --oneline -1; date -u; } > $A/env_part3_stdout.txt 2>&1
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_smoke.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/y13_smoke --smoke; echo "exit=$?"; } > $SB/sb13/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_hard.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/y13_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb13_sim_soft.strace.txt $PY $SB/sb13/run_sb13.py --inputs $S/inputs --work $S/y13_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb13/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_smoke.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/y14_smoke --smoke; echo "exit=$?"; } > $SB/sb14/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_hard.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/y14_hard --smoke --sim-clock hard; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb14_sim_soft.strace.txt $PY $SB/sb14/run_sb14.py --inputs $S/inputs --work $S/y14_soft --smoke --sim-clock soft; echo "exit=$?"; } > $SB/sb14/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+unset OMP_NUM_THREADS
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb13_$t.strace.txt --inputs $S/inputs --work $S/y13_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb13_${t}_stdout.txt 2>&1; done
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $SB/sb9/sb9_check_trace.py $A/sb14_$t.strace.txt --inputs $S/inputs --work $S/y14_$w --prev-work $S/y13_smoke; echo "exit=$?"; date -u; } > $A/check_trace_sb14_${t}_stdout.txt 2>&1; done
+for r in 12 13 14; do { for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY $SB/sb$r/sb${r}_analysis.py $SB/sb$r/$d/sb${r}_result.json; echo "exit=$?"; done; date -u; } > $A/sb${r}_analysis_recompute_stdout.txt 2>&1; done
+rm -rf $A/no_config_out
+{ date -u; $PY - <<'PYEOF'
+import json
+src = "metrix/sandbox/sb12/smoke/sb12_result.json"
+rec = json.load(open(src, encoding="utf-8"))
+print("copy of %s; selection %s -> NO_CONFIG" % (src, rec["for_sb13"]["selection"]["word"]))
+rec["for_sb13"]["selection"] = {"word": "NO_CONFIG", "selected": None, "config": None, "not_run": [], "why": "acceptance copy: set to NO_CONFIG"}
+json.dump(rec, open("/tmp/claude-0/s/096203595555/scratchpad/accB/sb12_no_config_copy.json", "w", encoding="utf-8"), ensure_ascii=False)
+PYEOF
+$PY $SB/sb14/sb14_analysis.py --no-config $A/sb12_no_config_copy.json --out $A/no_config_out; echo "exit=$?"
+head -1 $A/no_config_out/sb14_result.json; head -1 $A/no_config_out/sb14_summary.md
+$PY $SB/sb14/sb14_analysis.py $A/no_config_out/sb14_result.json; echo "exit=$?"
+$PY $SB/sb14/sb14_analysis.py --no-config $A/sb12_no_config_copy.json; echo "exit=$?"
+ls $SB/sb14/results 2>&1; date -u; } > $A/no_config_stdout.txt 2>&1
+rm -f $A/DONE2; bash $S/accB_run2.sh
+echo done > $A/DONE3
+# ---- part 2 (run by the last lines of part 3) ----
+S=/tmp/claude-0/s/096203595555/scratchpad; PY=$S/venv/bin/python; A=$S/accB; export PYTHONDONTWRITEBYTECODE=1
 cd /home/user/OpenMythos
 SB=metrix/sandbox
 # the tests of SB12, SB13, SB14 (real TRAIN inputs for the dictionary tests: SB12_INPUTS)

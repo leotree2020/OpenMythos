@@ -2,7 +2,7 @@ SANDBOX：不是证据
 
 # SB14 · 在租用的 A100 上执行的命令（RUN_ON_A100.md）
 
-依据：`metrix/sandbox/sb14/OWNER_MESSAGE.md`（Owner 2026-12-13 00:23 JST 批准的 METRIX-E3 SB12 / SB13 / SB14 准备任务：D 部分为 SB14 的定义，E 部分为判定，F 部分第 3 项）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb12/RUN_ON_A100.md`（下称“SB12 手册”）与 `metrix/sandbox/sb13/RUN_ON_A100.md`（下称“SB13 手册”）。
+依据：`metrix/sandbox/sb14/OWNER_MESSAGE.md`（Owner 2026-12-13 00:23 JST 批准的 METRIX-E3 SB12 / SB13 / SB14 准备任务：D 部分为 SB14 的定义，E 部分为判定，F 部分第 3 项）与 `metrix/sandbox/sb14/OWNER_MESSAGE_PATCH.md`（修正：只改 SB13 阶段 1 的检查间隔，改后与本文件阶段 2 的每 3 步检查相同；SB14、判定规则与阈值不变）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb12/RUN_ON_A100.md`（下称“SB12 手册”）与 `metrix/sandbox/sb13/RUN_ON_A100.md`（下称“SB13 手册”）。
 
 本文件不是租卡的批准：租用 GPU 由 Owner 决定（`metrix/CLAUDE.md` 第 7 节）。SB14 的结果与判定不参与任何 Gate，不进入任何正式结论；判定只用于决定下一步。
 

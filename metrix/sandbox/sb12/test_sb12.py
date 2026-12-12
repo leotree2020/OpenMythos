@@ -812,14 +812,15 @@ def test_estimate_cases():
     for run in RUNS:
         res, _ = EST.simulate(EST.run_ops(run, "EXPECTED", m), run)
         assert all(r["status"] == "DONE" for r in res), run
-    for run in ("sb12", "sb14"):
+    for run in RUNS:                                                  # every unit finishes in every case
         for case in ("SLOW", "LATEST"):
             res, _ = EST.simulate(EST.run_ops(run, case, m), run)
             assert all(r["status"] == "DONE" for r in res), (run, case)
-    for case in ("SLOW", "LATEST"):                                   # SB13: the second seed does not finish
-        res, _ = EST.simulate(EST.run_ops("sb13", case, m), "sb13")
-        assert [r["status"] for r in res] == ["DONE", "CUT"], case
-        assert "stage-1 step cap 240 -> " in EST.suggest("sb13", case, m)
+    # SB13 (OWNER_MESSAGE_PATCH.md item 1): after the switch a check every 3 steps, as SB14's stage 2
+    assert EST.FINE == {1: 3, 2: 3}
+    fine = {case: [sum(1 for o in ops if o[0] == "check_fine") for ops in EST.run_ops("sb13", case, m).values()]
+            for case in EST.CASES}
+    assert fine == {"EXPECTED": [20, 20], "SLOW": [40, 40], "LATEST": [64, 64]}
     assert EST.table_bytes(28, 1) == 28 * EST.DICT_KEYS[1] * 2048 * 4
     assert EST.LAYERS == {n: len(G2.config_layers(G2.CONFIG[n], 28)) for n in RUN.UNITS}
 

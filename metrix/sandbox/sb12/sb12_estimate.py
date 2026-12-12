@@ -34,8 +34,8 @@ Derived (推算):
   with a floor of 1 second each.
 - The schedules: no GROW2 run exists; SB9's GROW never reached 0.80. They are assumptions (假设), stated per case:
   SB12 reach step of every configuration EXPECTED 120 (half the cap), SLOW 180, LATEST never (240 steps, 20 scans);
-  SB13 (switch, s*) EXPECTED (60, 120), SLOW (60, 180), LATEST (48, never: per-step checks from 49 to 240; 48 is the
-  earliest step SB9 measured Acq1 >= 0.40, G4); SB14 (switch, s*) EXPECTED (6, 120), SLOW (0, 180), LATEST (0, never:
+  SB13 (switch, s*) EXPECTED (60, 120), SLOW (60, 180), LATEST (48, never: a check every 3 steps from 51 to 240,
+  OWNER_MESSAGE_PATCH.md item 1; 48 is the earliest step SB9 measured Acq1 >= 0.40, G4); SB14 (switch, s*) EXPECTED (6, 120), SLOW (0, 180), LATEST (0, never:
   a check every 3 steps to 240; switch 0 = a_0 >= 0.20, N's Acq2 is about 0.20).
 Memory (推算 on SB9's and SB4 / SB6 / SB7's measured peaks, against the rule line 0.80 x 85.1 GB = 68.1 GB) and disk:
 report_memory().
@@ -94,7 +94,7 @@ def sim_rows(run, name):
 CASES = ("EXPECTED", "SLOW", "LATEST")
 COARSE = 6
 SCAN_EVERY, S_MAX = 12, 240                                             # parts B, C, D
-FINE = {1: 1, 2: 3}
+FINE = {1: 3, 2: 3}                     # checks after the switch: every 3 steps (stage 1: OWNER_MESSAGE_PATCH.md item 1)
 SEEDS = (101, 202)
 ALL_LAYERS = 28
 STEP_PER_LAYER = 0.001                                                  # 推算 (module docstring)

@@ -5,8 +5,10 @@ SB13 (metrix/sandbox/sb13/OWNER_MESSAGE.md part C): GROW2 stage 1 of the configu
   GROW2-s1-101, GROW2-s1-202  from zero tables with the stage-1 dictionary on N (loaded once, its state_sha256
                               checked against E2B's N record, kept: GROW2 never changes it), the GROW2 recipe
                               (metrix/sandbox/sb12/grow2.py) with the selected injection layers and learning rate;
-                              E2B's check and stop rule (coarse every 6 steps, per step after Acq1 >= 0.40, the first
-                              >= 0.80 stops) with at most 240 steps; a_0 = N's Acq1 of E2B's N record.
+                              E2B's check and stop rule with the fine interval 3 (OWNER_MESSAGE_PATCH.md item 1:
+                              coarse every 6 steps; after Acq1 >= 0.40 a check of batch 1 every 3 steps, the
+                              first >= 0.80 stops; no stop between check steps) with at most 240 steps; a_0 = N's
+                              Acq1 of E2B's N record.
 At each stop (REACHED: s*; COARSE_JUMP: that coarse step; NEVER: step 240, one scoring of both batches) the end point is
 recorded (Acq1, Acq2, every scored fact's Score: SB14 compares), the A3 records are taken, the tables and the
 dictionary are saved in one file outside the repository (<work>/tables/GROW2-s1-<seed>-stepNNN.pt; never
@@ -35,6 +37,7 @@ refused if either exists), smoke/, smoke_timelimit/<hard|soft>/.
 Exit: 0 complete or ended by the time rules; 3 memory rule; 4 watchdog; 1 any other stop.
 """
 import argparse
+import dataclasses
 import shutil
 import sys
 import traceback
@@ -71,17 +74,35 @@ SIM_NOTE = ("SMOKE — CPU smoke run with a simulated GPU clock (every operation
 SB12_CODE = GR2.SHARED_CODE                             # what SB12 ran (sb12, sb9, sb6, sb4); must be unchanged
 CODE_DIRS = (HERE,) + SB12_CODE
 F = Fraction
+STAGE1_FINE = 3            # OWNER_MESSAGE_PATCH.md item 1: after Acq1 >= 0.40 a check every 3 steps (E2B: every step)
+
+
+def stage1_rule(contract):
+    """SB13's stage-1 check rule: E2B's (coarse 6, threshold 0.40, stop 0.80) with the fine interval STAGE1_FINE."""
+    return dataclasses.replace(contract.checks, fine=STAGE1_FINE)
 
 
 def check_plan(contract):
     GR2.check_plan(contract)
     if UNITS != EST.ORDER["sb13"]:
         raise ImplementationFail("the unit order differs from sb12_estimate.ORDER['sb13']")
-    ch = DT.check_rule(contract, 1)
+    ch = stage1_rule(contract)
     s1 = G2.grow2_spec(contract, 1, SEEDS[0], 1e-2)
-    if (ch.coarse, ch.fine, ch.threshold[1], ch.stop_level, s1.steps) != (6, 1, F(2, 5), F(4, 5), 240):
-        raise ImplementationFail("stage 1's rule is not coarse 6 / per step after 0.40 / stop 0.80 / at most 240")
+    if (ch.coarse, ch.fine, ch.threshold[1], ch.stop_level, s1.steps) != (6, 3, F(2, 5), F(4, 5), 240):
+        raise ImplementationFail("stage 1's rule is not coarse 6 / every 3 steps after 0.40 / stop 0.80 / at most "
+                                 "240")
+    if STAGE1_FINE != EST.FINE[1] or ch.fine != DT.check_rule(contract, 2).fine:
+        raise ImplementationFail("stage 1's fine interval is not the estimate's or not SB14's stage-2 interval")
     return True
+
+
+def outcome_text(res, spec):
+    """run_sb6.outcome_text with the first finer check at the switch step + STAGE1_FINE (run_sb6's text takes E2B's
+    stage-1 interval 1)."""
+    if res["outcome"] == T.REACHED:
+        return "REACHED: s* = %d (a check every %d steps from step %d)" % (
+            res["s_star"], STAGE1_FINE, res["switch_step"] + STAGE1_FINE)
+    return R6.outcome_text(res, spec)
 
 
 def selected_config(sb12, dict_record):
@@ -148,7 +169,7 @@ def unit_seed(ctx, out, seed):
     out.update({"config": GR2.config_record(cfg, ctx.shared["n_layers"]), "seed": seed, "number": 1,
                 "stage": spec.stage, "parts": [list(p) for p in spec.parts], "learning_rate": spec.learning_rate,
                 "weight_decay": spec.weight_decay, "warmup_steps": 0, "s_max": spec.steps, "target": spec.target,
-                "rule": R6.rule_record(DT.check_rule(c, 1)),
+                "rule": R6.rule_record(stage1_rule(c)),
                 "start": {"from": "N + zero tables", "a0": a0, "a0_from": a0_from},
                 "checks": [], "log": [], "outcome": None, "steps_run": 0, "s_star": None, "stop_step": None,
                 "switch_step": None, "end_check": None, "tables": None, "stats": None, "tables_file": None,
@@ -159,12 +180,12 @@ def unit_seed(ctx, out, seed):
         torch.manual_seed(seed)                         # nothing in the training draws from it (E2B's streams)
         GR.get_base(ctx, op, out)
         holder["grow"] = grow = GR2.attach(ctx, G2.config_layers(cfg, ctx.shared["n_layers"]), 1, out)
-        sched = T.CheckSchedule(DT.check_rule(c, 1), 1, spec.steps, a0)
+        sched = T.CheckSchedule(stage1_rule(c), 1, spec.steps, a0)
         res = GR.train(ctx, grow, spec, sched, op, out, progress)
         out["parts_done"].append("train")
         out["end_check"] = R6.stage_end(ctx, spec, grow, res, op, out)
         out["stop_value"] = out["end_check"]["acq1"]
-        out["end_detail"] = R6.outcome_text(res, spec)
+        out["end_detail"] = outcome_text(res, spec)
         ctx.log("%s: %s; end point step %d: Acq1 %s, Acq2 %s" % (name, out["end_detail"], out["stop_step"],
                                                                  out["end_check"]["acq1"], out["end_check"]["acq2"]))
         GR2.grow_stats(ctx, grow, res["rows_updated"], 1, op, out)
@@ -186,13 +207,14 @@ def unit_seed(ctx, out, seed):
 # ------------------------------------------------------------------------------------------------ smoke designs
 
 SMOKE_DESIGN = {           # designed check values (numerators over 100) per unit and batch, as functions of q
-    "GROW2-s1-101": {"batch1": lambda q: 30 if q < 12 else (50 if q == 12 else (60 if q < 15 else 80)),
+    "GROW2-s1-101": {"batch1": lambda q: 30 if q < 12 else (50 if q < 14 else 80),
                      "batch2": lambda q: 10},
     "GROW2-s1-202": {"batch1": lambda q: 30 if q < 12 else 85, "batch2": lambda q: 10},
 }
 SMOKE_PATHS = {
-    "GROW2-s1-101": "a_0 0.20; coarse 6 (0.30), coarse 12 (0.50 >= 0.40: per step from 13); 13, 14 (0.60); 15 "
-                    "(0.80): REACHED s* 15; batch 2 scored at 15 (0.10)",
+    "GROW2-s1-101": "a_0 0.20; coarse 6 (0.30), coarse 12 (0.50 >= 0.40: a check every 3 steps from 15); the "
+                    "designed value is 0.80 from step 14, no check and no stop at 14; check 15 (0.80): REACHED "
+                    "s* 15; batch 2 scored at 15 (0.10)",
     "GROW2-s1-202": "a_0 0.20; coarse 6 (0.30), coarse 12 (0.85 >= 0.80): COARSE_JUMP at 12",
 }
 
@@ -223,6 +245,9 @@ def main(argv=None):
     res = GR2.run_record(st, "SB13 (OWNER_MESSAGE.md C): GROW2 stage 1 of SB12's selected configuration %s, seeds "
                              "101 and 202" % cfg["name"], CODE_DIRS, EST.FIRST_ESTIMATE)
     res["config"] = GR2.config_record(cfg, st["n_layers"])
+    res["stage1_rule"] = dict(R6.rule_record(stage1_rule(st["contract"])), check_interval=STAGE1_FINE, s_max=240,
+                              source="OWNER_MESSAGE_PATCH.md item 1: after Acq1 >= 0.40 a check of batch 1 every 3 "
+                                     "steps (E2B's rule: every step); no stop between check steps")
     res["sb12"] = {"path": GR.shown_path(sb12["path"]), "sha256": sb12["sha256"],
                    "code_commit": sb12["record"].get("code_commit"), "host": sb12["record"].get("host"),
                    "device": sb12["record"].get("device"), "selection": sb12["record"]["for_sb13"]["selection"]}

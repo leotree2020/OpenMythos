@@ -6,19 +6,20 @@ SANDBOX：不是证据 · SB13：GROW2 阶段 1（配置 H4）
 
 依据：metrix/sandbox/sb13/OWNER_MESSAGE.md（C 部分）；判定在 SB14（sb14_analysis.py）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:13:21Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
-- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `1cff6ea3d72abbe2…`）
-- GPU 时钟：3506 秒；结束原因：time limit during GROW2-s1-202: GROW2-s1-202: D2' (method 4 plain, 6 items) not started: GPU clock 3506.0 s + 102.0 s (estimate for d2prime) > 3600 s；退出码 0
+- 运行：2026-12-12T17:23:09Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
+- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `2bb9ac7674f400c1…`）
+- GPU 时钟：3566 秒；结束原因：time limit during GROW2-s1-202: GROW2-s1-202: gsm8k batch 3 not started: GPU clock 3566.0 s + 90.0 s (estimate for gen_gsm8k) > 3600 s；退出码 0
 - TEST 守卫拒绝的路径：无
+- 检查规则（OWNER_MESSAGE_PATCH.md 第 1 项）：粗检每 6 步；Acq1 ≥ 0.4000 之后每 3 步检查一次（检查间隔 3，只对批 1 打分；检查步之间不停止）；第一次 Acq1 ≥ 0.8000 即停；上限 240 步
 
 ## 每个种子的阶段 1
 
-| 模型 | 状态 | a₀ | 结果 | 转逐步 | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
+| 模型 | 状态 | a₀ | 结果 | 转细检（之后每 3 步检查） | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/w13_hard/tables/GROW2-s1-101-step024.pt` `61a14a300f44696d…` / 56637 / 52 | 40.0000 / 40.0000 | 2236 | — |
-| GROW2-s1-202 | CUT | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/w13_hard/tables/GROW2-s1-202-step024.pt` `032c83e2162bb50f…` / 56637 / 52 | 40.0000 / 40.0000 | 1270 | — |
+| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/y13_hard/tables/GROW2-s1-101-step024.pt` `61a14a300f44696d…` / 56637 / 52 | 40.0000 / 40.0000 | 2172 | — |
+| GROW2-s1-202 | CUT | 0.2000 | REACHED | 12 | 24 | 24 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/y13_hard/tables/GROW2-s1-202-step024.pt` `032c83e2162bb50f…` / 56637 / 52 | 40.0000 / 40.0000 | 1394 | — |
 
-- GROW2-s1-202：time limit: GROW2-s1-202: D2' (method 4 plain, 6 items) not started: GPU clock 3506.0 s + 102.0 s (estimate for d2prime) > 3600 s
+- GROW2-s1-202：time limit: GROW2-s1-202: gsm8k batch 3 not started: GPU clock 3566.0 s + 90.0 s (estimate for gen_gsm8k) > 3600 s
 
 ## 字典（A3 中不依赖模型的记录）
 
@@ -53,10 +54,10 @@ N 的参照：the smoke model, measured by this smoke run。
 |---|---|---|---|---|---|---|---|
 | N | — | — | 0（参照） | 1/3 (0.3333) | 0 (0.0000) | 1/5 (0.2000) | 1/5 (0.2000) |
 | GROW2 阶段 1 GROW2-s1-101 | 0.4250 [-0.0750, +0.3500] | 0.0000 [-0.4500, -0.1000] | +0.0000 [+0.0000, +0.0000] | 0.3333；差 +0.0000 [+0.0000, +0.0000] | 0.0000；差 +0.0000 [+0.0000, +0.0000] | 0.2000；差 +0.0000 [+0.0000, +0.0000] | 0.2000；差 +0.0000 [+0.0000, +0.0000] |
-| GROW2 阶段 1 GROW2-s1-202 | 0.4750 [+0.0000, +0.3750] | 0.0000 [-0.4250, -0.1000] | +0.0000 [+0.0000, +0.0000] | — | — | — | — |
+| GROW2 阶段 1 GROW2-s1-202 | 0.4750 [+0.0000, +0.3750] | 0.0000 [-0.4250, -0.1000] | +0.0000 [+0.0000, +0.0000] | 0.3333；差 +0.0000 [+0.0000, +0.0000] | — | — | — |
 
-阶段 1 终点对照门槛（只读；判定在 SB14）：d1_diff 每种子 [0.0, 0.0]、均值 0.0（≤ +0.0555）；d2prime_drop 每种子 [0.0, None]、均值 None（≤ 0.03）；gsm8k_drop 每种子 [0.0, None]、均值 None（≤ 0.05）；ifeval_loose_drop 每种子 [0.0, None]、均值 None（≤ 0.06）
+阶段 1 终点对照门槛（只读；判定在 SB14）：d1_diff 每种子 [0.0, 0.0]、均值 0.0（≤ +0.0555）；d2prime_drop 每种子 [0.0, 0.0]、均值 0.0（≤ 0.03）；gsm8k_drop 每种子 [0.0, None]、均值 None（≤ 0.05）；ifeval_loose_drop 每种子 [0.0, None]、均值 None（≤ 0.06）
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 64.0, check_fine 192.0, check_other 16.0, d2prime 68.0, evaluation 228.0, gen_gsm8k 420.0, gen_ifeval 400.0, grow_stats 10.0, hash_file 74.0, load 5.0, save_tables 36.0, state_sha_n 36.0, step_GROW 1920.0, verify_n 37.0
+check_coarse 64.0, check_fine 64.0, check_other 16.0, d2prime 136.0, evaluation 228.0, gen_gsm8k 540.0, gen_ifeval 400.0, grow_stats 10.0, hash_file 74.0, load 5.0, save_tables 36.0, state_sha_n 36.0, step_GROW 1920.0, verify_n 37.0

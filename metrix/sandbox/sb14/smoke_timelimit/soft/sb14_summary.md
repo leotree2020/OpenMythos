@@ -6,10 +6,10 @@ SANDBOX：不是证据 · 判定：GROW2_FAIL
 
 依据：metrix/sandbox/sb14/OWNER_MESSAGE.md（D、E 部分）；判定规则写在 sb14_analysis.py（E1、E2 的门槛与 SB7、SB11 相同，复用 sb7_analysis.verdict）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:19:02Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
+- 运行：2026-12-12T17:27:25Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
 - GPU 时钟：3381 秒；结束原因：GPU clock 3381 s >= 3300 s before GROW2-202: no new unit；退出码 0
 - 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01
-- SB13 的结果：`metrix/sandbox/sb13/smoke/sb13_result.json`（sha256 `113ca3eadd5cc857…`，提交 8f816405b5058c8bfea77e2e4919bc53a3e50048，主机 vm，同一主机：True）
+- SB13 的结果：`metrix/sandbox/sb13/smoke/sb13_result.json`（sha256 `3167fe6ec26ec712…`，提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1，主机 vm，同一主机：True）
 - TEST 守卫拒绝的路径：无
 
 ## 判定：GROW2_FAIL

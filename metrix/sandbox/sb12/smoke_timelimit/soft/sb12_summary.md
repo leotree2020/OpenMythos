@@ -6,7 +6,7 @@ SANDBOX：不是证据 · 选中：H1（层 全部层，lr 0.01；第 12 步达�
 
 依据：metrix/sandbox/sb12/OWNER_MESSAGE.md（A、B 部分）；选择规则写死在 sb12_analysis.py。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。表不保存。
 
-- 运行：2026-12-12T16:03:05Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
+- 运行：2026-12-12T16:55:52Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
 - GPU 时钟：3324 秒；结束原因：GPU clock 3324 s >= 3300 s before H7: no new unit；退出码 0
 - 模型的 decoder 层数：28（「全部层」= 0 至 27）
 - TEST 守卫拒绝的路径：无

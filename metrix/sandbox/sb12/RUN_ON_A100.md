@@ -2,7 +2,7 @@ SANDBOX：不是证据
 
 # SB12 · 在租用的 A100 上执行的命令（RUN_ON_A100.md）
 
-依据：`metrix/sandbox/sb12/OWNER_MESSAGE.md`（Owner 2026-12-13 00:23 JST 批准的 METRIX-E3 SB12 / SB13 / SB14 准备任务：A 部分为 GROW2 配方，B 部分为 SB12 的定义，F 部分第 3 项：三份 RUN_ON_A100.md，同一台机器依次跑 SB12 → SB13 → SB14）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb9/RUN_ON_A100.md` 与 `metrix/sandbox/sb6/RUN_ON_A100.md`（下称“SB6 手册”；第 1–5 节的安装步骤照录，路径名改为 sb12 / sb13 / sb14）。
+依据：`metrix/sandbox/sb12/OWNER_MESSAGE.md`（Owner 2026-12-13 00:23 JST 批准的 METRIX-E3 SB12 / SB13 / SB14 准备任务：A 部分为 GROW2 配方，B 部分为 SB12 的定义，F 部分第 3 项：三份 RUN_ON_A100.md，同一台机器依次跑 SB12 → SB13 → SB14）与 `metrix/sandbox/sb12/OWNER_MESSAGE_PATCH.md`（修正：SB13 阶段 1 在 Acq1 ≥ 0.40 之后每 3 步检查一次；SB12 的定义不变）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/sandbox/sb9/RUN_ON_A100.md` 与 `metrix/sandbox/sb6/RUN_ON_A100.md`（下称“SB6 手册”；第 1–5 节的安装步骤照录，路径名改为 sb12 / sb13 / sb14）。
 
 本文件不是租卡的批准：租用 GPU 由 Owner 决定（`metrix/CLAUDE.md` 第 7 节）。SB12 的结果不参与任何 Gate，不进入任何正式结论。
 
@@ -10,7 +10,7 @@ SANDBOX：不是证据
 
 ## 0. 前提、读什么、要多久
 
-- **Owner 消息**：`metrix/sandbox/sb12/OWNER_MESSAGE.md`、`sb13/OWNER_MESSAGE.md`、`sb14/OWNER_MESSAGE.md`（三份相同）已提交并推送到 `metrix-e2`（提交 8f81640）。`run_sb12.py` 开始时核对：工作区中的 `metrix/sandbox/sb12/OWNER_MESSAGE.md` 与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则拒绝运行（第 11 节 b 款）。代码是否已提交由第 6 节的 `git status --short` 核对。
+- **Owner 消息**：`metrix/sandbox/sb12/OWNER_MESSAGE.md`、`sb13/OWNER_MESSAGE.md`、`sb14/OWNER_MESSAGE.md`（三份相同）已提交并推送到 `metrix-e2`（提交 8f81640）；修正消息 `OWNER_MESSAGE_PATCH.md`（三份相同）随运行提交入库。`run_sb12.py` 开始时核对：工作区中的 `metrix/sandbox/sb12/OWNER_MESSAGE.md` 与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则拒绝运行（第 11 节 b 款）。代码是否已提交由第 6 节的 `git status --short` 核对。
 - **运行所用的提交**：准备任务的报告写明（SB12、SB13、SB14 用同一个提交）。核对按内容进行（第 6 节的第二块命令），不看 `git log` 的第一行：运行提交之后允许有只改动 `metrix/sandbox/sb12/OWNER_RUN_APPROVAL.md`、`metrix/sandbox/sb12/results/`、`metrix/sandbox/sb13/results/`、`metrix/sandbox/sb14/results/`、`metrix/sandbox/sb8/` 的提交。`run_sb12.py` 把运行时的提交号与 sb12 / sb9 / sb6 / sb4 每个脚本的 sha256 写进结果文件（`code_commit`、`code_sha256`）；SB13 核对它运行的这些代码与 SB12 的相同，SB14 再核对与 SB13 的相同。
 - **机器**：单张 NVIDIA A100 80GB（PCIe 或 SXM4），用 E2B 的设备检查（`metrix_e2b.compute.check_device`，正式模式），不符即拒绝运行。`nvidia-smi` 的 CUDA Version ≥ 13.0；能访问 github.com、raw.githubusercontent.com、huggingface.co、pypi.org / files.pythonhosted.org。内存 ≥ 32 GB（推算：模型 6.88 GB 先进 CPU；表很小）。磁盘：约 11 GB（同 SB6 手册第 0 节，不含 Dolly）+ 三次运行各自的 E2B 非 TEST 数据目录（`$WORK/sb12/data`、`$WORK/sb13/data`、`$WORK/sb14/data`）+ SB13 的两个表文件（选中「全部层」时每个至多 0.41 GB = 28 × 1808 × 2048 × 4 字节 = 414,711,808 字节，文件另有字典与很小的头；4 层 0.059 GB，1 层 0.015 GB）；`run_sb13.py` 在 `$WORK` 可用磁盘少于 2 × 表字节数 + 1 GB 时拒绝运行；`owner_setup_a100.sh` 检查根分区可用 ≥ 300 GB，Owner 仍租 Container disk 350 GB（v1b 手册第 1 节）。运行期间不得 Stop。SB12、SB13、SB14 必须在同一台机器上（SB13 核对设备全名与 SB12 相同，SB14 核对与 SB13 相同；主机名写进结果）。
 - **三次运行之间不得删除或移动工作目录**：`$WORK/sb12`、`$WORK/sb13`、`$WORK/sb14`（= `/root/metrix-run/work/sb12` 等）。SB14 按 SB13 结果文件 `for_sb14` 中记录的绝对路径读取 `$WORK/sb13/tables/` 下的两个文件（表与字典存在同一个文件里）；文件不在时该种子记为 TABLES_MISSING（缺失，判定为 INVALID，除非另有项不满足）。

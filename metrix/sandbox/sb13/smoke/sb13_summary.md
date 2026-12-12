@@ -6,17 +6,18 @@ SANDBOX：不是证据 · SB13：GROW2 阶段 1（配置 H4）
 
 依据：metrix/sandbox/sb13/OWNER_MESSAGE.md（C 部分）；判定在 SB14（sb14_analysis.py）。只用 TRAIN 与 DEV，不生成、不读取任何 TEST。
 
-- 运行：2026-12-12T16:13:21Z；主机 vm；设备 cpu (smoke)；提交 8f816405b5058c8bfea77e2e4919bc53a3e50048
-- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `1cff6ea3d72abbe2…`）
-- GPU 时钟：147 秒；结束原因：complete: 2 units；退出码 0
+- 运行：2026-12-12T17:23:09Z；主机 vm；设备 cpu (smoke)；提交 d1e2298ed9c52312c63cf7f5b4a7a60f9f50afa1
+- 配置（SB12 选中）：H4，层 [0, 7, 14, 21]，lr 0.01；SB12 的结果 `metrix/sandbox/sb12/smoke/sb12_result.json`（sha256 `2bb9ac7674f400c1…`）
+- GPU 时钟：140 秒；结束原因：complete: 2 units；退出码 0
 - TEST 守卫拒绝的路径：无
+- 检查规则（OWNER_MESSAGE_PATCH.md 第 1 项）：粗检每 6 步；Acq1 ≥ 0.4000 之后每 3 步检查一次（检查间隔 3，只对批 1 打分；检查步之间不停止）；第一次 Acq1 ≥ 0.8000 即停；上限 240 步
 
 ## 每个种子的阶段 1
 
-| 模型 | 状态 | a₀ | 结果 | 转逐步 | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
+| 模型 | 状态 | a₀ | 结果 | 转细检（之后每 3 步检查） | s* | 停止步 | 终点 Acq1 / Acq2（检查） | 表与字典的文件（sha256 / 字节 / 键数） | 每步秒数（均值/最大） | GPU 秒 | 显存峰值 reserved |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 15 | 15 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/w13_smoke/tables/GROW2-s1-101-step015.pt` `93833bed967babb1…` / 56637 / 52 | 0.5518 / 0.6757 | 86 | — |
-| GROW2-s1-202 | DONE | 0.2000 | COARSE_JUMP | None | None | 12 | 0.8500 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/w13_smoke/tables/GROW2-s1-202-step012.pt` `b7129ccef4e86a58…` / 56637 / 52 | 0.5420 / 0.6147 | 60 | — |
+| GROW2-s1-101 | DONE | 0.2000 | REACHED | 12 | 15 | 15 | 0.8000 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/y13_smoke/tables/GROW2-s1-101-step015.pt` `93833bed967babb1…` / 56637 / 52 | 0.6209 / 0.7457 | 79 | — |
+| GROW2-s1-202 | DONE | 0.2000 | COARSE_JUMP | None | None | 12 | 0.8500 / 0.1000 | `/tmp/claude-0/s/096203595555/scratchpad/y13_smoke/tables/GROW2-s1-202-step012.pt` `b7129ccef4e86a58…` / 56637 / 52 | 0.5394 / 0.6106 | 60 | — |
 
 ## 字典（A3 中不依赖模型的记录）
 
@@ -57,4 +58,4 @@ N 的参照：the smoke model, measured by this smoke run。
 
 ## 各类操作的 GPU 秒数
 
-check_coarse 50.1, check_fine 18.4, check_other 6.1, d2prime 0.3, evaluation 49.8, gen_gsm8k 3.1, gen_ifeval 1.9, grow_stats 0.5, hash_file 0.0, load 0.3, save_tables 0.0, state_sha_n 0.2, step_GROW 14.8, verify_n 0.1
+check_coarse 55.7, check_fine 6.5, check_other 6.0, d2prime 0.3, evaluation 48.5, gen_gsm8k 3.1, gen_ifeval 1.8, grow_stats 0.4, hash_file 0.0, load 0.4, save_tables 0.0, state_sha_n 0.2, step_GROW 15.8, verify_n 0.1
