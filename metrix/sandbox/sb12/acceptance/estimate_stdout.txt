@@ -1,0 +1,158 @@
+SANDBOX：不是证据
+Sat Dec 12 16:02:17 UTC 2026
+SANDBOX：不是证据
+实测 (measured):
+  check_coarse      mean 14.79, max 15.22, n 20  <- SB6 + SB7 checks of kind coarse (20)
+  check_end         mean 22.2, max 29.69, n 2  <- SB6 + SB7 seconds.check_end (2)
+  check_fine        mean 7.387, max 7.693, n 169  <- SB6 + SB7 checks of kind fine (169)
+  check_other       mean 7.402, max 7.419, n 3  <- SB6 + SB7 checks of kind other (3)
+  checkpoint_bytes  mean 6.882e+09, max 6.882e+09, n 6  <- E2B F-stage1 / F-rep4 checkpoints[].bytes
+  d2prime           mean 66.19, max 67.91, n 8  <- SB6 + SB7 + SB4 seconds.d2prime (8)
+  evaluation        mean 111.3, max 114.4, n 8  <- SB6 + SB7 + SB4 seconds.evaluation (8)
+  gen_gsm8k         mean 130.9, max 160.5, n 8  <- SB6 + SB7 + SB4 seconds.gen_gsm8k (8)
+  gen_ifeval        mean 105.1, max 128.4, n 8  <- SB6 + SB7 + SB4 seconds.gen_ifeval (8)
+  hash_file         mean 3.598, max 3.642, n 4  <- SB6 + SB7 seconds.hash_file (4)
+  load              mean 3.983, max 4.936, n 7  <- SB6 + SB7 + SB4 seconds.load (7)
+  reload            mean 19.41, max 20.56, n 5  <- SB7 seconds.reload + E2B F-rep4 timing.reload (5)
+  save              mean 17.13, max 18.9, n 8  <- SB6 seconds.save + E2B F-stage1 / F-rep4 timing.save: a 6.88 GB float32 model file (8)
+  sb9_evaluation    mean 113.2, max 113.6, n 4  <- SB9 A100 (sb9_result.json units: evaluation)
+  sb9_load          mean 3.521, max 3.521, n 1  <- SB9 A100 (sb9_result.json units: load)
+  sb9_scan          mean 7.811, max 8.548, n 80  <- SB9 A100 (sb9_result.json units: scan)
+  sb9_scan_1        mean 7.767, max 8.3, n 40  <- SB9 A100 (sb9_result.json units: scan_1)
+  sb9_scan_4        mean 7.855, max 8.548, n 40  <- SB9 A100 (sb9_result.json units: scan_4)
+  sb9_state_sha_n   mean 13.35, max 13.7, n 4  <- SB9 A100 (sb9_result.json units: state_sha_n)
+  sb9_step          mean 0.1189, max 0.6034, n 480  <- SB9 A100 (sb9_result.json units: step)
+  sb9_step_1        mean 0.1191, max 0.6034, n 240  <- SB9 A100 (sb9_result.json units: step_1)
+  sb9_step_4        mean 0.1187, max 0.3323, n 240  <- SB9 A100 (sb9_result.json units: step_4)
+  sb9_verify_n      mean 13.5, max 13.5, n 1  <- SB9 A100 (sb9_result.json units: verify_n)
+  scan_per_layer    0.02911  <- SB9 A100: (mean scan with 4 layers - mean scan with 1 layer) / 3
+  state_sha         mean 30.82, max 36.69, n 5  <- SB4 + SB6 seconds.verify_n and SB4 seconds.state_sha: train.state_sha256 of the model (5)
+  step_F1           mean 0.3156, max 0.9773, n 204  <- E2B F-stage1-<101|202|303> log step_seconds (204 steps; max also SB4 F's 0.977 s)
+  step_F2           mean 0.3038, max 0.9773, n 199  <- E2B F-rep4-<101|202|303> stage-2 log step_seconds (199 steps; 8 sentences per step)
+costs [EXPECTED, 28 layers]: check_coarse 16.29 s [SB6 / SB7 实测 x 1.101 推算]; check_end 24.45 s [SB6 / SB7 实测 x 1.101 推算]; check_fine 8.55 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; check_other 8.15 s [SB6 / SB7 实测 x 1.101 推算]; check_scan 8.55 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; d2prime 72.89 s [SB6 / SB7 实测 x 1.101 推算]; evaluation 124.65 s [SB9 实测 x 1.101 推算]; gen_gsm8k 19.64 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval 22.08 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; grow_stats 5.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.17 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; save_tables 1.03 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; state_sha_n 13.35 s [SB9 实测]; step_GROW1 0.15 s [推算 (SB9 实测 + 27 层)]; step_GROW2 0.22 s [推算 (SB9 实测 + 27 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [EXPECTED, 4 layers]: check_coarse 14.96 s [SB6 / SB7 实测 x 1.011 推算]; check_end 22.45 s [SB6 / SB7 实测 x 1.011 推算]; check_fine 7.85 s [SB9 实测 (1 层) x 1.011 推算 (4 层)]; check_other 7.48 s [SB6 / SB7 实测 x 1.011 推算]; check_scan 7.85 s [SB9 实测 (1 层) x 1.011 推算 (4 层)]; d2prime 66.94 s [SB6 / SB7 实测 x 1.011 推算]; evaluation 114.47 s [SB9 实测 x 1.011 推算]; gen_gsm8k 19.64 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval 22.08 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; grow_stats 5.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0086 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0086 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0086 by bytes, floor 1 s)]; state_sha_n 13.35 s [SB9 实测]; step_GROW1 0.12 s [推算 (SB9 实测 + 3 层)]; step_GROW2 0.18 s [推算 (SB9 实测 + 3 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [EXPECTED, 1 layers]: check_coarse 14.79 s [SB6 / SB7 实测 x 1.000 推算]; check_end 22.20 s [SB6 / SB7 实测 x 1.000 推算]; check_fine 7.77 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; check_other 7.40 s [SB6 / SB7 实测 x 1.000 推算]; check_scan 7.77 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; d2prime 66.19 s [SB6 / SB7 实测 x 1.000 推算]; evaluation 113.20 s [SB9 实测 x 1.000 推算]; gen_gsm8k 19.64 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval 22.08 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; grow_stats 5.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0022 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0022 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0022 by bytes, floor 1 s)]; state_sha_n 13.35 s [SB9 实测]; step_GROW1 0.12 s [推算 (SB9 实测 + 0 层)]; step_GROW2 0.18 s [推算 (SB9 实测 + 0 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [SLOW, 28 layers]: check_coarse 18.30 s [SB6 / SB7 实测 x 1.202 推算]; check_end 35.70 s [SB6 / SB7 实测 x 1.202 推算]; check_fine 9.98 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other 8.92 s [SB6 / SB7 实测 x 1.202 推算]; check_scan 9.98 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; d2prime 81.65 s [SB6 / SB7 实测 x 1.202 推算]; evaluation 136.58 s [SB9 实测 x 1.202 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.24 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; save_tables 1.14 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.66 s [推算 (SB9 实测 + 27 层)]; step_GROW2 0.99 s [推算 (SB9 实测 + 27 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [SLOW, 4 layers]: check_coarse 15.56 s [SB6 / SB7 实测 x 1.022 推算]; check_end 30.36 s [SB6 / SB7 实测 x 1.022 推算]; check_fine 8.49 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; check_other 7.59 s [SB6 / SB7 实测 x 1.022 推算]; check_scan 8.49 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; d2prime 69.44 s [SB6 / SB7 实测 x 1.022 推算]; evaluation 116.15 s [SB9 实测 x 1.022 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0086 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0086 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0086 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.61 s [推算 (SB9 实测 + 3 层)]; step_GROW2 0.91 s [推算 (SB9 实测 + 3 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [SLOW, 1 layers]: check_coarse 15.22 s [SB6 / SB7 实测 x 1.000 推算]; check_end 29.69 s [SB6 / SB7 实测 x 1.000 推算]; check_fine 8.30 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; check_other 7.42 s [SB6 / SB7 实测 x 1.000 推算]; check_scan 8.30 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; d2prime 67.91 s [SB6 / SB7 实测 x 1.000 推算]; evaluation 113.59 s [SB9 实测 x 1.000 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0022 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0022 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0022 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.60 s [推算 (SB9 实测 + 0 层)]; step_GROW2 0.91 s [推算 (SB9 实测 + 0 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [LATEST, 28 layers]: check_coarse 18.30 s [SB6 / SB7 实测 x 1.202 推算]; check_end 35.70 s [SB6 / SB7 实测 x 1.202 推算]; check_fine 9.98 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other 8.92 s [SB6 / SB7 实测 x 1.202 推算]; check_scan 9.98 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; d2prime 81.65 s [SB6 / SB7 实测 x 1.202 推算]; evaluation 136.58 s [SB9 实测 x 1.202 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.24 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; save_tables 1.14 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.66 s [推算 (SB9 实测 + 27 层)]; step_GROW2 0.99 s [推算 (SB9 实测 + 27 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [LATEST, 4 layers]: check_coarse 15.56 s [SB6 / SB7 实测 x 1.022 推算]; check_end 30.36 s [SB6 / SB7 实测 x 1.022 推算]; check_fine 8.49 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; check_other 7.59 s [SB6 / SB7 实测 x 1.022 推算]; check_scan 8.49 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; d2prime 69.44 s [SB6 / SB7 实测 x 1.022 推算]; evaluation 116.15 s [SB9 实测 x 1.022 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0086 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0086 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0086 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.61 s [推算 (SB9 实测 + 3 层)]; step_GROW2 0.91 s [推算 (SB9 实测 + 3 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+costs [LATEST, 1 layers]: check_coarse 15.22 s [SB6 / SB7 实测 x 1.000 推算]; check_end 29.69 s [SB6 / SB7 实测 x 1.000 推算]; check_fine 8.30 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; check_other 7.42 s [SB6 / SB7 实测 x 1.000 推算]; check_scan 8.30 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; d2prime 67.91 s [SB6 / SB7 实测 x 1.000 推算]; evaluation 113.59 s [SB9 实测 x 1.000 推算]; gen_gsm8k 26.37 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval 29.52 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; grow_stats 15.00 s [推算]; hash_file 1.00 s [推算 (实测 hash_file x 0.0022 by bytes, floor 1 s)]; load 3.52 s [SB9 实测]; load_tables 1.00 s [推算 (实测 reload x 0.0022 by bytes, floor 1 s)]; save_tables 1.00 s [推算 (实测 save x 0.0022 by bytes, floor 1 s)]; state_sha_n 13.70 s [SB9 实测]; step_GROW1 0.60 s [推算 (SB9 实测 + 0 层)]; step_GROW2 0.91 s [推算 (SB9 实测 + 0 层, x 1.5)]; verify_n 13.50 s [SB9 实测]
+
+######## SB12 ########
+
+== SB12 EXPECTED ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.146 s (28 layers) / 0.119 s (1 layer), stage 2 0.219 s (28 layers); scoring x 1.101 (28 layers) [推算 on SB9 实测], generation x 1.05 [推算]
+  schedule [假设]: reach step 120 for every configuration (None: NEVER, 240 steps)
+  H1              4.4 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x120 17.5 s [推算 (SB9 实测 + 27 层)]; check_scan x10 85.5 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H2              4.1 min: step_GROW x120 17.5 s [推算 (SB9 实测 + 27 层)]; check_scan x10 85.5 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H3              4.1 min: step_GROW x120 17.5 s [推算 (SB9 实测 + 27 层)]; check_scan x10 85.5 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H4              3.8 min: step_GROW x120 14.6 s [推算 (SB9 实测 + 3 层)]; check_scan x10 78.5 s [SB9 实测 (1 层) x 1.011 推算 (4 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 114.5 s [SB9 实测 x 1.011 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H5              3.8 min: step_GROW x120 14.6 s [推算 (SB9 实测 + 3 层)]; check_scan x10 78.5 s [SB9 实测 (1 层) x 1.011 推算 (4 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 114.5 s [SB9 实测 x 1.011 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H6              3.7 min: step_GROW x120 14.3 s [推算 (SB9 实测 + 0 层)]; check_scan x10 77.7 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 113.2 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  H7              3.7 min: step_GROW x120 14.3 s [推算 (SB9 实测 + 0 层)]; check_scan x10 77.7 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 5.0 s [推算]; evaluation x1 113.2 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  sum of every operation: 27.6 min
+  replay of the time rules: H1 DONE; H2 DONE; H3 DONE; H4 DONE; H5 DONE; H6 DONE; H7 DONE; clock at the end 27.6 min
+
+== SB12 SLOW ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: reach step 180 for every configuration (None: NEVER, 240 steps)
+  H1              7.5 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x180 118.3 s [推算 (SB9 实测 + 27 层)]; check_scan x15 149.7 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H2              7.2 min: step_GROW x180 118.3 s [推算 (SB9 实测 + 27 层)]; check_scan x15 149.7 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H3              7.2 min: step_GROW x180 118.3 s [推算 (SB9 实测 + 27 层)]; check_scan x15 149.7 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H4              6.4 min: step_GROW x180 109.7 s [推算 (SB9 实测 + 3 层)]; check_scan x15 127.3 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 116.1 s [SB9 实测 x 1.022 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H5              6.4 min: step_GROW x180 109.7 s [推算 (SB9 实测 + 3 层)]; check_scan x15 127.3 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 116.1 s [SB9 实测 x 1.022 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H6              6.3 min: step_GROW x180 108.6 s [推算 (SB9 实测 + 0 层)]; check_scan x15 124.5 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 113.6 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H7              6.3 min: step_GROW x180 108.6 s [推算 (SB9 实测 + 0 层)]; check_scan x15 124.5 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 113.6 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 47.2 min
+  replay of the time rules: H1 DONE; H2 DONE; H3 DONE; H4 DONE; H5 DONE; H6 DONE; H7 DONE; clock at the end 47.2 min
+
+== SB12 LATEST ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: reach step None for every configuration (None: NEVER, 240 steps)
+  H1              9.0 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x240 157.8 s [推算 (SB9 实测 + 27 层)]; check_scan x20 199.6 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H2              8.7 min: step_GROW x240 157.8 s [推算 (SB9 实测 + 27 层)]; check_scan x20 199.6 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H3              8.7 min: step_GROW x240 157.8 s [推算 (SB9 实测 + 27 层)]; check_scan x20 199.6 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H4              7.7 min: step_GROW x240 146.3 s [推算 (SB9 实测 + 3 层)]; check_scan x20 169.7 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 116.1 s [SB9 实测 x 1.022 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H5              7.7 min: step_GROW x240 146.3 s [推算 (SB9 实测 + 3 层)]; check_scan x20 169.7 s [SB9 实测 (1 层) x 1.022 推算 (4 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 116.1 s [SB9 实测 x 1.022 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H6              7.6 min: step_GROW x240 144.8 s [推算 (SB9 实测 + 0 层)]; check_scan x20 166.0 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 113.6 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  H7              7.6 min: step_GROW x240 144.8 s [推算 (SB9 实测 + 0 层)]; check_scan x20 166.0 s [SB9 实测 (1 层) x 1.000 推算 (1 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 113.6 s [SB9 实测 x 1.000 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 56.9 min
+  replay of the time rules: H1 DONE; H2 DONE; H3 DONE; H4 DONE; H5 DONE; H6 DONE; H7 DONE; clock at the end 56.9 min
+
+######## SB13 ########
+
+== SB13 EXPECTED ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.146 s (28 layers) / 0.119 s (1 layer), stage 2 0.219 s (28 layers); scoring x 1.101 (28 layers) [推算 on SB9 实测], generation x 1.05 [推算]
+  schedule [假设]: (switch, s*) (60, 120) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-s1-101   19.7 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x120 17.5 s [推算 (SB9 实测 + 27 层)]; check_coarse x10 162.9 s [SB6 / SB7 实测 x 1.101 推算]; check_fine x60 513.2 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; check_other x1 8.2 s [SB6 / SB7 实测 x 1.101 推算]; grow_stats x1 5.0 s [推算]; save_tables x1 1.0 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; d2prime x1 72.9 s [SB6 / SB7 实测 x 1.101 推算]; gen_gsm8k x7 137.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval x5 110.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  GROW2-s1-202   19.5 min: step_GROW x120 17.5 s [推算 (SB9 实测 + 27 层)]; check_coarse x10 162.9 s [SB6 / SB7 实测 x 1.101 推算]; check_fine x60 513.2 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; check_other x1 8.2 s [SB6 / SB7 实测 x 1.101 推算]; grow_stats x1 5.0 s [推算]; save_tables x1 1.0 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; d2prime x1 72.9 s [SB6 / SB7 实测 x 1.101 推算]; gen_gsm8k x7 137.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval x5 110.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  sum of every operation: 39.2 min
+  replay of the time rules: GROW2-s1-101 DONE; GROW2-s1-202 DONE; clock at the end 39.2 min
+
+== SB13 SLOW ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: (switch, s*) (60, 180) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-s1-101   35.1 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x180 118.3 s [推算 (SB9 实测 + 27 层)]; check_coarse x10 183.0 s [SB6 / SB7 实测 x 1.202 推算]; check_fine x120 1197.5 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other x1 8.9 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; save_tables x1 1.1 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  GROW2-s1-202   34.8 min: step_GROW x180 118.3 s [推算 (SB9 实测 + 27 层)]; check_coarse x10 183.0 s [SB6 / SB7 实测 x 1.202 推算]; check_fine x120 1197.5 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other x1 8.9 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; save_tables x1 1.1 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 69.9 min
+  replay of the time rules: GROW2-s1-101 DONE; GROW2-s1-202 CUT (check_fine not started at 3595 s (+ 15 s > 3600 s)); clock at the end 59.9 min
+  would not finish: GROW2-s1-202. Single changes, each of which alone lets every unit finish (not applied): stage-1 step cap 240 -> 144; or one seed per run (each seed its own 60 minutes)
+
+== SB13 LATEST ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: (switch, s*) (48, None) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-s1-101   47.6 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; step_GROW x240 157.8 s [推算 (SB9 实测 + 27 层)]; check_coarse x8 146.4 s [SB6 / SB7 实测 x 1.202 推算]; check_fine x192 1916.1 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_end x1 35.7 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; save_tables x1 1.1 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  GROW2-s1-202   47.3 min: step_GROW x240 157.8 s [推算 (SB9 实测 + 27 层)]; check_coarse x8 146.4 s [SB6 / SB7 实测 x 1.202 推算]; check_fine x192 1916.1 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_end x1 35.7 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; save_tables x1 1.1 s [推算 (实测 save x 0.0603 by bytes, floor 1 s)]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 94.9 min
+  replay of the time rules: GROW2-s1-101 DONE; GROW2-s1-202 CUT (check_fine not started at 3586 s (+ 15 s > 3600 s)); clock at the end 59.8 min
+  would not finish: GROW2-s1-202. Single changes, each of which alone lets every unit finish (not applied): stage-1 step cap 240 -> 138; or one seed per run (each seed its own 60 minutes)
+
+######## SB14 ########
+
+== SB14 EXPECTED ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.146 s (28 layers) / 0.119 s (1 layer), stage 2 0.219 s (28 layers); scoring x 1.101 (28 layers) [推算 on SB9 实测], generation x 1.05 [推算]
+  schedule [假设]: (switch, s*) (6, 120) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-101      14.7 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x1 24.4 s [SB6 / SB7 实测 x 1.101 推算]; step_GROW x120 26.3 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_coarse x1 16.3 s [SB6 / SB7 实测 x 1.101 推算]; check_fine x38 325.0 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; check_other x1 8.2 s [SB6 / SB7 实测 x 1.101 推算]; grow_stats x1 5.0 s [推算]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; d2prime x1 72.9 s [SB6 / SB7 实测 x 1.101 推算]; gen_gsm8k x7 137.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval x5 110.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  GROW2-202      14.4 min: hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x1 24.4 s [SB6 / SB7 实测 x 1.101 推算]; step_GROW x120 26.3 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_coarse x1 16.3 s [SB6 / SB7 实测 x 1.101 推算]; check_fine x38 325.0 s [SB9 实测 (1 层) x 1.101 推算 (28 层)]; check_other x1 8.2 s [SB6 / SB7 实测 x 1.101 推算]; grow_stats x1 5.0 s [推算]; evaluation x1 124.7 s [SB9 实测 x 1.101 推算]; d2prime x1 72.9 s [SB6 / SB7 实测 x 1.101 推算]; gen_gsm8k x7 137.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; gen_ifeval x5 110.4 s [SB4 / SB6 / SB7 实测 per batch x 1.05 推算]; state_sha_n x1 13.3 s [SB9 实测]
+  sum of every operation: 29.2 min
+  replay of the time rules: GROW2-101 DONE; GROW2-202 DONE; clock at the end 29.2 min
+
+== SB14 SLOW ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: (switch, s*) (0, 180) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-101      23.7 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x1 35.7 s [SB6 / SB7 实测 x 1.202 推算]; step_GROW x180 177.5 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_fine x60 598.8 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other x1 8.9 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  GROW2-202      23.4 min: hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x1 35.7 s [SB6 / SB7 实测 x 1.202 推算]; step_GROW x180 177.5 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_fine x60 598.8 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; check_other x1 8.9 s [SB6 / SB7 实测 x 1.202 推算]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 47.0 min
+  replay of the time rules: GROW2-101 DONE; GROW2-202 DONE; clock at the end 47.0 min
+
+== SB14 LATEST ==
+  GROW2 step [推算 on SB9 实测]: stage 1 0.657 s (28 layers) / 0.603 s (1 layer), stage 2 0.986 s (28 layers); scoring x 1.202 (28 layers) [推算 on SB9 实测], generation x 1.15 [推算]
+  schedule [假设]: (switch, s*) (0, None) for both seeds (None: NEVER at 240); the selected configuration taken as all layers (the slowest)
+  GROW2-101      28.4 min: load x1 3.5 s [SB9 实测]; verify_n x1 13.5 s [SB9 实测]; hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x2 71.4 s [SB6 / SB7 实测 x 1.202 推算]; step_GROW x240 236.7 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_fine x80 798.4 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  GROW2-202      28.1 min: hash_file x1 1.0 s [推算 (实测 hash_file x 0.0603 by bytes, floor 1 s)]; load_tables x1 1.2 s [推算 (实测 reload x 0.0603 by bytes, floor 1 s)]; check_end x2 71.4 s [SB6 / SB7 实测 x 1.202 推算]; step_GROW x240 236.7 s [推算 (SB9 实测 + 27 层, x 1.5)]; check_fine x80 798.4 s [SB9 实测 (1 层) x 1.202 推算 (28 层)]; grow_stats x1 15.0 s [推算]; evaluation x1 136.6 s [SB9 实测 x 1.202 推算]; d2prime x1 81.7 s [SB6 / SB7 实测 x 1.202 推算]; gen_gsm8k x7 184.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; gen_ifeval x5 147.6 s [SB4 / SB6 / SB7 实测 per batch x 1.15 推算]; state_sha_n x1 13.7 s [SB9 实测]
+  sum of every operation: 56.5 min
+  replay of the time rules: GROW2-101 DONE; GROW2-202 DONE; clock at the end 56.5 min
+
+== memory [推算 on measured peaks (max_memory_reserved); rule line 0.80 x 85.1 GB = 68.1 GB] ==
+  tables, 28 layers: stage 1 1808 rows = 0.41 GB, stage 2 3511 rows = 0.81 GB (SB9: 2.15 GB per layer)
+  GROW2 step, 28 layers (stage 1)                 14.4 GB below the line  <- SB9 G1 实测 18.2 - its table and RowAdam states 3 x 2.15 + tables and states 3 x 0.41 + 27 more injected layers x 0.05 (8 x 22 tokens x 2048 x 4 bytes x a few temporaries: generous)
+  GROW2 step, 28 layers (stage 2, 12 sentences)   18.0 GB below the line  <- N 6.88 + stage 1's activations 4.91 x 1.5 + tables and states 3 x 0.81 + 27 x 0.05
+  scan / check during training, 28 layers         14.2 GB below the line  <- SB9 G1 实测 17.2 - 3 x 2.15 + 3 x 0.81 + injection temporaries <= 1.1
+  coarse / both-batch check, 28 layers            14.7 GB below the line  <- SB6 / SB7 实测 25.0 - (N + AdamW states 3 x 6.88) + N + 3 x 0.81 + 1.1
+  full DEV evaluation, 28 layers                  34.7 GB below the line  <- SB9 G1 实测 34.9 - its table 2.15 + tables 0.81 + temporaries <= 1.1
+  D2', 28 layers                                  42.8 GB below the line  <- SB4 / SB6 / SB7 实测 40.9 + tables + temporaries
+  generation, 28 layers                           23.3 GB below the line  <- SB4 / SB6 / SB7 实测 22.5 + tables
+  grow_stats, 28 layers                           27.1 GB below the line  <- SB9 G3 实测 32.9 - 4 x 2.15 + tables + one forward over 32 training sentences (<= 2.0)
+
+== disk [推算] ==
+  SB13 writes 2 table files of at most 0.41 GB (28 layers x 1808 rows x 2048 x 4 bytes; 4 layers 0.059 GB, 1 layer 0.015 GB) to <work>/tables; SB12 and SB14 write no table file
+simulated-clock smoke sb12 'hard': H1 DONE; H2 DONE; H3 DONE; H4 DONE; H5 DONE; H6 DONE; H7 CUT (evaluation not started at 3553 s (+ 171 s > 3600 s)); clock 59.2 min; designed outcome met
+simulated-clock smoke sb12 'soft': H1 DONE; H2 DONE; H3 DONE; H4 DONE; H5 DONE; H6 DONE; H7 NOT_RUN (GPU clock 3324 s >= 3300 s before H7: no new model); clock 55.4 min; designed outcome met
+simulated-clock smoke sb13 'hard': GROW2-s1-101 DONE; GROW2-s1-202 CUT (d2prime not started at 3506 s (+ 102 s > 3600 s)); clock 58.4 min; designed outcome met
+simulated-clock smoke sb13 'soft': GROW2-s1-101 DONE; GROW2-s1-202 NOT_RUN (GPU clock 3436 s >= 3300 s before GROW2-s1-202: no new model); clock 57.3 min; designed outcome met
+simulated-clock smoke sb14 'hard': GROW2-101 DONE; GROW2-202 CUT (gen_gsm8k not started at 3554 s (+ 90 s > 3600 s)); clock 59.2 min; designed outcome met
+simulated-clock smoke sb14 'soft': GROW2-101 DONE; GROW2-202 NOT_RUN (GPU clock 3381 s >= 3300 s before GROW2-202: no new model); clock 56.4 min; designed outcome met
+RESULT: DONE
+exit=0
+Sat Dec 12 16:02:23 UTC 2026
