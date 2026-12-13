@@ -22,7 +22,10 @@ SANDBOX：不是证据
 | `pyflakes_stdout.txt` | sb18 的全部 .py | 没有输出，`exit=0` |
 | `scope_stdout.txt` | `git status`；`metrix/sandbox/sb18` 以外与 bb0269e8 的差异；sb16、sb17 的未提交改动 | 只有 sb18 下的新文件，`outside=1`；两个 diff 都没有输出 |
 
-手册 `../RUN_ON_A100.md` 要写运行提交的完整哈希，所以在运行提交之后的提交中写入；写入后手册测试的输出与运行提交核对的输出另存为 `run_on_a100_test_stdout.txt` 与 `run_commit_check_stdout.txt`。
+手册 `../RUN_ON_A100.md` 要写运行提交的完整哈希，所以在运行提交之后的提交中写入。运行提交是 `852a518ba3dba365a0c7ae552bdc32ea42e51ec8`（本目录除下面两个文件外，都在它之中）。手册写入后：
+
+- `run_on_a100_test_stdout.txt`：手册测试单独运行（`-k run_on_a100`）1 passed；`test_sb18.py`、`test_sb17.py`、`test_sb16.py` 一起运行 **182 passed**，没有跳过（SB16、SB17 的手册测试也通过：它们的手册与记录未改动）。
+- `run_commit_check_stdout.txt`：在手册提交之前、HEAD = 运行提交时运行。SB16 / SB17 的替换版核对：`run_commit=618c4fd8c5ac3037f158a4475749a8fb244d9e80`、`ancestor=0`、`other_paths=1`、`code_changed=0`；SB18 的核对：`run_commit=852a518ba3dba365a0c7ae552bdc32ea42e51ec8`、`ancestor=0`、`other_paths=1`、`code_changed=0`；作为对照，SB16 / SB17 手册的原命令这时给出 `other_paths=0`（它打印 sb18 下的路径），这是替换它的原因；最后两行把 SB18 的正则用在三次运行之后会出现的路径上（结果、手册、验收输出：不打印，`=1`）与代码路径上（打印，`=0`）。手册提交只改动 `RUN_ON_A100.md` 与 `acceptance/` 下的路径，都在两种核对的排除范围之内。
 
 ## 冒烟（随机小模型，数值不是结果）
 
