@@ -1,0 +1,74 @@
+SANDBOX：不是证据
+Sun Dec 13 05:30:04 UTC 2026
+SANDBOX：不是证据
+实测 (measured):
+  check_coarse  mean 15.65, max 16.58, n 22  <- metrix/e2b/results/runs/<F-stage1|F-rep4>-<101|202>.json checks[] of kind coarse (both batches scored)
+  check_end     mean 22.2, max 29.69, n 2  <- metrix/sandbox/sb7/results/sb7_result.json units[].seconds.check_end (one scoring of both batches outside a stage)
+  d2prime       mean 64.76, max 64.86, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.d2prime (4 models)
+  evaluation    mean 108.7, max 108.8, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.evaluation (4 models)
+  gen_gsm8k     mean 15.94, max 16.78, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].gsm8k seconds / batches (7 batches of 32 per model)
+  gen_ifeval    mean 16.96, max 17.02, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].ifeval seconds / batches (5 batches of 32 per model)
+  load          mean 2.896, max 3.034, n 3  <- metrix/sandbox/sb6/results/sb6_result.json units[].seconds.load
+  state_sha     mean 36.36, max 36.69, n 3  <- metrix/sandbox/sb4/results/sb4_result.json models[].seconds.state_sha (state_sha256 of a trained model)
+  step_rep4     mean 0.3031, max 0.4933, n 129  <- metrix/e2b/results/runs/F-rep4-<101|202>.json log[].step_seconds (stage 2, 8 sentences)
+  step_stage1   mean 0.3175, max 0.5867, n 132  <- metrix/e2b/results/runs/F-stage1-<101|202>.json log[].step_seconds (8 sentences)
+  verify_n      mean 11.06, max 11.06, n 1  <- metrix/sandbox/sb6/results/sb6_result.json units[].seconds.verify_n (state_sha256 of the loaded N)
+
+######## SB16 ########
+
+== SB16 EXPECTED ==
+  steps [实测: E2B's stop steps]: seed 101 stage 1 65 + stage 2 66 = 131 steps, 1048 sentences; seed 202 stage 1 67 + stage 2 63 = 130 steps, 1040 sentences
+  DIRECT-101    8.1 min: load x1 2.9 s [实测]; verify_n x1 11.1 s [实测]; step_F8 x131 41.6 s [实测]; check_end x1 22.2 s [实测]; state_sha x1 36.4 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  DIRECT-202    7.9 min: load x1 2.9 s [实测]; step_F8 x130 41.3 s [实测]; check_end x1 22.2 s [实测]; state_sha x1 36.4 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  sum of every operation: 15.9 min
+  replay of the time rules: DIRECT-101 DONE; DIRECT-202 DONE; clock at the end 15.9 min
+
+== SB16 SLOW ==
+  steps [实测: E2B's stop steps]: seed 101 stage 1 65 + stage 2 66 = 131 steps, 1048 sentences; seed 202 stage 1 67 + stage 2 63 = 130 steps, 1040 sentences
+  DIRECT-101    9.3 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; step_F8 x131 76.9 s [实测]; check_end x1 29.7 s [实测]; state_sha x1 36.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  DIRECT-202    8.7 min: load x1 3.0 s [实测]; step_F8 x130 76.3 s [实测]; check_end x1 29.7 s [实测]; state_sha x1 36.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 18.0 min
+  replay of the time rules: DIRECT-101 DONE; DIRECT-202 DONE; clock at the end 18.0 min
+
+######## SB17 ########
+
+== SB17 EXPECTED ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (36, 90): 90 steps, 1080 sentences, 24 checks; seed 202 (36, 87): 87 steps, 1044 sentences, 23 checks
+  CONS-101     13.1 min: load x1 2.9 s [实测]; verify_n x1 11.1 s [实测]; step_F12 x90 27.3 s [实测 (F-rep4 stage 2, 8 sentences; the message's basis)]; check_coarse x24 375.7 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  CONS-202     12.7 min: load x1 2.9 s [实测]; step_F12 x87 26.4 s [实测 (F-rep4 stage 2, 8 sentences; the message's basis)]; check_coarse x23 360.1 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  sum of every operation: 25.8 min
+  replay of the time rules: CONS-101 DONE; CONS-202 DONE; clock at the end 25.8 min
+
+== SB17 SLOW ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (54, 132): 132 steps, 1584 sentences, 35 checks; seed 202 (54, 132): 132 steps, 1584 sentences, 35 checks
+  CONS-101     18.2 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; step_F12 x132 97.7 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x35 580.4 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  CONS-202     17.6 min: load x1 3.0 s [实测]; step_F12 x132 97.7 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x35 580.4 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 35.9 min
+  replay of the time rules: CONS-101 DONE; CONS-202 DONE; clock at the end 35.9 min
+
+== SB17 LATEST ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (36, None): 300 steps, 3600 sentences, 94 checks; seed 202 (36, None): 300 steps, 3600 sentences, 94 checks
+  CONS-101     36.6 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x94 1558.8 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  CONS-202     36.0 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x94 1558.8 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 72.6 min
+  replay of the time rules: CONS-101 DONE; CONS-202 CUT (check_coarse not started at 3588 s (+ 25 s > 3600 s)); clock at the end 59.8 min
+  would not finish: CONS-202. Suggestion (not applied; any ONE of): CONS step cap 300 -> 234 (a seed that has not reached 0.80 / 0.80 by then ends there); or run seed 202 as a run of its own (its own 60 minutes)
+
+== SB17 WORST ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (6, None): 300 steps, 3600 sentences, 99 checks; seed 202 (6, None): 300 steps, 3600 sentences, 99 checks
+  CONS-101     38.0 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x99 1641.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  CONS-202     37.4 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x99 1641.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 75.4 min
+  replay of the time rules: CONS-101 DONE; CONS-202 CUT (check_coarse not started at 3585 s (+ 25 s > 3600 s)); clock at the end 59.7 min
+  would not finish: CONS-202. Suggestion (not applied; any ONE of): CONS step cap 300 -> 222 (a seed that has not reached 0.80 / 0.80 by then ends there); or run seed 202 as a run of its own (its own 60 minutes)
+
+== memory [实测 peaks of SB6 / SB7, max_memory_reserved; rule line 0.80 x 85.1 GB = 68.1 GB] ==
+  check_coarse 25.0 GB; check_end 10.8 GB; check_fine 25.0 GB; check_other 24.9 GB; d2prime 32.8 GB; evaluation 32.5 GB; gen_gsm8k 15.4 GB; gen_ifeval 13.9 GB; gen_instruction 16.6 GB; gen_math 14.9 GB; hash_file 21.5 GB; load 7.1 GB; reload 7.2 GB; save 21.5 GB; step_DIET 40.2 GB; verify_n 7.0 GB
+  the F step of 8 sentences (SB16) and CONS's step of 12 sentences (SB17) [推算]: at most DIET's measured step peak 40.2 GB (the same 12 fact sentences plus 2 documents and 4 self-answer items)
+simulated-clock smoke sb16 'hard': DIRECT-101 DONE; DIRECT-202 CUT (gen_gsm8k not started at 3427 s (+ 360 s > 3600 s)); clock 57.1 min; designed outcome met
+simulated-clock smoke sb16 'soft': DIRECT-101 DONE; DIRECT-202 NOT_RUN (GPU clock 3353 s >= 3300 s before DIRECT-202: no new model); clock 55.9 min; designed outcome met
+simulated-clock smoke sb17 'hard': CONS-101 DONE; CONS-202 CUT (gen_gsm8k not started at 3417 s (+ 360 s > 3600 s)); clock 57.0 min; designed outcome met
+simulated-clock smoke sb17 'soft': CONS-101 DONE; CONS-202 NOT_RUN (GPU clock 3366 s >= 3300 s before CONS-202: no new model); clock 56.1 min; designed outcome met
+RESULT: DONE
+exit=0
+Sun Dec 13 05:30:13 UTC 2026

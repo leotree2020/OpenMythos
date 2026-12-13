@@ -1,0 +1,47 @@
+SANDBOX：不是证据
+# SB16 / SB17 acceptance on the final files, on a CPU container (Claude Code remote cloud container, host vm, no GPU),
+# run from the repository root on 2026-12-13 (bash $S/acc_run.sh; this text). Raw outputs to $A, then copied into
+# metrix/sandbox/sb16/acceptance/ (SB16 and the shared part) and metrix/sandbox/sb17/acceptance/ (SB17's) with the
+# label line first; the strace logs stay in $A (not committed). The smoke outputs are written by run_sb16.py /
+# run_sb17.py into metrix/sandbox/sb16|sb17/smoke/ and smoke_timelimit/{hard,soft}/. The work directories ($S/a16_*,
+# $S/a17_*) are made new by this run.
+#
+# The venv: metrix/e1-v1b/requirements.lock and metrix/sandbox/sb4/requirements_ifeval.lock, plus pyflakes and pytest
+# (checks only). $S/inputs: sb3_data.py fetch, the E2B fetch-config (config.json only; no weight file), sb4_data.py
+# fetch, sb6_data.py fetch (Dolly; required by the shared setup of run_sb6.common_setup, not used by SB16 / SB17).
+S=/tmp/claude-0/s/067587476483/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+rm -rf $A; mkdir -p $A
+# the environment
+{ date -u; hostname; nproc; free -g | head -2; $PY --version; $PY -m pip check; $PY -m pip freeze --all | grep -E '^(torch|transformers|tokenizers|huggingface.hub|pyarrow|pyflakes|pytest)=='; command -v strace; strace -V | head -1; git log --oneline -1; git status --short; echo "exit=$?"; date -u; } > $A/env_stdout.txt 2>&1
+# the GPU-time and memory estimate of SB16 and SB17 (metrix/CLAUDE.md section 12 items 1, 3, 6), under strace, and its trace check
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/estimate.strace.txt $PY metrix/sandbox/sb16/sb16_estimate.py; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb6/sb6_check_trace.py $A/estimate.strace.txt --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_trace_estimate_stdout.txt 2>&1
+# the three SB16 smokes at the same time (1 CPU thread each), each under strace, each in a new work directory
+rm -rf $S/a16_smoke $S/a16_hard $S/a16_soft metrix/sandbox/sb16/smoke metrix/sandbox/sb16/smoke_timelimit
+mkdir -p metrix/sandbox/sb16/smoke metrix/sandbox/sb16/smoke_timelimit/hard metrix/sandbox/sb16/smoke_timelimit/soft
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb16_smoke.strace.txt $PY metrix/sandbox/sb16/run_sb16.py --inputs $S/inputs --work $S/a16_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb16/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb16_sim_hard.strace.txt $PY metrix/sandbox/sb16/run_sb16.py --inputs $S/inputs --work $S/a16_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb16/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb16_sim_soft.strace.txt $PY metrix/sandbox/sb16/run_sb16.py --inputs $S/inputs --work $S/a16_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb16/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+# the three SB17 smokes at the same time, each under strace; each reads the SB16 plain smoke's result (metrix/sandbox/sb16/smoke/sb16_result.json)
+rm -rf $S/a17_smoke $S/a17_hard $S/a17_soft metrix/sandbox/sb17/smoke metrix/sandbox/sb17/smoke_timelimit
+mkdir -p metrix/sandbox/sb17/smoke metrix/sandbox/sb17/smoke_timelimit/hard metrix/sandbox/sb17/smoke_timelimit/soft
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb17_smoke.strace.txt $PY metrix/sandbox/sb17/run_sb17.py --inputs $S/inputs --work $S/a17_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb17/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb17_sim_hard.strace.txt $PY metrix/sandbox/sb17/run_sb17.py --inputs $S/inputs --work $S/a17_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb17/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb17_sim_soft.strace.txt $PY metrix/sandbox/sb17/run_sb17.py --inputs $S/inputs --work $S/a17_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb17/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+unset OMP_NUM_THREADS
+# the trace checks of the six smokes (sb6_check_trace.py: sb4_check_trace.py with the Dolly file added to the inputs; SB17: sb17_check_trace.py, sb6_check_trace.py with E2B rag_dev_record.json added to the allowed records)
+for r in 16 17; do CK=metrix/sandbox/sb6/sb6_check_trace.py; [ $r = 17 ] && CK=metrix/sandbox/sb17/sb17_check_trace.py; for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY $CK $A/sb${r}_$t.strace.txt --inputs $S/inputs --work $S/a${r}_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb${r}_${t}_stdout.txt 2>&1; done; done
+# the analyses recomputed from the six smoke outputs (recomputed = stored; SB17: the verdict and the first line too)
+{ for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY metrix/sandbox/sb16/sb16_analysis.py metrix/sandbox/sb16/$d/sb16_result.json; echo "exit=$?"; done; date -u; } > $A/sb16_analysis_recompute_stdout.txt 2>&1
+{ for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY metrix/sandbox/sb17/sb17_analysis.py metrix/sandbox/sb17/$d/sb17_result.json; echo "exit=$?"; done; date -u; } > $A/sb17_analysis_recompute_stdout.txt 2>&1
+# the tests (SB16_INPUTS set: the small-model training tests run too)
+{ date -u; SB16_INPUTS=$S/inputs OMP_NUM_THREADS=1 $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb16/test_sb16.py; echo "exit=$?"; date -u; } > $A/sb16_test_stdout.txt 2>&1
+{ date -u; $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb17/test_sb17.py; echo "exit=$?"; date -u; } > $A/sb17_test_stdout.txt 2>&1
+{ date -u; $PY -m pyflakes metrix/sandbox/sb16/*.py metrix/sandbox/sb17/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1
+# nothing outside sb16/ and sb17/ changed (E4)
+{ date -u; git status --short; git status --short | grep -v -E '^\?\? metrix/sandbox/sb1[67]/|^ M metrix/sandbox/sb1[67]/|^\?\? metrix/sandbox/sb1[67]/'; echo "outside=$?"; git diff --stat 5e806892 -- metrix/e2b metrix/sandbox/sb4 metrix/sandbox/sb6 metrix/sandbox/sb7; echo "exit=$?"; date -u; } > $A/scope_stdout.txt 2>&1
+echo ACCEPTANCE_DONE
