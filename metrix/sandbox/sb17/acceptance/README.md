@@ -13,7 +13,7 @@ SANDBOX：不是证据
 |---|---|---|
 | `check_trace_sb17_smoke_stdout.txt`、`check_trace_sb17_sim_hard_stdout.txt`、`check_trace_sb17_sim_soft_stdout.txt` | `sb17_check_trace.py`（即 `sb6_check_trace.py`，只多放行 E2B 的 `rag_dev_record.json`）：三个 SB17 冒烟打开过的文件 | 三个都 `RESULT: PASS`；TEST 守卫拒绝的路径：none |
 | `sb17_analysis_recompute_stdout.txt` | `sb17_analysis.py` 作为脚本，从三个冒烟结果重算分析与判定，并核对第一行 | 三个都 `RESULT: PASS` |
-| `sb17_test_stdout.txt` | `pytest -v test_sb17.py` | **50 passed, 1 skipped**（被跳过的是手册测试；手册写入后的输出见 `run_on_a100_test_stdout.txt`） |
+| `sb17_test_stdout.txt` | `pytest -v test_sb17.py` | **50 passed, 1 skipped**（被跳过的是手册测试；手册写入后的输出见 `../../sb16/acceptance/run_on_a100_test_stdout.txt`） |
 
 ## 提交 5ffe371 之后的测试修正（本目录的三个 `*_after_fix_stdout.txt`）
 

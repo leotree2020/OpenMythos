@@ -31,7 +31,10 @@ SANDBOX：不是证据
 | `pyflakes_stdout.txt` | sb16 与 sb17 的全部 .py | 没有输出，`exit=0` |
 | `scope_stdout.txt` | `git status`，以及 e2b、sb4、sb6、sb7 与 5e806892 的差异 | 只有 sb16、sb17 下的新文件，`outside=1`；四个目录没有差异 |
 
-两个被跳过的测试都是 `test_run_on_a100_commands`：手册在第 3 个提交中写入（手册中要写运行所用提交的完整哈希，也就是第 2 个提交的哈希）。手册写入后两个测试的输出见 `run_on_a100_test_stdout.txt` 与 `../../sb17/acceptance/run_on_a100_test_stdout.txt`。
+两个被跳过的测试都是 `test_run_on_a100_commands`：手册要写运行所用提交的完整哈希，所以在运行提交之后的提交中写入。运行提交是 `618c4fd8c5ac3037f158a4475749a8fb244d9e80`（`../../sb17/acceptance/README.md` 末节的测试修正；运行代码与 5ffe371 相同）。手册写入后：
+
+- `run_on_a100_test_stdout.txt`：两个手册测试单独运行（`-k run_on_a100`）各 1 passed；两个测试文件整体运行 **97 passed**，没有跳过。
+- `run_commit_check_stdout.txt`：手册第 6 节的运行提交核对，在手册提交之前、HEAD = 运行提交时运行，四项为 `run_commit=618c4fd8…`、`ancestor=0`、`other_paths=1`、`code_changed=0`。手册提交只改动 `RUN_ON_A100.md` 与 `acceptance/` 下的路径，都在排除范围之内。
 
 ## 冒烟（随机小模型，数值不是结果）
 
