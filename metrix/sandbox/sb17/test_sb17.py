@@ -604,5 +604,6 @@ def test_run_on_a100_commands():
     p = HERE / "RUN_ON_A100.md"
     if not p.exists():
         pytest.skip("RUN_ON_A100.md not written yet")
+    AN.allow_rag_record()                       # the record table lists rag_dev_record.json (read as run_sb17 reads it)
     text = T16.check_manual(p, ("run_sb17.py --inputs", "sb17_analysis.py", "sb16_result.json"))
-    assert "--smoke" not in text.split("## ")[-1] or True
+    assert "--smoke" not in "".join(T16.re.findall(r"```bash\n(.*?)```", text, flags=T16.re.S))
