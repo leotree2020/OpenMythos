@@ -1,0 +1,96 @@
+SANDBOX：不是证据
+
+# SKEL-1 的时间与显存估算（B3；metrix/CLAUDE.md 第 12 节）
+
+运行环境：只读仓库里已有的 A100 记录做算术，不加载模型。每个数标明 实测 / 推算 / 假设。
+
+## 实测值（A100 80GB PCIe）
+
+| 操作 | 均值（秒） | 最大（秒） | 次数 | 出处 |
+|---|---|---|---|---|
+| step_stage1 | 0.317 | 0.587 | 132 | metrix/e2b/results/runs/F-stage1-<101|202>.json log[].step_seconds (8 sentences) |
+| step_rep4 | 0.303 | 0.493 | 129 | metrix/e2b/results/runs/F-rep4-<101|202>.json log[].step_seconds (stage 2, 8 sentences) |
+| check_coarse | 15.655 | 16.583 | 22 | metrix/e2b/results/runs/<F-stage1|F-rep4>-<101|202>.json checks[] of kind coarse (both batches scored) |
+| check_fine | 7.850 | 8.694 | 129 | metrix/e2b/results/runs/<F-stage1|F-rep4>-<101|202>.json checks[] of kind fine |
+| check_other | 7.792 | 7.821 | 4 | metrix/e2b/results/runs/<F-stage1|F-rep4>-<101|202>.json checks[] of kind other |
+| check_end | 22.201 | 29.690 | 2 | metrix/sandbox/sb7/results/sb7_result.json units[].seconds.check_end (one scoring of both batches outside a stage) |
+| evaluation | 108.686 | 108.823 | 4 | metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.evaluation (4 models) |
+| evaluation_qa | 53.315 | 53.315 | 1 | metrix/e2b/results/rag_dev_record.json step_info.seconds (RAG DEV-QA evaluation: the longer of the two QA inputs) |
+| d2prime | 64.758 | 64.860 | 4 | metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.d2prime (4 models) |
+| gen_gsm8k | 15.937 | 16.783 | 4 | metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].gsm8k seconds / batches (7 batches of 32 per model) |
+| gen_ifeval | 16.958 | 17.022 | 4 | metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].ifeval seconds / batches (5 batches of 32 per model) |
+| load | 2.896 | 3.034 | 3 | metrix/sandbox/sb6/results/sb6_result.json units[].seconds.load |
+| verify_n | 11.062 | 11.062 | 1 | metrix/sandbox/sb6/results/sb6_result.json units[].seconds.verify_n (state_sha256 of the loaded N) |
+| state_sha | 36.364 | 36.694 | 3 | metrix/sandbox/sb4/results/sb4_result.json models[].seconds.state_sha (state_sha256 of a trained model) |
+
+E2B 的 F（全参数）实测进度：种子 101 阶段 1 第 30 步转逐步检查、第 65 步停，阶段 2 第 36 步转、第 66 步停；种子 202 阶段 1 第 30 步转逐步检查、第 67 步停，阶段 2 第 36 步转、第 63 步停。
+
+## 各情形（模块的进度是假设；没有这个配方的 LoRA 运行记录）
+
+### EXPECTED
+
+进度（假设）：种子 101：阶段 1 第 30 步转逐步检查、第 65 步停（REACHED），阶段 2 第 36 步转逐步检查、第 66 步停（REACHED）；种子 202：阶段 1 第 30 步转逐步检查、第 67 步停（REACHED），阶段 2 第 36 步转逐步检查、第 63 步停（REACHED）
+
+| 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|
+| MODULE-101 | 234 | 1225 | 42 | 698 | 116 | 370 | DONE | 1225 |
+| MODULE-202 | 231 | 1206 | 41 | 690 | 105 | 370 | DONE | 2431 |
+| MODES | 3 | 110 | 0 | 0 | 3 | 107 | DONE | 2541 |
+
+不受时间规则限制时的总和：2541 秒（42.3 分钟）。
+
+### SLOW
+
+进度（假设）：种子 101：阶段 1 第 48 步转逐步检查、第 98 步停（REACHED），阶段 2 第 54 步转逐步检查、第 99 步停（REACHED）；种子 202：阶段 1 第 48 步转逐步检查、第 101 步停（REACHED），阶段 2 第 54 步转逐步检查、第 95 步停（REACHED）
+
+| 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|
+| MODULE-101 | 336 | 2161 | 116 | 1404 | 171 | 470 | DONE | 2161 |
+| MODULE-202 | 333 | 2113 | 115 | 1393 | 134 | 470 | CUT（check_fine not started at 3588 s (+ 16 s > 3600 s)） | 3588 |
+| MODES | 3 | 110 | 0 | 0 | 3 | 107 | NOT_RUN（time limit during MODULE-202） | 3588 |
+
+不受时间规则限制时的总和：4383 秒（73.1 分钟）。
+
+### LATEST
+
+进度（假设）：种子 101：阶段 1 第 30 步转逐步检查、第 160 步到上限（NEVER），阶段 2 不训练（阶段 1 为 NEVER）；种子 202：阶段 1 第 30 步转逐步检查、第 160 步到上限（NEVER），阶段 2 不训练（阶段 1 为 NEVER）
+
+| 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|
+| MODULE-101 | 321 | 2288 | 94 | 1553 | 171 | 470 | DONE | 2288 |
+| MODULE-202 | 320 | 2252 | 94 | 1553 | 134 | 470 | CUT（check_fine not started at 3586 s (+ 16 s > 3600 s)） | 3586 |
+| MODES | 3 | 110 | 0 | 0 | 3 | 107 | NOT_RUN（time limit during MODULE-202） | 3586 |
+
+不受时间规则限制时的总和：4650 秒（77.5 分钟）。
+
+### WORST
+
+进度（假设）：种子 101：阶段 1 第 6 步转逐步检查、第 160 步停（REACHED），阶段 2 第 0 步转逐步检查、第 200 步停（REACHED）；种子 202：阶段 1 第 6 步转逐步检查、第 160 步停（REACHED），阶段 2 第 0 步转逐步检查、第 200 步停（REACHED）
+
+| 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|
+| MODULE-101 | 742 | 4740 | 211 | 3887 | 171 | 470 | CUT（check_fine not started at 3584 s (+ 16 s > 3600 s)） | 3584 |
+| MODULE-202 | 741 | 4703 | 211 | 3887 | 134 | 470 | NOT_RUN（time limit during MODULE-101） | 3584 |
+| MODES | 3 | 110 | 0 | 0 | 3 | 107 | NOT_RUN（time limit during MODULE-101） | 3584 |
+
+不受时间规则限制时的总和：9552 秒（159.2 分钟）。
+
+## 两个种子能否在 60 分钟内跑完
+
+- EXPECTED：两个种子跑完（MODULE-101 DONE，MODULE-202 DONE，MODES DONE）；钟停在 2541 秒（42.3 分钟）。
+- SLOW：两个种子**跑不完**（MODULE-101 DONE，MODULE-202 CUT，MODES NOT_RUN）；钟停在 3588 秒（59.8 分钟）。
+- LATEST：两个种子**跑不完**（MODULE-101 DONE，MODULE-202 CUT，MODES NOT_RUN）；钟停在 3586 秒（59.8 分钟）。
+- WORST：两个种子**跑不完**（MODULE-101 CUT，MODULE-202 NOT_RUN，MODES NOT_RUN）；钟停在 3584 秒（59.7 分钟）。
+
+一个种子一次运行（`run_skel.py --only 101`、`--only 202`，各自 60 分钟的钟；结果用 `skel_analysis.py --merge` 合并）：
+
+- EXPECTED：种子 101 的运行：MODULE-101 DONE（钟 1225 秒）；种子 202 的运行：MODULE-202 DONE（钟 1217 秒），MODES DONE（钟 1327 秒）。
+- SLOW：种子 101 的运行：MODULE-101 DONE（钟 2161 秒）；种子 202 的运行：MODULE-202 DONE（钟 2149 秒），MODES DONE（钟 2259 秒）。
+- LATEST：种子 101 的运行：MODULE-101 DONE（钟 2288 秒）；种子 202 的运行：MODULE-202 DONE（钟 2288 秒），MODES DONE（钟 2398 秒）。
+- WORST：种子 101 的运行：MODULE-101 CUT（钟 3584 秒）；种子 202 的运行：MODULE-202 CUT（钟 3584 秒），MODES NOT_RUN（钟 3584 秒）。
+
+依据：步时间、检查、评测、生成均为 A100 实测；模块的步数与转换步为假设；钩子的开销 x 1.25 为假设；「模块的步不超过 F 的步」为推算。
+
+## 显存
+
+设备 85.1 GB，规则线 0.80 x = 68.1 GB。SB6 / SB7 实测的保留峰值（GB）：check_coarse 25.0，check_end 10.8，check_fine 25.0，check_other 24.9，d2prime 32.8，evaluation 32.5，gen_gsm8k 15.4，gen_ifeval 13.9，gen_instruction 16.6，gen_math 14.9，hash_file 21.5，load 7.1，read_materials 0.0，reload 7.2，save 21.5，step_DIET 40.2，verify_n 7.0。模块新增：69.7 M 个 float32 参数及其梯度与 AdamW 两个动量，约 4 x 279 MB = 1.1 GB（推算）；N 的 17.2 亿参数不建梯度、不进优化器，所以训练步的峰值低于 F 的实测值（推算）。判定用的量是 max_memory_reserved，它要防的是显存不足；两者是同一个量。
