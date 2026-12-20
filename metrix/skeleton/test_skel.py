@@ -20,6 +20,9 @@ C1:
   REACHED / COARSE_JUMP / NEVER; the unit's flow (stage 1 NEVER: no stage 2; stage 2 with a_0 >= 4/5: 0 steps; an
   A1 check that fails: A1_MISMATCH, nothing measured; a time limit keeps the trained steps);
 - the verdict rules of B2 on artificial values, every branch, the values exactly on the lines, a missing item;
+- SKEL-1b (OWNER_MESSAGE_1B.md item 6; the last section): --config and the 3 x F learning rate, the default
+  configuration against SKEL-1's committed smoke step for step, the results/1b/ paths, the three-row table, the
+  estimate, RUN_ON_A100_1B.md;
 - the merge of several runs' results and its refusals; the estimate; the smoke outputs when present; the analysis
   recomputed by the script; the RUN_ON_A100.md commands when present;
 - no TEST file is opened: the guard is on, refuses a TEST path, and has refused nothing.
@@ -47,8 +50,10 @@ import run_sb6 as R6                            # noqa: E402
 import sb3_train as TR                          # noqa: E402
 import sb4_limits as LM                         # noqa: E402
 import sb6_data as SDD                          # noqa: E402
+import skel_1b_table as TB                      # noqa: E402
 import skel_analysis as AN                      # noqa: E402
 import skel_estimate as EST                     # noqa: E402
+import skel_estimate_1b as E1B                  # noqa: E402
 import skel_modes as MO                         # noqa: E402
 import skel_module as SM                        # noqa: E402
 import skel_train as ST                         # noqa: E402
@@ -802,8 +807,8 @@ def test_every_output_and_source_starts_with_the_label():
     assert len(files) >= 8
     for p in files:
         head = p.read_text(encoding="utf-8")[:300].split("\n")
-        # the first line; a JSON file's first key; the Owner message keeps its title line first (as SB16's)
-        assert SD.SANDBOX_LABEL in "\n".join(head[:3 if p.name == "OWNER_MESSAGE.md" else 2]), p
+        # the first line; a JSON file's first key; an Owner message keeps its title line first (as SB16's)
+        assert SD.SANDBOX_LABEL in "\n".join(head[:3 if p.name.startswith("OWNER_") else 2]), p
 
 
 def test_analysis_script_recomputes_the_smoke_outputs():
@@ -928,3 +933,357 @@ def test_run_on_a100_commands():
     for path in ("metrix/e1-v1b/scripts/owner_setup_a100.sh",):
         sha = hashlib.sha256((SD.REPO_ROOT / path).read_bytes()).hexdigest()
         assert sha in text, path
+
+
+# ================================================================================================ SKEL-1b
+# metrix/skeleton/OWNER_MESSAGE_1B.md item 6: --config reads 3 x F; the default configuration runs SKEL-1 step for
+# step (smoke data); results/1b/ never meets SKEL-1's results; the manual RUN_ON_A100_1B.md.
+
+CONFIG_1B = HERE / "module_config_1b.json"
+SMOKE_1B = HERE / "smoke" / "1b"
+SKEL1_RUN_COMMIT = "cbbf67ec6bcf1b8c5a86d22c785bf23839fc4632"       # the commit SKEL-1 ran (RUN_ON_A100.md)
+
+
+def _git(*args):
+    return subprocess.run(["git", "-C", str(SD.REPO_ROOT)] + list(args), capture_output=True, text=True)
+
+
+def test_1b_config_gives_three_times_f(contract, cfg, tmp_path):
+    path, task = RUN.config_of(str(CONFIG_1B))
+    cfg1b, sha = SM.load_config(path)
+    assert path == CONFIG_1B and sha == hashlib.sha256(CONFIG_1B.read_bytes()).hexdigest()
+    assert (task["task"], task["sub"], task["lr_multiple"]) == ("SKEL-1b", "1b", 3)
+    assert task["owner"] == "metrix/skeleton/OWNER_MESSAGE_1B.md" and (SD.REPO_ROOT / task["owner"]).is_file()
+    assert cfg1b.lr_multiple == 3 and ST.module_lr(contract, cfg1b) == 3 * contract.lr["F"]
+    assert abs(ST.module_lr(contract, cfg1b) - 9e-5) < 1e-15
+    assert RUN.check_plan(contract, cfg1b, task["lr_multiple"])
+    # the two files differ in the multiple and its note only; everything else of the module is SKEL-1's
+    a, b = (json.loads(f.read_text(encoding="utf-8")) for f in (SM.CONFIG_FILE, CONFIG_1B))
+    assert {k for k in set(a) | set(b) if a.get(k) != b.get(k)} == {"learning_rate_multiple_of_F",
+                                                                    "learning_rate_note"}
+    assert (a["learning_rate_multiple_of_F"], b["learning_rate_multiple_of_F"]) == (10, 3)
+    for word in ("OWNER_MESSAGE_1B.md", "0.235", "1.25", "1.4 to 2.1", "no run has tested it"):
+        assert word in b["learning_rate_note"], word
+    assert dataclasses.replace(cfg1b, lr_multiple=10) == cfg
+    for n in (1, 2):
+        s1, s1b = ST.stage_spec(contract, n, 202, cfg), ST.stage_spec(contract, n, 202, cfg1b)
+        assert s1b.learning_rate == 3 * T.stage_spec(contract, ST.STAGES[n], 202).learning_rate
+        assert dataclasses.replace(s1b, learning_rate=s1.learning_rate) == s1
+    assert RUN.plan_record(contract, cfg1b, task["lr_word"])["stages"] == RUN.plan_record(contract, cfg)["stages"]
+    # each task's multiple is fixed: 3 is refused as SKEL-1's, 10 as SKEL-1b's
+    with pytest.raises(ImplementationFail):
+        ST.check_plan(contract, cfg1b)
+    with pytest.raises(ImplementationFail):
+        RUN.check_plan(contract, cfg, task["lr_multiple"])
+
+
+def test_config_argument_default_and_refusals(tmp_path):
+    path, task = RUN.config_of(None)
+    assert path == SM.CONFIG_FILE == HERE / "module_config.json"
+    assert (task["task"], task["sub"], task["owner"], task["lr_multiple"], task["summary_note"], task["purpose"]) == (
+        "SKEL-1", None, RUN.OWNER_REL, 10, None, "")
+    assert RUN.config_of(str(SM.CONFIG_FILE)) == (path, task)
+    copy = tmp_path / "module_config_1b.json"                        # the right name in another directory
+    copy.write_bytes(CONFIG_1B.read_bytes())
+    for bad in (str(copy), str(HERE / "module_config_2.json"), str(HERE / "README.md"), str(HERE)):
+        with pytest.raises(SystemExit) as e:
+            RUN.config_of(bad)
+        assert "REFUSED" in str(e.value)
+    assert set(RUN.CONFIGS) == {"module_config.json", "module_config_1b.json"}
+    assert all((HERE / name).is_file() for name in RUN.CONFIGS)
+
+
+def test_1b_outputs_never_meet_skel1s():
+    res, smoke = RUN.RESULTS_DIR, RUN.SMOKE_DIR
+    # SKEL-1's places are unchanged
+    assert RUN.out_dirs(None, None) == (res, smoke)
+    assert RUN.out_dirs(None, 202) == (res / "only202", smoke / "only202")
+    skel1 = {res, res / "only101", res / "only202", res / AN.MERGED_DIR}
+    ours = {RUN.out_dirs("1b", only)[0] for only in (None, 101, 202)}
+    assert ours == {res / "1b", res / "1b" / "only101", res / "1b" / "only202"}
+    merged = res / "1b" / AN.MERGED_DIR
+    assert not (ours | {merged}) & skel1
+    for d in ours | {merged}:
+        assert res / "1b" in (d,) + tuple(d.parents)
+        for name in (AN.RESULT_JSON, AN.SUMMARY_MD):
+            assert all(d / name != old / name for old in skel1)
+    # no file committed under results/ is in results/1b/ before the run, and none is changed by this task
+    tracked = _git("ls-files", "--", "metrix/skeleton/results").stdout.split()
+    assert len(tracked) >= 14 and not [t for t in tracked if t.startswith("metrix/skeleton/results/1b/")]
+    changed = _git("diff", "--name-only", SKEL1_RUN_COMMIT, "--", "metrix/skeleton/acceptance").stdout.split()
+    assert all(c.startswith("metrix/skeleton/acceptance/1b/") or c == "metrix/skeleton/acceptance/"
+               "manual_test_stdout.txt" for c in changed), changed            # that one: SKEL-1's own later commit
+    status = _git("status", "--porcelain", "--", "metrix/skeleton/results", "metrix/skeleton/acceptance").stdout
+    assert all(line.startswith("??") or line.startswith("A ") for line in status.splitlines()), status
+
+
+def test_1b_merge_goes_to_its_own_merged_directory(tmp_path):
+    """skel_analysis.py --merge (unchanged) writes <...>/1b/merged/ for <...>/1b/only101 + <...>/1b/only202."""
+    parts = [SMOKE_1B / ("only%d" % s) / AN.RESULT_JSON for s in RUN.SEEDS]
+    if not all(p.exists() for p in parts):
+        pytest.skip("the SKEL-1b smoke outputs are not there")
+    root = tmp_path / "results"
+    for s, p in zip(RUN.SEEDS, parts):
+        d = root / "1b" / ("only%d" % s)
+        d.mkdir(parents=True)
+        (d / AN.RESULT_JSON).write_bytes(p.read_bytes())
+    assert AN.main_merge([str(root / "1b" / ("only%d" % s) / AN.RESULT_JSON) for s in RUN.SEEDS]) == 0
+    out = root / "1b" / AN.MERGED_DIR
+    assert (out / AN.RESULT_JSON).exists() and (out / AN.SUMMARY_MD).exists()
+    assert not (root / AN.MERGED_DIR).exists()
+    m = json.loads((out / AN.RESULT_JSON).read_text(encoding="utf-8"))
+    assert [u["status"] for u in m["units"]] == ["DONE"] * 3 and m["module_config"]["file"].endswith(CONFIG_1B.name)
+    assert AN.main_merge([str(root / "1b" / ("only%d" % s) / AN.RESULT_JSON) for s in RUN.SEEDS]) == 1   # never twice
+    # a SKEL-1 part and a SKEL-1b part are not one measurement
+    skel1 = HERE / "smoke" / "only101" / AN.RESULT_JSON
+    with pytest.raises(AN.MergeRefused):
+        AN.merge([(str(p), "0" * 64, json.loads(p.read_text(encoding="utf-8"))) for p in (skel1, parts[1])])
+
+
+def _stage_steps(unit):
+    return [[(e["step"], e["lr"], e["rows"], e["fact_tokens"], e["ce"], e["loss"], e["grad_norm"])
+             for e in st["log"]] for st in unit["stages"]]
+
+
+def test_default_configuration_runs_skel1_step_for_step(tmp_path):
+    """run_skel.py without --config on the smoke data against the smoke output SKEL-1's own code committed
+    (smoke/only101/, written at the commit SKEL-1 ran): every step's rows, learning rate, loss and gradient norm,
+    every check, the trained module's tensors (state_sha256) and the probe logits are the same, bit for bit."""
+    old_path = HERE / "smoke" / "only101" / AN.RESULT_JSON
+    if not INPUTS:
+        pytest.skip("SKEL_INPUTS not set")
+    assert _git("diff", "--quiet", SKEL1_RUN_COMMIT, "--", "metrix/skeleton/smoke/only101").returncode == 0
+    code = ("import sys; sys.path.insert(0, %r); from pathlib import Path; import run_skel as R; "
+            "R.SMOKE_DIR = Path(%r); sys.exit(R.main(['--inputs', %r, '--work', %r, '--smoke', '--only', '101']))" % (
+                str(HERE), str(tmp_path / "smoke"), INPUTS, str(tmp_path / "work")))
+    got = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    assert got.returncode == 0, got.stdout[-2000:] + got.stderr[-2000:]
+    new = json.loads((tmp_path / "smoke" / "only101" / AN.RESULT_JSON).read_text(encoding="utf-8"))
+    old = json.loads(old_path.read_text(encoding="utf-8"))
+    for k in ("module_config", "plan", "notes", "purpose", "only", "n", "rulers", "train_data", "smoke_design"):
+        assert new[k] == old[k], k
+    assert new["module_config"]["file"] == "metrix/skeleton/module_config.json"
+    assert new["module_config"]["learning_rate_multiple_of_F"] == 10
+    (un,), (uo,) = new["units"], old["units"]
+    assert _stage_steps(un) == _stage_steps(uo) and sum(len(x) for x in _stage_steps(un)) == 15 + 8
+    for a, b in zip(un["stages"], uo["stages"]):
+        for k in ("outcome", "switch_step", "stop_step", "s_star", "learning_rate", "weight_decay", "end_check",
+                  "start", "sentences"):
+            assert a[k] == b[k], (a["name"], k)
+        assert [{k: c.get(k) for k in ("check_kind", "step", "acq1", "acq2")} for c in a["checks"]] == \
+               [{k: c.get(k) for k in ("check_kind", "step", "acq1", "acq2")} for c in b["checks"]]
+    assert un["module_file"]["module_state_sha256"] == uo["module_file"]["module_state_sha256"]
+    for k in ("probe_sha256_n", "probe_sha256_module", "zero_module_logits_equal", "detached_logits_equal",
+              "reloaded_logits_equal"):
+        assert un["a1"][k] == uo["a1"][k], k
+    assert un["evaluation"]["summary"] == uo["evaluation"]["summary"]
+    assert AN.AN6._plain(new["analysis"]["verdict"]) == AN.AN6._plain(old["analysis"]["verdict"])
+    assert "configuration metrix/skeleton" not in got.stdout          # the log line of the default is SKEL-1's
+
+
+def _smoke_1b(sub):
+    p = SMOKE_1B / sub / AN.RESULT_JSON
+    if not p.exists():
+        pytest.skip("the SKEL-1b smoke outputs are not there")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def test_smoke_1b_output_when_present(contract):
+    sha = hashlib.sha256(CONFIG_1B.read_bytes()).hexdigest()
+    for sub, only, names in (("only101", 101, ["MODULE-101"]), ("only202", 202, ["MODULE-202", "MODES"]),
+                             (AN.MERGED_DIR, None, list(RUN.UNITS))):
+        res = _smoke_1b(sub)
+        cfg = res["module_config"]
+        assert (cfg["file"], cfg["file_sha256"]) == ("metrix/skeleton/module_config_1b.json", sha), sub
+        assert cfg["learning_rate_multiple_of_F"] == 3 and cfg["learning_rate"] == 3 * contract.lr["F"]
+        assert cfg["learning_rate_note"].startswith("UNVERIFIED TRIAL VALUE") and cfg["rank"] == 64
+        assert res["purpose"].startswith("SKEL-1b (OWNER_MESSAGE_1B.md)") and res["only"] == only
+        assert "UNVERIFIED TRIAL VALUE" in res["plan"]["configuration"] and res["smoke"] and res["exit_code"] == 0
+        assert "the module's learning rate (3 x F's) is an unverified trial value" in res["notes"]
+        assert [u["name"] for u in res["units"]] == names and all(u["status"] == "DONE" for u in res["units"])
+        assert res["test_guard_refused"] == []
+        for u in res["units"]:
+            if u["name"] in RUN.SMOKE_EXPECT:
+                assert tuple((s["outcome"], s["switch_step"], s["stop_step"]) for s in u["stages"]) == \
+                    RUN.SMOKE_EXPECT[u["name"]]
+                assert all(s["learning_rate"] == cfg["learning_rate"] for s in u["stages"])
+                assert all(e["lr"] <= cfg["learning_rate"] * (1 + 1e-12) for s in u["stages"] for e in s["log"])
+                assert u["a1"]["zero_module_logits_equal"] and u["a1"]["detached_logits_equal"] and \
+                    u["a1"]["reloaded_logits_equal"]
+        md = (SMOKE_1B / sub / AN.SUMMARY_MD).read_text(encoding="utf-8")
+        assert md.startswith("%s · 判定：%s\n" % (SD.SANDBOX_LABEL, res["analysis"]["verdict"]["word"]))
+        assert "学习率 %s = 3 × F" % cfg["learning_rate"] in md
+        if only:
+            assert "SKEL-1b（依据 metrix/skeleton/OWNER_MESSAGE_1B.md）" in md.split("\n")[2]
+    # the same steps as SKEL-1's smoke with 3/10 of its learning rate (the designed checks give the same stops)
+    for sub in ("only101", "only202"):
+        new = _smoke_1b(sub)["units"][0]
+        old = json.loads((HERE / "smoke" / sub / AN.RESULT_JSON).read_text(encoding="utf-8"))["units"][0]
+        for a, b in zip(new["stages"], old["stages"]):
+            assert [e["rows"] for e in a["log"]] == [e["rows"] for e in b["log"]]
+            assert all(abs(x["lr"] - 0.3 * y["lr"]) < 1e-15 for x, y in zip(a["log"], b["log"]))
+        s1, o1 = new["stages"][0]["log"], old["stages"][0]["log"]
+        assert s1[0]["loss"] == o1[0]["loss"]            # stage 1's first step starts from the same zero module
+        assert [e["loss"] for e in s1[1:]] != [e["loss"] for e in o1[1:]]      # then the learning rate shows
+        assert new["module_file"]["module_state_sha256"] != old["module_file"]["module_state_sha256"]
+    merged = _smoke_1b(AN.MERGED_DIR)
+    assert [m["path"] for m in merged["merged_from"]] == [
+        "metrix/skeleton/smoke/1b/only%d/skel_result.json" % s for s in RUN.SEEDS]
+    got = subprocess.run([sys.executable, str(HERE / "skel_analysis.py"), str(SMOKE_1B / AN.MERGED_DIR /
+                                                                               AN.RESULT_JSON)],
+                         capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    assert got.returncode == 0 and got.stdout.strip().endswith("RESULT: PASS"), got.stdout + got.stderr
+
+
+def _table_inputs():
+    p1, p1b, summary = TB.paths(smoke=True)
+    if not (p1.exists() and p1b.exists()):
+        pytest.skip("the merged smoke outputs are not there")
+    (skel1, sha1), (skel1b, _) = TB.read(p1), TB.read(p1b)
+    return skel1, skel1b, AN.read_sb16_recorded(skel1b), sha1, summary
+
+
+def test_1b_table_three_rows_side_by_side():
+    assert TB.paths() == (HERE / "results" / "merged" / AN.RESULT_JSON,
+                          HERE / "results" / "1b" / "merged" / AN.RESULT_JSON,
+                          HERE / "results" / "1b" / "merged" / AN.SUMMARY_MD)
+    skel1, skel1b, rec16, sha1, summary = _table_inputs()
+    L = TB.section(skel1, skel1b, rec16, "x.json", sha1)
+    assert L[0] == TB.HEADING and "lr 10×" in L[0] and "lr 3×" in L[0]
+    table = [x for x in L if x.startswith("|")]
+    assert len(table) == 2 + 3
+    for word in ("Acq1", "Acq2", "D1-diff", "D2' 下降", "GSM8K 下降", "IFEval loose 下降", "步数"):
+        assert word in table[0], word
+    assert [r.split("|")[1].strip()[:7] for r in table[2:]] == ["DIRECT（", "SKEL-1 ", "SKEL-1b"]
+    rows = TB.rows(skel1, skel1b, rec16)
+    a1, a1b = AN.analyze(skel1, rec16), AN.analyze(skel1b, rec16)
+    assert [r[1] for r in rows] == [a1b["means"]["DIRECT"], a1["means"]["MODULE"], a1b["means"]["MODULE"]]
+    assert [r[3] for r in rows] == [None, a1["verdict"]["word"], a1b["verdict"]["word"]]
+    assert rows[1][2] == "101：23（15 + 8）；202：15（12 + 3）" == rows[2][2]         # the designed smoke stops
+    # the summary of the merged smoke has the section once, after what --merge wrote; its first line is untouched
+    text = summary.read_text(encoding="utf-8")
+    assert text.count(TB.HEADING) == 1 and text.endswith("\n".join(L).replace("x.json", str(
+        TB.paths(smoke=True)[0].relative_to(SD.REPO_ROOT))) + "\n")
+    assert text.startswith("%s · 判定：%s\n" % (SD.SANDBOX_LABEL, a1b["verdict"]["word"]))
+    assert TB.main(["--smoke"]) == 1 and summary.read_text(encoding="utf-8") == text       # refused: never twice
+    assert TB.main(["--smoke", "--print"]) == 1 and TB.main(["--other"]) == 1
+    # refusals: not one comparison
+    for change in (lambda a, b: a["module_config"].update(learning_rate_multiple_of_F=3),
+                   lambda a, b: b["module_config"].update(learning_rate_multiple_of_F=10),
+                   lambda a, b: b["module_config"].update(file="metrix/skeleton/module_config.json"),
+                   lambda a, b: b["module_config"].update(rank=32),
+                   lambda a, b: b["sb16"].update(sha256="0" * 64),
+                   lambda a, b: b["n"].update(state_sha256="0" * 64),
+                   lambda a, b: b.update(smoke=None),
+                   lambda a, b: b["plan"]["stages"]["1"].update(s_max=100),
+                   lambda a, b: b.update(label="x")):
+        x, y = copy.deepcopy(skel1), copy.deepcopy(skel1b)
+        change(x, y)
+        with pytest.raises(TB.TableRefused):
+            TB.section(x, y, rec16, "x.json", sha1)
+
+
+def test_1b_table_on_skel1s_a100_numbers():
+    """The table's SKEL-1 row and DIRECT row from the committed A100 result (results/merged/, read only); the
+    SKEL-1b row here is a stand-in (the same result relabelled 3 x): only its place in the table is tested."""
+    p1 = TB.paths()[0]
+    skel1, sha1 = TB.read(p1)
+    stand_in = copy.deepcopy(skel1)
+    stand_in["module_config"].update(learning_rate_multiple_of_F=3, file=TB.CONFIG_1B)
+    rec16 = AN.read_sb16_recorded(skel1)
+    table = [x for x in TB.section(skel1, stand_in, rec16, str(p1.relative_to(SD.REPO_ROOT)), sha1)
+             if x.startswith("|")]
+    assert table[2] == ("| DIRECT（全参数；SB16） | 0.9125 | 0.8083 | +0.7882 | +0.0757 | +0.0525 | +0.1100 | "
+                        "101：131（65 + 66）；202：130（67 + 63） | —（对照） |")
+    assert table[3] == ("| SKEL-1 的模块（lr 10×） | 0.8667 | 0.8021 | +1.2535 | +0.1050 | +0.2350 | +0.1800 | "
+                        "101：178（87 + 91）；202：270（96 + 174） | MODULE_GAP |")
+    assert table[4].startswith("| SKEL-1b 的模块（lr 3×） | 0.8667 |")
+
+
+def test_estimate_1b_from_skel1s_measurements():
+    m, src, sched = E1B.measured()
+    assert sched == {101: {1: (30, 87), 2: (36, 91)}, 202: {1: (36, 96), 2: (42, 174)}}
+    assert m["check_fine"]["n"] == 449 and 8.5 < m["check_fine"]["mean"] < 9.5 < m["check_fine"]["max"]
+    assert m["step_M8"]["n"] == 87 + 91 + 96 + 128 + 96 + 174 and m["check_end"]["n"] == 0
+    assert set(EST.FIRST_ESTIMATE) >= set(m) and all(v["mean"] <= v["max"] for v in m.values())
+    slow = E1B.schedules("SLOW", sched)
+    assert slow == E1B.schedules("SLOW_MAX", sched) == {
+        s: {1: (36, 125, True), 2: (42, 200, False)} for s in (101, 202)}       # 96 x 1.3 = 124.8; 174 x 1.3 > 200
+    assert E1B.schedules("SAME", sched)[202] == {1: (36, 96, True), 2: (42, 174, True)}
+    ans = E1B.answers(m, sched)
+    assert all(clock <= LM.HARD_SECONDS for per in ans.values() for _, clock, _ in per.values())
+    done = E1B.all_done(ans)
+    assert done == {"SAME": {101: True, 202: True}, "SLOW": {101: True, 202: True},
+                    "SLOW_MAX": {101: False, 202: False}}
+    # SAME replays what SKEL-1 measured: the seed-202 run was 2796 s on the GPU clock
+    assert abs(ans["SAME"][202][1] - 2796) < 60
+    ops, order = E1B.run_ops("SLOW", m, sched)[202]
+    assert order == ("MODULE-202", "MODES") and E1B.run_ops("SLOW", m, sched)[101][1] == ("MODULE-101",)
+    kinds = [k for k, *_ in ops["MODULE-202"]]
+    assert kinds.count("step_M8") == 125 + 200 and kinds.count("check_fine") == (125 - 36) + (200 - 42)
+    assert kinds.count("check_end") == 1 and kinds.count("check_other") == 1
+    thin = [k for k, *_ in E1B.run_ops("SLOW", m, sched, fine_every=2)[202][0]["MODULE-202"]]
+    assert thin.count("check_fine") == 45 + 79 and thin.count("step_M8") == 325
+    assert E1B.all_done(E1B.answers(m, sched, fine_every=2))["SLOW_MAX"] == {101: True, 202: True}
+    text = E1B.report()
+    assert text.startswith(SD.SANDBOX_LABEL) and "实测" in text and "推算" in text and "假设" in text
+    assert "做不完" in text and "只减一项" in text and "须 Owner 决定" in text
+
+
+RUN_1B_EXCLUDES = [":!metrix/skeleton/results", ":!metrix/skeleton/acceptance", ":!metrix/skeleton/RUN_ON_A100.md",
+                   ":!metrix/skeleton/OWNER_RUN_APPROVAL.md", ":!metrix/skeleton/RUN_ON_A100_1B.md",
+                   ":!metrix/skeleton/OWNER_RUN_APPROVAL_1B.md"]
+
+
+def test_run_on_a100_1b_commands():
+    p = HERE / "RUN_ON_A100_1B.md"
+    if not p.exists():
+        pytest.skip("RUN_ON_A100_1B.md not written yet")
+    text = p.read_text(encoding="utf-8")
+    assert text.startswith(SD.SANDBOX_LABEL)
+    assert 'git config user.name "leotree2020"' in text and 'git config user.email "useki303@gmail.com"' in text
+    AN.AN17.allow_rag_record()
+    table = dict(re.findall(r"^\| `(metrix/[^`]+\.json)` \|[^|]*\| `([0-9a-f]{64})` \|$", text, flags=re.M))
+    assert len(table) >= 6 and "metrix/skeleton/module_config_1b.json" in table
+    assert "metrix/skeleton/results/merged/skel_result.json" in table
+    for path, sha in table.items():
+        assert hashlib.sha256((SD.REPO_ROOT / path).read_bytes()).hexdigest() == sha, path
+    blocks = re.findall(r"```bash\n(.*?)```", text, flags=re.S)
+    assert len(blocks) >= 15
+    for block in blocks:
+        for bad in ("<", "TODO", "XXX", "$YOUR", "..."):
+            assert bad not in block.replace("<<'EOF'", "").replace("2>&1", "").replace("< /dev/null", ""), (
+                bad, block[:80])
+    joined = "".join(blocks)
+    assert "--force" not in text and "push -f" not in text and "--tags" not in text and "--smoke" not in joined
+    # every run is one seed with SKEL-1b's configuration, in its own work directory
+    runs = re.findall(r"^.*run_skel\.py .*$", joined, flags=re.M)
+    assert len(runs) == 2
+    for seed, line in zip(RUN.SEEDS, runs):
+        assert ('run_skel.py --inputs "$INPUTS" --work "$WORK/skel1b/%d" --config metrix/skeleton/'
+                'module_config_1b.json --only %d;' % (seed, seed)) in line, line
+    assert ("skel_analysis.py --merge metrix/skeleton/results/1b/only101/skel_result.json "
+            "metrix/skeleton/results/1b/only202/skel_result.json") in joined
+    assert joined.count("skel_1b_table.py") == 1 and "skel_analysis.py metrix/skeleton/results/1b/merged/" in joined
+    # the commits of the runs add nothing but results/1b/ paths and the run approval
+    added = [w for line in re.findall(r"^git add (.*)$", joined, flags=re.M) for w in line.split()]
+    assert len(added) >= 20 and all(w.startswith("metrix/skeleton/results/1b/") or
+                                    w == "metrix/skeleton/OWNER_RUN_APPROVAL_1B.md" for w in added), added
+    assert joined.count("git commit -m") == 4 and joined.count("git push origin metrix-e2\n") == 4
+    for s in ("run_commit=", "ancestor=0", "other_paths=1", "code_changed=0", "不得删除", "未验证", "OWNER_MESSAGE_1B.md",
+              "results/1b/|", "OWNER_RUN_APPROVAL_1B\\.md$", "RUN_ON_A100_1B\\.md$", "SLOW_MAX", "INVALID"):
+        assert s in text, s
+    for ex in RUN_1B_EXCLUDES:
+        assert joined.count("'%s'" % ex) == 2, ex                    # in RUN_COMMIT= and in code_changed
+    m = re.search(r"run_commit=([0-9a-f]{40})", text)
+    assert m
+    # the commit the manual names is the one its own rule finds: the last commit that changed anything of
+    # metrix/skeleton other than results, acceptance outputs, the two manuals and the two run approvals
+    found = _git("rev-list", "-1", "HEAD", "--", "metrix/skeleton", *RUN_1B_EXCLUDES).stdout.strip()
+    assert m.group(1) == found
+    assert _git("diff", "--quiet", found, "--", "metrix/skeleton", *RUN_1B_EXCLUDES).returncode == 0, \
+        "the working tree's code differs from the run commit"
+    assert _git("merge-base", "--is-ancestor", SKEL1_RUN_COMMIT, found).returncode == 0
+    for path in ("metrix/e1-v1b/scripts/owner_setup_a100.sh",):
+        assert hashlib.sha256((SD.REPO_ROOT / path).read_bytes()).hexdigest() in text, path

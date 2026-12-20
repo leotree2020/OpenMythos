@@ -24,6 +24,7 @@ SANDBOX：不是证据
 | `smoke/` | CPU 冒烟的输出（随机小模型、合成数据、设计的检查值；数值无意义） |
 | `acceptance/` | 测试、冒烟、估算、pyflakes 的原始输出 |
 | `RUN_ON_A100.md` | 交给 Owner 的 A100 命令 |
+| `OWNER_MESSAGE_1B.md`、`module_config_1b.json`、`skel_1b_table.py`、`skel_estimate_1b.py`、`RUN_ON_A100_1B.md` | SKEL-1b（第 9 节）：学习率 3 × F 的配置、三行并排表、估算、A100 命令 |
 
 ## 2. 模块的形式
 
@@ -113,3 +114,23 @@ A100 上的命令（不含占位符）在 `RUN_ON_A100.md`。
 5. **时间**：模块的步时间以 E2B 的 F 步为上界是推算；hook 给检查与评测带来的开销没有实测。两个种子在一次 60 分钟的运行里能否做完取决于模块学得多快（`skel_estimate.py`：与全参数一样快时约 42 分钟；步数 1.5 倍时第二个种子做不完）。
 6. **一个 N 同时只能挂一个模块**；多个模块叠加、模块与查资料同时使用，本任务没有做。
 7. **模块文件用 `torch.save`（pickle）**：只应加载自己写出的文件。
+
+## 9. SKEL-1b：只改学习率重做一次
+
+依据：`OWNER_MESSAGE_1B.md`（Owner 2026-12-20 18:23 JST 决定，发出即批准）。SKEL-1 的判定是 `MODULE_GAP`（`results/merged/skel_summary.md`：学习率 10 × F 时 GSM8K 下降 0.235、D1-diff 1.25，步数为全参数的 1.4 至 2.1 倍）。SKEL-1b 回答：这个差距是否来自学习率过大。与 SKEL-1 **只差一处**：
+
+- `module_config_1b.json`：`learning_rate_multiple_of_F` = 3（学习率 9e-5），其余各项与 `module_config.json` 相同。**3 倍是尝试值，同样没有任何运行检验过。**
+- `run_skel.py --config metrix/skeleton/module_config_1b.json`：读这个配置；不带 `--config` 时读 `module_config.json`，行为与 SKEL-1 逐步相同（测试用冒烟数据与 SKEL-1 当时提交的冒烟输出逐位核对）。`--config` 只接受 `run_skel.CONFIGS` 里的两个文件；每个文件的倍数由 `check_plan` 核对（1b 的文件里不是 3、默认文件里不是 10 都拒绝）。结果文件的 `module_config.file`、`file_sha256` 记录所用配置文件的路径与 sha256。
+- 输出位置：`results/1b/only101/`、`results/1b/only202/`，合并后 `results/1b/merged/`（冒烟：`smoke/1b/`）。与 SKEL-1 的 `results/`、`results/only202/`、`results/merged/` 不相交；SKEL-1 的结果不被读写（只有并排表读 `results/merged/skel_result.json`）。运行前核对的 Owner 消息是 `OWNER_MESSAGE_1B.md`。
+- 判定：`skel_analysis.py` 没有改动，规则与阈值是 SKEL-1 的，对照仍是 SB16 的 DIRECT。因此摘要的标题与「依据」一行仍是 SKEL-1 的文字；单个种子的摘要在第三行注明这是 SKEL-1b。
+- 并排表：`skel_1b_table.py` 在 `--merge` 写出 `results/1b/merged/skel_summary.md` 之后，把一节三行并排表（DIRECT、SKEL-1 的模块 lr 10×、SKEL-1b 的模块 lr 3×；Acq1、Acq2、四把尺子的两种子平均、各种子步数）追加到该摘要末尾（只追加一次；先核对两份结果读的是同一份 SB16 结果、同一个 N、同样的尺子与模块形状，只有学习率不同）。
+- 估算：`skel_estimate_1b.py`（输出 `acceptance/1b/estimate_1b_stdout.txt`），各操作耗时取 SKEL-1 在 A100 上的实测。
+- A100 上的命令：`RUN_ON_A100_1B.md`（一次一个种子，各自 60 分钟的钟）。
+
+```bash
+python metrix/skeleton/run_skel.py --inputs /path/to/inputs --work /path/outside/repo/101 --smoke --config metrix/skeleton/module_config_1b.json --only 101
+python metrix/skeleton/run_skel.py --inputs /path/to/inputs --work /path/outside/repo/202 --smoke --config metrix/skeleton/module_config_1b.json --only 202
+python metrix/skeleton/skel_analysis.py --merge metrix/skeleton/smoke/1b/only101/skel_result.json metrix/skeleton/smoke/1b/only202/skel_result.json
+python metrix/skeleton/skel_1b_table.py --smoke
+python metrix/skeleton/skel_estimate_1b.py
+```

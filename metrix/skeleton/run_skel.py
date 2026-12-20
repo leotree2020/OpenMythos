@@ -46,6 +46,11 @@ file is generated or read (sb4_data's TEST guard, installed first).
 
 --inputs, --work: as run_sb16.py. Smoke: the random smoke model and SB3's synthetic data; SB16's committed smoke
 result is the DIRECT side and N's reference (as SB17's smoke); designed check values (SMOKE_DESIGN).
+--config FILE: the module configuration (CONFIGS; default module_config.json = SKEL-1, nothing else changes).
+module_config_1b.json = SKEL-1b (OWNER_MESSAGE_1B.md): the learning rate 3 x F's instead of 10 x, everything else
+SKEL-1's; its outputs go to results/1b/ (results/1b/only<seed>/ with --only; smoke/1b/), so SKEL-1's results are
+never in its way; the Owner message checked is OWNER_MESSAGE_1B.md. A file that is not in CONFIGS is refused. The
+result records the configuration file's path and sha256 (module_config.file, .file_sha256).
 Outputs (each starts with "SANDBOX：不是证据"): metrix/skeleton/results/skel_result.json and skel_summary.md (A100;
 refused if either exists), smoke/.
 Exit: 0 complete or ended by the time rules; 3 memory rule; 4 watchdog; 1 any other stop.
@@ -91,6 +96,23 @@ R4 = R6.R4
 REPO = SD.REPO_ROOT
 OWNER_REL = "metrix/skeleton/OWNER_MESSAGE.md"
 RESULTS_DIR, SMOKE_DIR = HERE / "results", HERE / "smoke"
+# The configuration files run_skel.py accepts (--config), by file name in metrix/skeleton/: the task, the
+# sub-directory of results/ and smoke/ its outputs go to (None: SKEL-1's own places), the Owner message checked before
+# the run, the learning-rate multiple the task fixes (check_plan refuses a file with another), and the words about it.
+CONFIGS = {
+    "module_config.json": {"task": "SKEL-1", "sub": None, "owner": OWNER_REL, "lr_multiple": ST.LR_MULTIPLE,
+                           "lr_word": "unverified default",
+                           "lr_note": "UNVERIFIED DEFAULT (OWNER_MESSAGE.md A2)", "purpose": "", "summary_note": None},
+    "module_config_1b.json": {"task": "SKEL-1b", "sub": "1b", "owner": "metrix/skeleton/OWNER_MESSAGE_1B.md",
+                              "lr_multiple": 3, "lr_word": "unverified trial value",
+                              "lr_note": "UNVERIFIED TRIAL VALUE (OWNER_MESSAGE_1B.md item 1)",
+                              "purpose": "SKEL-1b (OWNER_MESSAGE_1B.md): SKEL-1 again with one change, the module's "
+                                         "learning rate 3 x F's instead of 10 x. As SKEL-1: ",
+                              "summary_note": "SKEL-1b（依据 metrix/skeleton/OWNER_MESSAGE_1B.md）：与 SKEL-1 只差一处，"
+                                              "配置文件 metrix/skeleton/module_config_1b.json，模块学习率为 F 的 3 倍"
+                                              "（SKEL-1 为 10 倍；3 倍是未验证的尝试值）。标题与「依据」一行由未改动的 "
+                                              "skel_analysis.py 写出，仍是 SKEL-1 的文字；判定规则与阈值不变"},
+}
 RESULT_JSON, SUMMARY_MD = AN.RESULT_JSON, AN.SUMMARY_MD
 SEEDS = ST.SEEDS
 UNITS = tuple("MODULE-%d" % s for s in SEEDS) + ("MODES",)
@@ -110,8 +132,23 @@ class A1Mismatch(Exception):
     """An attach / detach property of A1 does not hold on the model of this run."""
 
 
-def check_plan(contract, cfg):
-    ST.check_plan(contract, cfg)
+def config_of(path):
+    """(the resolved path, its CONFIGS entry) of --config (None: SKEL-1's module_config.json); a file that is not
+    one of CONFIGS in metrix/skeleton/ is refused."""
+    p = SM.CONFIG_FILE if path is None else Path(path).resolve()
+    if p.parent != HERE or p.name not in CONFIGS or not p.is_file():
+        raise SystemExit("REFUSED: --config %s is not one of %s in metrix/skeleton/" % (path, ", ".join(CONFIGS)))
+    return p, CONFIGS[p.name]
+
+
+def out_dirs(sub, only):
+    """(results directory, smoke directory) of a configuration's sub-directory and --only."""
+    parts = ([sub] if sub else []) + (["only%d" % only] if only else [])
+    return RESULTS_DIR.joinpath(*parts), SMOKE_DIR.joinpath(*parts)
+
+
+def check_plan(contract, cfg, lr_multiple=ST.LR_MULTIPLE):
+    ST.check_plan(contract, cfg, lr_multiple)
     if (R6.D2PRIME.number, R6.D2PRIME.name) != (4, "plain"):
         raise ImplementationFail("D2' is not method 4 plain")
     if UNITS != EST.ORDER:
@@ -267,7 +304,7 @@ def unit_module(ctx, out, seed):
                 module, module_path(ctx, seed), sha["trained"], ctx.shared["base_model"],
                 dict(ctx.shared["train_data"], seed=seed, streams="E2B rng_rule streams of the seed: %s" % ", ".join(
                     "%s (%s)" % (s["stage"], "/".join(p[0] for p in s["parts"])) for s in out["stages"])),
-                {"task": "SKEL-1", "seed": seed, "code_commit": ctx.shared["code_commit"],
+                {"task": ctx.shared.get("task", "SKEL-1"), "seed": seed, "code_commit": ctx.shared["code_commit"],
                  "config_file_sha256": ctx.shared["cfg_sha256"],
                  "stages": [{k: R4.plain(s[k]) for k in ("stage", "e2b_stage", "outcome", "steps_run", "stop_step",
                                                          "s_star", "learning_rate", "weight_decay", "warmup_steps")}
@@ -440,13 +477,13 @@ def read_sb16(path, smoke):
     return R17.read_sb16(path, smoke, own)
 
 
-def plan_record(contract, cfg):
+def plan_record(contract, cfg, lr_word="unverified default"):
     return {"seeds": list(SEEDS), "units": list(UNITS),
             "configuration": "E2B F (frozen): weight decay %s, warmup %d, AdamW, gradient clipping %s; the module's "
-                             "learning rate %s = %s x F's %s (UNVERIFIED DEFAULT)" % (
+                             "learning rate %s = %s x F's %s (%s)" % (
                                  contract.weight_decay["F"], contract.warmup,
                                  contract.v1b.training.grad_clip_norm, ST.module_lr(contract, cfg), cfg.lr_multiple,
-                                 contract.lr["F"]),
+                                 contract.lr["F"], lr_word.upper()),
             "stages": {n: {"name": ST.STAGE_NAME[n], "e2b_stage": ST.STAGES[n],
                            "parts": [list(p) for p in ST.PARTS[n]], "s_max": ST.S_MAX[n]} for n in (1, 2)},
             "checks": R6.rule_record(contract.checks), "probe": PROBE_TEXT,
@@ -460,28 +497,32 @@ def main(argv=None):
     ap.add_argument("--work", required=True)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--only", type=int, choices=SEEDS, help="run only this seed's unit (202: then MODES)")
+    ap.add_argument("--config", help="the module configuration file (default: module_config.json; see CONFIGS)")
     a = ap.parse_args(argv)
     a.sim_clock = None
-    sub = "only%d" % a.only if a.only else None
-    results_dir, smoke_dir = (RESULTS_DIR / sub, SMOKE_DIR / sub) if sub else (RESULTS_DIR, SMOKE_DIR)
-    st = R6.common_setup(a, OWNER_REL, "SKEL-1", results_dir, smoke_dir, None, (RESULT_JSON, SUMMARY_MD), "%s")
-    cfg, cfg_sha = SM.load_config()
+    cfg_path, task = config_of(a.config)
+    label = task["task"]
+    results_dir, smoke_dir = out_dirs(task["sub"], a.only)
+    st = R6.common_setup(a, task["owner"], label, results_dir, smoke_dir, None, (RESULT_JSON, SUMMARY_MD), "%s")
+    cfg, cfg_sha = SM.load_config(cfg_path)
     contract = st["contract"]
-    check_plan(contract, cfg)
-    smoke, note, out_dir = st["smoke"], st["note"], st["out_dir"]
+    check_plan(contract, cfg, task["lr_multiple"])
+    smoke, out_dir = st["smoke"], st["out_dir"]
+    note = "；".join(x for x in (st["note"], task["summary_note"]) if x) or None
     sb16 = read_sb16(R17.SB16_SMOKE if smoke else R17.SB16_RESULT, smoke)
     rec16 = sb16["record"]
-    res = R16.start_record(st, "SKEL-1 (OWNER_MESSAGE.md A, B): DIRECT's recipe trained into a LoRA module on the "
-                               "frozen N, seeds 101 and 202; attach / detach checks; the module's four rulers; the "
-                               "verdict against SB16's DIRECT; the three modes' entry", "SKEL-1", CODE_DIRS,
-                       EST.FIRST_ESTIMATE)
+    res = R16.start_record(st, task["purpose"] +
+                           "SKEL-1 (OWNER_MESSAGE.md A, B): DIRECT's recipe trained into a LoRA module on the "
+                           "frozen N, seeds 101 and 202; attach / detach checks; the module's four rulers; the "
+                           "verdict against SB16's DIRECT; the three modes' entry", label, CODE_DIRS,
+                           EST.FIRST_ESTIMATE)
     res["code_status"] = R4.git("status", "--porcelain", "--", *CODE_PATHS).stdout
-    res["plan"] = plan_record(contract, cfg)
+    res["plan"] = plan_record(contract, cfg, task["lr_word"])
     res["only"] = a.only
     shape = {}
-    res["module_config"] = dict(cfg.record(), file="metrix/skeleton/%s" % SM.CONFIG_FILE.name, file_sha256=cfg_sha,
+    res["module_config"] = dict(cfg.record(), file="metrix/skeleton/%s" % cfg_path.name, file_sha256=cfg_sha,
                                 learning_rate=ST.module_lr(contract, cfg), learning_rate_F=contract.lr["F"],
-                                learning_rate_note="UNVERIFIED DEFAULT (OWNER_MESSAGE.md A2)", shape=shape)
+                                learning_rate_note=task["lr_note"], shape=shape)
     res["sb16"] = R17.sb16_summary(sb16)
     res["sb16"]["same_device"] = (rec16.get("device") or {}).get("name") == st["device_rec"]["name"]
     res["sb16"]["same_host"] = rec16.get("host") == socket.gethostname()
@@ -489,7 +530,7 @@ def main(argv=None):
                     "guard)", "N's reference values (D2', GSM8K, IFEval) are SB4's N (n_reference; the same as "
                     "SB16's); D1 damage against E2B's N DEV units",
                     "the base model N is never written: only the module's tensors are trained (skel_train.py)",
-                    "the module's learning rate (10 x F's) is an unverified default",
+                    "the module's learning rate (%s x F's) is an %s" % (cfg.lr_multiple, task["lr_word"]),
                     "the verdict (OWNER_MESSAGE.md B2) is computed by skel_analysis.verdict from SB16's units "
                     "(DIRECT) and this run's MODULE units; the MODES unit is report only"]
     load_base, n_sha, n_acq1, n_units, n_src, model_rec = R6.base_loader(st)
@@ -502,7 +543,7 @@ def main(argv=None):
         n_src = "the smoke model (SB16's smoke: %s)" % res["sb16"]["path"]
         res["n_reference"] = rec16["n_reference"]
     res["n"] = {"state_sha256": n_sha, "source": n_src, "acq1": n_acq1}
-    guard = LM.Guard(EST.FIRST_ESTIMATE, "SKEL-1")
+    guard = LM.Guard(EST.FIRST_ESTIMATE, label)
     memory = LM.Memory(st["device"])
     clock_state = {"stopped": False}
 
@@ -523,7 +564,7 @@ def main(argv=None):
     R17.check_sb16_rulers(rec16, res["rulers"], n_sha, smoke)
     b_rows = {k: D.batch_rows(st["rows"]["train_F.jsonl"], v) for k, v in st["batches"].items()}
     stamp = res["started_utc"].replace("-", "").replace(":", "")
-    ctx.shared.update(cfg=cfg, cfg_sha256=cfg_sha, module_shape=shape, code_commit=res["code_commit"],
+    ctx.shared.update(cfg=cfg, cfg_sha256=cfg_sha, task=label, module_shape=shape, code_commit=res["code_commit"],
                       module_dir=st["work"] / "modules" / stamp,
                       train_data=SM.train_data_record(b_rows, st["seqs"]),
                       base_model={"smoke": "the random smoke model"} if smoke else {
@@ -539,8 +580,10 @@ def main(argv=None):
     R4.log("SB16's result %s (sha256 %s…; commit %s; device %s; same device as this run: %s): code, rulers and N "
            "equal to this run's" % (res["sb16"]["path"], sb16["sha256"][:16], rec16.get("code_commit"),
                                     (rec16.get("device") or {}).get("name"), res["sb16"]["same_device"]))
-    R4.log("module: rank %d, alpha %s, targets %s; learning rate %s (%s x F's %s: unverified default)" % (
-        cfg.rank, cfg.alpha, ",".join(cfg.targets), ST.module_lr(contract, cfg), cfg.lr_multiple, contract.lr["F"]))
+    R4.log("module: rank %d, alpha %s, targets %s; learning rate %s (%s x F's %s: %s)%s" % (
+        cfg.rank, cfg.alpha, ",".join(cfg.targets), ST.module_lr(contract, cfg), cfg.lr_multiple, contract.lr["F"],
+        task["lr_word"], "" if a.config is None else "; configuration metrix/skeleton/%s (sha256 %s)" % (
+            cfg_path.name, cfg_sha)))
     seeds = (a.only,) if a.only else SEEDS
     units = [("MODULE-%d" % s, (lambda s_: lambda c, o: unit_module(c, o, s_))(s)) for s in seeds]
     if a.only != SEEDS[0]:
@@ -558,7 +601,7 @@ def main(argv=None):
         res["end_reason"], code = "error: %s: %s" % (type(e).__name__, e), 1
         res["traceback"] = traceback.format_exc()
     finally:
-        R6.finish(res, guard, write, AN.intervals, code, "SKEL-1")
+        R6.finish(res, guard, write, AN.intervals, code, label)
         v = AN.analyze(res, rec16)["verdict"]
         R4.log("verdict: %s%s" % (v["word"], "" if not v["listed"] else " (%s)" % "; ".join(v["listed"])))
         R4.log("written %s and %s (GPU clock stopped at %.0f s)" % (R4.shown(out_dir / RESULT_JSON),

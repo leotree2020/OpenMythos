@@ -1,0 +1,88 @@
+SANDBOX：不是证据
+environment: Claude Code remote cloud container (CPU only), host vm, 4 cores; Python 3.13.18; 2026-12-20T09:49:33Z; working tree on commit 0d0d1bad412d855667283400af9f6fdde573326d plus the SKEL-1b changes (before their commit)
+$ python metrix/skeleton/skel_estimate_1b.py
+SANDBOX：不是证据
+
+# SKEL-1b 的时间估算（OWNER_MESSAGE_1B.md 第 4 项；metrix/CLAUDE.md 第 12 节）
+
+运行环境：只读仓库里已有的 A100 记录做算术，不加载模型。每个数标明 实测 / 推算 / 假设。运行方式：一次一个种子（`--only 101`；`--only 202` 之后接 MODES），各自 60 分钟的 GPU 时钟。
+
+## 实测值（SKEL-1 在 A100 80GB PCIe 上的两次运行：`metrix/skeleton/results/skel_result.json`、`metrix/skeleton/results/only202/skel_result.json`）
+
+| 操作 | 均值（秒） | 最大（秒） | 次数 | 出处 |
+|---|---|---|---|---|
+| step_M8 | 0.338 | 0.844 | 672 | stages[].log[].step_seconds of every MODULE unit |
+| check_coarse | 17.569 | 17.976 | 37 | stages[].checks[].check_seconds of kind coarse |
+| check_fine | 8.940 | 13.739 | 449 | stages[].checks[].check_seconds of kind fine |
+| check_other | 8.947 | 8.980 | 5 | stages[].checks[].check_seconds of kind other |
+| check_end | 17.569 | 17.976 | 0 | 推算: not measured (no NEVER stage in SKEL-1); a coarse check's time (both batches) |
+| load | 3.962 | 4.199 | 4 | units[].seconds.load (one operation per unit) |
+| verify_n | 14.388 | 15.013 | 2 | units[].seconds.verify_n (one operation per unit) |
+| state_sha | 15.011 | 15.085 | 2 | units[].seconds.state_sha / 2 of the DONE MODULE units (max: the largest unit mean, 推算) |
+| probe | 0.128 | 0.132 | 2 | units[].seconds.probe / 5 of the DONE MODULE units (max: the largest unit mean, 推算) |
+| save | 2.968 | 3.233 | 2 | units[].seconds.save (one operation per unit) |
+| verify_base | 17.419 | 17.592 | 2 | units[].seconds.verify_base (one operation per unit) |
+| evaluation | 128.092 | 128.178 | 2 | units[].seconds.evaluation (one operation per unit) |
+| d2prime | 77.049 | 77.084 | 2 | units[].seconds.d2prime (one operation per unit) |
+| gen_gsm8k | 27.142 | 28.037 | 2 | units[].seconds.gen_gsm8k / 7 of the DONE MODULE units (max: the largest unit mean, 推算) |
+| gen_ifeval | 38.044 | 38.126 | 2 | units[].seconds.gen_ifeval / 5 of the DONE MODULE units (max: the largest unit mean, 推算) |
+| evaluation_qa | 37.440 | 54.523 | 2 | the MODES unit's modes.<base|rag>.seconds |
+
+SKEL-1（学习率 10 × F）实测进度：种子 101 阶段 1 第 30 步转逐步检查、第 87 步停，阶段 2 第 36 步转、第 91 步停；种子 202 阶段 1 第 36 步转逐步检查、第 96 步停，阶段 2 第 42 步转、第 174 步停。时间的大头是逐步检查（check_fine）：每次约 8.9 秒，一步训练只有约 0.34 秒。
+
+## 各情形（学习率 3 × F 时的进度是假设：没有这个学习率的运行记录）
+
+### SAME
+
+进度（假设）：种子 101：阶段 1 第 30 步转逐步检查、第 87 步停（REACHED），阶段 2 第 36 步转逐步检查、第 91 步停（REACHED）；种子 202：阶段 1 第 36 步转逐步检查、第 96 步停（REACHED），阶段 2 第 42 步转逐步检查、第 174 步停（REACHED）。操作耗时取实测的均值。
+
+| 运行 | 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|---|
+| --only 101 | MODULE-101 | 328 | 1927 | 60 | 1212 | 69 | 585 | DONE | 1927 |
+| --only 202 | MODULE-202 | 502 | 2709 | 91 | 1963 | 69 | 585 | DONE | 2709 |
+| --only 202 | MODES | 3 | 79 | 0 | 0 | 4 | 75 | DONE | 2788 |
+
+不受时间规则限制时的总和：种子 101 的运行 1927 秒（32.1 分钟）；种子 202 的运行 2788 秒（46.5 分钟）。
+
+### SLOW
+
+进度（假设）：种子 101：阶段 1 第 36 步转逐步检查、第 125 步停（REACHED），阶段 2 第 42 步转逐步检查、第 200 步到上限（NEVER）；种子 202：阶段 1 第 36 步转逐步检查、第 125 步停（REACHED），阶段 2 第 42 步转逐步检查、第 200 步到上限（NEVER）。操作耗时取实测的均值。
+
+| 运行 | 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|---|
+| --only 101 | MODULE-101 | 612 | 3228 | 110 | 2463 | 69 | 585 | DONE | 3228 |
+| --only 202 | MODULE-202 | 612 | 3228 | 110 | 2463 | 69 | 585 | DONE | 3228 |
+| --only 202 | MODES | 3 | 79 | 0 | 0 | 4 | 75 | DONE | 3307 |
+
+不受时间规则限制时的总和：种子 101 的运行 3228 秒（53.8 分钟）；种子 202 的运行 3307 秒（55.1 分钟）。
+
+### SLOW_MAX
+
+进度（假设）：种子 101：阶段 1 第 36 步转逐步检查、第 125 步停（REACHED），阶段 2 第 42 步转逐步检查、第 200 步到上限（NEVER）；种子 202：阶段 1 第 36 步转逐步检查、第 125 步停（REACHED），阶段 2 第 42 步转逐步检查、第 200 步到上限（NEVER）。操作耗时取实测的最大值（上界）。
+
+| 运行 | 单元 | 操作数 | 合计（秒） | 其中：训练步 | 训练中的检查 | sha256 / 探针 / 存取 | 四把尺子 | 按时间规则重放 | 结束时的钟（秒） |
+|---|---|---|---|---|---|---|---|---|---|
+| --only 101 | MODULE-101 | 612 | 4591 | 274 | 3654 | 71 | 592 | CUT（check_fine not started at 3581 s (+ 21 s > 3600 s)） | 3581 |
+| --only 202 | MODULE-202 | 612 | 4591 | 274 | 3654 | 71 | 592 | CUT（check_fine not started at 3581 s (+ 21 s > 3600 s)） | 3581 |
+| --only 202 | MODES | 3 | 113 | 0 | 0 | 4 | 109 | NOT_RUN（time limit during MODULE-202） | 3581 |
+
+不受时间规则限制时的总和：种子 101 的运行 4591 秒（76.5 分钟）；种子 202 的运行 4705 秒（78.4 分钟）。
+
+## 每个种子能否在自己的 60 分钟内做完
+
+- SAME：种子 101 的运行做完（MODULE-101 DONE；钟停在 1927 秒 = 32.1 分钟）；种子 202 的运行做完（MODULE-202 DONE，MODES DONE；钟停在 2788 秒 = 46.5 分钟）。
+- SLOW：种子 101 的运行做完（MODULE-101 DONE；钟停在 3228 秒 = 53.8 分钟）；种子 202 的运行做完（MODULE-202 DONE，MODES DONE；钟停在 3307 秒 = 55.1 分钟）。
+- SLOW_MAX：种子 101 的运行**做不完**（MODULE-101 CUT；钟停在 3581 秒 = 59.7 分钟）；种子 202 的运行**做不完**（MODULE-202 CUT，MODES NOT_RUN；钟停在 3581 秒 = 59.7 分钟）。
+
+## 做不完的情形与只减一项的建议（只是建议；脚本没有改动）
+
+做不完的：SLOW_MAX 的种子 101、SLOW_MAX 的种子 202。这些情形里 MODULE 单元在阶段 2 的逐步检查中被时间规则截断（CUT），该种子没有四把尺子的数值，合并后的判定为 INVALID。
+
+时间的大头是逐步检查，所以只减一项时能起作用的只有它：把转为逐步检查之后的检查由每步一次改为每 2 步一次（其余不变）。按同样的时间规则重放：
+- SLOW_MAX 的种子 101：做完（MODULE-101 DONE；钟停在 2901 秒 = 48.4 分钟）。
+- SLOW_MAX 的种子 202：做完（MODULE-202 DONE，MODES DONE；钟停在 3015 秒 = 50.2 分钟）。
+
+代价：这改动的是 E2B 冻结的停止规则（停止步可能晚 1 步），模块与 DIRECT、与 SKEL-1 的停止点不再按同一规则取得；须 Owner 决定。减 GSM8K 或 IFEval 的题数不够：四把尺子一共约 592 秒，而 SLOW_MAX 超出约 1105 秒。本次准备没有做任何这样的改动。
+
+依据：各操作的耗时为 SKEL-1 的 A100 实测（同一条代码路径，模块挂着；重复多次的操作只有单元内的合计，单次最大值为推算）；check_end 为推算；学习率 3 × F 时的转换步与停止步为假设（SAME：与 10 × 时相同；SLOW、SLOW_MAX：消息第 4 项的 × 1.3）。
+exit=0

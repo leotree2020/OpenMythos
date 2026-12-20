@@ -65,10 +65,14 @@ REACHED, COARSE_JUMP, NEVER = T.REACHED, T.COARSE_JUMP, T.NEVER
 ZERO_STEPS = TR.ZERO_STEPS
 
 
-def check_plan(contract, cfg):
+LR_MULTIPLE = 10                             # SKEL-1 (OWNER_MESSAGE.md A2); SKEL-1b's file has 3 (run_skel.CONFIGS)
+
+
+def check_plan(contract, cfg, lr_multiple=LR_MULTIPLE):
     """The plan against the frozen contract: DIRECT's two stages are E2B's F-stage1 and F-rep4.stage2
     (sb16_train.check_plan); E2B's check rule is coarse 6 / per step / T 2/5 and 1/5 / stop 4/5; the stages' S_max
-    are 160 and 200; the module's learning rate is the configured multiple of F's."""
+    are 160 and 200; the module's learning rate is `lr_multiple` x F's (the multiple the task of the configuration
+    file fixes: 10 for SKEL-1, the default; any other value in the file is refused)."""
     CT.check_plan(contract)
     ch = contract.checks
     if (ch.coarse, ch.fine, ch.stop_level, ch.threshold[1], ch.threshold[2]) != (
@@ -79,8 +83,8 @@ def check_plan(contract, cfg):
         st = contract.stages[STAGES[n]]
         if (st.s_max, tuple(st.parts)) != (S_MAX[n], PARTS[n]):
             raise ImplementationFail("%s %r is not the module's stage %d" % (STAGES[n], st, n))
-    if module_lr(contract, cfg) != cfg.lr_multiple * contract.lr["F"] or cfg.lr_multiple != 10:
-        raise ImplementationFail("the module's learning rate is not 10 x F's")
+    if module_lr(contract, cfg) != cfg.lr_multiple * contract.lr["F"] or cfg.lr_multiple != lr_multiple:
+        raise ImplementationFail("the module's learning rate is not %s x F's" % lr_multiple)
     return True
 
 
