@@ -2,7 +2,7 @@ SANDBOX：不是证据
 
 # base4b · 在租用的 A100 上执行的命令（RUN_ON_A100.md）
 
-依据：`metrix/base4b/OWNER_MESSAGE.md`（Owner 2026-12-21 的 base4b 准备任务，D 部分）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/specialist/base_select/RUN_ON_A100.md`（机器与第 1–4 节照用）；`metrix/skeleton/RUN_ON_A100_2.md` 第 3、5 节（IFEval 依赖与非 TEST 输入的下载命令照录）。
+依据：`metrix/base4b/OWNER_MESSAGE.md`（Owner 2026-12-21 的 base4b 准备任务，D 部分）；`metrix/base4b/OWNER_MESSAGE_2.md`（配方 A、B、C 三个都试）；`metrix/CLAUDE.md` 第 11 节 b 款（SANDBOX）与第 12 节；`metrix/specialist/base_select/RUN_ON_A100.md`（机器与第 1–4 节照用）；`metrix/skeleton/RUN_ON_A100_2.md` 第 3、5 节（IFEval 依赖与非 TEST 输入的下载命令照录）。
 
 本文件不是租卡的批准：租用 GPU 由 Owner 决定（`metrix/CLAUDE.md` 第 7 节）。base4b 的结果不参与任何 Gate，不进入任何正式结论。
 
@@ -12,22 +12,26 @@ SANDBOX：不是证据
 
 ## 0. 前提、做什么、怎样判定、要多久
 
-- **做什么**（一条命令 `run_base4b.py`，一个 60 分钟的 GPU 时钟，四段）：
+- **做什么**（一条命令 `run_base4b.py`，一个 60 分钟的 GPU 时钟，七段；三个配方都跑，互不为条件）：
   1. `recipe_A`：Qwen/Qwen3-4B 全参数 AdamW，E2B 的 F-rep4 原样，阶段 1、阶段 2 各 10 步。
-  2. `recipe_B`：**仅当** `recipe_A` 的某一阶段 OOM 或 `max_memory_reserved` > 76 GB 时由程序自动开始：配方 A 加梯度检查点与 bitsandbytes `AdamW8bit`。B 也不成即停，不试第三种。
-  3. `replay_check`：通过的那个配方把阶段 1 的 10 步重跑一遍，权重逐位比较。
-  4. `n_baseline`：**仅当**判定为 `TRAINABLE_A` 或 `TRAINABLE_B` 时做：4B 不训练，用 E2B 的评测代码测一次 Acq1/Acq2、D1-diff 参照 NLL、D2'、GSM8K 200 题、IFEval 150 条。
-- **模型**：`Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c`（`metrix/CLAUDE.md` 第 2 节的固定值；程序核对该文件里恰有这一行）。权重由 `run` 自己下载到 `$INPUTS/base4b/qwen3-4b`，下载后逐文件算 sha256，与 base_select 当日记录（`metrix/specialist/base_select/results/manifest.json`，10 个文件，共 8,060,896,856 字节）逐项相同才继续，并写进 `results/manifest.json`；4B 的四个分词器文件与 E2B 的分词器文件 sha256 相同才继续。**不下载 1.7B 的权重。**
-- **判定线**（`README.md` 第 4 节，运行日不得改；由程序写进 `results/trainability.json` 的第二个字段 `verdict`）：两个阶段都跑完、`max_memory_reserved` ≤ 76 GB、阶段 2 每步 ≤ 20 秒、重放逐位相同 → `TRAINABLE_A` 或 `TRAINABLE_B`；否则 `NOT_TRAINABLE`。
+  2. `replay_A`：**仅当**配方 A 通过（两阶段跑完、显存与步时两条线满足）时做：把阶段 1 的 10 步重跑一遍，权重逐位比较。
+  3. `recipe_B`：配方 A 加梯度检查点与 bitsandbytes `AdamW8bit`。
+  4. `replay_B`：同 `replay_A`，对配方 B。
+  5. `recipe_C`：配方 A，只把优化器改为 `torch.optim.AdamW(foreach=False)`。
+  6. `replay_C`：同 `replay_A`，对配方 C。
+  7. `n_baseline`：**仅当**至少一个配方判定为 TRAINABLE 时做：4B 不训练，用 E2B 的评测代码测一次 Acq1/Acq2、D1-diff 参照 NLL、D2'、GSM8K 200 题、IFEval 150 条。
+- **模型**：`Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c`（`metrix/CLAUDE.md` 第 2 节的固定值；程序核对该文件里恰有这一行）。两份 Owner 消息（`OWNER_MESSAGE.md`、`OWNER_MESSAGE_2.md`）须与 `HEAD`、`origin/metrix-e2` 中的完全相同，否则程序拒绝运行。权重由 `run` 自己下载到 `$INPUTS/base4b/qwen3-4b`，下载后逐文件算 sha256，与 base_select 当日记录（`metrix/specialist/base_select/results/manifest.json`，10 个文件，共 8,060,896,856 字节）逐项相同才继续，并写进 `results/manifest.json`；4B 的四个分词器文件与 E2B 的分词器文件 sha256 相同才继续。**不下载 1.7B 的权重。**
+- **判定线**（`README.md` 第 4 节，运行日不得改；由程序写进 `results/trainability.json` 的第二个字段 `verdict`）：每个配方各自判定：两个阶段都跑完、`max_memory_reserved` ≤ 76 GB、阶段 2 每步 ≤ 20 秒、重放逐位相同 → `TRAINABLE_A`、`TRAINABLE_B` 或 `TRAINABLE_C`；否则该配方为 `NOT_TRAINABLE`。整次运行的判定词是得到 TRAINABLE 的各配方的判定词用 `+` 连起来（例如 `TRAINABLE_B+TRAINABLE_C`），一个都没有则为 `NOT_TRAINABLE`；每个配方的判定在 `verdict_record.by_recipe` 里。
 - **GPU 时钟**：60 分钟，**从 `run` 命令开始起算，含下载**（第 8 节那条命令；在数据准备与权重下载之前开始计时）。记在 `$WORK/base4b/clock.json`。累计 55 分钟起不再开始新的一段；60 分钟时进程硬停（退出码 3）。每一段做完，程序把 `results/` 下的结果文件按明确路径 `git add`、提交、推送，然后才开始下一段。第 2–7 节（环境安装、输入下载、`--preflight`）不计入这 60 分钟，但机器在计费。
 - **只运行一次**：`results/` 下已有结果文件时程序拒绝运行（已有记录不覆盖）。除第 8 节写明的情形外不重发运行命令。
 - **机器**：与 base_select 相同：Runpod，单张 NVIDIA A100 80GB PCIe，同一模板。程序核对 GPU 型号字符串含 `A100` 与 `80GB`，并用 E2B 的设备检查，不符即拒绝。`nvidia-smi` 的 CUDA Version >= 13.0。能访问 github.com、raw.githubusercontent.com、huggingface.co、pypi.org / files.pythonhosted.org。内存 >= 64 GB（重放核对时第一次阶段 1 的权重在 CPU 内存里留一份，约 16.1 GB；base_select 当日同型机器 503 GB，实测）。磁盘：4B 文件 8.1 GB（实测：base_select 的记录）+ 非 TEST 输入约 1 GB 以内 + 数据目录；`owner_setup_a100.sh` 检查根分区可用 >= 300 GB。
 - **TEST**：下载命令只下载非 TEST 输入；`run_base4b.py` 入口先装上 SB4 的 TEST 守卫，只生成 TRAIN 与 DEV 文件，只评测 DEV；被拒绝的路径写进 `results/trainability.json` 的 `test_guard_refused`（应为空）。
 - **显存与时间**（除注明「实测」的以外都是**推算**；4B 没有在本项目里训练过）：
   - 实测（SB16，1.7B，同型号卡，同一条训练代码）：训练步峰值 34.54 GB allocated / 36.73 GB reserved，即每参数 20.07 字节；每步 0.21 秒。
-  - 推算，配方 A：4,022,468,096 参数 × 20.07 字节 ≈ 80.8 GB allocated，高于 76 GB 线，也接近卡的 85.1 GB 总量：**预期配方 A 以 OOM 或超线结束，配方 B 被触发**。
+  - 推算，配方 A：4,022,468,096 参数 × 20.07 字节 ≈ 80.8 GB allocated，高于 76 GB 线，也接近卡的 85.1 GB 总量：**预期配方 A 以 OOM 或超线结束**（B 与 C 照跑）。
   - 推算，配方 B：权重 16.1 + 梯度 16.1 + 两份 8 位状态 8.0 GB，加激活 ≈ 40–45 GB。8 位优化器在 4B 上的每步时间没有实测；按 1.7B 的 0.21 秒 × 2.1–2.4（参数量比）再加梯度检查点的重算，推算 1 秒上下，离 20 秒线很远。
-  - 推算，时间：下载约 0.1–3 分钟（base_select 当日实测 6.4 秒，是机房缓存命中的数；不能保证）、sha256 约 6 秒（实测）、数据准备 1–2 分钟、配方 A 与 B 各 1–2 分钟、重放 1–2 分钟（含逐位比较）、N 基线约 13–15 分钟（1.7B 实测：完整 DEV 评测 111 秒、D2' 66 秒、GSM8K 约 105 秒、IFEval 约 77 秒，合计约 6 分钟；乘 base_select 实测的 2.1 倍）。合计约 20 分钟，在 55 分钟之内。
+  - 推算，配方 C：权重 16.1 + 梯度 16.1 + 两份 float32 状态 32.2 = 64.4 GB，加激活与逐张量更新的临时量 ≈ 66–68 GB allocated；reserved 能否 ≤ 76 GB 不确定（余量不到 10 GB）。前提是「A 多出来的那一份是 foreach 更新的临时量」这个解释成立，它没有验证过。
+  - 推算，时间：下载约 0.1–3 分钟（base_select 当日实测 6.4 秒，是机房缓存命中的数；不能保证）、sha256 约 6 秒（实测）、数据准备 1–2 分钟、配方 A、B、C 各 1–2 分钟、至多三次重放各 1–2 分钟（含逐位比较）、N 基线约 13–15 分钟（1.7B 实测：完整 DEV 评测 111 秒、D2' 66 秒、GSM8K 约 105 秒、IFEval 约 77 秒，合计约 6 分钟；乘 base_select 实测的 2.1 倍）。合计约 25–30 分钟，在 55 分钟之内。
 
 ## 1. 开机（Owner）
 
@@ -207,7 +211,7 @@ source ~/metrix-vars.sh && cd "$REPO" && { date -u; $PY metrix/base4b/run_base4b
 
 每段做完打印一行 `segment 段名: 状态; 说明 (GPU clock 秒数); committed and pushed`，此时它的结果已提交并推送。结束时的四种情况：
 
-1. `RESULT: DONE`、`exit=0`：程序按记录走完（判定词在其上一行 `verdict:` 之后；三个判定词都是这个退出码）。进入第 9 节。
+1. `RESULT: DONE`、`exit=0`：程序按记录走完（判定词在其上一行 `verdict:` 之后；不论判定词是什么都是这个退出码）。进入第 9 节。
 2. `exit=3`（输出里有 `hard stop`）：60 分钟硬停。**不重发运行命令**（已有结果文件，程序会拒绝）。正在做的那一段在 `results/trainability.json` 里的状态是 `RUNNING`，判定为 `NOT_TRAINABLE` 并在 `verdict_record.incomplete` 里列出没测完的项。进入第 9 节（把结果文件按现状提交），报告 Owner。
 3. `STOP: 原因`、`RESULT: STOPPED`、`exit=2`：某项核对不符（例如下载的文件与 base_select 的记录不同、4B 的分词器文件与 E2B 的不同、加载后的参数量不是 4022468096、配方的数字与 E2B 冻结的合约不同、git 失败）。不重发运行命令。`results/` 下已有文件时进入第 9 节把它们按现状提交；然后报告 Owner。
 4. `REFUSED: 原因`、`exit=1`，或其他报错与 traceback：停下报告 Owner；`results/` 下已有文件时先做第 9 节。
@@ -244,5 +248,5 @@ cd ~/OpenMythos && git pull --no-rebase origin metrix-e2 && git push origin metr
 
 ## 10. 报告、之后
 
-- 报告 Owner：全部提交的 hash；判定词与 `verdict_record` 原文（`reasons`、`incomplete`）；四段各自的状态；配方 A、B 每个阶段的 `max_memory_allocated` / `max_memory_reserved`（GB）、每步秒数、loss 序列、是否 OOM；`recipe_b_trigger` 原文；重放核对的不同张量数与最大差；N 基线的各项数值与对 1.7B 的差（做了的话）；下载秒数、GPU 时钟总秒数；设备全名与主机名；`test_guard_refused`。数值都是第一次实测；噪声线是沿用 E2B 的，不是 4B 上测的。
+- 报告 Owner：全部提交的 hash；判定词与 `verdict_record` 原文（`by_recipe`、`reasons`、`incomplete`）；多个配方 TRAINABLE 时不写推荐，用哪一个由 Owner 定；七段各自的状态；配方 A、B、C 每个阶段的 `max_memory_allocated` / `max_memory_reserved`（GB）、每步秒数、loss 序列、是否 OOM；`recipe_b_trigger` 原文（只作记录）；每次重放核对的不同张量数与最大差；N 基线的各项数值与对 1.7B 的差（做了的话）；下载秒数、GPU 时钟总秒数；设备全名与主机名；`test_guard_refused`。数值都是第一次实测；噪声线是沿用 E2B 的，不是 4B 上测的。
 - 不提交：模型权重、`$INPUTS` 与 `$WORK` 下的任何文件（`command_output` 的复制件除外）。机器上的文件不删除（删除需 Owner 指令）。是否终止（Terminate）机器由 Owner 决定。

@@ -1,8 +1,9 @@
 """SANDBOX：不是证据
 
-base4b (metrix/base4b/OWNER_MESSAGE.md parts B, C, D; README.md): can Qwen/Qwen3-4B be trained with all parameters
-on one A100 80GB by E2B's F-rep4 recipe, and where do the rulers start on the untrained 4B. One command, one
-60-minute GPU clock that starts when the command starts (setup and download included), four segments in this order:
+base4b (metrix/base4b/OWNER_MESSAGE.md parts B, C, D as changed by OWNER_MESSAGE_2.md; README.md): can
+Qwen/Qwen3-4B be trained with all parameters on one A100 80GB by E2B's F-rep4 recipe, and where do the rulers start
+on the untrained 4B. One command, one 60-minute GPU clock that starts when the command starts (setup and download
+included), seven segments in this order (all three recipes are run, none waits for another to fail):
 
   recipe_A      4B loaded fresh (metrix_e2b.train.load_model: float32, eager attention). Stage 1 = E2B's F-stage1
                 and stage 2 = E2B's F-rep4.stage2 by SB16's train_f (the step SKEL-2 replays), seed 101, 10 steps
@@ -10,19 +11,22 @@ on one A100 80GB by E2B's F-rep4 recipe, and where do the rulers start on the un
                 gradient norm of every step, max_memory_allocated and max_memory_reserved (the largest over the
                 stage's steps; the counters are reset before every step). An out-of-memory error ends the stage
                 (and the recipe) and is recorded, not raised. After stage 1 the weights are copied to the CPU.
-  recipe_B      only when base4b_logic.trigger_b(recipe A) holds (the program decides): recipe A plus
-                model.gradient_checkpointing_enable() plus bitsandbytes' AdamW8bit in place of torch's AdamW
-                (the same parameter groups and numbers). The same records.
-  replay_check  for the recipe that passes (base4b_logic.passing_recipe): 4B loaded fresh again, stage 1's 10
-                steps again, every parameter tensor compared bit for bit with the CPU copy of the first run
+  replay_A      only when recipe A passes (base4b_logic.recipe_passes): 4B loaded fresh again, stage 1's 10 steps
+                again, every parameter tensor compared bit for bit with the CPU copy of the first run
                 (base4b_logic.compare_states): REPLAY_SAME or REPLAY_DIFF with the number of differing tensors and
-                the largest difference. Nothing is repaired.
-  n_baseline    only when the verdict is TRAINABLE_A or TRAINABLE_B: 4B loaded fresh, not trained; its
-                state_sha256; E2B's full DEV evaluation (evaluate.evaluate_model, pipeline.EVAL_PARTS; the summary
-                of N itself: Acq1, Acq2, the D1 levels with D1-diff's NLL, Acc_D2), D2' (SB4's method 4 plain,
-                run_sb4.part_d2prime), GSM8K 200 and IFEval 150 (run_sb4.part_generation) -- the code and the
-                fixed item sets and seeds SKEL-1 / SB16 measure with -- written to results/n_baseline.json with the
-                differences to the 1.7B N baseline.
+                the largest difference. Nothing is repaired. The CPU copy is dropped afterwards.
+  recipe_B      recipe A plus model.gradient_checkpointing_enable() plus bitsandbytes' AdamW8bit in place of
+                torch's AdamW (the same parameter groups and numbers). The same records.
+  replay_B      as replay_A, for recipe B.
+  recipe_C      recipe A with torch.optim.AdamW(foreach=False) (the same class, groups and numbers; the update runs
+                tensor by tensor). The same records.
+  replay_C      as replay_A, for recipe C.
+  n_baseline    only when at least one recipe is TRAINABLE: 4B loaded fresh, not trained; its state_sha256; E2B's
+                full DEV evaluation (evaluate.evaluate_model, pipeline.EVAL_PARTS; the summary of N itself: Acq1,
+                Acq2, the D1 levels with D1-diff's NLL, Acc_D2), D2' (SB4's method 4 plain, run_sb4.part_d2prime),
+                GSM8K 200 and IFEval 150 (run_sb4.part_generation) -- the code and the fixed item sets and seeds
+                SKEL-1 / SB16 measure with -- written to results/n_baseline.json with the differences to the 1.7B
+                N baseline.
 
 Before the clock: the checks of D2 (checks_before: branch head, GPU name, the revision line of metrix/CLAUDE.md,
 no earlier results, bitsandbytes). Inside the clock, before the first segment: the shared setup of the SB runs
@@ -81,6 +85,7 @@ R4, EV = R6.R4, R6.EV
 REPO = SD.REPO_ROOT
 BRANCH = "metrix-e2"
 OWNER_REL = "metrix/base4b/OWNER_MESSAGE.md"
+OWNER_REL_2 = "metrix/base4b/OWNER_MESSAGE_2.md"       # all three recipes are run
 RULES_FILE = REPO / "metrix" / "CLAUDE.md"
 BASE_SELECT_MANIFEST = REPO / "metrix" / "specialist" / "base_select" / "results" / "manifest.json"
 RESULTS_DIR = HERE / "results"
@@ -122,6 +127,14 @@ def make_optimizer_8bit(params, tr, peak_lr, weight_decay):
     return AdamW8bit(groups, lr=peak_lr, betas=tr.betas, eps=tr.eps)
 
 
+def make_optimizer_single(params, tr, peak_lr, weight_decay):
+    """Recipe C's optimizer: train.make_optimizer with foreach=False (the same class, groups, lr, betas, eps, weight
+    decay)."""
+    groups = [{"params": [p for p in params if p.ndim == 2], "weight_decay": weight_decay},
+              {"params": [p for p in params if p.ndim != 2], "weight_decay": 0.0}]
+    return torch.optim.AdamW(groups, lr=peak_lr, betas=tr.betas, eps=tr.eps, foreach=False)
+
+
 def enable_checkpointing(model):
     model.gradient_checkpointing_enable()
     if getattr(model, "is_gradient_checkpointing", None) is not True:
@@ -130,13 +143,14 @@ def enable_checkpointing(model):
 
 @contextlib.contextmanager
 def recipe_optimizer(env, key):
-    """Recipe A: train.make_optimizer as it is. Recipe B: train_f's call of train.make_optimizer goes to the 8-bit
-    optimizer for the length of the stage."""
-    if not L.RECIPES[key]["gradient_checkpointing"]:
+    """Recipe A: train.make_optimizer as it is. Recipes B and C: train_f's call of train.make_optimizer goes to the
+    recipe's optimizer for the length of the stage."""
+    kind = L.RECIPES[key]["optimizer_kind"]
+    if kind == "adamw":
         yield
         return
     old = T.make_optimizer
-    T.make_optimizer = env.make_8bit
+    T.make_optimizer = {"adamw8bit": env.make_8bit, "adamw_foreach_false": env.make_single}[kind]
     try:
         yield
     finally:
@@ -168,6 +182,7 @@ class Env:
     commit: object
     baseline: object = None
     make_8bit: object = make_optimizer_8bit
+    make_single: object = make_optimizer_single
     checkpointing: object = enable_checkpointing
     expected_parameters: int = None
     operation: object = L.operation       # op(kind, what) factory: seconds and memory of one operation
@@ -241,7 +256,7 @@ def load_for(env, key, rec, op):
 
 
 def segment_recipe(env, key, rec, holder):
-    """Segments recipe_A / recipe_B (module docstring). holder[key] = the CPU copy of the weights after stage 1."""
+    """Segments recipe_A / recipe_B / recipe_C (module docstring). holder[key] = the CPU copy of the weights after stage 1."""
     rec.update(stages=[], seconds={}, memory_peaks={})
     op = env.operation(env.clock, env.device, rec["seconds"], rec["memory_peaks"])
     model = None
@@ -268,7 +283,7 @@ def segment_recipe(env, key, rec, holder):
 
 
 def segment_replay(env, key, rec, holder, first):
-    """Segment replay_check for recipe `key` (module docstring); `first`: the recipe's own record."""
+    """Segment replay_<key> (module docstring); `first`: the recipe's own record."""
     rec.update(recipe=key, stages=[], seconds={}, memory_peaks={})
     op = env.operation(env.clock, env.device, rec["seconds"], rec["memory_peaks"])
     model = None
@@ -309,7 +324,7 @@ def segment_baseline(env, rec):
 
 
 def run_segments(env, res):
-    """The four segments in order (module docstring). Returns the final verdict record."""
+    """The seven segments in order (module docstring). Returns the final verdict record."""
     segs = res["segments"]
     holder = {}
 
@@ -340,30 +355,28 @@ def run_segments(env, res):
         env.log("segment %s: %s; %s (GPU clock %.0f s); committed and pushed" % (
             name, segs[name]["status"], segs[name]["why"], env.clock.elapsed()))
 
-    if start(L.SEG_A):
-        run(L.SEG_A, lambda: segment_recipe(env, "A", segs[L.SEG_A], holder))
-    trig, why = L.trigger_b(segs[L.SEG_A])
-    res["recipe_b_trigger"] = {"triggered": trig, "reasons": why,
-                               "rule": "a stage of recipe A ended in OOM or had max_memory_reserved > 76 GB"}
-    if not trig:
-        segs[L.SEG_B].update(status=L.NOT_NEEDED, why="recipe A (%s) had no OOM and no max_memory_reserved > 76 GB: "
-                                                      "recipe B is not run" % segs[L.SEG_A]["status"])
-    else:
-        holder.pop("A", None)
-        if start(L.SEG_B):
-            run(L.SEG_B, lambda: segment_recipe(env, "B", segs[L.SEG_B], holder))
-    key = L.passing_recipe({"A": segs[L.SEG_A], "B": segs[L.SEG_B]})
-    if key is None:
-        segs[L.SEG_REPLAY].update(status=L.NOT_RUN, why="no recipe passes: nothing to run again")
-    elif start(L.SEG_REPLAY):
-        first = segs[L.SEG_A if key == "A" else L.SEG_B]
-        run(L.SEG_REPLAY, lambda: segment_replay(env, key, segs[L.SEG_REPLAY], holder, first))
-    holder.clear()
-    gc.collect()
-    v = L.verdict({"A": segs[L.SEG_A], "B": segs[L.SEG_B]}, segs[L.SEG_REPLAY])
-    if v["word"] not in L.TRAINABLE.values():
-        segs[L.SEG_BASELINE].update(status=L.NOT_RUN, why="the verdict is %s: the N baseline runs only after "
-                                                          "TRAINABLE_A or TRAINABLE_B" % v["word"])
+    for key in L.RECIPE_KEYS:
+        name, rname = L.SEG[key], L.REPLAY_SEG[key]
+        rec = segs[name]
+        if start(name):
+            run(name, lambda: segment_recipe(env, key, rec, holder))
+        if key == "A":
+            trig, why = L.trigger_b(rec)
+            res["recipe_b_trigger"] = {"holds": trig, "reasons": why, "decides": "nothing (recorded only)",
+                                       "rule": "the first message's condition for recipe B: a stage of recipe A "
+                                               "ended in OOM or had max_memory_reserved > 76 GB; since "
+                                               "OWNER_MESSAGE_2.md recipes B and C run whatever it says"}
+        if not (rec["status"] == L.DONE and L.recipe_passes(rec)[0]):
+            segs[rname].update(status=L.NOT_RUN, recipe=key,
+                               why="recipe %s (%s) does not pass: nothing to run again" % (key, rec["status"]))
+        elif start(rname):
+            run(rname, lambda: segment_replay(env, key, segs[rname], holder, rec))
+        holder.pop(key, None)
+        gc.collect()
+    v = L.verdict({k: segs[L.SEG[k]] for k in L.RECIPE_KEYS}, {k: segs[L.REPLAY_SEG[k]] for k in L.RECIPE_KEYS})
+    if not v["trainable"]:
+        segs[L.SEG_BASELINE].update(status=L.NOT_RUN, why="the verdict is %s: the N baseline runs only after a "
+                                                          "TRAINABLE recipe" % v["word"])
     elif start(L.SEG_BASELINE):
         run(L.SEG_BASELINE, lambda: segment_baseline(env, segs[L.SEG_BASELINE]))
     return env.write(res)
@@ -560,13 +573,16 @@ def new_result(extra):
                      "gb": "10^9 bytes", "stage2_step_seconds_limit": L.STAGE2_STEP_LIMIT_S,
                      "stage2_step_seconds_statistic": "the slowest of the 10 steps",
                      "no_new_segment_after_seconds": L.SOFT_SECONDS, "hard_stop_seconds": L.HARD_SECONDS,
-                     "text": "a recipe with both stages complete, max_memory_reserved <= 76 GB in both, every "
+                     "text": "per recipe: both stages complete, max_memory_reserved <= 76 GB in both, every "
                              "stage-2 step <= 20 s and bit-for-bit equal weights in the second run of stage 1: "
-                             "TRAINABLE_A or TRAINABLE_B; otherwise NOT_TRAINABLE"},
+                             "TRAINABLE_A, TRAINABLE_B or TRAINABLE_C; otherwise NOT_TRAINABLE. The run's word: the "
+                             "TRAINABLE words joined by '+', or NOT_TRAINABLE"},
            "recipes": {k: dict(v) for k, v in L.RECIPES.items()}, "recipe_b_trigger": None,
-           "segments": {L.SEG_A: L.new_recipe("A"), L.SEG_B: L.new_recipe("B"),
-                        L.SEG_REPLAY: {"status": L.NOT_RUN, "why": "not reached"},
-                        L.SEG_BASELINE: {"status": L.NOT_RUN, "why": "not reached"}}}
+           "segments": {}}
+    for k in L.RECIPE_KEYS:
+        res["segments"][L.SEG[k]] = L.new_recipe(k)
+        res["segments"][L.REPLAY_SEG[k]] = {"status": L.NOT_RUN, "recipe": k, "why": "not reached"}
+    res["segments"][L.SEG_BASELINE] = {"status": L.NOT_RUN, "why": "not reached"}
     res.update(extra)
     return res
 
@@ -576,7 +592,7 @@ def writer(clock, manifest, results_dir=None):
     def write(res):
         out = RESULTS_DIR if results_dir is None else Path(results_dir)
         segs = res["segments"]
-        v = L.verdict({"A": segs[L.SEG_A], "B": segs[L.SEG_B]}, segs[L.SEG_REPLAY])
+        v = L.verdict({k: segs[L.SEG[k]] for k in L.RECIPE_KEYS}, {k: segs[L.REPLAY_SEG[k]] for k in L.RECIPE_KEYS})
         res["verdict"], res["verdict_record"] = v["word"], v
         res["gpu_clock_seconds"], res["written_utc"] = clock.elapsed(), R4.utc()
         res["test_guard_refused"] = list(SD._GUARD["refused"])
@@ -611,6 +627,7 @@ def cmd_run(a):
     ns = argparse.Namespace(inputs=a.inputs, work=a.work, smoke=False, sim_clock=None)
     st = R6.common_setup(ns, OWNER_REL, "base4b", RESULTS_DIR, RESULTS_DIR, None, RESULT_NAMES, "%s")
     contract, fz = st["contract"], st["fz"]
+    R4.log("Owner message %s committed in %s" % (OWNER_REL_2, ", ".join(R4.check_approval(False, OWNER_REL_2))))
     plan = check_plan(contract)
     t0 = time.time()
     mdir = fetch_model(st["inputs"])

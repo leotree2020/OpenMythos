@@ -1,7 +1,7 @@
 """SANDBOX：不是证据
 
-base4b (metrix/base4b/OWNER_MESSAGE.md): the fixed numbers, the two recipes, the trigger of recipe B, the verdict,
-the bit-for-bit comparison of two weight sets, the GPU clock and the difference of the N baselines. Nothing here
+base4b (metrix/base4b/OWNER_MESSAGE.md and OWNER_MESSAGE_2.md): the fixed numbers, the three recipes, the verdict of
+each recipe, the bit-for-bit comparison of two weight sets, the GPU clock and the difference of the N baselines. Nothing here
 loads a model, a tokenizer or a data file; torch is imported only inside compare_states / snapshot (so the verdict
 logic can be read and tested without it).
 
@@ -9,9 +9,11 @@ The lines (OWNER_MESSAGE.md B4; README.md section 3; not to be changed on the da
   a recipe PASSES when   both stages ran all STEPS steps (no OOM, no error),
                          max_memory_reserved of both stages <= RESERVED_LIMIT_BYTES (76 GB, GB = 10^9 bytes),
                          every step of stage 2 took <= STAGE2_STEP_LIMIT_S (20 s);
-  recipe B is run        only when a stage of recipe A ended in OOM or had max_memory_reserved > 76 GB (trigger_b);
-  TRAINABLE_A / _B       the recipe passes and the second run of stage 1 gave bit-for-bit the same weights;
-  NOT_TRAINABLE          everything else. `incomplete` beside the word says that something was not measured (a
+  recipes A, B, C        are all run (OWNER_MESSAGE_2.md: B and C no longer wait for a failure of A; trigger_b, the
+                         condition of the first message, is still computed and recorded, it decides nothing);
+  TRAINABLE_A / _B / _C  the recipe passes and its second run of stage 1 gave bit-for-bit the same weights;
+  NOT_TRAINABLE          everything else, per recipe. The run's word: the TRAINABLE words of the recipes that
+                         have one, joined by "+", or NOT_TRAINABLE when none has. `incomplete` beside the word says that something was not measured (a
                          segment cut by the clock, an error): the word is then "not shown trainable", not a
                          measured failure.
 """
@@ -40,14 +42,17 @@ STAGE2_STEP_LIMIT_S = 20.0                   # B4
 SOFT_SECONDS, HARD_SECONDS = 55 * 60, 60 * 60   # D1
 HARD_EXIT = 3
 
-SEG_A, SEG_B, SEG_REPLAY, SEG_BASELINE = "recipe_A", "recipe_B", "replay_check", "n_baseline"
-SEGMENTS = (SEG_A, SEG_B, SEG_REPLAY, SEG_BASELINE)          # D1: each is one segment
-DONE, OOM, ERROR, RUNNING, NOT_RUN, NOT_NEEDED = "DONE", "OOM", "ERROR", "RUNNING", "NOT_RUN", "NOT_NEEDED"
+RECIPE_KEYS = ("A", "B", "C")
+SEG = {k: "recipe_%s" % k for k in RECIPE_KEYS}
+REPLAY_SEG = {k: "replay_%s" % k for k in RECIPE_KEYS}
+SEG_A, SEG_B, SEG_C, SEG_BASELINE = SEG["A"], SEG["B"], SEG["C"], "n_baseline"
+SEGMENTS = tuple(s for k in RECIPE_KEYS for s in (SEG[k], REPLAY_SEG[k])) + (SEG_BASELINE,)   # D1: one segment each
+DONE, OOM, ERROR, RUNNING, NOT_RUN = "DONE", "OOM", "ERROR", "RUNNING", "NOT_RUN"
 REPLAY_SAME, REPLAY_DIFF = "REPLAY_SAME", "REPLAY_DIFF"
-TRAINABLE = {"A": "TRAINABLE_A", "B": "TRAINABLE_B"}
+TRAINABLE = {k: "TRAINABLE_%s" % k for k in RECIPE_KEYS}
 NOT_TRAINABLE = "NOT_TRAINABLE"
 
-# The two recipes, as recorded in results/trainability.json. The numbers of "from E2B's frozen contract" are read
+# The three recipes, as recorded in results/trainability.json. The numbers of "from E2B's frozen contract" are read
 # from the contract at run time (run_base4b.recipe_record) and compared with these (a difference refuses the run).
 RECIPE_COMMON = {
     "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
@@ -78,13 +83,20 @@ RECIPE_COMMON = {
 RECIPES = {
     "A": dict(RECIPE_COMMON, name="A", optimizer="torch.optim.AdamW (defaults: amsgrad False; foreach / fused not "
                                                  "set, so torch chooses foreach on CUDA)",
-              gradient_checkpointing=False, optimizer_state="float32 (two states per parameter)"),
+              optimizer_kind="adamw", gradient_checkpointing=False,
+              optimizer_state="float32 (two states per parameter)"),
     "B": dict(RECIPE_COMMON, name="B", optimizer="bitsandbytes.optim.AdamW8bit (the same two parameter groups, lr, "
                                                  "betas, eps and weight decay; min_8bit_size 4096 and the "
                                                  "blockwise 8-bit state are bitsandbytes' defaults)",
-              gradient_checkpointing=True, gradient_checkpointing_how="model.gradient_checkpointing_enable()",
+              optimizer_kind="adamw8bit", gradient_checkpointing=True, gradient_checkpointing_how="model.gradient_checkpointing_enable()",
               optimizer_state="uint8 for tensors of >= 4096 elements (float32 below that), two states per "
                               "parameter", differs_from_A=["gradient checkpointing", "8-bit optimizer state"]),
+    "C": dict(RECIPE_COMMON, name="C", optimizer="torch.optim.AdamW(foreach=False): the same class, parameter groups, "
+                                                 "lr, betas, eps and weight decay as recipe A; the update runs "
+                                                 "tensor by tensor (torch's single-tensor path) instead of over "
+                                                 "all tensors at once",
+              optimizer_kind="adamw_foreach_false", gradient_checkpointing=False,
+              optimizer_state="float32 (two states per parameter)", differs_from_A=["foreach=False"]),
 }
 BITSANDBYTES_VERSION = "0.51.0"              # requirements_base4b.lock
 
@@ -125,9 +137,9 @@ def stage_complete(st):
 # ------------------------------------------------------------------------------------------------ B2: the trigger
 
 def trigger_b(rec_a):
-    """(run recipe B?, reasons). True only when a stage of recipe A ended in OOM or its max_memory_reserved is
-    above 76 GB (exactly 76 GB is not above). Any other end of recipe A (too slow, an error that is not OOM, cut by
-    the clock) does not start recipe B."""
+    """(the first message's condition for recipe B, reasons). True only when a stage of recipe A ended in OOM or its
+    max_memory_reserved is above 76 GB (exactly 76 GB is not above). Since OWNER_MESSAGE_2.md recipes B and C run
+    whatever this says; it is recorded."""
     reasons = []
     for st in rec_a.get("stages", []):
         if st["oom"]:
@@ -163,45 +175,44 @@ def recipe_passes(rec):
     return not fails, fails
 
 
-def passing_recipe(recipes):
-    """The key of the recipe the replay check and the verdict are about: A when A passes; else B when B was run and
-    passes; else None."""
-    for key in ("A", "B"):
-        rec = recipes.get(key)
-        if rec is not None and rec["status"] == DONE and recipe_passes(rec)[0]:
-            return key
-    return None
-
-
-def verdict(recipes, replay):
-    """{"word", "recipe", "reasons", "incomplete"} from the recipe records {"A", "B"} and the replay record
-    ({"status", "recipe", "identical", ...} or None)."""
+def recipe_verdict(key, rec, replay):
+    """{"word", "recipe", "passes", "reasons", "incomplete"} of one recipe from its record and the record of its
+    replay check ({"status", "recipe", "identical", ...} or None). `incomplete` lists what was not measured."""
     reasons, incomplete = [], []
-    for key in ("A", "B"):
-        rec = recipes.get(key)
-        if rec is None:
-            continue
-        ok, fails = recipe_passes(rec) if rec["status"] not in (NOT_RUN, NOT_NEEDED) else (False, [])
-        if rec["status"] in (ERROR, RUNNING) or (rec["status"] == NOT_RUN and key == "A"):
-            incomplete.append("recipe %s: %s (%s)" % (key, rec["status"], rec.get("why")))
-        if rec["status"] == NOT_RUN and key == "B" and trigger_b(recipes.get("A") or {})[0]:
-            incomplete.append("recipe B: triggered but NOT_RUN (%s)" % rec.get("why"))
-        if rec["status"] not in (NOT_RUN, NOT_NEEDED) and not ok:
-            reasons += ["recipe %s: %s" % (key, f) for f in fails]
-    key = passing_recipe(recipes)
-    if key is None:
-        return {"word": NOT_TRAINABLE, "recipe": None, "reasons": reasons or ["no recipe passes"],
-                "incomplete": incomplete}
+    status = rec["status"]
+    if status in (NOT_RUN, RUNNING, ERROR):
+        incomplete.append("recipe %s: %s (%s)" % (key, status, rec.get("why")))
+    ok, fails = (False, []) if status == NOT_RUN else recipe_passes(rec)
+    reasons += ["recipe %s: %s" % (key, f) for f in fails]
+    passes = status == DONE and ok
+    out = {"word": NOT_TRAINABLE, "recipe": key, "passes": passes, "reasons": reasons, "incomplete": incomplete}
+    if not passes:
+        if not reasons:
+            reasons.append("recipe %s: %s" % (key, "not run" if status == NOT_RUN else status))
+        return out
     if replay is None or replay.get("status") != DONE or replay.get("recipe") != key:
         incomplete.append("replay check of recipe %s: %s" % (key, (replay or {}).get("status", NOT_RUN)))
-        return {"word": NOT_TRAINABLE, "recipe": key, "incomplete": incomplete,
-                "reasons": reasons + ["recipe %s passes, but its replay check has no result" % key]}
+        reasons.append("recipe %s passes, but its replay check has no result" % key)
+        return out
     if replay.get("identical") is not True:
-        return {"word": NOT_TRAINABLE, "recipe": key, "incomplete": incomplete,
-                "reasons": reasons + ["recipe %s: %s (%s of %s tensors differ, largest difference %s)" % (
-                    key, REPLAY_DIFF, replay.get("differing_tensors"), replay.get("tensors"),
-                    replay.get("max_abs_difference"))]}
-    return {"word": TRAINABLE[key], "recipe": key, "reasons": reasons, "incomplete": incomplete}
+        reasons.append("recipe %s: %s (%s of %s tensors differ, largest difference %s)" % (
+            key, REPLAY_DIFF, replay.get("differing_tensors"), replay.get("tensors"),
+            replay.get("max_abs_difference")))
+        return out
+    out["word"] = TRAINABLE[key]
+    return out
+
+
+def verdict(recipes, replays):
+    """The run's verdict from the recipe records {"A", "B", "C"} and the replay records by the same keys:
+    {"word" (module docstring), "trainable" (keys), "recipe" (the first trainable key or None), "by_recipe",
+    "reasons", "incomplete"}."""
+    by = {k: recipe_verdict(k, recipes[k], (replays or {}).get(k)) for k in RECIPE_KEYS if k in recipes}
+    trainable = [k for k in by if by[k]["word"] == TRAINABLE[k]]
+    return {"word": "+".join(TRAINABLE[k] for k in trainable) or NOT_TRAINABLE, "trainable": trainable,
+            "recipe": trainable[0] if trainable else None, "by_recipe": by,
+            "reasons": [r for k in by for r in by[k]["reasons"]],
+            "incomplete": [r for k in by for r in by[k]["incomplete"]]}
 
 
 # ------------------------------------------------------------------------------------------------ B3: bit for bit

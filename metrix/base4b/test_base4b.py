@@ -1,6 +1,6 @@
 """SANDBOX：不是证据
 
-Tests of base4b (metrix/base4b/OWNER_MESSAGE.md part E), CPU only, fake models: a two-layer torch module with
+Tests of base4b (metrix/base4b/OWNER_MESSAGE.md part E; three recipes by OWNER_MESSAGE_2.md), CPU only, fake models: a two-layer torch module with
 random weights stands for the 4B, 16 made-up id sequences per batch for the training sentences, scripted memory
 numbers for the CUDA counters, a recorded list for git. No model weights, no tokenizer and no data file is
 downloaded or loaded; E2B's frozen contract (JSON files of the repository) is read for the recipe's numbers.
@@ -96,7 +96,7 @@ class Run:
         self.t = [1000.0]
         self.clock = L.Clock(tmp_path / "clock.json", now=now or (lambda: self.t[0]))
         self.loads = list(loads) if loads is not None else None
-        self.loaded, self.commits, self.used_8bit, self.baseline_calls = [], [], [], 0
+        self.loaded, self.commits, self.used_8bit, self.used_single, self.baseline_calls = [], [], [], [], 0
         self.out = tmp_path / "results"
         self.manifest = {"label": L.LABEL}
 
@@ -109,13 +109,17 @@ class Run:
             self.used_8bit.append(lr)
             return R.make_optimizer_8bit(params, tr, lr, wd)
 
+        def make_single(params, tr, lr, wd):
+            self.used_single.append(lr)
+            return R.make_optimizer_single(params, tr, lr, wd)
+
         def baseline(env, model, rec, op):
             self.baseline_calls += 1
             return {"rulers_float": {"gsm8k": 0.9}}
 
         self.env = R.Env(contract=contract, seqs=fake_seqs(), mode=M.smoke_mode(10), device="cpu", clock=self.clock,
                          load_base=load_base, write=R.writer(self.clock, self.manifest, self.out),
-                         commit=self.commits.append, baseline=baseline if baseline else None, make_8bit=make_8bit,
+                         commit=self.commits.append, baseline=baseline if baseline else None, make_8bit=make_8bit, make_single=make_single,
                          operation=scripted_operation(memory, seconds), log=lambda msg: None)
         self.res = R.new_result({})
 
@@ -123,6 +127,9 @@ class Run:
         self.v = R.run_segments(self.env, self.res)
         self.file = json.loads((self.out / R.TRAIN_JSON).read_text(encoding="utf-8"))
         return self.v
+
+    def statuses(self):
+        return [self.file["segments"][k]["status"] for k in L.SEGMENTS]
 
 
 # ------------------------------------------------------------------------------------------------ records for logic
@@ -146,43 +153,67 @@ def replay(key, identical=True, status=L.DONE):
             "differing_tensors": 0 if identical else 2, "max_abs_difference": None if identical else 1e-7}
 
 
-NOT_NEEDED_B = L.new_recipe("B", L.NOT_NEEDED, "test")
+NO_REPLAY = {"status": L.NOT_RUN}
+BIG = [stage(1, reserved=80 * GB), stage(2, reserved=81 * GB)]
+
+
+def recs(a=None, b=None, c=None):
+    """Recipe records {"A", "B", "C"}; a recipe not given is one that ran and is over the memory line."""
+    given = {"A": a, "B": b, "C": c}
+    return {k: v if v is not None else recipe(k, L.DONE, copy.deepcopy(BIG)) for k, v in given.items()}
+
+
+def reps(**kw):
+    return {k: kw.get(k, NO_REPLAY) for k in L.RECIPE_KEYS}
 
 
 # ------------------------------------------------------------------------------------------------ E: the verdict
 
 def test_verdict_trainable_a():
-    v = L.verdict({"A": recipe("A"), "B": NOT_NEEDED_B}, replay("A"))
-    assert (v["word"], v["recipe"], v["reasons"], v["incomplete"]) == ("TRAINABLE_A", "A", [], [])
+    v = L.verdict(recs(a=recipe("A")), reps(A=replay("A")))
+    assert (v["word"], v["recipe"], v["trainable"], v["incomplete"]) == ("TRAINABLE_A", "A", ["A"], [])
+    assert v["by_recipe"]["A"]["reasons"] == [] and v["by_recipe"]["B"]["word"] == L.NOT_TRAINABLE
 
 
 def test_verdict_trainable_b_after_a_oom():
     a = recipe("A", L.OOM, [stage(1, steps=0, reserved=84 * GB, oom=True)])
-    v = L.verdict({"A": a, "B": recipe("B")}, replay("B"))
-    assert (v["word"], v["recipe"], v["incomplete"]) == ("TRAINABLE_B", "B", [])
-    assert any("recipe A" in r for r in v["reasons"])
+    v = L.verdict(recs(a=a, b=recipe("B")), reps(B=replay("B")))
+    assert (v["word"], v["recipe"], v["trainable"], v["incomplete"]) == ("TRAINABLE_B", "B", ["B"], [])
+    assert any(r.startswith("recipe A") and "OOM" in r for r in v["reasons"])
 
 
-def test_verdict_not_trainable_when_b_fails_too():
-    a = recipe("A", L.DONE, [stage(1, reserved=80 * GB), stage(2, reserved=81 * GB)])
+def test_verdict_trainable_c_and_several():
+    v = L.verdict(recs(c=recipe("C")), reps(C=replay("C")))
+    assert (v["word"], v["recipe"], v["trainable"], v["incomplete"]) == ("TRAINABLE_C", "C", ["C"], [])
+    v = L.verdict(recs(b=recipe("B"), c=recipe("C")), reps(B=replay("B"), C=replay("C")))
+    assert (v["word"], v["recipe"], v["trainable"]) == ("TRAINABLE_B+TRAINABLE_C", "B", ["B", "C"])
+    v = L.verdict(recs(a=recipe("A"), b=recipe("B"), c=recipe("C")),
+                  reps(A=replay("A"), B=replay("B", identical=False), C=replay("C")))
+    assert v["word"] == "TRAINABLE_A+TRAINABLE_C" and v["by_recipe"]["B"]["word"] == L.NOT_TRAINABLE
+    assert L.TRAINABLE == {"A": "TRAINABLE_A", "B": "TRAINABLE_B", "C": "TRAINABLE_C"}
+
+
+def test_verdict_not_trainable_when_no_recipe_passes():
     b = recipe("B", L.DONE, [stage(1, reserved=77 * GB), stage(2, reserved=77 * GB)])
-    v = L.verdict({"A": a, "B": b}, {"status": L.NOT_RUN})
-    assert (v["word"], v["recipe"], v["incomplete"]) == (L.NOT_TRAINABLE, None, [])
-    assert sum("76 GB" in r for r in v["reasons"]) == 4
+    v = L.verdict(recs(b=b), reps())
+    assert (v["word"], v["recipe"], v["trainable"], v["incomplete"]) == (L.NOT_TRAINABLE, None, [], [])
+    assert sum("76 GB" in r for r in v["reasons"]) == 6
+    assert all(not r["passes"] for r in v["by_recipe"].values())
 
 
 def test_verdict_not_trainable_on_replay_diff():
-    v = L.verdict({"A": recipe("A"), "B": NOT_NEEDED_B}, replay("A", identical=False))
-    assert (v["word"], v["recipe"], v["incomplete"]) == (L.NOT_TRAINABLE, "A", [])
-    assert "REPLAY_DIFF" in v["reasons"][0] and "2 of 5 tensors" in v["reasons"][0]
+    v = L.verdict(recs(a=recipe("A")), reps(A=replay("A", identical=False)))
+    assert (v["word"], v["recipe"], v["incomplete"]) == (L.NOT_TRAINABLE, None, [])
+    ra = v["by_recipe"]["A"]
+    assert ra["passes"] is True and "REPLAY_DIFF" in ra["reasons"][0] and "2 of 5 tensors" in ra["reasons"][0]
 
 
 def test_verdict_stage2_step_line():
     ok = recipe("A", L.DONE, [stage(1, slow=30.0), stage(2, slow=20.0)])            # stage 1 has no line; 20 s is ok
-    assert L.verdict({"A": ok, "B": NOT_NEEDED_B}, replay("A"))["word"] == "TRAINABLE_A"
+    assert L.verdict(recs(a=ok), reps(A=replay("A")))["word"] == "TRAINABLE_A"
     slow = recipe("A", L.DONE, [stage(1), stage(2, slow=20.01)])
-    v = L.verdict({"A": slow, "B": NOT_NEEDED_B}, {"status": L.NOT_RUN})
-    assert v["word"] == L.NOT_TRAINABLE and "20 s" in v["reasons"][0]
+    v = L.recipe_verdict("A", slow, NO_REPLAY)
+    assert v["word"] == L.NOT_TRAINABLE and "20 s" in v["reasons"][0] and v["incomplete"] == []
     one = recipe("A", L.DONE, [stage(1), stage(2)])
     one["stages"][1]["step_seconds"][3] = 25.0                                      # one slow step is enough
     assert L.recipe_passes(one)[0] is False
@@ -196,18 +227,24 @@ def test_verdict_memory_line_is_inclusive():
 
 
 def test_verdict_incomplete_is_marked():
-    v = L.verdict({"A": recipe("A"), "B": NOT_NEEDED_B}, {"status": L.NOT_RUN})     # replay cut by the clock
+    v = L.recipe_verdict("A", recipe("A"), NO_REPLAY)                               # replay cut by the clock
     assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == ["replay check of recipe A: NOT_RUN"]
-    v = L.verdict({"A": recipe("A"), "B": NOT_NEEDED_B}, replay("B"))               # a replay of the wrong recipe
+    v = L.recipe_verdict("A", recipe("A"), replay("B"))                             # a replay of the wrong recipe
     assert v["word"] == L.NOT_TRAINABLE and v["incomplete"]
+    v = L.recipe_verdict("A", recipe("A"), dict(replay("A"), status=L.RUNNING))     # the hard stop during the replay
+    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == ["replay check of recipe A: RUNNING"]
     err = recipe("A", L.ERROR, [stage(1, steps=3, error="RuntimeError: x")])
-    v = L.verdict({"A": err, "B": NOT_NEEDED_B}, None)
+    v = L.recipe_verdict("A", err, None)
     assert v["word"] == L.NOT_TRAINABLE and "recipe A: ERROR" in v["incomplete"][0]
-    a = recipe("A", L.OOM, [stage(1, steps=0, oom=True)])
-    v = L.verdict({"A": a, "B": L.new_recipe("B", L.NOT_RUN, "clock")}, None)
-    assert v["word"] == L.NOT_TRAINABLE and "recipe B: triggered but NOT_RUN" in v["incomplete"][0]
+    v = L.recipe_verdict("C", L.new_recipe("C", L.NOT_RUN, "clock"), NO_REPLAY)     # never started
+    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == ["recipe C: NOT_RUN (clock)"]
+    assert v["reasons"] == ["recipe C: not run"]
+    v = L.verdict(recs(c=L.new_recipe("C", L.NOT_RUN, "clock")), reps())
+    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == ["recipe C: NOT_RUN (clock)"]
     half = recipe("A", L.DONE, [stage(1), stage(2, steps=9)])
-    assert L.recipe_passes(half)[0] is False and L.passing_recipe({"A": half}) is None
+    assert L.recipe_passes(half)[0] is False and L.recipe_verdict("A", half, replay("A"))["word"] == L.NOT_TRAINABLE
+    v = L.verdict(recs(a=recipe("A"), c=L.new_recipe("C", L.NOT_RUN, "clock")), reps(A=replay("A")))
+    assert v["word"] == "TRAINABLE_A" and v["incomplete"] == ["recipe C: NOT_RUN (clock)"]   # both are shown
 
 
 # ------------------------------------------------------------------------------------------------ E: the trigger
@@ -221,7 +258,7 @@ def test_trigger_b():
     assert t and why[0] == "stage 1: OOM at step 5"
     t, why = L.trigger_b(recipe("A", L.OOM, [stage(1), stage(2, steps=0, reserved=84 * GB, oom=True)]))
     assert t and len(why) == 2
-    # not a trigger: too slow, an error that is not OOM, not run at all
+    # the condition does not hold: too slow, an error that is not OOM, not run at all
     assert L.trigger_b(recipe("A", L.DONE, [stage(1), stage(2, slow=99.0)]))[0] is False
     assert L.trigger_b(recipe("A", L.ERROR, [stage(1, steps=2, error="NonFinite: loss")]))[0] is False
     assert L.trigger_b(L.new_recipe("A")) == (False, [])
@@ -264,26 +301,40 @@ def test_compare_states_is_bitwise_not_numeric():
 
 # ------------------------------------------------------------------------------------------------ the fake runs
 
-def test_run_recipe_a_passes(contract, tmp_path):
+RUN, REP, BASE = [L.DONE, L.DONE], [L.DONE, L.NOT_RUN], [L.DONE]
+
+
+def memory_for(*keys, mem=(80 * GB, 82 * GB)):
+    return {"step_%s_stage%d" % (k, n): mem for k in keys for n in (1, 2)}
+
+
+def test_run_all_three_pass(contract, tmp_path):
     r = Run(contract, tmp_path)
     v = r.go()
     segs = r.file["segments"]
-    assert v["word"] == r.file["verdict"] == "TRAINABLE_A" and r.file["label"] == L.LABEL
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.DONE, L.NOT_NEEDED, L.DONE, L.DONE]
-    assert r.commits == [L.SEG_A, L.SEG_REPLAY, L.SEG_BASELINE] and r.baseline_calls == 1
-    assert r.used_8bit == [] and r.file["recipe_b_trigger"]["triggered"] is False
+    assert v["word"] == r.file["verdict"] == "TRAINABLE_A+TRAINABLE_B+TRAINABLE_C" and r.file["label"] == L.LABEL
+    assert list(segs) == list(L.SEGMENTS) == ["recipe_A", "replay_A", "recipe_B", "replay_B", "recipe_C",
+                                              "replay_C", "n_baseline"]
+    assert r.statuses() == [L.DONE] * 7 and r.commits == list(L.SEGMENTS) and r.baseline_calls == 1
+    assert len(r.used_8bit) == 3 and len(r.used_single) == 3            # stage 1, stage 2, the replay's stage 1
+    assert r.file["recipe_b_trigger"]["holds"] is False and "nothing" in r.file["recipe_b_trigger"]["decides"]
     a = segs[L.SEG_A]
     for st in a["stages"]:
         assert st["steps_run"] == 10 and len(st["step_seconds"]) == len(st["loss"]) == 10
         assert st["max_memory_reserved_gb"] == 41.0 and st["max_memory_allocated_gb"] == 40.0
         assert st["learning_rate"] == [pytest.approx(3e-05 * s / 30) for s in range(1, 11)]
     assert a["stages"][0]["parts"] == [["stage1", 8]] and a["stages"][1]["parts"] == [["stage2", 4], ["replay", 4]]
-    assert a["gradient_checkpointing"] is False and a["passes"] is True
-    rp = segs[L.SEG_REPLAY]
-    assert rp["identical"] is True and rp["loss_equal_to_first_run"] is True and rp["recipe"] == "A"
-    assert rp["stages"][0]["loss"] == a["stages"][0]["loss"]
-    assert len(r.loaded) == 3 and not hasattr(r.loaded[0], "is_gradient_checkpointing")
-    assert json.loads((r.out / R.MANIFEST_JSON).read_text())["verdict"] == "TRAINABLE_A"
+    assert [segs[L.SEG[k]]["gradient_checkpointing"] for k in L.RECIPE_KEYS] == [False, True, False]
+    for k in L.RECIPE_KEYS:
+        rp = segs[L.REPLAY_SEG[k]]
+        assert rp["identical"] is True and rp["loss_equal_to_first_run"] is True and rp["recipe"] == k
+        assert rp["stages"][0]["loss"] == segs[L.SEG[k]]["stages"][0]["loss"] and segs[L.SEG[k]]["passes"] is True
+    assert len(r.loaded) == 7
+    cp = [hasattr(m, "is_gradient_checkpointing") for m in r.loaded]
+    assert cp == [False, False, True, True, False, False, False]        # recipe B and its replay only
+    assert T.make_optimizer.__module__ == "metrix_e2b.train"            # the patches are taken back
+    assert json.loads((r.out / R.MANIFEST_JSON).read_text())["verdict"] == v["word"]
+    assert r.file["verdict_record"]["trainable"] == ["A", "B", "C"]
 
 
 def test_run_recipe_a_is_e2b_training(contract, tmp_path):
@@ -301,64 +352,85 @@ def test_run_recipe_a_is_e2b_training(contract, tmp_path):
     assert L.compare_states(dict(r.loaded[0].named_parameters()), dict(ref.named_parameters()))["identical"] is True
 
 
-def test_run_a_oom_then_recipe_b(contract, tmp_path):
+def test_run_recipe_c_uses_the_single_tensor_adamw(contract, tmp_path):
+    r = Run(contract, tmp_path)
+    seen = []
+    inner = r.env.make_single
+
+    def make_single(params, tr, lr, wd):
+        opt = inner(params, tr, lr, wd)
+        seen.append((type(opt).__name__, [g["foreach"] for g in opt.param_groups]))
+        return opt
+    r.env.make_single = make_single
+    holder, rec = {}, L.new_recipe("C")
+    R.segment_recipe(r.env, "C", rec, holder)
+    assert seen == [("AdamW", [False, False])] * 2 and r.used_8bit == []
+    assert rec["status"] == L.DONE and rec["gradient_checkpointing"] is False and "C" in holder
+
+
+def test_run_a_oom_b_and_c_still_run(contract, tmp_path):
     r = Run(contract, tmp_path, loads=[lambda: FakeLM(oom_at=14)],                # A: OOM at step 4 of stage 2
             memory={"step_A_stage2": (80 * GB, 84 * GB)})
     v = r.go()
     segs = r.file["segments"]
-    assert v["word"] == "TRAINABLE_B" and v["recipe"] == "B"
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.OOM, L.DONE, L.DONE, L.DONE]
+    assert v["word"] == "TRAINABLE_B+TRAINABLE_C" and v["recipe"] == "B"
+    assert r.statuses() == [L.OOM, L.NOT_RUN] + RUN + RUN + BASE
     a2 = segs[L.SEG_A]["stages"][1]
     assert a2["oom"] is True and a2["steps_run"] == 3 and "out of memory" in a2["oom_message"]
     assert a2["max_memory_reserved_gb"] == 84.0
-    assert r.file["recipe_b_trigger"]["triggered"] is True and len(r.file["recipe_b_trigger"]["reasons"]) == 2
-    assert r.commits == [L.SEG_A, L.SEG_B, L.SEG_REPLAY, L.SEG_BASELINE]
-    assert len(r.used_8bit) == 3                                                    # B stage 1, B stage 2, replay
-    assert segs[L.SEG_B]["gradient_checkpointing"] is True and segs[L.SEG_REPLAY]["gradient_checkpointing"] is True
-    assert r.loaded[1].is_gradient_checkpointing and r.loaded[2].is_gradient_checkpointing
-    assert not hasattr(r.loaded[3], "is_gradient_checkpointing")                    # the N baseline: plain
-    assert segs[L.SEG_REPLAY]["recipe"] == "B" and segs[L.SEG_REPLAY]["identical"] is True
-    assert T.make_optimizer.__module__ == "metrix_e2b.train"                        # the patch is taken back
+    assert r.file["recipe_b_trigger"]["holds"] is True and len(r.file["recipe_b_trigger"]["reasons"]) == 2
+    assert "does not pass" in segs[L.REPLAY_SEG["A"]]["why"]
+    assert r.commits == [L.SEG_A, L.SEG_B, "replay_B", L.SEG_C, "replay_C", L.SEG_BASELINE]
+    assert len(r.used_8bit) == 3 and len(r.used_single) == 3 and len(r.loaded) == 6
 
 
-def test_run_b_trigger_by_reserved_memory(contract, tmp_path):
+def test_run_a_over_the_memory_line_only(contract, tmp_path):
     r = Run(contract, tmp_path, memory={"step_A_stage1": (75 * GB, 76 * GB + 1)})
     v = r.go()
-    assert v["word"] == "TRAINABLE_B" and r.file["segments"][L.SEG_A]["status"] == L.DONE
+    assert v["word"] == "TRAINABLE_B+TRAINABLE_C" and r.file["segments"][L.SEG_A]["status"] == L.DONE
     assert r.file["recipe_b_trigger"]["reasons"] == ["stage 1: max_memory_reserved 76.000 GB > 76 GB"]
-    assert r.file["segments"][L.SEG_A]["passes"] is False
+    assert r.file["segments"][L.SEG_A]["passes"] is False and r.statuses()[1] == L.NOT_RUN
 
 
-def test_run_both_recipes_fail(contract, tmp_path):
-    big = (80 * GB, 82 * GB)
-    r = Run(contract, tmp_path, memory={k: big for k in ("step_A_stage1", "step_A_stage2", "step_B_stage1",
-                                                         "step_B_stage2")})
+def test_run_only_c_passes(contract, tmp_path):
+    r = Run(contract, tmp_path, memory=memory_for("A", "B"))
     v = r.go()
-    segs = r.file["segments"]
+    assert v["word"] == "TRAINABLE_C" and v["trainable"] == ["C"] and v["incomplete"] == []
+    assert r.statuses() == REP + REP + RUN + BASE and r.baseline_calls == 1
+    assert r.commits == [L.SEG_A, L.SEG_B, L.SEG_C, "replay_C", L.SEG_BASELINE]
+
+
+def test_run_no_recipe_passes(contract, tmp_path):
+    r = Run(contract, tmp_path, memory=memory_for("A", "B", "C"))
+    v = r.go()
     assert v["word"] == L.NOT_TRAINABLE and v["recipe"] is None and v["incomplete"] == []
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.DONE, L.DONE, L.NOT_RUN, L.NOT_RUN]
-    assert r.commits == [L.SEG_A, L.SEG_B] and r.baseline_calls == 0 and len(r.loaded) == 2
+    assert r.statuses() == REP + REP + REP + [L.NOT_RUN]
+    assert r.commits == [L.SEG_A, L.SEG_B, L.SEG_C] and r.baseline_calls == 0 and len(r.loaded) == 3
 
 
-def test_run_too_slow_does_not_start_b(contract, tmp_path):
+def test_run_too_slow_recipe_is_not_replayed(contract, tmp_path):
     r = Run(contract, tmp_path, seconds={"step_A_stage2": 21.0})
     v = r.go()
-    segs = r.file["segments"]
-    assert v["word"] == L.NOT_TRAINABLE and "20 s" in v["reasons"][0]
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.DONE, L.NOT_NEEDED, L.NOT_RUN, L.NOT_RUN]
-    assert r.used_8bit == [] and r.baseline_calls == 0
+    assert v["word"] == "TRAINABLE_B+TRAINABLE_C" and "20 s" in v["by_recipe"]["A"]["reasons"][0]
+    assert r.statuses() == REP + RUN + RUN + BASE and r.file["recipe_b_trigger"]["holds"] is False
 
 
 def test_run_replay_diff(contract, tmp_path):
-    r = Run(contract, tmp_path, loads=[FakeLM, lambda: FakeLM(seed=1)])              # the second load differs
+    r = Run(contract, tmp_path, loads=[FakeLM, lambda: FakeLM(seed=1)])              # A's second load differs
     v = r.go()
     segs = r.file["segments"]
-    assert v["word"] == L.NOT_TRAINABLE and v["recipe"] == "A" and "REPLAY_DIFF" in v["reasons"][0]
-    rp = segs[L.SEG_REPLAY]
+    assert v["word"] == "TRAINABLE_B+TRAINABLE_C" and "REPLAY_DIFF" in v["by_recipe"]["A"]["reasons"][0]
+    rp = segs[L.REPLAY_SEG["A"]]
     assert rp["status"] == L.DONE and rp["why"] == L.REPLAY_DIFF and rp["identical"] is False
     assert rp["differing_tensors"] >= 2 and rp["max_abs_difference"] > 0
-    assert segs[L.SEG_BASELINE]["status"] == L.NOT_RUN and r.baseline_calls == 0
-    assert r.commits == [L.SEG_A, L.SEG_REPLAY]
+    assert r.statuses() == [L.DONE] * 7
+
+    def other():
+        return FakeLM(seed=1)
+    r = Run(contract, tmp_path / "all", loads=[FakeLM, other, FakeLM, other, FakeLM, other])
+    v = r.go()                                                                      # every replay differs
+    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == [] and len(v["reasons"]) == 3
+    assert r.statuses() == [L.DONE] * 6 + [L.NOT_RUN] and r.baseline_calls == 0
 
 
 def test_run_error_in_a_segment_is_recorded(contract, tmp_path):
@@ -368,8 +440,8 @@ def test_run_error_in_a_segment_is_recorded(contract, tmp_path):
     v = r.go()
     segs = r.file["segments"]
     assert segs[L.SEG_A]["status"] == L.ERROR and "disk gone" in segs[L.SEG_A]["why"]
-    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] and segs[L.SEG_B]["status"] == L.NOT_NEEDED
-    assert r.commits == [L.SEG_A]
+    assert v["word"] == "TRAINABLE_B+TRAINABLE_C" and "recipe A: ERROR" in v["incomplete"][0]
+    assert r.statuses() == [L.ERROR, L.NOT_RUN] + RUN + RUN + BASE              # the later recipes still run
 
 
 def test_run_no_new_segment_from_55_minutes(contract, tmp_path):
@@ -377,8 +449,8 @@ def test_run_no_new_segment_from_55_minutes(contract, tmp_path):
     r.t[0] = 1000.0 + L.SOFT_SECONDS                                                # exactly 55 minutes
     v = r.go()
     segs = r.file["segments"]
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.NOT_RUN, L.NOT_NEEDED, L.NOT_RUN, L.NOT_RUN]
-    assert "3300" in segs[L.SEG_A]["why"] and v["word"] == L.NOT_TRAINABLE and v["incomplete"]
+    assert r.statuses() == [L.NOT_RUN] * 7
+    assert "3300" in segs[L.SEG_A]["why"] and v["word"] == L.NOT_TRAINABLE and len(v["incomplete"]) == 3
     assert r.commits == [] and r.loaded == []
 
     class Late(Run):                                                                # the clock passes 55 min during A
@@ -392,9 +464,9 @@ def test_run_no_new_segment_from_55_minutes(contract, tmp_path):
             self.env.commit = commit
     r = Late(contract, tmp_path / "late")
     v = r.go()
-    segs = r.file["segments"]
-    assert [segs[k]["status"] for k in L.SEGMENTS] == [L.DONE, L.NOT_NEEDED, L.NOT_RUN, L.NOT_RUN]
-    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"] == ["replay check of recipe A: NOT_RUN"]
+    assert r.statuses() == [L.DONE] + [L.NOT_RUN] * 6
+    assert v["word"] == L.NOT_TRAINABLE and v["incomplete"][0] == "replay check of recipe A: NOT_RUN"
+    assert len(v["incomplete"]) == 3 and r.commits == [L.SEG_A]
 
 
 def test_running_segment_is_on_disk_before_it_ends(contract, tmp_path):
@@ -402,11 +474,13 @@ def test_running_segment_is_on_disk_before_it_ends(contract, tmp_path):
     r = Run(contract, tmp_path)
 
     def load_base():
-        seen.append(json.loads((r.out / R.TRAIN_JSON).read_text())["segments"][L.SEG_A]["status"])
+        on_disk = json.loads((r.out / R.TRAIN_JSON).read_text())
+        seen.append(([k for k, s in on_disk["segments"].items() if s["status"] == L.RUNNING], on_disk["verdict"]))
         return FakeLM()
     r.env.load_base = load_base
     r.go()
-    assert seen[0] == L.RUNNING
+    assert [s[0] for s in seen] == [[k] for k in L.SEGMENTS]
+    assert seen[0][1] == seen[1][1] == L.NOT_TRAINABLE and seen[2][1] == "TRAINABLE_A"
 
 
 def test_stop_inside_a_segment_ends_the_run(contract, tmp_path):
@@ -426,7 +500,11 @@ def test_recipes_and_contract(contract):
     a, b = L.RECIPES["A"], L.RECIPES["B"]
     diff = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
     assert diff == ["differs_from_A", "gradient_checkpointing", "gradient_checkpointing_how", "name", "optimizer",
-                    "optimizer_state"]
+                    "optimizer_kind", "optimizer_state"]
+    c = L.RECIPES["C"]
+    assert sorted(k for k in set(a) | set(c) if a.get(k) != c.get(k)) == ["differs_from_A", "name", "optimizer",
+                                                                          "optimizer_kind"]
+    assert list(L.RECIPES) == list(L.RECIPE_KEYS) == ["A", "B", "C"]
     assert a["steps_per_stage"] == 10 and a["seed"] == 101 and a["sentences_per_step"] == 8
     bad = copy.deepcopy(L.RECIPE_COMMON)
     bad["learning_rate_peak"] = 1e-4
@@ -461,6 +539,19 @@ def test_recipe_b_optimizer(contract):
         "bitsandbytes==%s \\" % L.BITSANDBYTES_VERSION]
 
 
+def test_recipe_c_optimizer(contract):
+    m = FakeLM()
+    tr = contract.v1b.training
+    opt = R.make_optimizer_single(T.trainable_parameters(m), tr, 3e-05, 0.0)
+    ref = T.make_optimizer(T.trainable_parameters(m), tr, 3e-05, 0.0)
+    assert type(opt) is type(ref) is torch.optim.AdamW
+    for g, h in zip(opt.param_groups, ref.param_groups):
+        assert [id(p) for p in g["params"]] == [id(p) for p in h["params"]]
+        assert {k: v for k, v in g.items() if k not in ("params", "foreach")} == {
+            k: v for k, v in h.items() if k not in ("params", "foreach")}
+        assert g["foreach"] is False and h["foreach"] is None
+
+
 def test_checkpointing_must_be_on():
     R.enable_checkpointing(FakeLM())
     with pytest.raises(L.Stop):
@@ -484,6 +575,8 @@ def test_revision_is_the_one_of_part_a():
     assert sum(f["path"].endswith(".safetensors") for f in ref["files"]) == 3
     owner = (HERE / "OWNER_MESSAGE.md").read_text(encoding="utf-8")
     assert L.MODEL_REVISION in owner and owner.splitlines()[2] == L.LABEL
+    second = (HERE / "OWNER_MESSAGE_2.md").read_text(encoding="utf-8")
+    assert second.splitlines()[2] == L.LABEL and "要是有C，也跑" in second and "先只改代码" in second
 
 
 def make_snapshot(d, files, revision=L.MODEL_REVISION):
@@ -607,7 +700,7 @@ def test_runbook_commands_have_no_placeholders():
 def test_readme_holds_the_lines():
     text = (HERE / "README.md").read_text(encoding="utf-8")
     assert text.splitlines()[0] == L.LABEL
-    for word in ("TRAINABLE_A", "TRAINABLE_B", "NOT_TRAINABLE", "REPLAY_DIFF", "76 GB", "20 秒", "运行日不得改",
+    for word in ("TRAINABLE_A", "TRAINABLE_B", "TRAINABLE_C", "foreach=False", "OWNER_MESSAGE_2.md", "NOT_TRAINABLE", "REPLAY_DIFF", "76 GB", "20 秒", "运行日不得改",
                  "沿用", "0.0555", "0.5757", "0.845", "0.660", L.MODEL_REVISION):
         assert word in text, word
     res = R.new_result({})
