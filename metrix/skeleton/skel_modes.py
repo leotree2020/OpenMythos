@@ -4,17 +4,22 @@ The one entry of the three modes of SKEL-1 (metrix/skeleton/OWNER_MESSAGE.md par
 they share.
 
   open_mode("base", base)                                  N as it is (no module may be attached);
-  open_mode("module", base, module_file=PATH)              N with the module of the file hung on (skel_module
-                                                           .load_module: refused unless N's state_sha256 is the
-                                                           file's); or module=<LoraModule> for one made in this
-                                                           process (the training run, before it is saved);
+  open_mode("module", base, module_file=PATH)              N with the module of the file hung on. The file is
+                                                           read once and its "kind" field decides the form
+                                                           (LOADERS; SKEL-2, OWNER_MESSAGE_2.md A4): a LoRA file
+                                                           ("skel_lora_module": skel_module.load_module) or a
+                                                           full-parameter difference ("delta_bits": skel_delta
+                                                           .load_delta); both are refused unless N's state_sha256
+                                                           is the file's; any other kind is refused. Or module=
+                                                           <LoraModule | DeltaModule> for one made in this process;
   open_mode("rag", base, train_f=ROWS, rag=contract.rag)   N as it is, plus E2B's retrieval (metrix_e2b.rag): the
                                                            library is the train_F rows, and every DEV-QA question
                                                            is replaced by rag.Library.content (the 4 retrieved
                                                            sentences, a blank line, the question) -- rag.py's own
                                                            rag_questions; no parameter changes.
 open_mode returns a Session (a context manager): session.model is the model object every evaluation function is
-given (N itself in all three modes: the module acts through its hooks, RAG through the questions);
+given (N itself in all three modes: the LoRA module acts through its hooks, the difference module by writing N's
+parameter tensors in place for as long as it is hung on, RAG through the questions);
 session.eval_rows(rows) the data rows the evaluation reads (rag: dev_qa.jsonl replaced; else unchanged);
 session.close() takes the module off (mode module) so that N is left as it was.
 
@@ -38,6 +43,7 @@ for _p in (_HERE, _SANDBOX / "sb6"):
 
 import sb6_data as SDD                       # noqa: E402  (puts sb4, sb3 and metrix/e2b/src on sys.path)
 import run_sb4 as R4                         # noqa: E402
+import skel_delta as DL                      # noqa: E402
 import skel_module as SM                     # noqa: E402
 from metrix_e2b import evaluate as E         # noqa: E402
 from metrix_e2b import pipeline as P         # noqa: E402
@@ -49,6 +55,19 @@ BASE, MODULE, RAG = "base", "module", "rag"
 MODES = (BASE, MODULE, RAG)
 QA_FILE = "dev_qa.jsonl"
 QA_ONLY = ("qa",)
+# mode=module: the loader of a module file by the file's "kind" field (load(path, base, payload) -> (module, record))
+LOADERS = {SM.FILE_KIND: SM.load_module, DL.FILE_KIND: DL.load_delta}
+
+
+def load_module_file(path, base):
+    """(module, record, kind) of a module file of either form for `base`: the file is read once, its kind picks the
+    loader (LOADERS); a file of another kind is refused (ModuleRefused), and so is one whose N is not `base`."""
+    payload = SM.read_payload(path)
+    kind = payload.get("kind")
+    if kind not in LOADERS:
+        raise SM.ModuleRefused("%s has kind %r: not one of the module kinds %s" % (path, kind, ", ".join(LOADERS)))
+    module, rec = LOADERS[kind](path, base, payload)
+    return module, rec, kind
 
 
 class Session:
@@ -72,6 +91,9 @@ class Session:
             out["module"] = {k: (self.module_record or {}).get(k) for k in (
                 "path", "sha256", "bytes", "base_state_sha256", "module_state_sha256")}
             out["module"]["parameters"] = self.module.n_parameters()
+            if isinstance(self.module, DL.DeltaModule):         # the LoRA record stays as SKEL-1 wrote it
+                out["module"]["kind"] = DL.FILE_KIND
+                out["module"]["trained_state_sha256"] = (self.module_record or {}).get("trained_state_sha256")
         if self.mode == RAG:
             out["rag"] = {"top_k": self.library.k, "words": self.library.pattern,
                           "library_rows": len(self.library.rows)}
@@ -109,7 +131,7 @@ def open_mode(mode, base, module_file=None, module=None, train_f=None, rag=None)
             raise ImplementationFail("mode module takes exactly one of module_file and module")
         rec = None
         if module_file is not None:
-            module, rec = SM.load_module(module_file, base)         # refused unless the base is the file's N
+            module, rec, _ = load_module_file(module_file, base)    # refused unless the base is the file's N
         module.attach(base)
         return Session(MODULE, base, module=module, module_record=rec)
     if train_f is None or rag is None:

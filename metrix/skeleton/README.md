@@ -25,6 +25,7 @@ SANDBOX：不是证据
 | `acceptance/` | 测试、冒烟、估算、pyflakes 的原始输出 |
 | `RUN_ON_A100.md` | 交给 Owner 的 A100 命令 |
 | `OWNER_MESSAGE_1B.md`、`module_config_1b.json`、`skel_1b_table.py`、`skel_estimate_1b.py`、`RUN_ON_A100_1B.md` | SKEL-1b（第 9 节）：学习率 3 × F 的配置、三行并排表、估算、A100 命令 |
+| `OWNER_MESSAGE_2.md`、`OWNER_MESSAGE_2_RULING.md`、`skel_delta.py`、`run_skel2.py`、`skel2_analysis.py`、`skel2_estimate.py`、`test_skel2.py`、`skel2_reversibility_probe.py`、`RUN_ON_A100_2.md` | SKEL-2（第 10 节）：全参数差量（位模式差量）的模块、运行、判定、估算、测试、停点的可逆性探针、A100 命令 |
 
 ## 2. 模块的形式
 
@@ -134,3 +135,88 @@ python metrix/skeleton/skel_analysis.py --merge metrix/skeleton/smoke/1b/only101
 python metrix/skeleton/skel_1b_table.py --smoke
 python metrix/skeleton/skel_estimate_1b.py
 ```
+
+## 10. SKEL-2：模块的形式由 LoRA 改为全参数差量（DELTA）
+
+依据：`OWNER_MESSAGE_2.md`（Owner 2026-12-21 11:41 JST 决定，发出即批准）与 `OWNER_MESSAGE_2_RULING.md`（差量定义的裁决）。把 SB16 已验证的 DIRECT（全参数，E2B 的 F-rep4 配方）训练出的权重与 N 的差做成可挂上、摘下的文件：挂上 = 逐位等于训练后的模型，摘下 = 逐位等于 N；三种模式的入口不变。
+
+### 10.1 差量是什么（`skel_delta.py`）
+
+- **位模式差量**：对 `named_parameters()` 列出的每个参数张量，把训练后张量与 N 张量的内存各读作 int32，做环绕减法，得到一个同形状的 int32 张量。挂上 = 把它原地加到 N 的张量的位模式上（int32 环绕加），摘下 = 原地减。整数的环绕加减互为逆运算，所以挂上后逐位等于训练后的模型、摘下后逐位等于 N，与数值大小、−0.0、NaN、inf 都无关。不保存 N 的副本。
+- **为什么不是 float32 的数值差**：最初的定义「差量 = 训练后 − N（float32）、挂上 = N + 差量」做不到逐位相同。停点的实验（`skel2_reversibility_probe.py`，输出 `acceptance/2/reversibility_probe_stdout.txt`；CPU，E2B 的随机小模型，SB16 的 DIRECT 代码训练到 SB16 的停止步）：约 1.5% 的值 `N + (训练后 − N) ≠ 训练后`，约 1.1% 的值 `(N + d) − d ≠ N`，相邻的 float32 也修不好。Owner 裁决改用位模式差量。
+- **文件里不是可读的数值差**。需要数值差（例如看哪些层动得多）时，从 N 与挂上后的权重现算：`skel_delta.numeric_difference(挂上后的模型, 另一个 N)`。
+- **共享张量**：Qwen 的 `lm_head.weight` 与词嵌入是同一个张量，`state_dict` 里有两个名字，`named_parameters()` 只列一次。差量只按 `named_parameters()` 求；求差、加载、挂上时都核对：同一个 Parameter 只处理一次，两个被列出的参数共用内存则拒绝（否则差量会被加两次）。文件的 `config.aliases` 记录这类别名，加载时与 N 的核对。
+- **只支持 float32 参数**（N 以 float32 加载）；buffer 不属于差量，求差时要求两个模型的 buffer 逐位相同。
+- **挂上期间 N 的权重被原地改写**（这是与 LoRA 形式的根本区别）：此时该模型对象就是训练后的模型；`Session.close()`（或 `detach()`）之后才又是 N。一个 N 同时只能挂一个模块，沿用 SKEL-1 的标记（`skel_module.attached_module`）。进程在挂上期间被杀：内存里的模型随进程消失，磁盘上的 N 不受影响。
+
+### 10.2 文件格式（A3）
+
+与 LoRA 模块文件同一外壳（`torch.save` 的一个 dict，先写 `.tmp` 再改名，已存在则拒绝覆盖——即 E2B `train.save_checkpoint` 的写法；`train.save_checkpoint` 本身只能写 `{"kind": "full", "state_dict"}`，带不了外壳，所以没有直接调用它，读用同样的 `torch.load(map_location="cpu", weights_only=True)`）：
+
+| 字段 | 内容 |
+|---|---|
+| `kind`、`format`、`label` | `"delta_bits"`、1、「SANDBOX：不是证据」。`kind` 就是 `mode=module` 分派用的类型字段（LoRA 文件是 `"skel_lora_module"`） |
+| `config` | 形式说明、dtype（int32）、参数名（顺序）、形状、别名、值的个数 |
+| `tensors` | `{参数名: int32 张量}` |
+| `module_state_sha256` | 差量张量的 `train.state_sha256`（加载时重算核对） |
+| `base_state_sha256` | N 的 `state_sha256`；加载时重算 N 的哈希，不同即拒绝（`ModuleRefused`） |
+| `trained_state_sha256` | 训练后模型的 `state_sha256`（挂上后应得到的值） |
+| `base_model`、`train_data`、`training` | 模型 repo 与 revision；训练数据的哈希（与 LoRA 文件相同的 `train_data_record`）与种子；配方、各阶段步数、代码提交 |
+
+大小：每个值 4 字节，Qwen3-1.7B 上约 6.9 GB（与 E2B 的 float32 checkpoint 6,882,432,207 字节相当；推算，确切字节数由 A100 运行记录）。
+
+### 10.3 三种模式的入口（A4）
+
+`skel_modes.open_mode` 不变。`mode="module"` 的 `module_file` 可以是差量文件或 LoRA 文件：入口读文件一次，按文件内的 `kind` 分派到 `skel_delta.load_delta` 或 `skel_module.load_module`（`skel_modes.LOADERS`）；别的 `kind` 拒绝。两种文件都先核对 N 的 `state_sha256`。差量文件的会话记录多出 `kind` 与 `trained_state_sha256` 两项；LoRA 文件的记录与 SKEL-1 相同。
+
+```python
+with MO.open_mode("module", base, module_file="/path/outside/repo/DELTA-101.pt") as session:
+    ...            # base 此时逐位等于训练后的模型
+# 退出后 base 逐位等于 N
+```
+
+### 10.4 运行与判定（`run_skel2.py`、`skel2_analysis.py`）
+
+一次运行（60 分钟的钟）：`DELTA-101`、`DELTA-202`、`MODES`。每个种子：用 SB16 的重放代码（`run_sb16.replay` → `sb16_train.train_f`，没有新写的训练步）把 DIRECT 重放到 SB16 记录的停止步 → 两批打分与 SB16 的终点打分核对（不同则 `REPLAY_MISMATCH`，该种子停止）→ 训练后的 `state_sha256` → 另加载一个 N（核对其哈希）求差 → 保存差量文件、记录 sha256 与字节数 → 摘下，核对 `state_sha256` 等于 N → 丢弃内存中的差量，经 `open_mode("module")` 重新读文件并挂上，核对 `state_sha256` 等于训练后 → 挂上状态下做 E2B 的完整 DEV 评测，Acq1、Acq2、逐事实得分与 SB16 的评测记录核对 → 关闭（摘下），再核对等于 N。四把尺子不重测，摘要引用 SB16 对同一模型的数值。`MODES` 与 SKEL-1 相同（base、rag 与 E2B 的记录核对；只报告）。
+
+判定（写死）：两个种子的四项（重放相同；摘下等于 N；重新挂上等于训练后；挂上的评测等于 SB16）都成立 → `DELTA_OK`；任一项不成立 → `DELTA_FAIL`（列出项）；没有不成立的项而有没做完的 → `INVALID`。
+
+```bash
+SKEL_INPUTS=/path/to/inputs python -m pytest -v -p no:cacheprovider metrix/skeleton/test_skel2.py
+python metrix/skeleton/run_skel2.py --inputs /path/to/inputs --work /path/outside/repo --smoke
+python metrix/skeleton/skel2_analysis.py metrix/skeleton/smoke/2/skel2_result.json
+python metrix/skeleton/skel2_estimate.py
+```
+
+输出：`results/2/`（A100）、`smoke/2/`（CPU 冒烟）、`acceptance/2/`（原始输出）。A100 上的命令：`RUN_ON_A100_2.md`。估算（`acceptance/2/estimate_stdout.txt`）：两个种子加 MODES 约 13 至 16 分钟，一次 60 分钟够用；磁盘须有 2 × 6,882,432,207 + 10^9 字节可用（脚本强制）。
+
+### 10.5 两种模块形式的对比
+
+| | LoRA 模块（SKEL-1、SKEL-1b） | 全参数差量 DELTA（SKEL-2） |
+|---|---|---|
+| 文件 `kind` | `skel_lora_module` | `delta_bits` |
+| 文件大小 | 279,065,475 字节（约 0.28 GB；SKEL-1 在 A100 上的实测） | 约 6.9 GB（推算：每值 4 字节） |
+| 可训练 / 保存的值 | 69,730,304（rank 64，196 个矩阵） | 全部参数（约 17.2 亿） |
+| 训练方法 | 冻结 N，只训练 A、B；E2B 的检查与停止规则；学习率要另选（10 × F、3 × F 都试过） | 就是 SB16 的 DIRECT（全参数，E2B 的 F-rep4，学习率 3e-5），训练完再与 N 求差；不需要新的超参数 |
+| 挂上时 N 的权重 | 不改写（forward hook 把差量加到层输出上） | 原地改写为训练后的权重，摘下时改回 |
+| 挂上后的模型 | N 加低秩修正；与任何全参数训练的模型都不同 | 逐位等于 DIRECT 训练出的模型 |
+| 行为的依据 | 须自己重测四把尺子 | 与 SB16 的模型是同一个（`state_sha256` 核对），直接沿用 SB16 的尺子 |
+| A100 上的结果 | SKEL-1：`MODULE_GAP`；SKEL-1b：`INVALID`（没学到线，见下） | SKEL-2：尚未运行（等 Owner 决定） |
+
+三次的结果摘要：
+
+- **SKEL-1**（LoRA，学习率 10 × F；`results/merged/skel_summary.md`）：`MODULE_GAP`。两个种子都学到了线，但损伤明显重于 DIRECT：D1-diff 1.2535（DIRECT 0.7882），GSM8K 下降 0.235（DIRECT 0.0525），IFEval loose 下降 0.18（DIRECT 0.11）；步数 178 与 270（DIRECT 131 与 130）。
+- **SKEL-1b**（LoRA，学习率 3 × F；`results/1b/only101/skel_summary.md`）：只跑了种子 101，`INVALID`。阶段 1 在第 157 步达线（上限 160），阶段 2 到上限 200 步仍未达线（`NEVER`），终点 Acq1 0.7583、Acq2 0.5833，运行在 60 分钟处被截断；种子 202 没有运行。
+- **SKEL-2**（DELTA）：CPU 冒烟 `DELTA_OK`（随机小模型，不是结果）；A100 上尚未运行。
+
+**LoRA 形式已关闭**（`OWNER_MESSAGE_2.md` 的背景）：两次 LoRA，学习率 10 × F 时学得会但损伤重（SKEL-1，`MODULE_GAP`），学习率 3 × F 时学不到线（SKEL-1b）；Owner 按 2026-12-20 的决定不调第三次，改用全参数差量。LoRA 的代码（`skel_module.py`、`skel_train.py`、`run_skel.py`）与结果保留不动，`mode=module` 仍接受 LoRA 文件。
+
+### 10.6 SKEL-2 已知的限制
+
+1. **真实模型上的逐位可逆性尚未验证**：CPU 上（手工小模型、E2B 的随机小模型）四项性质逐位成立；A100 上由运行中的 `state_sha256` 核对来确认（含 CUDA 上 int32 环绕加减的行为）。
+2. **差量绑定一个 N 与一次训练**：N 有一个位不同，加载即拒绝。
+3. **差量文件与完整 checkpoint 一样大**（约 6.9 GB），相对直接保存训练后的权重不省空间；它提供的是「同一个内存中的 N 原地切换、且可逐位验证」。
+4. **挂上期间 N 被改写**：同一个模型对象不能同时当 N 用；模式之间须先关闭会话。
+5. **耗时是推算**：保存、重新加载、求差、挂摘在真实模型上没有做过（估算按 E2B 的 checkpoint 实测与 `state_sha256` 实测推算）。
+6. **差量文件用 `torch.save`**：读取时 `weights_only=True`；只应加载自己写出的文件。
+

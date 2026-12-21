@@ -305,24 +305,37 @@ def save_module(module, path, base_state_sha256, base_model, train_data, trainin
             "module_state_sha256": msha, "base_state_sha256": base_state_sha256}
 
 
-def read_module_file(path):
-    """The payload of a module file (kind and format checked; no base model involved)."""
+def read_payload(path):
+    """The content of a module file of either form (a dict with its "kind": this LoRA form, or skel_delta's
+    "delta_bits"; SKEL-2: skel_modes.open_mode reads the file once and dispatches on the kind). No base model
+    involved; the kind is not checked here."""
     try:
         payload = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as e:                       # noqa: BLE001 -- any unreadable file is refused
         raise ModuleRefused("%s cannot be read as a module file (%s: %s)" % (path, type(e).__name__, e)) from e
-    if not isinstance(payload, dict) or payload.get("kind") != FILE_KIND or payload.get("format") != FILE_FORMAT:
+    if not isinstance(payload, dict):
+        raise ModuleRefused("%s is not a module file (no dictionary)" % path)
+    return payload
+
+
+def read_module_file(path, payload=None):
+    """The payload of a LoRA module file (kind and format checked; no base model involved). `payload`: the file's
+    content when the caller has read it already (read_payload)."""
+    if payload is None:
+        payload = read_payload(path)
+    if payload.get("kind") != FILE_KIND or payload.get("format") != FILE_FORMAT:
         raise ModuleRefused("%s is not a module file of kind %s, format %d" % (path, FILE_KIND, FILE_FORMAT))
     return payload
 
 
-def load_module(path, base):
+def load_module(path, base, payload=None):
     """Load a module file for `base` (module docstring): REFUSES (ModuleRefused) unless train.state_sha256(base)
-    equals the file's base_state_sha256. Returns (the LoraModule on the base's device, not attached; the record
-    {path, sha256, bytes, base_state_sha256, module_state_sha256, config, train_data, training, base_model})."""
+    equals the file's base_state_sha256. `payload`: as read_module_file. Returns (the LoraModule on the base's
+    device, not attached; the record {path, sha256, bytes, base_state_sha256, module_state_sha256, config,
+    train_data, training, base_model})."""
     if attached_module(base) is not None:
         raise ImplementationFail("the base model has a module attached: its state is checked without one")
-    payload = read_module_file(path)
+    payload = read_module_file(path, payload)
     want = payload.get("base_state_sha256")
     got = T.state_sha256(base)
     if got != want:

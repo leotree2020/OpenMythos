@@ -1,0 +1,62 @@
+SANDBOX：不是证据
+environment: Claude Code remote cloud container (CPU only), host vm, 4 cores; Python 3.13.18; 2026-12-21T04:24:51Z; working tree on commit cec394af6d53815899dc21653a3317d610c793ab plus the SKEL-2 changes (before their commit)
+$ python metrix/skeleton/skel2_estimate.py
+SANDBOX：不是证据
+
+# SKEL-2 估算（run_skel2.py：DELTA-101、DELTA-202、MODES；一次运行，GPU 时钟上限 60 分钟）
+
+每个数标明 实测（出处）或 推算（依据）。设备：NVIDIA A100 80GB PCIe（全部实测值来自这一型号）。
+
+## 1. 各类操作的秒数
+
+| 操作 | 均值 | 最大 | 次数 n | 依据 |
+|---|---|---|---|---|
+| load | 3.21 | 3.36 | 2 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].seconds.load |
+| verify_n | 13.40 | 13.40 | 1 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].seconds.verify_n (the first load) |
+| step_F8 | 0.21 | 0.84 | 261 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].stages[].log[].step_seconds |
+| check_end | 15.34 | 15.44 | 2 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].seconds.check_end |
+| state_sha | 13.60 | 13.68 | 2 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].seconds.state_sha |
+| delta_make | 13.60 | 13.68 | — | 推算（按一次 state_sha 计：同样把 6.88 GB 搬到 CPU） |
+| save | 18.08 | 18.90 | 4 | 推算（E2B save_checkpoint 的实测：同样大小的 torch.save 与一次哈希） |
+| hash_file | 3.60 | 3.64 | 4 | 实测：metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.hash_file |
+| delta_apply | 13.60 | 13.68 | — | 推算（按一次 state_sha 计：6.88 GB 搬到 GPU 并加减） |
+| reload | 50.73 | 51.57 | — | 推算（E2B reload_checkpoint 的实测 + 一次 state_sha + 一次文件哈希 + 一次挂上） |
+| evaluation | 111.12 | 111.23 | 2 | 实测：metrix/sandbox/sb16/results/sb16_result.json units[].seconds.evaluation |
+| evaluation_qa | 37.44 | 54.52 | 2 | 实测：metrix/skeleton/results/only202/skel_result.json MODES modes.<base|rag>.seconds |
+
+E2B reload_checkpoint 的实测：均值 19.9 秒（metrix/e2b/results/runs/F-rep4-<101|202>.json cost.gpu_seconds_reload (train.reload_checkpoint)）。
+
+## 2. 每个单元的操作与合计（按 run_skel2.unit_delta 的顺序）
+
+### MEAN：每类操作取均值
+
+| 单元 | 操作数 | 合计秒 | 时间规则重放的结果 | 结束时的钟 |
+|---|---|---|---|---|
+| DELTA-101 | 147 | 355 | DONE | 355 秒（5.9 分钟） |
+| DELTA-202 | 145 | 341 | DONE | 696 秒（11.6 分钟） |
+| MODES | 3 | 78 | DONE | 775 秒（12.9 分钟） |
+
+### MAX：每类操作取最大值
+
+| 单元 | 操作数 | 合计秒 | 时间规则重放的结果 | 结束时的钟 |
+|---|---|---|---|---|
+| DELTA-101 | 147 | 440 | DONE | 440 秒（7.3 分钟） |
+| DELTA-202 | 145 | 426 | DONE | 866 秒（14.4 分钟） |
+| MODES | 3 | 112 | DONE | 979 秒（16.3 分钟） |
+
+训练步数：种子 101 为 65 + 66 步，种子 202 为 67 + 63 步（SB16 记录的停止步，实测）。每个 DELTA 单元：state_sha 5 次（训练后、求差用的 N、摘下后、重新挂上后、关闭后），delta_apply 2 次，load 2 次（训练用的 N、求差用的 N）。
+
+## 3. 按消息 B4 的字面（「训练按 SB16 实测（两个种子共 855 秒）」）
+
+SB16 的 855 秒是它整次运行的 GPU 时钟（实测 855 秒），含 SKEL-2 不重测的 D2'、GSM8K、IFEval；训练步本身两个种子合计 55 秒（实测）。照字面把 855 秒整个算进来是上界：855 + 2 × 171（每个种子新增的哈希、求差、保存、重新加载、挂摘；推算）+ 78（MODES）= **1275 秒（21.2 分钟）**。
+
+## 4. 结论
+
+两个种子加 MODES 能在一次 60 分钟内做完：MEAN 约 12.9 分钟，MAX 约 16.3 分钟，按 B4 字面的上界约 21.2 分钟（第 55 分钟起不开始新单元的规则也不触发）。保存、重新加载、求差、挂摘的耗时是推算（没有在真实模型上做过差量文件）；每类操作第一次执行前用的保守初值见 FIRST_ESTIMATE（单项最大 400 秒），不影响结论。
+
+## 5. 显存、内存、磁盘
+
+- 显存（实测：SB16 的 memory_peaks，max_memory_reserved）：check_end 10.8 GB；evaluation 32.6 GB；load 7.1 GB；state_sha 7.1 GB；step_F8 36.7 GB；规则线 0.80 × 85.1 GB = 68.1 GB。SKEL-2 新增的路径：求差时 GPU 上同时有训练后的模型与第二个 N（6.9 + 6.9 GB，加上单个张量的 int32 临时量，最大的张量 1.24 GB），约 16.5 GB（推算），低于实测的训练峰值。
+- CPU 内存（推算）：差量张量 6.9 GB（int32，同一时刻只持有一份：求出的那份在重新读文件之前释放）；哈希时一次复制一个张量（最大 1.24 GB）。低于 16 GB；手册要求内存 >= 32 GB。不保存 N 的副本。
+- 磁盘：两个差量文件各约 6882432207 字节（推算：与 E2B 的 float32 checkpoint 同为每值 4 字节；确切字节数由运行记录），合计约 13.8 GB；run_skel2.py 在 --work 可用空间小于 2 × 6882432207 + 10^9 字节时拒绝开始。
+exit=0
