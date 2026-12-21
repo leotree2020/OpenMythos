@@ -53,6 +53,7 @@ python -m pytest -q -p no:cacheprovider metrix/specialist/base_select/test_base_
 - 参数量：`param_count`。`model_type` 为 `qwen3` 时：词嵌入 V·H；每层 = 注意力（q: H·nh·d，k、v: 各 H·nkv·d，o: nh·d·H，q_norm 与 k_norm 各 d；`attention_bias` 为真时再加偏置）+ MLP 3·H·I + 两个归一化各 H；末尾归一化 H；`tie_word_embeddings` 为假时再加输出层 V·H。`phi3`（Phi-4-mini）时注意力 = qkv_proj H·(nh·d + 2·nkv·d) + o_proj nh·d·H，其余相同。测试用这两个类的随机初始化小模型核对公式。运行日加载后再数一次实际参数量，与公式是否相同记入 `manifest.json` 与 `SUMMARY.md`（不同也照常运行，表中的数仍是按 config 算的）。
 - bf16 权重大小 = 参数量 × 2 字节；全参数 AdamW 训练显存估算 = 参数量 × 16 字节；与 80 GB 的差 = 估算 − 80。GB = 10^9 字节。
 - 数值例子（测试中）：10 亿参数 → 2.0 GB、16.0 GB、−64.0 GB；50 亿参数 → 恰好 80.0 GB，不算超过；80 亿参数 → 16.0 GB、128.0 GB、+48.0 GB，标「单张 A100 不能全参数训练」。
+- **按 SB16 实测比例放大**（Review Gate 裁决 2，原文见 `OWNER_RUN_APPROVAL.md`；运行前在机器上加入）：`SUMMARY.md` 显存表最后加一列 = 全参数 AdamW 估算 × 1.33（1.7B 在 SB16 的训练步峰值 36.7 GB ÷ 公式值 27.5 GB），只作参照。此列不改变可训练线，也不改变「进不进选择范围」的判定（仍按上面的 16 字节/参数估算与 80 GB 比较）；只出现在 `SUMMARY.md`，不写入 `candidates_memory.json`。4B 能否全参数训练，若它胜出，另做一次 10 步实测，不凭估算。
 
 ## 5. 运行与产出
 

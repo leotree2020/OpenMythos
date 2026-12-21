@@ -73,6 +73,7 @@ BF16_BYTES_PER_PARAM, TRAIN_BYTES_PER_PARAM, LIMIT_GB = 2, 16, 80               
 GUESS = {"LAYER": Fraction(1, 7), "CONFLICT": Fraction(1, 4), "MATCH": Fraction(1, 4)}   # C1
 RESOLUTION = {"type": Fraction(7, 100), "all": Fraction(4, 100)}                     # C2
 NOT_TRAINABLE = "单张 A100 不能全参数训练"                                             # C4
+SB16_SCALE = 1.33   # Review Gate 裁决 2: SB16 measured 1.7B train-step peak 36.7 GB / formula 27.5 GB; SUMMARY.md reference column only
 
 LIMIT_NO_NEW_MODEL_S, LIMIT_HARD_S = 55 * 60, 60 * 60                                # D1
 DOWNLOAD_PATTERNS = ["*.json", "*.safetensors", "*.txt", "*.jinja", "*.model"]
@@ -426,10 +427,15 @@ def summary_md(summaries, memory, manifest):
          "判读线见 `metrix/specialist/base_select/README.md` 第 3 节（运行前写定）。本表不含推荐；选择由 Owner 做。",
          "正确率 = 正确数 / 题数；「tie」（最大 logit 并列）计为错。batch 大小 %d。" % BATCH_SIZE, "",
          "## 1. 候选与可训练线（由 config.json 的字段算；GB = 10^9 字节）", "",
-         "| 候选 | 参数量 | bf16 权重 GB | 全参数 AdamW 估算 GB（16 字节/参数） | 与 80 GB 的差 | 可训练线 |", "|---|---|---|---|---|---|"]
+         "| 候选 | 参数量 | bf16 权重 GB | 全参数 AdamW 估算 GB（16 字节/参数） | 与 80 GB 的差 | 可训练线 "
+         "| 按 SB16 实测比例放大 GB（估算 × %.2f，只作参照） |" % SB16_SCALE, "|---|---|---|---|---|---|---|"]
     for m in memory:
-        L.append("| %s | %d | %.3f | %.3f | %+.3f | %s |" % (m["hf_name"], m["parameters"], m["bf16_weights_gb"],
-                 m["adamw_full_train_gb"], m["adamw_minus_80_gb"], m["trainable_line"]))
+        L.append("| %s | %d | %.3f | %.3f | %+.3f | %s | %.3f |" % (m["hf_name"], m["parameters"], m["bf16_weights_gb"],
+                 m["adamw_full_train_gb"], m["adamw_minus_80_gb"], m["trainable_line"],
+                 m["adamw_full_train_gb"] * SB16_SCALE))
+    L += ["", "最后一列（Review Gate 裁决 2）：1.7B 在 SB16 的训练步峰值 36.7 GB ÷ 公式值 27.5 GB = %.2f，各候选的"
+          "公式值乘 %.2f，只作参照；不改变可训练线与「进不进选择范围」的判定。某个候选能否全参数训练，"
+          "要另做实测，不凭此列。" % (SB16_SCALE, SB16_SCALE)]
     L += ["", "## 2. 正确率：模型 × 提示 × 类", "",
           "猜测线：LAYER 0.143，CONFLICT 0.25，MATCH 0.25。", "",
           "| 模型 | 提示 | LAYER (120) | CONFLICT (120) | MATCH (120) | 全部 (360) | tie 数 |", "|---|---|---|---|---|---|---|"]
