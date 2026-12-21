@@ -61,7 +61,7 @@ python -m pytest -q -p no:cacheprovider metrix/specialist/base_select/test_base_
 
 ## 6. 定义含糊之处与所做的选择
 
-1. **字母 token 不带前导空格，也不加「The answer is」前缀。** D2' 的输入是 chat(p) + `The answer is`，打分 token 是 ` A`（带空格）。本消息 B1 只说「一个 user 轮，add_generation_prompt=true」，B2 说「下一 token 在各选项字母上的 logit」，没有前缀。所以这里打分的是生成提示之后的第一个 token，字母按 `A`（不带空格）编码。「check_letter_tokens 的同样办法」取为：各字母恰好一个 token、互不相同、接在输入后恰好多出这一个 token；不核对固定的 token 编号（四个模型的分词器不同，没有协议写定的编号）。
+1. **字母 token 不带前导空格，也不加「The answer is」前缀。** D2' 的输入是 chat(p) + `The answer is`，打分 token 是 ` A`（带空格）。本消息 B1 只说「一个 user 轮，add_generation_prompt=true」，B2 说「下一 token 在各选项字母上的 logit」，没有前缀。所以这里打分的是生成提示之后的第一个 token，字母按 `A`（不带空格）编码。「check_letter_tokens 的同样办法」取为：各字母恰好一个 token、互不相同、接在输入后恰好多出这一个 token；不核对固定的 token 编号（四个模型的分词器不同，没有协议写定的编号）。Review Gate 裁决 1（原文见 `OWNER_RUN_APPROVAL.md`）：按此执行（提示结尾已要求只答字母）。**这是与 D2' 的差别：本目录的数不与 D2' 的数直接比较。**
 2. **并列**：最大 logit 并列时记 `tie`、算错（D2' 的规则）。bf16 的 logit 只有约 3 位有效数字，并列可能出现；每格的 tie 数写在汇总里。
 3. **logit 的精度**：消息写 bf16，所以权重以 bf16 加载、logit 取 bf16 输出原值（D2' 是 float32 前向后取 log_softmax）。只比较大小，不做 softmax。
 4. **「两次运行须相同」的核对办法**：抽 20 题 × 两种提示共 40 段输入，重算它们所在的整批（同一批的组成与补齐长度），逐值比较。没有选「单独重算这 20 题」：bf16 下同一段输入放在不同的批里，数值可能有末位差别，那会把批的差别误报成不确定性。
