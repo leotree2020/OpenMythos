@@ -942,6 +942,9 @@ def test_run_on_a100_commands():
 CONFIG_1B = HERE / "module_config_1b.json"
 SMOKE_1B = HERE / "smoke" / "1b"
 SKEL1_RUN_COMMIT = "cbbf67ec6bcf1b8c5a86d22c785bf23839fc4632"       # the commit SKEL-1 ran (RUN_ON_A100.md)
+# The commit that holds SKEL-1b's A100 results (seed 101). Since it, results/1b/ is committed and SKEL-2 has changed
+# metrix/skeleton: the repository-state checks of SKEL-1b below are made at this commit, not at the working tree.
+SKEL1B_RESULT_COMMIT = "14c3b17b90c3dfec25f36f0e445a64cc2807033b"
 
 
 def _git(*args):
@@ -1007,10 +1010,15 @@ def test_1b_outputs_never_meet_skel1s():
         assert res / "1b" in (d,) + tuple(d.parents)
         for name in (AN.RESULT_JSON, AN.SUMMARY_MD):
             assert all(d / name != old / name for old in skel1)
-    # no file committed under results/ is in results/1b/ before the run, and none is changed by this task
+    # the files committed under results/1b/ are those of SKEL-1b's run commit, unchanged since; up to that commit the
+    # task changed nothing of SKEL-1's acceptance outputs
     tracked = _git("ls-files", "--", "metrix/skeleton/results").stdout.split()
-    assert len(tracked) >= 14 and not [t for t in tracked if t.startswith("metrix/skeleton/results/1b/")]
-    changed = _git("diff", "--name-only", SKEL1_RUN_COMMIT, "--", "metrix/skeleton/acceptance").stdout.split()
+    ran = _git("ls-tree", "-r", "--name-only", SKEL1B_RESULT_COMMIT, "--", "metrix/skeleton/results/1b").stdout.split()
+    assert len(tracked) >= 14 and ran
+    assert sorted(t for t in tracked if t.startswith("metrix/skeleton/results/1b/")) == sorted(ran)
+    assert _git("diff", "--quiet", SKEL1B_RESULT_COMMIT, "--", "metrix/skeleton/results/1b").returncode == 0
+    changed = _git("diff", "--name-only", SKEL1_RUN_COMMIT, SKEL1B_RESULT_COMMIT, "--",
+                   "metrix/skeleton/acceptance").stdout.split()
     assert all(c.startswith("metrix/skeleton/acceptance/1b/") or c == "metrix/skeleton/acceptance/"
                "manual_test_stdout.txt" for c in changed), changed            # that one: SKEL-1's own later commit
     status = _git("status", "--porcelain", "--", "metrix/skeleton/results", "metrix/skeleton/acceptance").stdout
@@ -1278,12 +1286,13 @@ def test_run_on_a100_1b_commands():
         assert joined.count("'%s'" % ex) == 2, ex                    # in RUN_COMMIT= and in code_changed
     m = re.search(r"run_commit=([0-9a-f]{40})", text)
     assert m
-    # the commit the manual names is the one its own rule finds: the last commit that changed anything of
-    # metrix/skeleton other than results, acceptance outputs, the two manuals and the two run approvals
-    found = _git("rev-list", "-1", "HEAD", "--", "metrix/skeleton", *RUN_1B_EXCLUDES).stdout.strip()
+    # the commit the manual names is the one its own rule found when SKEL-1b ran (at SKEL1B_RESULT_COMMIT; later
+    # tasks have changed metrix/skeleton): the last commit that changed anything of metrix/skeleton other than
+    # results, acceptance outputs, the two manuals and the two run approvals
+    found = _git("rev-list", "-1", SKEL1B_RESULT_COMMIT, "--", "metrix/skeleton", *RUN_1B_EXCLUDES).stdout.strip()
     assert m.group(1) == found
-    assert _git("diff", "--quiet", found, "--", "metrix/skeleton", *RUN_1B_EXCLUDES).returncode == 0, \
-        "the working tree's code differs from the run commit"
+    assert _git("diff", "--quiet", found, SKEL1B_RESULT_COMMIT, "--", "metrix/skeleton",
+                *RUN_1B_EXCLUDES).returncode == 0, "the code of SKEL-1b's result commit differs from the run commit"
     assert _git("merge-base", "--is-ancestor", SKEL1_RUN_COMMIT, found).returncode == 0
     for path in ("metrix/e1-v1b/scripts/owner_setup_a100.sh",):
         assert hashlib.sha256((SD.REPO_ROOT / path).read_bytes()).hexdigest() in text, path
