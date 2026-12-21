@@ -28,6 +28,8 @@ SANDBOX：不是证据
 | qwen3-4b | (b) | 0.7333 | 0.9917 | 0.8250 | 0.8500 (306/360) | 0 |
 | phi-4-mini-instruct | (a) | 0.2417 | 0.2750 | 0.3083 | 0.2750 (99/360) | 40 |
 | phi-4-mini-instruct | (b) | 0.6500 | 0.9417 | 0.7167 | 0.7694 (277/360) | 13 |
+| qwen3-8b | (a) | 0.4167 | 0.3417 | 0.4250 | 0.3944 (142/360) | 7 |
+| qwen3-8b | (b) | 0.9917 | 0.9750 | 0.9000 | 0.9556 (344/360) | 0 |
 
 ## 3. 读规则能力：(b) − (a)（(b) 是上限参照）
 
@@ -36,6 +38,7 @@ SANDBOX：不是证据
 | qwen3-1.7b | +0.2500 | +0.3333 | +0.1500 | +0.2444 |
 | qwen3-4b | +0.3667 | +0.5750 | +0.3583 | +0.4333 |
 | phi-4-mini-instruct | +0.4083 | +0.6667 | +0.4083 | +0.4944 |
+| qwen3-8b | +0.5750 | +0.6333 | +0.4750 | +0.5611 |
 
 ## 4. 两两之差与分辨线（单类差 < 0.07、全部差 < 0.04 视为分不出）
 
@@ -49,10 +52,22 @@ SANDBOX：不是证据
 | (a) | phi-4-mini-instruct − qwen3-1.7b | CONFLICT | +0.0083 | 分不出 |
 | (a) | phi-4-mini-instruct − qwen3-1.7b | MATCH | -0.0250 | 分不出 |
 | (a) | phi-4-mini-instruct − qwen3-1.7b | 全部 | +0.0250 | 分不出 |
+| (a) | qwen3-8b − qwen3-1.7b | LAYER | +0.2667 | 差不小于分辨线 |
+| (a) | qwen3-8b − qwen3-1.7b | CONFLICT | +0.0750 | 差不小于分辨线 |
+| (a) | qwen3-8b − qwen3-1.7b | MATCH | +0.0917 | 差不小于分辨线 |
+| (a) | qwen3-8b − qwen3-1.7b | 全部 | +0.1444 | 差不小于分辨线 |
 | (a) | phi-4-mini-instruct − qwen3-4b | LAYER | -0.1250 | 差不小于分辨线 |
 | (a) | phi-4-mini-instruct − qwen3-4b | CONFLICT | -0.1417 | 差不小于分辨线 |
 | (a) | phi-4-mini-instruct − qwen3-4b | MATCH | -0.1583 | 差不小于分辨线 |
 | (a) | phi-4-mini-instruct − qwen3-4b | 全部 | -0.1417 | 差不小于分辨线 |
+| (a) | qwen3-8b − qwen3-4b | LAYER | +0.0500 | 分不出 |
+| (a) | qwen3-8b − qwen3-4b | CONFLICT | -0.0750 | 差不小于分辨线 |
+| (a) | qwen3-8b − qwen3-4b | MATCH | -0.0417 | 分不出 |
+| (a) | qwen3-8b − qwen3-4b | 全部 | -0.0222 | 分不出 |
+| (a) | qwen3-8b − phi-4-mini-instruct | LAYER | +0.1750 | 差不小于分辨线 |
+| (a) | qwen3-8b − phi-4-mini-instruct | CONFLICT | +0.0667 | 分不出 |
+| (a) | qwen3-8b − phi-4-mini-instruct | MATCH | +0.1167 | 差不小于分辨线 |
+| (a) | qwen3-8b − phi-4-mini-instruct | 全部 | +0.1194 | 差不小于分辨线 |
 | (b) | qwen3-4b − qwen3-1.7b | LAYER | +0.3333 | 差不小于分辨线 |
 | (b) | qwen3-4b − qwen3-1.7b | CONFLICT | +0.3917 | 差不小于分辨线 |
 | (b) | qwen3-4b − qwen3-1.7b | MATCH | +0.3417 | 差不小于分辨线 |
@@ -61,10 +76,22 @@ SANDBOX：不是证据
 | (b) | phi-4-mini-instruct − qwen3-1.7b | CONFLICT | +0.3417 | 差不小于分辨线 |
 | (b) | phi-4-mini-instruct − qwen3-1.7b | MATCH | +0.2333 | 差不小于分辨线 |
 | (b) | phi-4-mini-instruct − qwen3-1.7b | 全部 | +0.2750 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-1.7b | LAYER | +0.5917 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-1.7b | CONFLICT | +0.3750 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-1.7b | MATCH | +0.4167 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-1.7b | 全部 | +0.4611 | 差不小于分辨线 |
 | (b) | phi-4-mini-instruct − qwen3-4b | LAYER | -0.0833 | 差不小于分辨线 |
 | (b) | phi-4-mini-instruct − qwen3-4b | CONFLICT | -0.0500 | 分不出 |
 | (b) | phi-4-mini-instruct − qwen3-4b | MATCH | -0.1083 | 差不小于分辨线 |
 | (b) | phi-4-mini-instruct − qwen3-4b | 全部 | -0.0806 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-4b | LAYER | +0.2583 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-4b | CONFLICT | -0.0167 | 分不出 |
+| (b) | qwen3-8b − qwen3-4b | MATCH | +0.0750 | 差不小于分辨线 |
+| (b) | qwen3-8b − qwen3-4b | 全部 | +0.1056 | 差不小于分辨线 |
+| (b) | qwen3-8b − phi-4-mini-instruct | LAYER | +0.3417 | 差不小于分辨线 |
+| (b) | qwen3-8b − phi-4-mini-instruct | CONFLICT | +0.0333 | 分不出 |
+| (b) | qwen3-8b − phi-4-mini-instruct | MATCH | +0.1833 | 差不小于分辨线 |
+| (b) | qwen3-8b − phi-4-mini-instruct | 全部 | +0.1861 | 差不小于分辨线 |
 
 ## 5. 模型 × 提示 × 类 × 步数 × 通用/专有（正确率，正确数/题数）
 
@@ -124,6 +151,24 @@ SANDBOX：不是证据
 | phi-4-mini-instruct | (b) | MATCH | 1 | 0.8889 (16/18) | 0.7273 (16/22) |
 | phi-4-mini-instruct | (b) | MATCH | 2 | 0.7857 (11/14) | 0.7308 (19/26) |
 | phi-4-mini-instruct | (b) | MATCH | 3 | 1.0000 (10/10) | 0.4667 (14/30) |
+| qwen3-8b | (a) | LAYER | 1 | 0.6316 (12/19) | 0.6667 (14/21) |
+| qwen3-8b | (a) | LAYER | 2 | 0.3684 (7/19) | 0.3810 (8/21) |
+| qwen3-8b | (a) | LAYER | 3 | 0.2105 (4/19) | 0.2381 (5/21) |
+| qwen3-8b | (a) | CONFLICT | 1 | 0.5625 (9/16) | 0.0417 (1/24) |
+| qwen3-8b | (a) | CONFLICT | 2 | 0.5000 (7/14) | 0.4231 (11/26) |
+| qwen3-8b | (a) | CONFLICT | 3 | 0.6667 (8/12) | 0.1786 (5/28) |
+| qwen3-8b | (a) | MATCH | 1 | 0.7778 (14/18) | 0.2273 (5/22) |
+| qwen3-8b | (a) | MATCH | 2 | 0.7857 (11/14) | 0.1923 (5/26) |
+| qwen3-8b | (a) | MATCH | 3 | 0.7000 (7/10) | 0.3000 (9/30) |
+| qwen3-8b | (b) | LAYER | 1 | 1.0000 (19/19) | 1.0000 (21/21) |
+| qwen3-8b | (b) | LAYER | 2 | 1.0000 (19/19) | 1.0000 (21/21) |
+| qwen3-8b | (b) | LAYER | 3 | 0.9474 (18/19) | 1.0000 (21/21) |
+| qwen3-8b | (b) | CONFLICT | 1 | 1.0000 (16/16) | 1.0000 (24/24) |
+| qwen3-8b | (b) | CONFLICT | 2 | 1.0000 (14/14) | 0.9615 (25/26) |
+| qwen3-8b | (b) | CONFLICT | 3 | 1.0000 (12/12) | 0.9286 (26/28) |
+| qwen3-8b | (b) | MATCH | 1 | 1.0000 (18/18) | 1.0000 (22/22) |
+| qwen3-8b | (b) | MATCH | 2 | 1.0000 (14/14) | 0.8462 (22/26) |
+| qwen3-8b | (b) | MATCH | 3 | 1.0000 (10/10) | 0.7333 (22/30) |
 
 ## 6. 运行记录（详见 `manifest.json`）
 
@@ -132,8 +177,8 @@ SANDBOX：不是证据
 | qwen3-1.7b | DONE | `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` | 相同 | 是 | 30.3 |
 | qwen3-4b | DONE | `1cfa9a7208912126459214e8b04321603b3df60c` | 相同 | 是 | 56.0 |
 | phi-4-mini-instruct | DONE | `cfbefacb99257ffa30c83adab238a50856ac3083` | 相同 | 是 | 48.6 |
-| qwen3-8b | 尚未运行 | — | — | — | — |
+| qwen3-8b | DONE | `b968826d9c46dd6066d109eabc6255188de91218` | 相同 | 是 | 94.8 |
 
-GPU：NVIDIA A100 80GB PCIe；驱动 595.112.13；torch 2.11.0+cu130；transformers 5.22.2；运行提交 20ce69c68d635a9d10202b449a823a99c26e6eeb；GPU 时钟 138.7 秒（上限 3600）。
+GPU：NVIDIA A100 80GB PCIe；驱动 595.112.13；torch 2.11.0+cu130；transformers 5.22.2；运行提交 20ce69c68d635a9d10202b449a823a99c26e6eeb；GPU 时钟 235.3 秒（上限 3600）。
 
 可训练线（C4）：Qwen/Qwen3-8B 标「单张 A100 不能全参数训练」，只作参照，不进 Owner 的选择范围。
