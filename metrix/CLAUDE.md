@@ -21,6 +21,7 @@ Metrix 是独立子项目。根目录 `CLAUDE.md`(Mythos 宪章 v2.0)第 1 节�
 - E1-V1B 已结束（最终状态 PASS，2026-12-06）；E2 准备中。（出处：Owner 批准，2026-12-06 10:34 JST（SB1 准备任务第一项，原文见 metrix/sandbox/sb1/OWNER_MESSAGE.md）；作用范围：消息未注明）
 - 状态：E2 协议撰写中（取代上一条中的「E2 准备中」）。
 - 模型：Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e（照 v1b 沿用的 v1 协议第 0 节的写法）。
+- 2026-12-21 16:24 JST 起，下一阶段（做能用的模型）的底座为 Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c；原因：base_select（提交 ead0879c）中 1.7B 带规则只答 0.49，4B 答 0.85；E1–E3 与 skeleton 的已有结果仍属 1.7B，不重算。
 - E2 的分支：metrix-e2；工作目录：metrix/e2/。
 - 以上三条的出处：Owner 批准，2026-12-06 14:08 JST（METRIX-E2 协议撰写 Task Order V1.0 第零部分第 1 项，原文见 metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md）；作用范围：消息未注明。
 
