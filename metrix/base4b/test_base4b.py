@@ -666,6 +666,57 @@ def test_baseline_differences():
     assert L.N_17B_MESSAGE == {"d2prime": "0.5757", "gsm8k": "0.845", "ifeval_loose": "0.660"}
 
 
+# ------------------------------------------------------------------------------------------------ determinism first
+
+def test_determinism_is_set_before_gpu_record(contract, monkeypatch):
+    """metrix/skeleton/OWNER_MESSAGE_3.md part F: the determinism settings (CUBLAS_WORKSPACE_CONFIG included) are
+    complete before gpu_record, the first CUDA call. gpu_record refuses to run before them; main sets them before
+    the checks of --preflight and of the run; once CUDA is initialised they are refused."""
+    from metrix_e2b import compute as CP
+    want = contract.v1b.compute.cublas_workspace_config
+    assert want == ":4096:8"
+    order = []
+    monkeypatch.setattr(R, "DETERMINISM", {})
+    monkeypatch.delenv(CP.DETERMINISM_ENV, raising=False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: order.append("cuda") or False)
+    with pytest.raises(L.Stop, match="before the determinism settings"):
+        R.gpu_record()
+    assert order == []                                   # refused before any CUDA call
+    got = R.set_determinism_first(contract)
+    assert got[CP.DETERMINISM_ENV] == want and got["deterministic_algorithms"] is True
+    assert R.DETERMINISM["settings"] == got and got["cuda_matmul_allow_tf32"] is False
+    import os
+    assert os.environ[CP.DETERMINISM_ENV] == want
+    order.clear()                                        # compute.set_determinism itself asks is_available (a query
+    #                                                      that does not initialise CUDA) before it sets the variable
+    with pytest.raises(L.Stop, match="no CUDA device"):  # now gpu_record reaches its first CUDA call
+        R.gpu_record()
+    assert order == ["cuda"]
+    # main: the settings come before checks_before (which calls gpu_record), for --preflight and for the run
+    for argv in (["--inputs", "i", "--work", "w", "--preflight"], ["--inputs", "i", "--work", "w"]):
+        calls = []
+        monkeypatch.setattr(R, "DETERMINISM", {})
+        monkeypatch.delenv(CP.DETERMINISM_ENV, raising=False)
+
+        def fake_checks(work):
+            calls.append(("checks_before", dict(R.DETERMINISM), os.environ.get(CP.DETERMINISM_ENV)))
+            raise L.Stop("end of the test")
+        monkeypatch.setattr(R, "checks_before", fake_checks)
+        assert R.main(argv) == 2
+        assert len(calls) == 1 and calls[0][2] == want and calls[0][1]["settings"][CP.DETERMINISM_ENV] == want
+    # CUDA already initialised: refused, nothing set
+    monkeypatch.setattr(R, "DETERMINISM", {})
+    monkeypatch.setattr(torch.cuda, "is_initialized", lambda: True)
+    with pytest.raises(L.Stop, match="already initialised"):
+        R.set_determinism_first(contract)
+    assert R.DETERMINISM == {}
+    # in the source of main nothing stands between the label and the settings
+    src = Path(R.__file__).read_text(encoding="utf-8")
+    body = src[src.index("def main("):]
+    assert body.index("set_determinism_first()") < body.index("checks_before(") < body.index("cmd_run(a)")
+    assert src.index("def set_determinism_first") < src.index("def gpu_record")
+
+
 # ------------------------------------------------------------------------------------------------ documents
 
 PLACEHOLDER = re.compile(r"<[^<>\n'\"|&;$()]*[A-Za-z\u4e00-\u9fff][^<>\n'\"|&;$()]*>|\bYOUR_|\bTODO\b|\bXXX\b|"

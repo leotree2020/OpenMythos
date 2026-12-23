@@ -28,6 +28,13 @@ included), seven segments in this order (all three recipes are run, none waits f
                 SKEL-1 / SB16 measure with -- written to results/n_baseline.json with the differences to the 1.7B
                 N baseline.
 
+Before anything touches CUDA (main, for --preflight and for the run alike): E2B's determinism settings
+(set_determinism_first: compute.set_determinism with the frozen contract -- CUBLAS_WORKSPACE_CONFIG, deterministic
+algorithms, TF32 off). gpu_record, the first CUDA call, refuses to run before that. (The first A100 run of
+2026-12-23 stopped in the shared setup with "CUDA already initialised without CUBLAS_WORKSPACE_CONFIG=:4096:8":
+gpu_record had initialised CUDA before run_sb6.common_setup set the variable; metrix/skeleton/OWNER_MESSAGE_3.md
+part F moves the settings here.)
+
 Before the clock: the checks of D2 (checks_before: branch head, GPU name, the revision line of metrix/CLAUDE.md,
 no earlier results, bitsandbytes). Inside the clock, before the first segment: the shared setup of the SB runs
 (run_sb6.common_setup: Owner message committed, E2B's frozen files, determinism, device, the non-TEST data and its
@@ -76,8 +83,11 @@ import base4b_logic as L                                # noqa: E402
 import run_sb6 as R6                                    # noqa: E402  (shared setup, context, SB4's N reference)
 import sb16_train as CT                                 # noqa: E402  (DIRECT's stages and step: train_f)
 import torch                                            # noqa: E402
+from metrix_e2b import compute as CP                    # noqa: E402
+from metrix_e2b import contract_e2 as CE                # noqa: E402
 from metrix_e2b import data as D                        # noqa: E402
 from metrix_e2b import evaluate as E                    # noqa: E402
+from metrix_e2b import frozen_e2 as FE                  # noqa: E402
 from metrix_e2b import pipeline as P                    # noqa: E402
 from metrix_e2b import train as T                       # noqa: E402
 
@@ -445,7 +455,23 @@ def git(*args):
     return r.stdout.strip()
 
 
+DETERMINISM = {}                                        # {"settings": ...} once set_determinism_first has run
+
+
+def set_determinism_first(contract=None):
+    """E2B's determinism settings (compute.set_determinism: CUBLAS_WORKSPACE_CONFIG as frozen, deterministic
+    algorithms, TF32 off) before any CUDA operation of this process: called first in main, and refused once CUDA is
+    initialised. run_sb6.common_setup sets the same values again later (then a repetition)."""
+    if torch.cuda.is_initialized():
+        raise L.Stop("CUDA is already initialised: the determinism settings must come before any CUDA operation")
+    contract = CE.load(FE.load(REPO)) if contract is None else contract
+    DETERMINISM["settings"] = CP.set_determinism(contract)
+    return DETERMINISM["settings"]
+
+
 def gpu_record():
+    if "settings" not in DETERMINISM:
+        raise L.Stop("gpu_record before the determinism settings (set_determinism_first runs first)")
     if not torch.cuda.is_available():
         raise L.Stop("no CUDA device")
     name = torch.cuda.get_device_name(0)
@@ -679,6 +705,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     print(L.LABEL, flush=True)
     try:
+        det = set_determinism_first()                # before checks_before -> gpu_record, the first CUDA call
+        print("determinism set before any CUDA operation: %s=%s" % (CP.DETERMINISM_ENV, det[CP.DETERMINISM_ENV]))
         if a.preflight:
             checks_before(a.work)
             print("RESULT: PASS")
