@@ -19,12 +19,12 @@
    "B": {
     "word": "NOT_TRAINABLE",
     "recipe": "B",
-    "passes": false,
+    "passes": true,
     "reasons": [
-     "recipe B: not run"
+     "recipe B passes, but its replay check has no result"
     ],
     "incomplete": [
-     "recipe B: NOT_RUN (not reached)"
+     "replay check of recipe B: NOT_RUN"
     ]
    },
    "C": {
@@ -42,11 +42,11 @@
   "reasons": [
    "recipe A: stage 1: max_memory_reserved 83.221 GB > 76 GB",
    "recipe A: stage 2: max_memory_reserved 83.062 GB > 76 GB",
-   "recipe B: not run",
+   "recipe B passes, but its replay check has no result",
    "recipe C: not run"
   ],
   "incomplete": [
-   "recipe B: NOT_RUN (not reached)",
+   "replay check of recipe B: NOT_RUN",
    "recipe C: NOT_RUN (not reached)"
   ]
  },
@@ -235,7 +235,15 @@
    ]
   }
  },
- "recipe_b_trigger": null,
+ "recipe_b_trigger": {
+  "holds": true,
+  "reasons": [
+   "stage 1: max_memory_reserved 83.221 GB > 76 GB",
+   "stage 2: max_memory_reserved 83.062 GB > 76 GB"
+  ],
+  "decides": "nothing (recorded only)",
+  "rule": "the first message's condition for recipe B: a stage of recipe A ended in OOM or had max_memory_reserved > 76 GB; since OWNER_MESSAGE_2.md recipes B and C run whatever it says"
+ },
  "segments": {
   "recipe_A": {
    "recipe": "A",
@@ -448,13 +456,212 @@
   "replay_A": {
    "status": "NOT_RUN",
    "recipe": "A",
-   "why": "not reached"
+   "why": "recipe A (DONE) does not pass: nothing to run again"
   },
   "recipe_B": {
    "recipe": "B",
-   "status": "NOT_RUN",
-   "why": "not reached",
-   "stages": []
+   "status": "DONE",
+   "why": "both stages ran 10 steps",
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9909099158830941,
+      0.7331503401510417,
+      0.6132724513299763,
+      0.6216532881371677,
+      0.632843944709748,
+      0.6265667858533561,
+      0.6302177417092025,
+      0.6274845968000591,
+      0.6349469912238419,
+      0.643762927968055
+     ],
+     "loss": [
+      7.468841075897217,
+      6.777202606201172,
+      6.7903876304626465,
+      7.604691982269287,
+      7.151472568511963,
+      6.290896415710449,
+      5.815739154815674,
+      5.184498310089111,
+      5.274588584899902,
+      4.621582508087158
+     ],
+     "max_memory_allocated_bytes": 48928785408,
+     "max_memory_reserved_bytes": 50711232512,
+     "max_memory_allocated_gb": 48.929,
+     "max_memory_reserved_gb": 50.711,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      87.97584533691406,
+      79.14542388916016,
+      89.49561309814453,
+      75.2904281616211,
+      71.36943817138672,
+      56.15364074707031,
+      51.31184005737305,
+      52.033958435058594,
+      62.754241943359375
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 0.9909099158830941,
+     "step_seconds_mean": 0.6754808983765542,
+     "step_seconds_median": 0.6315308432094753
+    },
+    {
+     "stage": 2,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9211214790120721,
+      0.7528112228028476,
+      0.6309548420831561,
+      0.6309357560239732,
+      0.6197387860156596,
+      0.6222967109642923,
+      0.62394202593714,
+      0.636155400890857,
+      0.6250190963037312,
+      0.6244303360581398
+     ],
+     "loss": [
+      4.018910884857178,
+      3.9157767295837402,
+      4.118469715118408,
+      3.422889232635498,
+      3.3758440017700195,
+      3.152272939682007,
+      3.351876974105835,
+      2.7527875900268555,
+      3.261371374130249,
+      3.2442121505737305
+     ],
+     "max_memory_allocated_bytes": 48934912512,
+     "max_memory_reserved_bytes": 50765758464,
+     "max_memory_allocated_gb": 48.935,
+     "max_memory_reserved_gb": 50.766,
+     "run": "DIRECT-s2-101",
+     "e2b_stage": "F-rep4.stage2",
+     "parts": [
+      [
+       "stage2",
+       4
+      ],
+      [
+       "replay",
+       4
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      48.910213470458984,
+      39.11543273925781,
+      42.278564453125,
+      44.796836853027344,
+      40.75314712524414,
+      30.94797706604004,
+      37.91238784790039,
+      37.187740325927734,
+      33.501583099365234,
+      34.948455810546875
+     ],
+     "fact_tokens": [
+      131,
+      128,
+      118,
+      126,
+      129,
+      129,
+      120,
+      135,
+      127,
+      130
+     ],
+     "step_seconds_max": 0.9211214790120721,
+     "step_seconds_mean": 0.6687405656091869,
+     "step_seconds_median": 0.6279774261638522
+    }
+   ],
+   "clock_start_seconds": 2428.1767189502716,
+   "seconds": {
+    "load": 12.52447689883411,
+    "step_B_stage1": 6.7548089837655425,
+    "snapshot": 38.30459599336609,
+    "step_B_stage2": 6.687405656091869
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_B_stage1": {
+     "max_memory_allocated": 48928785408,
+     "max_memory_reserved": 50711232512
+    },
+    "snapshot": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_B_stage2": {
+     "max_memory_allocated": 48934912512,
+     "max_memory_reserved": 50765758464
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": true,
+   "passes": true,
+   "not_passing": [],
+   "clock_end_seconds": 2493.743544816971
   },
   "replay_B": {
    "status": "NOT_RUN",
@@ -522,7 +729,7 @@
   "batch2": 120
  },
  "data_note": "E2B 非 TEST 文件（TRAIN、DEV），哈希等于 E2B 冻结的参考值与 E2B 第 1 步记录（metrix/e2b/results/step1_record.json）；批 1 / 批 2 sha256 16c500ac9842… / a4b3374a5039…",
- "gpu_clock_seconds": 2423.8641333580017,
- "written_utc": "2026-12-23T04:47:10Z",
+ "gpu_clock_seconds": 2493.7436327934265,
+ "written_utc": "2026-12-23T04:48:19Z",
  "test_guard_refused": []
 }
