@@ -220,3 +220,89 @@ python metrix/skeleton/skel2_estimate.py
 5. **耗时是推算**：保存、重新加载、求差、挂摘在真实模型上没有做过（估算按 E2B 的 checkpoint 实测与 `state_sha256` 实测推算）。
 6. **差量文件用 `torch.save`**：读取时 `weights_only=True`；只应加载自己写出的文件。
 
+## 11. SKEL-3：骨架搬到 Qwen3-4B + 配方 B，学 exam_v1 的 84 条规则句
+
+依据：`OWNER_MESSAGE_3.md`（Owner 2026-12-23 14:14 JST 批准继续，发出即批准；收到时间见该文件）。SANDBOX：结果不参与任何 Gate，不进入任何正式结论；只用 TRAIN 与 DEV，不生成、不读取 TEST。
+
+要回答的问题：骨架（base / module / rag 三种模式）搬到 Qwen3-4B + base4b 的配方 B 之后，module 模式学了 exam_v1 的 84 条规则句，在 exam_v1 的 DEV 考题上比不训练时多答多少、各把尺子掉多少；rag 模式用现有检索答多少。
+
+本节的代码、测试与冒烟在 CPU 上写成并运行（Claude Code 远程云容器，无 GPU；2026-12-23）；没有下载或加载任何模型权重与分词器，没有训练真实模型。A100 上的运行见 `RUN_ON_A100_3.md`，须 Owner 另行决定租卡。**这条流程在 4B 上没有跑过。**
+
+### 11.1 文件
+
+| 文件 | 内容 |
+|---|---|
+| `OWNER_MESSAGE_3.md` | Owner 消息原文与收到时间 |
+| `skel3_logic.py` | 写死的数字（底座、配方、检查点）、判读线、判定词、结果摘要；不加载模型，不 import torch |
+| `run_skel3.py` | A100 上的一次运行（五段）、开始前的核对（`--preflight`）、冒烟入口（`--smoke`） |
+| `skel3_smoke.py` | CPU 冒烟：E2B 的随机小模型跑通全流程；替身分词器与替身尺子 |
+| `skel3_estimate.py` | 时间与磁盘的推算（只做加法，不加载任何东西） |
+| `test_skel3.py` | 测试（CPU，假模型） |
+| `RUN_ON_A100_3.md` | A100 上执行的命令 |
+| `smoke/3/` | 冒烟的输出 |
+| `acceptance/3/` | 测试、pyflakes、冒烟、推算的原始输出 |
+| `results/3/` | A100 运行的输出（运行之后才有） |
+
+沿用不改的代码：`skel_delta.py`（位模式差量）、`skel_modes.py`（三种模式的一个入口 `open_mode`）、`skel_module.py`；`metrix/base4b/run_base4b.py`（4B 文件的下载与核对、配方 B 的优化器、确定性设置）；`metrix/sandbox/sb16/sb16_train.py` 的 `train_f`（训练步，即 base4b 实测的那一步）；`metrix/specialist/base_select/base_select.py` 的 `score_model`（考题的字母打分，直接 import，不复制）；E2B 的评测代码（`evaluate.py`、`run_sb4.py` 的 D2' 与生成两部分）。
+
+### 11.2 底座与配方（写死在 `skel3_logic.py`，运行时与 base4b 的配方 B、E2B 冻结的合约核对，不符即停）
+
+- 底座：`Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c`（`metrix/CLAUDE.md` 第 2 节）。加载后 N 的 `state_sha256` 须等于 base4b 记录的值。
+- 训练配方 = base4b 的配方 B：梯度检查点（`model.gradient_checkpointing_enable()`）+ bitsandbytes 0.51.0 的 `AdamW8bit`；其余与 F-rep4 的步体相同：float32 主权重、autocast bf16、每步 8 句、学习率峰值 3e-05、warmup 30 步、梯度裁剪 1.0、种子 101、weight decay 0.0。
+- 只有一个阶段：训练句子 = `metrix/specialist/exam_v1/data/train_rules.jsonl` 的 84 句（每句末尾加 `<|endoftext|>`，与 E2B 的训练句相同的编码方式）。每步 8 句，顺序是 E2B 的种子 101 的流：第 k 轮的排列 = `rng_rule(101, 'e2:stage1:order:<k>')` 对 0…83 的洗牌，各轮首尾相接，第 s 步取第 8(s−1)…8s−1 个；每轮每句恰好一次，一步可以跨两轮。没有阶段 2，没有回放。不看 Acq，不做停止规则。
+- 检查点步数写死：40、80、120（按 84 句一轮算约 3.8、7.6、11.4 轮）。120 步后停止训练。40、80 是轻检查，120 是全检查。
+
+### 11.3 一次运行的五段（`run_skel3.py`；60 分钟的钟从 `run` 起算，含下载；每段做完立刻提交推送）
+
+| 段 | 内容 |
+|---|---|
+| `base` | N（不训练）经 `open_mode("base")`，答 exam_v1 DEV 360 题的提示 (a)，字母打分：`base_select.score_model`（chat template、`enable_thinking=False`、无前缀，读下一个 token 在选项字母上的 logit，并列算错）。与 base_select 的 qwen3-4b (a) 逐题比较所选字母，有不同记 `BASE_MISMATCH`（记录，不停） |
+| `rag` | 同一个 N 经 `open_mode("rag")`，库 = 规则手册的 84 个小节（`rules.json` 的 `section`），检索 = E2B `rag.py` 的 `Library`（k=4）。逐题核对：检索出的规则编号与 exam_v1 记录的 `retrieval` 相同，且由它们拼出的提示与提示 (c) 原文相同；有不同记 `RAG_MISMATCH`（记录，不停）。打分用的提示是文件里的提示 (c) 原文 |
+| `train` | 同一个 N 原地训练到 120 步，每步记录 loss、学习率、梯度范数、秒数与所取的 8 个句子号。第 40、80 步之后各做一次轻检查：exam (a) 字母打分（360 题）+ D2'（E2B 固定题集）。轻检查前后核对随机流、参数与优化器状态没有被改动（E2B 训练循环里检查事件的同一套保护），然后继续训练 |
+| `delta` | 训练后模型的 `state_sha256`；再加载一个 N（`state_sha256` 须等于 N）；求位模式差量（`skel_delta`，与 SKEL-2 相同），存到仓库外 `<work>/modules/<开始时间>/SKEL3-DELTA-101.pt`，记录字节数与 sha256；摘下 → `state_sha256` 应等于 N；经 `open_mode("module")` 读文件重新挂上 → 应等于训练后。挂上的会话留给下一段 |
+| `module` | 挂上状态下做全检查：exam (a) 字母打分；D1-diff（E2B 的 D1 评测，取 D1-diff 的 NLL 水平，对 base4b 记录的参照 NLL 3.0678612525822118）；D2'；GSM8K 200；IFEval 150（loose）。全部用 E2B 的评测代码与固定题集、种子。做完关闭会话（摘下），`state_sha256` 应等于 N |
+
+- 时钟：55 分钟后不开新段（记为 `NOT_RUN`）；60 分钟硬停（退出码 3）。
+- 开始前核对（`--preflight` 与 `run` 都做，不计入时钟）：确定性设置在任何 CUDA 操作之前完成且 `CUBLAS_WORKSPACE_CONFIG=:4096:8`；分支头等于 `origin/metrix-e2`、`metrix/` 下没有未提交的改动；`metrix/CLAUDE.md` 的 4B revision 行；exam_v1 数据文件的 sha256 与其 README 一致；base4b 的 N 记录等于本节写死的数；`results/3/` 下没有文件；`--work` 所在分区可用 ≥ 2 × 4,022,468,096 × 4 + 10^9 = 33,179,744,768 字节；GPU 名称含 `A100` 与 `80GB`；bitsandbytes 0.51.0。
+- 一段出错：记为 `ERROR`，后面的段各自判断能不能做（没有训练后的模型则 `delta` 记 `NOT_RUN`，没有挂上的模块则 `module` 记 `NOT_RUN`）。`base` 或 `rag` 段被核对拦下（例如 N 的 `state_sha256` 不是记录的值）：整次运行停下（退出码 2）。
+- 输出（`results/3/`，每个文件开头写明「SANDBOX：不是证据」）：`skel3_result.json`（各段记录、`verdicts`）、`skel3_summary.md`、`exam_<谁>.jsonl`（每题：base、rag、step40、step80、module）、`train_loss.jsonl`（每步）、`rulers_<谁>.json`（各尺子逐项：step40、step80、module）、`command_output/`（命令输出，运行后复制）。
+
+### 11.4 判读线（运行日不得改；不写推荐）
+
+1. **考题增益线**：与本次运行的 base (a) 比，单类（LAYER、CONFLICT、MATCH 各 120 题）正确率之差 ≥ 0.07、或全部 360 题之差 ≥ 0.04 为「有增益」；低于为「分不出」。按 40 / 80 / 120 步、按 module 与 rag 分别判；四个范围（三类与全部）逐个给出读数，一个检查点只要有一个范围「有增益」就算有增益，并列出是哪些范围。差为负且绝对值达到线的范围另外列出（`scopes_lower`），读数仍是「分不出」。
+2. **损伤线**：沿用 E2B 噪声线——D1-diff 0.0555、D2' 0.03、GSM8K 0.05、IFEval loose 0.06；4B 的起点用 base4b 的 N 基线（D1-diff 参照 NLL 3.0678612525822118；D2' 0.68、GSM8K 0.93、IFEval loose 0.753，程序里用记录的精确分数 17/25、93/100、113/150）。某把尺子的下降（D1-diff 是 NLL 的上升）超过其噪声线为「有损伤」，正好等于线不算。噪声线是 E2B 在 Qwen3-1.7B 上的，没有在 4B 上重算。
+3. **判定词**（每个检查点一个）：`MODULE_GAIN_NO_DAMAGE`（有增益，各把尺子都没有损伤）/ `MODULE_GAIN_WITH_DAMAGE`（有增益，列出有损伤的尺子）/ `MODULE_NO_GAIN`（没有增益）。40、80 步只有 D2' 一把尺子，判定词加后缀 `_LIGHT`。rag 一个：`RAG_GAIN` / `RAG_NO_GAIN`。
+4. **骨架机械项**：摘下等于 N、重新挂上等于训练后，两项都成立 → `DELTA_OK_4B`，否则 `DELTA_FAIL_4B`。`module` 段全检查之后的那次摘下不等于 N，也算「摘下等于 N」不成立。
+5. **两个标记**（记录，不影响判定词）：`BASE_MISMATCH`、`RAG_MISMATCH`。
+6. **没测到的项**：某个判定词所需的量没有测到（段没做、被时钟截断、出错）时不给词，缺的项列在 `incomplete` 里；`MODULE_NO_GAIN` 只需要考题，两个 GAIN 词需要该检查点的全部尺子。`DELTA_FAIL_4B` 带非空的 `incomplete` 表示「没有测完」，不是测出了不成立。
+
+### 11.5 测试、冒烟与推算（CPU）
+
+```
+python -m pytest -v -p no:cacheprovider metrix/skeleton/test_skel3.py
+python metrix/skeleton/run_skel3.py --smoke
+python metrix/skeleton/skel3_estimate.py
+```
+
+- 测试（`acceptance/3/pytest_stdout.txt`）：检查点步数与句子顺序（按规则本身另算一遍来对）；判读线的各分支（线上、线下一格、缺测）；时钟与段顺序；考题打分就是 base_select 的那个函数；假模型上的整条流程与各种出错的走法；exam_v1 的检索与其记录逐题相同（360 题，不需要模型）；base4b 的参照 NLL 能由它的逐窗口记录用同一个统计函数重算出来。
+- 冒烟（`smoke/3/`，原始输出 `acceptance/3/smoke_stdout.txt`）：E2B 的随机小模型（按 SKEL-2 冒烟记录里的配置重建，`state_sha256` 与那次记录的 N 相同）跑完五段。**替身**：分词器（本容器没有、也不得下载 Qwen 的分词器，用按词切分的替身，chat template 的文本照 Qwen3 的写）；四把 E2B 尺子（固定题集与分词器不在本容器，返回设计值）；与 base_select 的逐题比较（随机小模型没有记录可比）；git 提交。随机模型的数值没有含义（360 题全选同一个字母）。**冒烟没有走到的代码**：`run_skel3.py` 里 A100 才有的部分——共用的数据准备、4B 的下载与核对、`e2b_rulers`（D1、D2'、GSM8K、IFEval 四个调用）、真实分词器下的字母打分、结果的 git 提交。这些调用的函数本身在 base4b、base_select、SKEL-2 的 A100 运行中用过，但在这里的组合是第一次。
+- 推算（`acceptance/3/estimate_stdout.txt`）：合计约 28–48 分钟（推算；起点是 base4b、base_select、SKEL-2 的实测）；差量文件 16,089,872,384 字节（约 16.1 GB，按格式算出）。
+
+### 11.6 定义含糊之处与所做的选择
+
+1. **考题打分的精度**：base_select 的模型是 bf16 加载的；这里的 N 是 float32（训练需要），打分时套 bf16 autocast（训练步前向的同一种做法）。两者不保证逐题相同（base_select 的 (a) 有 4 题并列），所以 `BASE_MISMATCH` 可能出现；增益一律对本次运行自己的 base (a) 算。「逐题相同」按所选字母比，logit 是否相同另记。
+2. **句子顺序**：「按种子固定的顺序循环取」实现为 E2B 的流（每轮重新洗牌），不是一个固定排列反复用。
+3. **「有增益」的合成**：单类线与全部线之间按「或」处理（任一范围达线即有增益）。
+4. **N 的 `state_sha256` 与 base4b 的记录不同**：消息没有规定；这里停下（之后的「等于 N」都以它为准）。
+5. **机械项失败之后**：摘下不等于 N 或重新挂上不等于训练后时，`module` 段不做（记 `NOT_RUN`），该检查点没有判定词。
+6. **D1-diff**：消息写「对 base4b 记录的参照 NLL」，实现为 module 的 D1-diff NLL 水平减 3.0678612525822118（不是逐窗口对 N 的差再平均；窗口与域的划分相同，两种算法在数学上相等，只差浮点舍入）。
+7. **轻检查的位置**：放在训练循环每步之后的回调里，套用 E2B 检查事件的保护；测试核对了做与不做轻检查，训练结果逐位相同（假模型）。
+8. **`metrix/CLAUDE.md` 的「固定项」**：文件里没有这个标题，按第 2 节读（与 base4b README 的处理相同）。
+
+### 11.7 已知的限制
+
+1. 4B 上没有跑过：时间、显存都是推算；提示 (c) 的打分时间与训练后模型的生成长度没有实测依据。
+2. 噪声线与增益线都不是在 4B、这套考题的这次训练上测出来的（噪声线沿用 E2B 的 1.7B，增益线沿用 base_select 的分辨线）；只有一个种子，一次运行。
+3. 40、80 步的判定词只看 D2' 一把尺子；`_LIGHT` 的「没有损伤」不等于四把尺子都没有损伤。
+4. 考题是 DEV 题，规则句与考题出自同一本规则手册；本步不涉及 TEST。
+5. 差量文件约 16.1 GB，存在机器上，不入库；机器终止后即消失。

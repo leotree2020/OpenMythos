@@ -1,0 +1,26 @@
+SANDBOX：不是证据
+环境：Claude Code 远程云容器（Linux，仅 CPU，无 GPU），主机名 vm；Wed Dec 23 06:24:22 UTC 2026
+$ python -m pytest -q -p no:cacheprovider metrix/skeleton/test_skel.py metrix/skeleton/test_skel2.py
+        assert git("cat-file", "-t", m.group(1)).stdout.strip() == "commit"
+        # the code of the run commit is the code of this checkout's HEAD (paths the manual allows to change aside)
+        changed = [p for p in git("diff", "--name-only", m.group(1), "HEAD", "--", *RUN.CODE_PATHS).stdout.split()
+                   if not any(p.startswith("metrix/skeleton/%s" % a) for a in ALLOWED_AFTER_RUN_COMMIT)]
+>       assert changed == [], changed
+E       AssertionError: ['metrix/skeleton/OWNER_MESSAGE_3.md', 'metrix/skeleton/acceptance/2/manual_test_stdout.txt', 'metrix/skeleton/test_skel.py']
+E       assert ['metrix/skel...test_skel.py'] == []
+E         
+E         Left contains 3 more items, first extra item: 'metrix/skeleton/OWNER_MESSAGE_3.md'
+E         Use -v to get more diff
+
+metrix/skeleton/test_skel2.py:954: AssertionError
+=========================== short test summary info ============================
+FAILED metrix/skeleton/test_skel2.py::test_run_on_a100_2_commands - Assertion...
+1 failed, 87 passed, 29 skipped in 19.61s
+exit=1
+
+说明：唯一失败的 test_skel2.py::test_run_on_a100_2_commands 在本任务开始前（提交 89c32fc5）就已失败：它要求 SKEL-2 运行提交 73808c22 之后 metrix/skeleton 等目录下的代码没有变动，而 89c32fc5 时 metrix/skeleton/test_skel.py 已有变动。本任务按 Owner 消息在 metrix/skeleton/ 下新增文件，会使这个列表更长；已有文件不得修改，所以没有动这个测试。
+$ git diff --name-only 73808c22 89c32fc5 -- metrix/skeleton metrix/sandbox/sb17 metrix/sandbox/sb16 metrix/sandbox/sb6 metrix/sandbox/sb4 | grep -v "metrix/skeleton/results"
+metrix/skeleton/OWNER_RUN_APPROVAL_2.md
+metrix/skeleton/RUN_ON_A100_2.md
+metrix/skeleton/acceptance/2/manual_test_stdout.txt
+metrix/skeleton/test_skel.py
