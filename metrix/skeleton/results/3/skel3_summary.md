@@ -3,7 +3,7 @@ SANDBOX：不是证据
 # SKEL-3 结果摘要（由 run_skel3.py 写出；数值见 skel3_result.json）
 
 - 底座：Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c；配方：SKEL-3 = base4b recipe B, one stage；训练 120 步，检查点 40、80、120
-- 提交：d7d2fee42e8d98bcb522356bf7579d39f63afc0b；主机：d768782f820a；设备：NVIDIA A100 80GB PCIe；GPU 时钟 623 秒
+- 提交：d7d2fee42e8d98bcb522356bf7579d39f63afc0b；主机：d768782f820a；设备：NVIDIA A100 80GB PCIe；GPU 时钟 1189 秒
 
 ## 各段
 
@@ -12,7 +12,7 @@ SANDBOX：不是证据
 | base | DONE | exam (a) scored |
 | rag | DONE | exam (c) scored |
 | train | DONE | 120 steps; loss 4.7859 -> 0.0833 |
-| delta | NOT_RUN | not reached |
+| delta | DONE | saved (16090022263 bytes); taken off = N; hung on again = trained |
 | module | NOT_RUN | not reached |
 
 ## 判定词
@@ -21,7 +21,7 @@ SANDBOX：不是证据
 - module 80 步：MODULE_NO_GAIN_LIGHT
 - module 120 步：（没有判定词）；未测：exam (a) of step 120 or of base
 - rag：RAG_GAIN
-- 骨架机械项：DELTA_FAIL_4B；未测：detached_equals_n、reattached_equals_trained
+- 骨架机械项：DELTA_OK_4B
 - 标记：BASE_MISMATCH
 
 ## 考题（exam_v1 DEV 360 题；与本次运行的 base (a) 比；线：单类 0.07、全部 0.04）
@@ -39,5 +39,11 @@ SANDBOX：不是证据
 |---|---|---|---|---|---|---|
 | 40 | D2' | 0.6800 | 0.6786 | 0.0014 | 0.0300 | 否 |
 | 80 | D2' | 0.6800 | 0.6643 | 0.0157 | 0.0300 | 否 |
+
+## 差量文件
+
+- 路径（仓库外）：/root/metrix-run/work/skel3/modules/20261223T071429Z/SKEL3-DELTA-101.pt
+- 字节数：16090022263；sha256：e6499e06db99c5a1545111f64caf1dbdba3d4fed7147890952a1cdcbccd93bc6
+- 值的个数：4022468096；改变的值：4022457253
 
 每题记录：exam_<谁>.jsonl；每步 loss：train_loss.jsonl；尺子逐项：rulers_<谁>.json。
