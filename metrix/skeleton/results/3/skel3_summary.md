@@ -3,7 +3,7 @@ SANDBOX：不是证据
 # SKEL-3 结果摘要（由 run_skel3.py 写出；数值见 skel3_result.json）
 
 - 底座：Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c；配方：SKEL-3 = base4b recipe B, one stage；训练 120 步，检查点 40、80、120
-- 提交：d7d2fee42e8d98bcb522356bf7579d39f63afc0b；主机：d768782f820a；设备：NVIDIA A100 80GB PCIe；GPU 时钟 1893 秒
+- 提交：d7d2fee42e8d98bcb522356bf7579d39f63afc0b；主机：d768782f820a；设备：NVIDIA A100 80GB PCIe；GPU 时钟 1896 秒
 
 ## 各段
 
