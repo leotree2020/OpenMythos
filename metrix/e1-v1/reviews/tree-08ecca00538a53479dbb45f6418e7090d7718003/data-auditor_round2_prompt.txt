@@ -1,0 +1,22 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 75361f67f619326124639a4e2d2ec5a62ea77410。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。
+
+这是阶段 B 第一个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节）。你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/data-auditor_round1.md（PASS；MINOR-1、MINOR-2，按第 9 节登记，不修）；code-reviewer 第 1 轮：同目录 code-reviewer_round1.md。本轮的审查对象：暂存树 08ecca00538a53479dbb45f6418e7090d7718003；相对第 1 轮的改动：metrix/e1-v1/reviews/tree-08ecca00538a53479dbb45f6418e7090d7718003/review_fixes_round2.diff（= git diff 6e4ff30388060905943e23aec83fdcf0c6bceb16 08ecca00538a53479dbb45f6418e7090d7718003）。工作区与暂存区相同。你第 1 轮的脚本与 stdout（audit/ib_*.py、audit/stdout/impl_b/）尚未入库，保留在原处；你的临时目录 audit/tmp_impl_b/ 已由 Executor 移到会话临时目录（/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/auditor_tmp_impl_b_round1），需要时请重新建立。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项；本轮不涉及 L8 的 TEST 计数）：「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」。
+
+本轮的改动（code-reviewer 第 1 轮 MAJOR 1–4 的处理）：train.save_checkpoint 直接保存 state_dict（绑定嵌入只写一份）；新增 train.dose_point_handler（第 6.7 节当场保存的生产路径）与两个测试；interpretations.py 登记 V1-I17（TEST checkpoint 清单只含可比较的 (方法, t)）；tests/test_st12.py 的 docstring 写明 eval_sets.jsonl 的行首匹配计数（你的 MINOR-2）。
+
+硬性限制同第 1 轮：只用 CPU；只加载分词器，不加载、不构造任何模型；不生成、不读取、不统计任何 V1 的 TEST；脚本写为 metrix/e1-v1/audit/ib_r2_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_b/（文件名带 _round2）；临时文件放在 metrix/e1-v1/audit/tmp_impl_b_r2/；不得 import、调用或复制 Executor 的代码。可用环境：/tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python。
+
+复算项目：
+1. 第 6.7 节的当场保存：用你自己的第 6.7 节实现（第 1 轮的 audit/ib_2_iso.py 或新写），对 tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7 的三组人造学习量（L: 0.55, 0.65, 0.75, 0.95；F: 0.10, 0.20, 0.30, 0.40；A: 0.85, 0.86, 0.92, 0.99；剂量点为 1、2、3、4 遍，d0 取第 3 个剂量点，见 tests/conftest.py 的 small_contract）独立算出应保存的剂量点（第 6.7 节的规则，加上 F 在 d0 总是保存），与测试中写的期望值比对；并读 train.dose_point_handler 与 train.save_reasons，判断它们是否按第 6.7 节只用 a_1..a_j 当场决定（只读代码，不运行 Executor 的代码）。
+2. 读 V1-I17 与 iso.freeze_content，确认表述与代码一致。
+3. 确认本轮改动没有引入任何生成、读取或统计 TEST 的代码路径。
+4. 你第 1 轮的项目 1–3 的输入（d2_contexts.json、iso_cases.json、bootstrap_cases.json）本轮未变：核对三个文件在本轮暂存树中的 blob 与第 1 轮相同。
+
+按定义的输出格式；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。

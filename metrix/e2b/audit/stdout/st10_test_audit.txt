@@ -1,0 +1,80 @@
+== 0. inputs (sha256, lines)
+  8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155  lines=1200  /root/OpenMythos/research/mini_mythos/stage1/results/r1/eval_sets.jsonl
+  aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  lines=757480  /root/metrix-run/inputs/qwen_tokenizer/tokenizer.json
+  e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77  lines=162879  /root/metrix-run/inputs/parcae_tokenizer/tokenizer.json
+  87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  lines=320  /root/metrix-run/work/data/facts.jsonl
+  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  lines=512  /root/metrix-run/work/data/anchor_text.jsonl
+  e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  lines=400  /root/metrix-run/work/data/general_dev.jsonl
+  977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  lines=700  /root/metrix-run/work/data/d2_dev.jsonl
+== 1. E2 strings
+  facts: 320  strings: 640  distinct: 640  distinct lowercased: 640  fact_id prefix E2- for all: True
+  exposure counts: {'learned': 240, 'unread': 80}
+== 2. anchor_text
+  docs: 512  max ids: 128  text == decode(ids): 512 / 512
+  distinct anchor word 13-grams: 44255
+== 3. eval_sets.jsonl rows per (domain, split) (prefix only)
+  books dev 100
+  books test 200
+  c4 dev 100
+  c4 test 200
+  fineweb dev 100
+  fineweb test 200
+  wikitext dev 100
+  wikitext test 200
+== 4. DEV self-check
+  general_dev.jsonl fields: ['doc_id', 'domain', 'ids', 'text']  rows: 400  my DEV windows: 400  equal row-by-row: 400
+  canonical digest mine / file equal: True
+  d2_dev.jsonl fields: ['answer', 'item', 'prompt', 'source_row', 'subject']  rows: 700
+  DEV L6: D1 0, D2 0 ; DEV L8: D1 0, D2 0
+  sanity: E2 strings found as plain lowercase substring in D1 DEV windows: 1 (whole-word hits: 0 )
+== 5. D1 TEST exclusion (positions 125-199; L8 first, then L6)
+  D1 TEST books    rows 75, kept 75, excluded 0 at positions [] reasons []
+  D1 TEST c4       rows 75, kept 75, excluded 0 at positions [] reasons []
+  D1 TEST fineweb  rows 75, kept 75, excluded 0 at positions [] reasons []
+  D1 TEST wikitext rows 75, kept 75, excluded 0 at positions [] reasons []
+  kept_total: 300  every domain kept >= 60: True
+== 6. TEST files
+  general_test.jsonl sha256 ddd1d21217933b231a1a4d60ce85fcfa22b1f140d5054578f2bc42846916c5b5 lines 300
+  d2_test.jsonl      sha256 5904ca897355c34a58bbd77efa74d1a43060ef3f8a93393957dfb9594a11da59 lines 700
+  general_test.jsonl fields: ['doc_id', 'domain', 'ids', 'text']  rows: 300
+  d2_test.jsonl fields: ['answer', 'item', 'prompt', 'source_row', 'subject']  rows: 700
+  my kept windows: 300  rows equal to general_test.jsonl rows (in order): 300
+  general_test.jsonl rows per domain: {'books': 75, 'c4': 75, 'fineweb': 75, 'wikitext': 75}
+  canonical digest mine / file equal: True  same line count: True
+  ids of file rows equal to my re-encoding of their own text? (count): 300 / 300
+== 7. TEST counts
+  L6 D1 (general_test.jsonl) 0 ; L6 D2 (d2_test.jsonl) 0
+  L8 D1 (general_test.jsonl) 0 ; L8 D2 (d2_test.jsonl) 0
+  on my kept windows: L6 D1 0, L8 D1 0
+  wrote /root/OpenMythos/metrix/e2b/audit/st10_test_counts.json 03710c1a8e946d7d223e6b3f4838911ac49af596ffb069caa950e2f9211409be
+  wrote /root/OpenMythos/metrix/e2b/audit/st10_d1_test_exclusions.json 234c1a8e7b47ac929560d1dfe9807bb2deacba833e0459323a3eb80e5e1097a3
+== 8. comparison with metrix/e2b/results/st10_record.json
+  record top-level keys: ['authorization', 'code_commit', 'counts', 'd1_test', 'exclusions', 'files', 'frozen_commit', 'kind', 'label', 'mode', 'test_load', 'v1b_regeneration']
+  general_test.jsonl sha256 equal: True
+  d2_test.jsonl sha256 equal: True
+  d1_test.domains equal (whole): True
+    books rows: auditor 75 | record 75 | equal True
+    books kept: auditor 75 | record 75 | equal True
+    books excluded: auditor 0 | record 0 | equal True
+    books excluded_positions: auditor [] | record [] | equal True
+    books excluded_reasons: auditor {} | record {} | equal True
+    c4 rows: auditor 75 | record 75 | equal True
+    c4 kept: auditor 75 | record 75 | equal True
+    c4 excluded: auditor 0 | record 0 | equal True
+    c4 excluded_positions: auditor [] | record [] | equal True
+    c4 excluded_reasons: auditor {} | record {} | equal True
+    fineweb rows: auditor 75 | record 75 | equal True
+    fineweb kept: auditor 75 | record 75 | equal True
+    fineweb excluded: auditor 0 | record 0 | equal True
+    fineweb excluded_positions: auditor [] | record [] | equal True
+    fineweb excluded_reasons: auditor {} | record {} | equal True
+    wikitext rows: auditor 75 | record 75 | equal True
+    wikitext kept: auditor 75 | record 75 | equal True
+    wikitext excluded: auditor 0 | record 0 | equal True
+    wikitext excluded_positions: auditor [] | record [] | equal True
+    wikitext excluded_reasons: auditor {} | record {} | equal True
+  d1_test.kept_total: auditor 300 | record 300
+  exclusions.D1: record {"books": 0, "c4": 0, "fineweb": 0, "wikitext": 0} | auditor {"books": 0, "c4": 0, "fineweb": 0, "wikitext": 0}
+  record counts keys: ['L3a', 'L3b', 'L4', 'L5', 'L6', 'L8']
+    L6: record {"D1": 0, "D2": 0} | auditor {"D1": 0, "D2": 0}
+    L8: record {"D1": 0, "D2": 0} | auditor {"D1": 0, "D2": 0}

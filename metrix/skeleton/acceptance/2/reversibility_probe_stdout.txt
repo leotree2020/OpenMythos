@@ -1,0 +1,38 @@
+SANDBOX：不是证据
+environment: host vm; CPU only; torch 2.11.0+cu130; smoke model config sha256 ed5cc0dcf384c23d44a33dfc58ac9694213f39cc744fb2e2597d3638c6f34494 (overrides {'num_hidden_layers': 2, 'hidden_size': 64, 'intermediate_size': 128, 'num_attention_heads': 4, 'num_key_value_heads': 2, 'head_dim': 16})
+training: sb16_train.train_f, E2B F (learning rate 3e-05, weight decay 0.0, warmup 30), stop steps from metrix/sandbox/sb16/results/sb16_result.json
+
+seed 101: 65 + 66 steps; 24 parameter tensors, 9798016 values (state_dict names that are not parameters: ['lm_head.weight']); every difference float32: True
+  state_sha256 of N       a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251
+  state_sha256 of trained 001ee33fb89bb626adce7e5e4ead4e24dfaf0740f255ee81508a2efae61102de
+  AS DEFINED (float32 d; hang on = add in place; take off = subtract in place):
+    (a) state_sha256 after hanging on == trained:        False
+    (b) state_sha256 after taking off == N:              False
+    (c) state_sha256 with the all-zero difference == N:  True
+    (d) state_sha256 after 3 rounds of on / off == N:    False
+    values changed by the training: 9798013 of 9798016 (100.00%)
+    values with N + d != trained:        148908 (1.5198% of all; in 15 of 24 tensors)
+    values with (N + d) - d != N:        109390 (1.1165%)
+    values with trained - d != N:        147988 (1.5104%)
+    of the values with N + d != trained, those where none of the 8 float32 neighbours of d on each side gives N + d' == trained: 148908 (no other rounding of the difference repairs (a))
+  COPY (the fallback of A2: N's tensors kept in memory, put back on taking off): (a) False  (b) True  -- the fallback repairs (b) and (d), not (a)
+  BITS (int32 difference of the bit patterns, 4 bytes per value; not the message's definition): (a) True  (b) True  (c) True  (d) True
+
+seed 202: 67 + 63 steps; 24 parameter tensors, 9798016 values (state_dict names that are not parameters: ['lm_head.weight']); every difference float32: True
+  state_sha256 of N       a895622c8065094db612d950ad39d072c87a5894603950ddba98d44b524ee251
+  state_sha256 of trained 27cfd60a185ab9faf5f311512b29d9215ab97c2baa3a4041a488d0ff79755b90
+  AS DEFINED (float32 d; hang on = add in place; take off = subtract in place):
+    (a) state_sha256 after hanging on == trained:        False
+    (b) state_sha256 after taking off == N:              False
+    (c) state_sha256 with the all-zero difference == N:  True
+    (d) state_sha256 after 3 rounds of on / off == N:    False
+    values changed by the training: 9798008 of 9798016 (100.00%)
+    values with N + d != trained:        143695 (1.4666% of all; in 15 of 24 tensors)
+    values with (N + d) - d != N:        105254 (1.0742%)
+    values with trained - d != N:        143085 (1.4603%)
+    of the values with N + d != trained, those where none of the 8 float32 neighbours of d on each side gives N + d' == trained: 143695 (no other rounding of the difference repairs (a))
+  COPY (the fallback of A2: N's tensors kept in memory, put back on taking off): (a) False  (b) True  -- the fallback repairs (b) and (d), not (a)
+  BITS (int32 difference of the bit patterns, 4 bytes per value; not the message's definition): (a) True  (b) True  (c) True  (d) True
+
+RESULT: the four properties of A2 with the difference as the message defines it: DO NOT ALL HOLD (see (a) above): float32 N + (trained - N) is not bitwise the trained tensor
+exit=2

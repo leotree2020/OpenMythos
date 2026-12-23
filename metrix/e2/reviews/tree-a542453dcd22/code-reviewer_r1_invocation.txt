@@ -1,0 +1,32 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E2 实现的「解释裁决补丁」，工作提交（代码、测试与运行证据；先审查暂存树，再提交），第 1 轮（最多 2 轮）。当前阶段 E2：目录 metrix/e2/；协议 metrix/e2/METRIX_E2_PROTOCOL.md 与同目录四个 JSON（DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json、ARM_SPACE.json），已冻结（冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f；metrix/e2/PROTOCOL_FROZEN），沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md 与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Owner 消息（Review Gate 的裁决，Owner 批准，2026-12-06）原文入库于 metrix/e2/tasks/E2_IMPL_RULING_OWNER_MESSAGE.md，本次审查的范围是其中 A、B、C 部分的改动。要点：A 1–2：E2-I1–I13 的状态与裁决记录，E2-I4 只改文字；A 3：E2-I7 取 (a)——某个领域保留的 D1 TEST 窗口 < 60 而停在 ST10 时，也写入、提交并推送 results/st10_record.json，内容只含停止码与原因、每个领域的行数、保留数、排除数、被排除行的位置与原因，不含任何 TEST 文件及其哈希；停止文件与第 10–12 步实验记录中已有的内容保留；此后 refuse_if_st10_record 拒绝第二次生成；终止前核对把它认作 ST10 提前结束的记录。B 1：写 TEST 标记之前，核对 TEST 评测将从选择冻结记录与各 run 记录中读取的全部内容都存在且可解析，缺任何一项即拒绝、exit ≠ 0、不写标记、不生成 TEST、写明缺的是哪一项；B 2：写标记之后的同一处读取保留，它不得再有「字段缺失 → BLOCKED」以外的新行为；B 3、C 1：测试。此前的实现报告 metrix/e2/reports/IMPL_REPORT.md（第 10 节第 12、14、15 项是本补丁的来由）与上次的审查 metrix/e2/reviews/tree-6675008bbb46/code-reviewer_r2.md。
+
+被审查的是暂存树 a542453dcd22c26491703db4d74f88988086b8b4（git write-tree；被跟踪文件的工作区与它相同），HEAD 为 8d0c5d2bcab9f0d9d60767eca0ff588ce2f809ed（证据提交，只含上述 Owner 消息）。暂存的文件列表与运行环境：metrix/e2/reviews/tree-a542453dcd22/step0_tools.txt。全部改动（HEAD → 暂存树，代码、测试与生成演练输入的脚本）：metrix/e2/reviews/tree-a542453dcd22/review_input.diff。
+
+Executor 的改动摘要（以代码为准）：
+- interpretations.py：13 条状态改为 ACCEPTED（Review Gate 2026-12-06），每条带 ruling（时间、裁决者、出处、A 部分的项）；E2-I4 的文字按代码写 Z 的 2 × t_reload；E2-I7 的文字改为 (a) 的读法，where 列出新的函数。
+- testgate.py：test_inputs_problems / require_test_inputs / check_test_inputs（B 1 的核对；在 authorize 中（不含 batch 1 的覆盖）、begin_test_evaluation 中 verify 之后（含 batch1 参数）调用）；test_list_uses（协议第 9 节的 TEST 清单）；is_d1_test_stop、st10_stop_record、write_st10_stop_record（E2-I7 (a)）；refuse_if_st10_record 只改说明。
+- test_data.py：record_stop（停止文件；D1 TEST 的 ST10 时再写 st10 记录并 commit_paths 推送）；generate_test 增加 fz 参数，并在读入数据目录之后、读任何 TEST 来源行之前调用 check_test_inputs（含 batch 1）。
+- pipeline.py：test_evaluate 在 load_data 之后调用 check_test_inputs，begin_test_evaluation 传 batch1；run_test_generate 的停止处理提出为 record_test_generate_stop（records_written 在写出 st10 记录时为 [results/st10_record.json]），st10_stop_record_written。test_result_content 未改。
+- metrics.py：COST_MEAN_KEYS 常数（cost() 改用它，纯重构）。
+- synthetic.py：test_stage 先调用 check_test_inputs（smoke）；synthetic_d1_test 增加 exclusions 参数。
+- termination.py：domain_problems（由 d1_test_problems 提出，消息不变）；is_st10_stop_record、st10_stop_problems、d1_test_stop_without_record；reported_values 中 st10 记录为停止记录时只核对 d1_test，其余字段逐个列为 NOT_PRODUCED。
+- 测试：test_testgate.py（当前状态的两个测试改为不预设拒绝原因；fixture 按协议第 9 节构造完整的选择冻结记录；新增 B 3 的两个测试、逐项缺失的参数化测试 10 个、E2-I7 (a) 的测试）；test_rag_and_d1_test.py（< 60 → ST10 的测试增加 st10 记录的内容与终止前核对）。
+- reports/impl/drills/make_drill_inputs.py：--drills 选项与新的演练 st10_d1。
+- reports/impl/make_submission_note.py：interpretations.py 一行的说明文字改为已裁决（SUBMISSION_NOTE.md 由它重新生成）。
+- Executor 注意到、未改的一处：IMPL_REPORT 第 10 节第 14 项说标记之后缺 DEV 值时「ImplementationFail → BLOCKED」；按代码，标记之后的 ImplementationFail 在 run_test_evaluate 中记为 IMPLEMENTATION_FAIL（ImplementationFail 的 status），KeyError 等崩溃记为 BLOCKED。按 B 2，标记之后的读取未改（没有新增行为），这一出入将在报告中写明并登记。请判断这样处理是否符合 B 2。
+
+运行证据（主机 vm，Claude Code 云容器，只用 CPU；只用随机初始化的同构小模型，不加载权重；不生成、不读取任何 TEST）：pytest 与 pyflakes metrix/e2/reports/ruling/ruling_pytest.txt；冒烟（即 normal 演练的 run_e2.py smoke）与演练输入 metrix/e2/reports/ruling/drills/（make_drill_inputs.txt、normal_smoke_stdout.txt、normal.bundle、st10_d1.bundle、smoke_report.json）。
+
+请做：
+1. 审查全部改动：bug、死代码、可读性、合理性、与协议及上述裁决的一致性。每条按 BLOCKER / MAJOR / MINOR 分级，写明文件与行号、问题、依据。
+2. 回答 Owner 指定的三个问题，每个都给出代码位置（文件:行号）与结论：
+   (1) B 第 1 项的核对是否覆盖 TEST 评测在写标记之后读取的每一个字段（选择冻结记录与各 run 记录；请对照 pipeline.test_evaluate 写标记之后的代码、pipeline.test_result_content、metrics.compute 及其调用的函数逐项列出读取的字段，并说明每一项由核对中的哪一句覆盖，或未覆盖）；
+   (2) < 60 的 st10 记录是否可能含有任何 TEST 内容或哈希；
+   (3) TEST 路径相对补丁之前有没有任何放宽。
+3. 解释清单：裁决的落实（13 条状态、E2-I4 与 E2-I7 的文字）是否与 Owner 消息一致；E2-I7 (a) 是否与冻结协议矛盾（矛盾的应停下报告）。
+
+输出：中文，逐条列出发现；第 2 项的三个回答单列一节；最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。

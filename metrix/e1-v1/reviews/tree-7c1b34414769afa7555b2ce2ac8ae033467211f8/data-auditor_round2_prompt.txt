@@ -1,0 +1,17 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD dd91cab249d0b87467be2e68af56853659fd7b30。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 A。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。你的可写目录：metrix/e1-v1/audit/。
+
+这是同一个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节）。你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-6f7972fd1747ff0754032df3ca998c93d6d88263/data-auditor_round1.md（PASS）；你的第 1 轮脚本 metrix/e1-v1/audit/ia_*.py 与 stdout metrix/e1-v1/audit/stdout/impl_a/ 仍在工作区。你第 1 轮下载的文件与生成的数据已由 Executor 从仓库移到 /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/audit_tmp_impl_a_round1/（inputs/、gen/，未改动；清单在同一 scratchpad 的 audit_tmp_impl_a_listing_round1.txt）。本轮的审查对象：暂存树 7c1b34414769afa7555b2ce2ac8ae033467211f8；相对第 1 轮（6f7972fd）的改动：metrix/e1-v1/reviews/tree-7c1b34414769afa7555b2ce2ac8ae033467211f8/review_fixes_round2.diff。改动只在 leakage.py（TEST 部分的报告只保留计数）、errors.py / approvals.py / interpretations.py（批准被拒不再带 ST16 编号）与测试；data.py、names.py、damage_data.py、frozen.py 未改。Executor 的新输出：重新生成的目录 /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/（含新的 leakage_report.json），原始输出 metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+硬性限制同第 1 轮：只用 CPU；只加载分词器，不下载、不加载模型权重；不生成、不读取、不统计任何 V1 的 TEST（MMLU test parquet 只许整文件 sha256 与 footer 行数；eval_sets.jsonl 的 test 行只许行首字节匹配后计数；不构造任何 TEST 文件）。不得 import、调用或复制 Executor 的代码。新脚本写为 metrix/e1-v1/audit/ia_r2_*.py，完整 stdout 写入 metrix/e1-v1/audit/stdout/impl_a/（文件名带 round2）；需要的临时文件放在 metrix/e1-v1/audit/tmp_impl_a_r2/（不入库）。可用 Python：/tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python。
+
+复算项目：
+1. gen3 的十个文件与你第 1 轮自己生成的文件（audit_tmp_impl_a_round1/gen/）逐字节比对，并重算九个参考哈希与三个内容哈希。
+2. 用你第 1 轮的 L1–L8 实现（或其等价的新脚本）对 gen3 重算 DEV 部分，与 gen3/leakage_report.json 逐项比对。
+3. 读 leakage.py 的改动（review_fixes_round2.diff）：判断 run_test_part 的报告在第 10 步放开后是否只含计数（不含 TEST 问句、TEST 单位的 n-gram、单位位置），以及 TEST 路径在当前状态下是否仍然一律被拒绝、不读 TEST 来源（只读代码判断，不运行 TEST 路径）。
+
+按定义的输出格式：每个项目给出执行的命令、原始输出、与 Executor 结果是否一致、不一致时的差异；最后附运行后的 git status --short 原始输出；最后一行“结论：PASS 或 BLOCK”。

@@ -1,0 +1,41 @@
+# Final checks before the report commit. Host vm (Claude Code cloud container, CPU only). 2026-12-06T06:29:06Z
+$ git log --format="%H %s" 2ccc2d49093b66a101b84707f2984218632b75b5..HEAD
+6cbc1179854533ae817866443279c49a608adbd4 metrix: E2 protocol draft revision 1 (round-2 reviewed tree 6c0c9402) with review records of rounds 1-2
+dc1cb9f95cdf222e900434833bf0b41497fdf616 metrix: E2 protocol draft, four JSONs and authoring self-check (AWAITING_REVIEW_GATE)
+affaa7b624fb12a9cc1bbfdef45286030532f6ea metrix: rules file corrections for E2 (sections 2, 11; docs only)
+0d6c5c5bdc7fcd337b51d5a76976ff260688c7e5 metrix: E2 protocol-writing Task Order V1.0 (Owner message; evidence commit)
+$ git rev-parse HEAD origin/metrix-e2
+6cbc1179854533ae817866443279c49a608adbd4
+6cbc1179854533ae817866443279c49a608adbd4
+$ git merge-base --is-ancestor 0d6c5c5b origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor affaa7b6 origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor dc1cb9f9 origin/metrix-e2
+exit=0
+$ git merge-base --is-ancestor 6cbc1179 origin/metrix-e2
+exit=0
+$ git diff --name-only 2ccc2d49093b66a101b84707f2984218632b75b5 HEAD -- . ":(exclude)metrix/e2" ":(exclude)metrix/CLAUDE.md"   (empty = nothing outside the allowed scope)
+(end)
+$ git diff --name-only 2ccc2d49093b66a101b84707f2984218632b75b5 HEAD -- metrix/e1-pilot metrix/e1-v1 metrix/e1-v1b metrix/sandbox .claude/agents   (empty = untouched)
+(end)
+$ git tag --contains 2ccc2d49093b66a101b84707f2984218632b75b5 (local tags; none pushed by the Executor)
+(end)
+$ ls metrix/e2/PROTOCOL_FROZEN
+ls: cannot access 'metrix/e2/PROTOCOL_FROZEN': No such file or directory
+$ reviewed tree 6c0c9402 vs revision commit 6cbc1179: every path of the tree has the same mode and blob in the commit
+  paths 8526 differing [] | added 19 (round-2 records only: True )
+$ JSON files parse
+  ok metrix/e2/ARM_SPACE.json
+  ok metrix/e2/DAMAGE_MANIFEST.json
+  ok metrix/e2/DATA_MANIFEST.json
+  ok metrix/e2/SPLIT_MANIFEST.json
+$ grep -c "AWAITING_REVIEW_GATE" metrix/e2/METRIX_E2_PROTOCOL.md
+1
+$ ls -la --time-style=full-iso metrix/e1-v1b/src/metrix_e1v1b/__pycache__ (untracked, gitignored; created by the Executor import at 05:22 UTC; not deleted)
+total 240
+drwxr-xr-x 2 root root  4096 2026-12-06 05:22:11.930244017 +0000 .
+drwxr-xr-x 3 root root  4096 2026-12-06 05:22:11.835940553 +0000 ..
+-rw-r--r-- 1 root root  1064 2026-12-06 05:22:11.840002848 +0000 __init__.cpython-313.pyc
+.gitignore:76:__pycache__/	metrix/e1-v1b/src/metrix_e1v1b/__pycache__/__init__.cpython-313.pyc
+push output of the draft commit dc1cb9f9: not saved to a file (shown in the session: 'affaa7b6..dc1cb9f9  metrix-e2 -> metrix-e2'); it is an ancestor of origin/metrix-e2 (above)

@@ -1,0 +1,23 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 实现阶段的工作提交 2（最后一个工作提交）的第 1 轮代码审查（每个工作提交最多送审 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486；沿用的 v1 条文在 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Implementation Task Order V1.0（E1-V1B），原文 metrix/e1-v1b/tasks/E1V1B_IMPLEMENTATION_TASK_ORDER_V1.md（以下称「Task Order」）。被审查的是暂存树 318b33187b827baefac7b24d9ab53f69ce578357（git write-tree；HEAD 55df93651ae02ddb086df848b956891f1d3d3af9 = 工作提交 1）。本提交相对 HEAD 的 diff：metrix/e1-v1b/reviews/tree-318b33187b82/review_input_wc2.diff。工作提交 1 的审查记录在 metrix/e1-v1b/reviews/tree-2f0803f3c71d/。
+
+本提交的内容：
+1. metrix/e1-v1b/RUNBOOK_A100_V1B.md（Task Order 第一部分第 3 项）：从 metrix/e1-v1/RUNBOOK_A100_V1.md 改写；分段、各段预期 GPU 时间、每个停点 Owner 要做的事、崩溃与各种提前停止之后的处理；v1 正式运行指令（metrix/e1-v1/tasks/E1V1_FORMAL_RERUN_OWNER_MESSAGE.md 第四部分）中的裁决 R1–R9 对 v1b 是否仍适用，逐条（第 5.6 节）；磁盘 ≥ 300 GB。请核对手册中的命令、文件路径、预期输出与退出码、停止条件的动作是否与代码（工作提交 1，metrix/e1-v1b/src/、run_v1b.py）和冻结协议一致；数值是否有出处。
+2. metrix/e1-v1b/scripts/owner_setup_a100.sh（Task Order 第一部分第 4 项）：Owner 在新机器上粘贴一次即可完成的准备脚本。要求：安装 tmux、git、curl；打印 nvidia-smi 与 df -h /；CUDA Version < 13.0 或根分区可用空间 < 300 GB 时以非 0 退出并用中文说明；克隆仓库并检出本分支；写入 PATH；安装 Claude Code；不包含也不要求在命令行上出现任何 token、邮箱或密钥；末尾打印 git 身份与推送凭据的命令原文。检查记录：metrix/e1-v1b/reports/impl/setup_dryrun.txt（bash -n、shellcheck、七次试运行 D1–D7，试运行的驱动脚本 setup_dryrun.sh）。请特别看：粘贴到交互式 shell 时失败是否会关闭 Owner 的终端；set -euo pipefail 下有无意外退出；数值判定是否正确（CUDA 版本解析、GB 的计法）。
+3. metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py：终止前核对演练的输入生成脚本（Task Order 第二部分第 3 项；演练本身由 data-auditor 用它自己的脚本做）。它在 CPU 上用实现自己的代码生成三个冒烟仓库：normal（run_v1b.py smoke）、declined（段 1–7 之后写入并推送 Owner 不批准 TEST 的决定 approvals/02_test_declined.md）、st21（主实验 F 的设计 a_q 封顶 79/100 → ST21）。输出与 Executor 自检的结论：metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt；三个仓库的 bundle 在同目录。演练输入是在工作提交 1 的审查树上生成的（make_drill_inputs.txt 的记录头：HEAD 7f87b2d、write-tree 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f）；该树的 src/、run_v1b.py、tests/ 与工作提交 1（HEAD）逐字节相同，本提交也不改任何代码：metrix/e1-v1b/reviews/tree-318b33187b82/drill_code_vs_reviewed_tree.txt。请核对生成方式是否真实反映正式运行（formal）在这三种情形下写出的记录（特别是 declined 与 st21 用 segments_1_to_7 + final_record 模拟 run_formal 的停止处理是否与 run_formal 一致）。
+4. metrix/e1-v1b/reports/impl/branch_rules.txt（分支规则的查询记录）。
+5. metrix/e1-v1b/reports/pushes/impl_wc1_push.txt（工作提交 1 的推送核对）；SUBMISSION_NOTE.md 重新生成（增加 RUNBOOK 与脚本两行），生成记录 reports/impl/wc2_submission_note.txt。RUNBOOK 第 3.7 节与第 5.4 节中第 1 步机器核对的两行已按工作提交 1 的修正（code-reviewer 第 1 轮 MAJOR 2）写为“第 1 步开始之前的停止”。
+
+另：请对本提交（最后一个工作提交）的整棵树专门回答下面四个问题，每个问题给出结论与代码位置（文件:行号）（Task Order 第四部分第 3 项）：
+(1) 学习量检查前后，参数、优化器状态与随机流是否逐位不变？（代码中如何保证与核对；测试 tests/test_train.py::test_checks_do_not_change_training 是否充分）
+(2) 每个停止条件（方法内提前结束、ST21、ST22，以及两段式检查的停止）是否只读 a_q，不读任何损伤数值？
+(3) TEST 路径上相对 v1（metrix/e1-v1/src/metrix_e1v1/，提交 a8de7a438cdf2cbb0b205ee0fd64071091967ed2）有没有任何放宽？（批准核对、V1-I35 的最大批前置核对、写标记之前在 CPU 上重算全部 TEST checkpoint 的 state_sha256、只评一次、标记到结果之间不做 git 操作；v1b 新增的拒绝）
+(4) 正式运行（run_v1b.py formal，段 1–7）中有没有任何一处会在两段之间等待人工输入？
+
+防范对象（metrix/e1-pilot/tasks/IMPL_C1_RULING.md 第 5 行原文，按此范围判定）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+严重度：BLOCKER（使正式运行得出错误结果、违反冻结协议的数值或规则、TEST 防线失效、正式运行无法完成，或 RUNBOOK / 脚本会使 Owner 在机器上做错误或不可逆的操作）；MAJOR（实质性的错误或不一致，但有限制）；MINOR（其余）。Executor 只修 BLOCKER 与实质性 MAJOR，其余登记。每条发现写明：严重度、文件:行号、问题、为何是该严重度、建议的修改。四个问题的回答单列一节。最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。

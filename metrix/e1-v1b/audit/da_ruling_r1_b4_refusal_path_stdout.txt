@@ -1,0 +1,93 @@
+# data-auditor da_ruling_r1_b4_refusal_path.py; host vm; 2026-12-05T12:24:06Z; Python 3.13.18
+# environment: Claude Code cloud container (host vm; CPU only, no GPU, no model weights, no TEST data)
+# audited object: staged tree 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd (HEAD f05fe702f028b6362b83f1eff9d18e091aae0f9d, parent ef3b7f6edc3f0ab2f25cde805403c9b587a11615); v1b freeze commit cad9de8e594c400083cabffcd99830c94b81f486
+# independent: no Executor code imported, called or copied; standard library only
+
+== the refusal chain in the code of TREE ==
+  testgate.authorize: first call lines [('INT.pending_problem', 270), ('check_checkout', 273), ('_records', 274), ('AP.require', 275)]
+  OK    authorize: pending_problem -> check_checkout -> _records -> AP.require(test_generation): the approval is checked only after the three records were read
+    def authorize(fz, repo_root):
+        """Section 10 step 10: build the TestAuthorization (module docstring). Raises on any missing precondition."""
+        root = Path(repo_root)
+        problem = INT.pending_problem()
+        if problem:
+            raise _refuse(problem)
+        tip = check_checkout(fz, root)
+        recs = _records(fz, root, tip)
+        appr = AP.require(root, AP.EVENT_TEST_GENERATION, fz.branch, REMOTE)
+        return LK.TestAuthorization(fz.record.commit, recs["selection_freeze"][1], appr.sha256,
+                                    gate0_record_sha256=recs["gate0"][1], gate_d_record_sha256=recs["gate_d"][1])
+  testgate._records: _pushed calls [(247, 'GATE0_REL'), (250, 'GATE_D_REL'), (253, 'SELECTION_REL')]
+  OK    _records reads Gate 0, then Gate D, then the selection freeze record (the first missing one is the reason)
+  OK    _pushed turns record.NotCommitted into _refuse(...)
+  OK    record.pushed_record first reads the record at HEAD: committed_json(repo_root, rel, "HEAD")
+  format strings: record.committed_json '%s is not committed at %s'; testgate._pushed '%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)'; testgate._refuse 'TEST path refused: %s'; ImplementationFail -> ProtocolStop.__init__(None, "IMPLEMENTATION_FAIL", message); ProtocolStop message '%s%s: %s' % ((stop + " -> " if stop else "", status or "no status", message))
+  OK    str(ImplementationFail(m)) == 'IMPLEMENTATION_FAIL: ' + m (stop None)
+  testgate.GATE0_REL resolves to 'metrix/e1-v1b/results/gate0_record.json' (RESULTS = R.RESULTS_REL = FZ.V1B_REL + '/results')
+  EXPECTED reason when the Gate 0 record is not committed at HEAD:
+    IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+  test_data.generate_test: first call lines [('TG.code_commit', 125), ('_outside', 126), ('TG.check_commit_preconditions', 132), ('TG.refuse_if_st10_record', 133), ('TG.authorize', 134), ('D.verify', 135), ('out.mkdir', 147)]
+  OK    generate_test: code committed -> --out outside -> commit/push preconditions -> no ST10 record -> authorize -> (only then) ST12 of the inputs, TEST built, --out created
+  test_data.main: try:
+            generate_test(a)
+        except ProtocolStop as e:
+            if a.stop_record is not None and e.stop is not None:
+                write_stop_record(a.stop_record, e)
+            raise
+  pipeline.run_test_generate (run_v1b.py test-generate): first call lines [('ImplementationFail', 1878), ('TG.code_commit', 1879), ('start_checks', 1880), ('test_generate_command', 1882), ('subprocess.run', 1884)]
+  OK    run_v1b.py test-generate: formal only, code committed, continuity checks, then the generator module as a subprocess (the smoke runs that module directly with --out <work>/step10_refused_out)
+  pipeline.test_evaluate: first call lines [('ImplementationFail', 1735), ('TG.code_commit', 1736), ('start_checks', 1737), ('refuse_if_test_evaluated', 1738), ('TG.authorize', 1739), ('D.verify', 1740)]
+  OK    test_evaluate: formal only -> code committed -> continuity -> no TEST result / marker -> authorize -> ...
+  pipeline.run_test_evaluate log formats: ['TEST evaluation refused before it began (nothing evaluated): %s', 'STOP after the TEST marker (TEST counts as evaluated): %s', 'STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s']
+  OK    run_test_evaluate: a ProtocolStop without a code before the marker is logged and returned; no record is written (final_record is after the handler)
+  pipeline.start_checks: blocks only when metrix/e1-v1b/results/step1_record.json is committed at HEAD
+  OK    mode.smoke_mode: RunMode(SMOKE) with SMOKE == 'smoke'
+  evaluate.evaluate_model, split 'test': first refusal 'TEST is evaluated in formal mode only (%s mode; protocol 9.5)' -> EXPECTED in smoke mode: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)
+  testgate.begin_test_evaluation AP.require calls: ['AP.require(root, AP.EVENT_TEST_EVALUATION, fz.branch, REMOTE)']
+  OK    the approval of test_evaluation is checked in begin_test_evaluation (after authorize, in test_evaluate's later steps)
+  record.pushed_record('repo_root', 'rel', 'kind', 'frozen_commit', 'remote_commit', 'mode_name') defaults ['"formal"']; testgate._pushed calls R.pushed_record(root, rel, kind, fz.record.commit, tip, mode_name) with mode_name=mode_name (its own default ['"formal"'])
+  OK    the records TEST needs must be formal-mode records (a smoke record never satisfies _records)
+  (for comparison) a missing approval would read: 'BLOCKED: ' + 'approval refused (protocol 16; the action is not executed): %s' % ('no pushed approval of %s in %s at %s%s' % (event, approvals dir, commit, ...))
+
+== the smoke clone's state (read-only) ==
+  smoke.txt `git -C <clone> status --porcelain --untracked-files=all` (before, after): [('', '0'), ('', '0')]
+  OK    the code was committed (clone clean before and after the smoke; code_dirty False) -> testgate.code_commit passes
+  OK    now: the clone's working-tree src/ and run_v1b.py equal HEAD (30 files; differing []; untracked outside __pycache__ [])
+  origin /tmp/claude-0/s/962649542496/scratchpad/smoke_clone_remote/leotree2020/OpenMythos.git -> repository id 'leotree2020/OpenMythos'; TARGET_SPACE.json origin.repository 'leotree2020/OpenMythos'; branch 'metrix-e1-v1b-protocol-v1', authoring_branch 'metrix-e1-v1b-protocol-v1'
+  OK    check_checkout's repository and branch conditions hold in the clone (HEAD == the bare remote's tip: B(1))
+  results/st10_record.json                 at clone HEAD False  in its working tree False
+  results/gate0_record.json                at clone HEAD False  in its working tree False
+  results/gate_d_record.json               at clone HEAD False  in its working tree False
+  results/selection_freeze_record.json     at clone HEAD False  in its working tree False
+  results/test_evaluation_result.json      at clone HEAD False  in its working tree False
+  results/test_evaluation_marker.json      at clone HEAD False  in its working tree False
+  results/step1_record.json                at clone HEAD False  in its working tree False
+  OK    none of these records exists in the clone (HEAD or working tree)
+  approvals at clone HEAD: ['metrix/e1-v1b/approvals/01_implementation_task_order.md', 'metrix/e1-v1b/approvals/TEMPLATE.md']
+  OK    no approval of test_generation or test_evaluation at the clone's HEAD (and none on its remote: the tip is HEAD)
+  pending() of TREE (recomputed from the ast, as in da_ruling_r1_a_interp.py): [] -> pending_problem() None
+  OK    authorize's first check (pending_problem) passes
+
+== where each command refuses in this state (from the code) ==
+  test-generate (python -m metrix_e1v1b.test_data, as run_v1b.py test-generate runs it): code_commit OK; --out outside OK; no TEST file in --out; check_commit_preconditions OK (checkout, nothing staged, identity, push --dry-run to the local bare remote; implied: the observed reason comes from authorize, which follows); no ST10 record; authorize: pending_problem None -> check_checkout OK -> _records -> _pushed(GATE0_REL) -> pushed_record -> committed_json(HEAD) raises NotCommitted -> _refuse -> ImplementationFail, raised out of main (traceback, RESULT: FAIL, exit 1). AP.require(test_generation) is NOT reached. Nothing is written (--out is created only after authorize and ST12).
+  test-evaluate (run_v1b.py test-evaluate, formal mode): formal OK; code_commit OK; start_checks OK (no step 1 record committed); refuse_if_test_evaluated OK (no result, no marker); authorize -> the same ImplementationFail; run_test_evaluate: before the marker, a ProtocolStop without a code -> logged, returned (False, IMPLEMENTATION_FAIL); no experiment record (final_record not reached); the approval of test_evaluation (checked in begin_test_evaluation) is NOT reached either.
+  in-process TG.authorize(fz, clone root): the same reason. evaluate_model(split='test') in the smoke's Run (smoke mode): refused at its first check (formal only), before any authorization check.
+  test_generator         observed: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+  OK    test_generator: observed reason == the reason derived from the code
+  authorization          observed: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+  OK    authorization: observed reason == the reason derived from the code
+  test_evaluate_command  observed: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+  OK    test_evaluate_command: observed reason == the reason derived from the code
+  evaluate_test          observed: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)
+  OK    evaluate_test: observed reason == the reason derived from the code
+  OK    test-evaluate stdout: the run_test_evaluate log line with that reason, then 'stopped or refused: IMPLEMENTATION_FAIL'
+  OK    test-generate stderr ends in ImplementationFail with that reason
+
+== against the ruling (acceptance item 2: 「拒绝的原因应为缺少批准，不再是 pending() 非空」) ==
+  OK    the reason is no longer 'interpretations not yet ruled by Review Gate: ...' (pending() empty)
+  the stated reason names a missing approval: False
+  NOTE  RULING WORDING vs CODE: the two TEST commands refuse with 'IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: ...)', i.e. at the first missing RECORD in testgate._records (Gate 0, then Gate D, then the selection freeze record), not at the missing APPROVAL: testgate.authorize checks the approval of test_generation (approvals.require) only after the three records are read, and test-evaluate checks the approval of test_evaluation even later (begin_test_evaluation). In this clone both are missing (no record, no approval), so '缺少批准' is true of the state but is not the reason the code states. An approval refusal cannot be reached in a smoke: record.pushed_record requires formal-mode records of the freeze commit in the code repository with Gate 0 PASS and Gate D PASS, while the smoke's records are smoke-mode, NOT_TESTED, in a separate repository; making the approval the stated reason would need a code change, which ruling item 6 forbids. The part 「不再是 pending() 非空」 holds.
+
+SUMMARY: 25 checks, 0 failed, 1 notes
+  NOTE: RULING WORDING vs CODE: the two TEST commands refuse with 'IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1b/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: ...)', i.e. at the first missing RECORD in testgate._records (Gate 0, then Gate D, then the selection freeze record), not at the missing APPROVAL: testgate.authorize checks the approval of test_generation (approvals.require) only after the three records are read, and test-evaluate checks the approval of test_evaluation even later (begin_test_evaluation). In this clone both are missing (no record, no approval), so '缺少批准' is true of the state but is not the reason the code states. An approval refusal cannot be reached in a smoke: record.pushed_record requires formal-mode records of the freeze commit in the code repository with Gate 0 PASS and Gate D PASS, while the smoke's records are smoke-mode, NOT_TESTED, in a separate repository; making the approval the stated reason would need a code change, which ruling item 6 forbids. The part 「不再是 pending() 非空」 holds.
+RESULT: PASS

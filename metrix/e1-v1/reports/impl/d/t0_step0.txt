@@ -1,0 +1,116 @@
+# E1-V1 Implementation stage D patch step 0 raw output (Task Order section 10: compare the ~/.claude/ copies; metrix/CLAUDE.md section 5 item 6: frontmatter and tools line of each agent definition; frozen files). Written by the Executor (session_01J5mxaVQsJ7eVoNekW3StK7). Host vm (Claude Code cloud container, CPU only). Wed Dec  2 08:19:35 UTC 2026
+# Read-only commands; cwd /home/user/OpenMythos. stdout+stderr merged, unedited. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh. diff exit=1 means the files differ.
+$ hostname
+vm
+exit=0
+$ date -u
+Wed Dec  2 08:19:35 UTC 2026
+exit=0
+$ uptime -s
+2026-12-02 08:17:05
+exit=0
+$ git rev-parse HEAD origin/metrix-e1-v1-protocol-v1
+731195d54f2532b903b029128f6ab37e31d152f0
+731195d54f2532b903b029128f6ab37e31d152f0
+exit=0
+$ git status --short --branch
+## metrix-e1-v1-protocol-v1...origin/metrix-e1-v1-protocol-v1
+?? metrix/e1-v1/reports/impl/d/
+exit=0
+$ git log --oneline -3
+731195d metrix: E1-V1 implementation stage D patch - Owner message record (evidence commit, before any other action)
+5926842 metrix: E1-V1 formal crash (step 6, CUDA OOM, no stop code) - command outputs, scripts, end markers and <work> listing (evidence commit, Review Gate ruling R2(a))
+8033fef metrix: E1-V1 formal experiment record steps1-9 (status NOT_TESTED)
+exit=0
+$ git ls-remote origin refs/heads/metrix-e1-v1-protocol-v1 refs/tags/metrix-e1-v1-frozen refs/tags/metrix-e1-v1-frozen\^\{\} refs/tags/metrix-e1-pilot-frozen
+731195d54f2532b903b029128f6ab37e31d152f0	refs/heads/metrix-e1-v1-protocol-v1
+4c023ec8e8c315c679e5c726dc45ba1d614a5f13	refs/tags/metrix-e1-pilot-frozen
+cd44e9c26be9ead1cf0662b582ff274522550f71	refs/tags/metrix-e1-v1-frozen
+9a19e70e1bc16130368caa00bd1bf6fbc126bc8c	refs/tags/metrix-e1-v1-frozen^{}
+exit=0
+$ sha256sum metrix/CLAUDE.md /root/.claude/CLAUDE.md .claude/agents/code-reviewer.md /root/.claude/agents/code-reviewer.md .claude/agents/data-auditor.md /root/.claude/agents/data-auditor.md
+5865e143af3adc0ca567dd9d7abfb0c675fce979a03f3767285880720b5f5182  metrix/CLAUDE.md
+5865e143af3adc0ca567dd9d7abfb0c675fce979a03f3767285880720b5f5182  /root/.claude/CLAUDE.md
+d86e55157e17b96e4ef4a3831a6f47ef6e68a916729335578826f41c71458d42  .claude/agents/code-reviewer.md
+e38d091494059227d8d95896aa50858adc32f4750a5512b45bec97dd368932c6  /root/.claude/agents/code-reviewer.md
+5a38f86a095a8abb0a333212a42a5003ac77ad1b5984019b8338ce00ba05d421  .claude/agents/data-auditor.md
+fd556e751947058c10a80b77a669615a62078251d7e36055f111d33cb838eae9  /root/.claude/agents/data-auditor.md
+exit=0
+$ diff metrix/CLAUDE.md /root/.claude/CLAUDE.md
+exit=0
+$ diff .claude/agents/code-reviewer.md /root/.claude/agents/code-reviewer.md
+9c9
+< - 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+---
+> - 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
+exit=1
+$ diff .claude/agents/data-auditor.md /root/.claude/agents/data-auditor.md
+9,10c9,10
+< - 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+< - 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+---
+> - 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+> - 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+12c12
+< - PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+---
+> - PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+16c16
+< 2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+---
+> 2. 独立实现 L1–L6 泄漏检查。
+exit=1
+## frontmatter of .claude/agents/code-reviewer.md (lines up to the second ---)
+---
+name: code-reviewer
+description: Metrix 独立代码审查。每次提交前必须调用，审查当前 diff 的 bug、死代码、可读性、合理性与协议一致性。只读，不修改任何文件。
+tools: Read, Grep, Glob
+---
+## frontmatter of /root/.claude/agents/code-reviewer.md (lines up to the second ---)
+---
+name: code-reviewer
+description: Metrix 独立代码审查。每次提交前必须调用，审查当前 diff 的 bug、死代码、可读性、合理性与协议一致性。只读，不修改任何文件。
+tools: Read, Grep, Glob
+---
+## frontmatter of .claude/agents/data-auditor.md (lines up to the second ---)
+---
+name: data-auditor
+description: Metrix 独立数据审计。改动涉及数据生成、split、候选集、泄漏检查或评测代码时调用。用自写脚本独立复算，不复用 Executor 的检查代码。
+tools: Read, Grep, Glob, Write, Bash
+---
+## frontmatter of /root/.claude/agents/data-auditor.md (lines up to the second ---)
+---
+name: data-auditor
+description: Metrix 独立数据审计。改动涉及数据生成、split、候选集、泄漏检查或评测代码时调用。用自写脚本独立复算，不复用 Executor 的检查代码。
+tools: Read, Grep, Glob, Write, Bash
+---
+$ sh -c git\ cat-file\ blob\ 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c:metrix/e1-v1/METRIX_E1V1_PROTOCOL.md\ \|\ sha256sum\ \;\ sha256sum\ metrix/e1-v1/METRIX_E1V1_PROTOCOL.md
+df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  -
+df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  metrix/e1-v1/METRIX_E1V1_PROTOCOL.md
+exit=0
+$ sh -c git\ cat-file\ blob\ 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c:metrix/e1-v1/DATA_MANIFEST.json\ \|\ sha256sum\ \;\ sha256sum\ metrix/e1-v1/DATA_MANIFEST.json
+2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  -
+2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  metrix/e1-v1/DATA_MANIFEST.json
+exit=0
+$ sh -c git\ cat-file\ blob\ 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c:metrix/e1-v1/SPLIT_MANIFEST.json\ \|\ sha256sum\ \;\ sha256sum\ metrix/e1-v1/SPLIT_MANIFEST.json
+667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  -
+667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  metrix/e1-v1/SPLIT_MANIFEST.json
+exit=0
+$ sh -c git\ cat-file\ blob\ 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c:metrix/e1-v1/DOSE_SPACE.json\ \|\ sha256sum\ \;\ sha256sum\ metrix/e1-v1/DOSE_SPACE.json
+44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2  -
+44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2  metrix/e1-v1/DOSE_SPACE.json
+exit=0
+$ sh -c git\ cat-file\ blob\ 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c:metrix/e1-v1/DAMAGE_MANIFEST.json\ \|\ sha256sum\ \;\ sha256sum\ metrix/e1-v1/DAMAGE_MANIFEST.json
+5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  -
+5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  metrix/e1-v1/DAMAGE_MANIFEST.json
+exit=0
+$ sh -c git\ cat-file\ blob\ e97ce77e415e72d7d29a26f16132cd9b725cbf6e:metrix/e1-v1/PROTOCOL_FROZEN\ \|\ sha256sum\;\ sha256sum\ metrix/e1-v1/PROTOCOL_FROZEN
+b2bce28552650f20bb0f35c164aa6416436db419ca319414a2e1379fd40f80c4  -
+b2bce28552650f20bb0f35c164aa6416436db419ca319414a2e1379fd40f80c4  metrix/e1-v1/PROTOCOL_FROZEN
+exit=0
+$ git diff --stat 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c HEAD -- metrix/e1-v1/METRIX_E1V1_PROTOCOL.md metrix/e1-v1/DATA_MANIFEST.json metrix/e1-v1/SPLIT_MANIFEST.json metrix/e1-v1/DOSE_SPACE.json metrix/e1-v1/DAMAGE_MANIFEST.json metrix/e1-v1/PROTOCOL_FROZEN
+ metrix/e1-v1/PROTOCOL_FROZEN | 91 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 91 insertions(+)
+exit=0
+$ git diff --name-only 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e HEAD -- .claude metrix/e1-pilot
+exit=0

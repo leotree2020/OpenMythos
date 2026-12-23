@@ -1,0 +1,17 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD ed19e5c（阶段 C 的证据提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（Review Gate 对阶段 B 的裁决第 1–9 项）。
+
+审查对象：暂存树 45330bd7eef11fe1fa53be230bef0a4714d968c8（阶段 C 的第一个工作提交；第 2 轮，也是本提交的最后一轮）。第 1 轮的暂存树是 064ab43b3ca485356b54fa20036e0df5740fcd93；第 1 轮的报告：metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/code-reviewer_round1.md（你的，PASS）与 metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/data-auditor_round1.md（BLOCK，只因 F-1）。本轮相对第 1 轮的 diff：metrix/e1-v1/reviews/tree-45330bd7eef11fe1fa53be230bef0a4714d968c8/review_input_round2_vs_round1.diff；本提交的全部代码 diff（相对 HEAD）：同目录 review_input_round2_code.diff；文件清单 tree_round2.txt。工作区与暂存区相同。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮之后的处理（Task Order 第 9 节：只修 BLOCKER 与实质性 MAJOR，其余登记）：
+- data-auditor 第 1 轮 F-1（MAJOR，阶段 B 已存在）：仓库根目录 .gitignore 第 25 行「runs」忽略冻结路径 results/runs/<run>.json（reported_values 的路径；testgate._run_checkpoint 要求它已推送），testgate.commit_paths 提交 run 记录会被拒（BLOCKED）。修复：新增 metrix/e1-v1/.gitignore，只有一行 !results/runs/（metrix/ 以外不改动；根目录 .gitignore 不改）。新测试 tests/test_termination.py::test_committed_record_paths_are_not_ignored_by_the_repository：对全部记录路径（各 KIND_FILES、21 个 run 记录、test_details、标记、实验记录、两个 audit 文件、一个批准文件）在本仓库运行 git check-ignore --no-index，要求无匹配。原始输出 metrix/e1-v1/reports/impl/c/t4_wc1_round1_fix.txt：第 A 部分为文件与 check-ignore；第 B 部分为没有该文件时测试失败、恢复后通过；第 C 部分为暂存树上全部 268 项测试通过。PROVENANCE.md 增加 .gitignore 一行（新写）；provenance 核对 RESULT: PASS。
+- 你第 1 轮的 15 个 MINOR 与 data-auditor 第 1 轮的 4 个 MINOR 都没有改，将登记到 reports/DEFERRED_MINORS.md 第 7 节（阶段 C 的报告提交）；其中 IC-1（经由 evaluate_model 的 IB-24 测试）、IC-7（N DEV 记录写入 state_sha256）、IC-13（ST3 之后不再训练的驱动与测试）属于第二个工作提交（run_v1.py）的范围，在那里处理。
+
+请核对：(1) F-1 的修复是否正确、完整（是否还有其他被根目录 .gitignore 忽略的记录或输出路径；新 .gitignore 是否只重新纳入了需要的目录；测试是否真的能检出该问题）；(2) 第 2 轮的改动是否引入新问题；(3) 第 1 轮结论是否仍然成立。
+
+修改次数上限：本轮是本提交两份审查的最后一轮；第 2 轮之后无论结论如何都不再修改本提交。只把 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR 标为须修复，其余写 MINOR。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

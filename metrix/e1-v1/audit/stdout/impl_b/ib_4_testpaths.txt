@@ -1,0 +1,240 @@
+== 1. files of the commit (git diff --cached --name-status HEAD, under metrix/e1-v1/src and tests)
+  M	metrix/e1-v1/src/metrix_e1v1/approvals.py
+  A	metrix/e1-v1/src/metrix_e1v1/contract.py
+  A	metrix/e1-v1/src/metrix_e1v1/evaluate.py
+  A	metrix/e1-v1/src/metrix_e1v1/gate_d.py
+  M	metrix/e1-v1/src/metrix_e1v1/interpretations.py
+  A	metrix/e1-v1/src/metrix_e1v1/iso.py
+  A	metrix/e1-v1/src/metrix_e1v1/mode.py
+  A	metrix/e1-v1/src/metrix_e1v1/stats.py
+  A	metrix/e1-v1/src/metrix_e1v1/train.py
+  M	metrix/e1-v1/tests/conftest.py
+  M	metrix/e1-v1/tests/test_approvals.py
+  A	metrix/e1-v1/tests/test_contract.py
+  M	metrix/e1-v1/tests/test_damage_data.py
+  A	metrix/e1-v1/tests/test_evaluate.py
+  A	metrix/e1-v1/tests/test_gate_d.py
+  A	metrix/e1-v1/tests/test_iso.py
+  M	metrix/e1-v1/tests/test_st12.py
+  A	metrix/e1-v1/tests/test_stats.py
+  A	metrix/e1-v1/tests/test_train.py
+OK   no staged change outside metrix/e1-v1/ (33 staged entries)
+OK   src/metrix_e1v1/data.py          unchanged by the commit (blob 1b2df6e7be29)
+OK   src/metrix_e1v1/names.py         unchanged by the commit (blob be12ba3e129e)
+OK   src/metrix_e1v1/damage_data.py   unchanged by the commit (blob be426ade9885)
+OK   src/metrix_e1v1/leakage.py       unchanged by the commit (blob 53ee8ffe7b39)
+OK   src/metrix_e1v1/frozen.py        unchanged by the commit (blob f9bb87b36f01)
+OK   src/metrix_e1v1/errors.py        unchanged by the commit (blob 8c63cec7f369)
+OK   src/metrix_e1v1/_cli.py          unchanged by the commit (blob 7458503748e7)
+== 2. file access and TEST names (AST), per file
+-- tests/conftest.py (101 lines, 8 flagged lines)
+     19 [call:Path] V1 = Path(__file__).resolve().parents[1]
+     31 [call:Path] if not d or not Path(d).is_dir():
+     33 [call:Path] return Path(d)
+     38 [call:load] return FZ.load()
+     45 [call:generate] files, info = D.generate(fz, inputs_dir)
+     53 [call:check_inputs] return D.load_qwen_tokenizer(p, D.check_inputs(fz, p, dp, inputs_dir)[0])
+     76 [call:load] return C.load(fz)
+     98 [call:parse_jsonl] out = {n: FZ.parse_jsonl(b) for n, b in generated["files"].items() if n.endswith(".jsonl")}
+-- tests/test_approvals.py (249 lines, 7 flagged lines)
+     32 [call:mkdir] work.mkdir()
+     35 [call:mkdir] (work / A.APPROVALS_REL).mkdir(parents=True)
+     36 [call:write_text] (work / A.APPROVALS_REL / "TEMPLATE.md").write_text("# template, not an approval\n", encoding="utf-8")
+     62 [call:mkdir] p.parent.mkdir(parents=True, exist_ok=True)
+     63 [call:write_text] p.write_text(text, encoding="utf-8")
+    241 [call:read_bytes] a = A.parse(rel, (V1.parents[1] / rel).read_bytes())
+    245 [call:read_text] assert "| 条件 | 无 |" in (V1.parents[1] / rel).read_text(encoding="utf-8")
+-- tests/test_contract.py (81 lines, 2 flagged lines)
+     67 [call:load] C.load(_with(fz, path, value))
+     80 [call:load] C.load(f)
+-- tests/test_damage_data.py (189 lines, 25 flagged lines)
+     31 [call:read_jsonl] rows = D.FZ.read_jsonl(generated["dir"] / "d2_dev.jsonl")
+     70 [call:build_d1_test] DD.build_d1_test(fz, dp, None, None, missing, [], [], [], auth)
+     72 [call:build_d2_test] DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+     74 [call:run_test_part] LK.run_test_part(fz, {}, [], [], [], auth)
+     84 [call:build_d1_test] DD.build_d1_test(fz, dp, None, None, missing, [], [], [], auth)
+     86 [call:build_d2_test] DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+     88 [call:verify_authorization] LK.verify_authorization(LK.TestAuthorization("1" * 40, "", ""), fz)
+     91 [call:build_d2_test] DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+    111 [call:open] with open(path, "wb") as fh:
+    119 [str:test] rows = [("books", "test", 1, "skipped one"), ("c4", "test", 2, "c4 skipped one"), ("books", "test", 3, "skipped two"),
+    120 [str:test] ("books", "dev", 4, "a dev window"), ("c4", "test", 5, "c4 skipped two"),
+    121 [str:test] ("books", "test", 6, "a dev window"),             # equal ids to a DEV window -> excluded
+    122 [str:test] ("books", "test", 7, "mentions Zorbaxian here"),  # a V1 string as a whole word -> L8
+    123 [str:test] ("books", "test", 8, "kept window one"), ("c4", "test", 9, "c4 kept one"),
+    124 [str:test] ("books", "test", 10, "kept window two"), ("books", "test", 11, "not needed"),
+    125 [str:test] ("c4", "test", 12, "c4 kept two")]
+    126 [str:eval_sets] src = tmp_path / "eval_sets.jsonl"
+    129 [call:build_d1_test] out, info = DD.build_d1_test(fz, dp, tok, _Ptok(), src, dev, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    134 [call:build_d1_test] DD.build_d1_test(fz, short, tok, _Ptok(), src, dev, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    148 [str:test.parquet] src = tmp_path / "test.parquet"
+    152 [call:build_d2_test] out, info = DD.build_d2_test(fz, dp, src, dev_items, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    159 [call:build_d2_test] DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_items=5), src, dev_items, [{"text": "x"}], ["Zorbaxian"],
+    162 [call:build_d2_test] DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_rows=9), src, dev_items, [{"text": "x"}], [], None)
+    169 [call:load_data] data = LK.load_data(generated["dir"])
+    178 [call:run_test_part] report = LK.run_test_part(fz, data, test_qa, general_test, d2_test, authorization=None)
+-- tests/test_data_hashes.py (199 lines, 13 flagged lines)
+     42 [call:read_jsonl] assert FZ.sha256_hex(FZ.canonical_bytes(FZ.read_jsonl(d / "facts.jsonl"))) == \
+     44 [call:read_jsonl] assert FZ.sha256_hex(FZ.canonical_bytes(FZ.read_jsonl(d / FZ.PILOT_FACTS_FILE))) == \
+     46 [call:read_jsonl] assert FZ.sha256_hex(FZ.canonical_bytes([r["text"] for r in FZ.read_jsonl(d / "anchor_text.jsonl")])) == \
+    113 [str:eval_sets] counts = generated["info"]["eval_sets_rows_by_domain_split"]
+    115 [str:d1_test] assert generated["info"]["d1_test_rows_after_skip"] == {d: 175 for d in ("books", "c4", "fineweb", "wikitext")}
+    119 [name:TEST_FILES] assert not any((generated["dir"] / n).exists() for n in D.TEST_FILES)
+    120 [call:iterdir] assert sorted(p.name for p in generated["dir"].iterdir()) == sorted(D.OUTPUT_FILES)
+    129 [call:read_bytes] assert (tmp_path / "gen" / name).read_bytes() == generated["files"][name], name
+    135 [call:load_data] report = LK.run_gate0(fz, LK.load_data(generated["dir"]))
+    140 [call:read_jsonl] pilot = FZ.read_jsonl(generated["dir"] / FZ.PILOT_FACTS_FILE)
+    142 [call:read_jsonl] assert not {f["fact_id"] for f in pilot} & {f["fact_id"] for f in FZ.read_jsonl(generated["dir"] / "facts.jsonl")}
+    147 [call:load_data] return LK.load_data(generated["dir"])
+    195 [call:glob call:read_text] src = "\n".join(p.read_text(encoding="utf-8") for p in (SRC / "metrix_e1v1").glob("*.py"))
+-- tests/test_environment.py (66 lines, 2 flagged lines)
+     19 [call:read_text] lines = [ln for ln in (V1 / "requirements.lock").read_text(encoding="utf-8").splitlines()
+     27 [call:read_text] return [ln for ln in path.read_text(encoding="utf-8").split("\n") if not ln.startswith("#")]
+-- tests/test_evaluate.py (107 lines, 4 flagged lines)
+     74 [call:evaluate_model] out = EV.evaluate_model(tiny_model(), tok, data_rows, fz.templates, contract.evaluation, mode, "cpu")
+     83 [call:evaluate_model] EV.evaluate_model(tiny_model(), tok, data_rows, fz.templates, contract.evaluation, mode, "cpu",
+     90 [call:evaluate_model] EV.evaluate_model(tiny_model(), tok, data_rows, fz.templates, contract.evaluation, M.smoke_mode(2), "cpu",
+     91 [str:test] split="test")
+-- tests/test_gate_d.py (193 lines, 2 flagged lines)
+     42 [call:evaluate_model] e_z = EV.evaluate_model(reloaded, tok, data_rows, fz.templates, ev, mode, "cpu")
+     43 [call:evaluate_model] e_n = EV.evaluate_model(n, tok, data_rows, fz.templates, ev, mode, "cpu")
+-- tests/test_iso.py (132 lines, 0 flagged lines)
+-- tests/test_leakage.py (190 lines, 12 flagged lines)
+     24 [call:load_data] return LK.load_data(generated["dir"])
+     29 [call:copy] fz = copy.copy(fz)
+    139 [call:copytree] shutil.copytree(generated["dir"], d)
+    140 [call:read_jsonl] rows = FZ.read_jsonl(d / "train_F.jsonl")
+    141 [call:read_jsonl] rows[0]["text"] += " " + FZ.read_jsonl(d / "dev_qa.jsonl")[0]["question"]
+    142 [call:write_bytes] (d / "train_F.jsonl").write_bytes(FZ.jsonl_bytes(rows))
+    148 [call:read_text] report = json.loads((d / "leakage_report.json").read_text(encoding="utf-8"))
+    163 [call:read_text] assert json.loads(out.read_text(encoding="utf-8"))["result"] == "PASS"
+    170 [call:read_bytes call:write_bytes] bad.write_bytes(src.read_bytes() + b"\n")
+    181 [call:copytree] shutil.copytree(generated["dir"], d)
+    182 [call:read_bytes] raw = bytearray((d / "train_S.jsonl").read_bytes())
+    185 [call:write_bytes] (d / "train_S.jsonl").write_bytes(bytes(raw))
+-- tests/test_st12.py (288 lines, 61 flagged lines)
+      9 [str:eval_sets] - the input files (range (1)): eval_sets.jsonl, the four Qwen tokenizer files, the parcae tokenizer.json, the anchor
+     38 [call:read_bytes] b = bytearray(path.read_bytes())
+     41 [call:write_bytes] path.write_bytes(bytes(b))
+     53 [str:eval_sets] eval_sets.jsonl in the working tree, and a PROTOCOL_FROZEN whose freeze commit is the mini repository's commit
+     56 [call:mkdir] root.mkdir()
+     59 [call:mkdir] (root / rel).parent.mkdir(parents=True, exist_ok=True)
+     60 [call:write_bytes] (root / rel).write_bytes(fz.blobs[rel])
+     64 [call:read_text] src = (fz.repo_root / FZ.PROTOCOL_FROZEN_REL).read_text(encoding="utf-8")
+     67 [call:write_text] (root / FZ.PROTOCOL_FROZEN_REL).write_text(text, encoding="utf-8")
+     69 [call:mkdir] (root / ev).parent.mkdir(parents=True, exist_ok=True)
+     70 [call:symlink] os.symlink(fz.repo_root / ev, root / ev)          # not copied: a TEST source is only hashed (Review Gate item 4)
+     76 [call:load] m = FZ.load(repo_root=root)
+     84 [call:flip] flip(root / rel)
+     87 [call:write_text] (root / FZ.PROTOCOL_FROZEN_REL).write_text(text.replace(commit, tampered), encoding="utf-8")
+     89 [call:load] FZ.load(repo_root=root)
+     96 [call:flip] flip(root / rel)
+     98 [call:load] FZ.load(repo_root=root)
+    107 [call:read_bytes call:write_bytes] pf.write_bytes(pf.read_bytes().replace(b"\n", b"\r\n"))
+    108 [call:load] FZ.load(repo_root=root)
+    109 [call:write_bytes] (root / rel).write_bytes(fz.blobs[rel].replace(b"\n", b"\r\n"))
+    111 [call:load] FZ.load(repo_root=root)
+    118 [str:d2_test,d2_test_source] @pytest.mark.parametrize("key", ["qwen:vocab.json", "d2_test_source", "file:general_dev.jsonl", "facts", "template_set"])
+    126 [call:write_text] (root / FZ.PROTOCOL_FROZEN_REL).write_text(text.replace(row[0], row[0].replace(sha, _other(sha))), encoding="utf-8")
+    128 [call:load] FZ.load(repo_root=root)
+    135 [call:write_text] (root / FZ.PROTOCOL_FROZEN_REL).write_text(text.replace(sha, _other(sha)), encoding="utf-8")
+    138 [call:load] FZ.load(repo_root=root)
+    146 [call:write_text] (root / FZ.PROTOCOL_FROZEN_REL).write_text(text.replace(old, old.replace("vocab.json", "merges.txt")), encoding="utf-8")
+    148 [call:load] FZ.load(repo_root=root)
+    157 [call:unlink] path.unlink()
+    158 [call:copyfile] shutil.copyfile(stand_in, path)
+    159 [call:flip] flip(path)
+    163 [str:eval_sets] """eval_sets.jsonl lives in the repository; its file-byte hash (whole file, protocol 0) is checked. It holds the D1
+    167 [call:load] fzm = FZ.load(repo_root=root)
+    169 [call:check_inputs] D.check_inputs(fzm, p, dp, inputs_dir)                         # positive control
+    170 [call:artificial_source name:d1_source] artificial_source(root / dp.d1_source, fz.repo_root / FZ.SPLIT_MANIFEST_REL)
+    171 [str:eval_sets] with pytest.raises(ST12Error, match="ST12 -> BLOCKED: eval_sets: file .* has sha256"):
+    172 [call:check_inputs] D.check_inputs(fzm, p, dp, inputs_dir)
+    175 [name:TEST_SOURCE_KEYS str:d2_test,d2_test_source] TEST_SOURCE_KEYS = ("d2_test_source",)
+    183 [call:input_paths] for key, path in D.input_paths(D.params(fz), DD.damage_params(fz), inputs_dir).items():
+    185 [call:mkdir] target.parent.mkdir(parents=True, exist_ok=True)
+    186 [name:TEST_SOURCE_KEYS] if key in TEST_SOURCE_KEYS:
+    187 [call:symlink] os.symlink(path, target)
+    189 [call:copyfile] shutil.copyfile(path, target)
+    193 [str:eval_sets] INPUT_KEYS = [k for k in FZ.INPUT_KEYS if k != "eval_sets"]
+    197 [str:eval_sets] assert sorted(INPUT_KEYS + ["eval_sets"]) == sorted(FZ.INPUT_KEYS) and len(FZ.INPUT_KEYS) == 9
+    203 [call:check_inputs] D.check_inputs(fz, p, dp, inputs_copy)                         # positive control
+    204 [call:input_paths] paths = D.input_paths(p, dp, inputs_copy)
+    205 [name:TEST_SOURCE_KEYS] if key in TEST_SOURCE_KEYS:
+    206 [call:artificial_source] artificial_source(paths[key], paths["d2_dev_source"])     # the DEV parquet, one byte changed
+    208 [call:flip] flip(paths[key])
+    211 [call:check_inputs] D.check_inputs(fz, p, dp, inputs_copy)
+    213 [call:verify] D.verify(fz, inputs_copy, generated["dir"])
+    219 [call:copytree] shutil.copytree(generated["dir"], dst)
+    233 [call:read_bytes] pos = {"middle": None, "first": 0, "last": len(path.read_bytes()) - 1}[where]
+    234 [call:flip] flip(path, pos)
+    236 [call:verify] D.verify(fz, inputs_dir, data_copy)
+    240 [call:verify] got = D.verify(fz, inputs_dir, generated["dir"])
+    254 [call:flip] flip(data_copy / "dev_qa.jsonl")
+    261 [call:flip] flip(inputs_copy / "qwen_tokenizer" / "tokenizer_config.json")
+    273 [call:parse_jsonl] assert FZ.parse_jsonl(raw) == rows
+    275 [call:parse_jsonl] FZ.parse_jsonl(raw[:-1])
+-- tests/test_stats.py (161 lines, 0 flagged lines)
+-- tests/test_train.py (299 lines, 2 flagged lines)
+    122 [call:evaluate_model] out = EV.evaluate_model(event["model"], tok, data, fz.templates, ev, mode, "cpu")
+    241 [call:torch.load] payload = torch.load(info["path"], map_location="cpu", weights_only=True)
+-- src/metrix_e1v1/approvals.py (278 lines, 8 flagged lines)
+     98 [call:Path] if not isinstance(p, str) or not p.startswith(FZ.V1_REL + "/") or ".." in Path(p).parts:
+    108 [call:Path] name = Path(rel).name
+    110 [call:Path] if m is None or Path(rel).parent.as_posix() != APPROVALS_REL:
+    192 [call:Path call:read_bytes] wt = (Path(root) / rel).read_bytes()
+    216 [call:Path] for rel in (n for n in names if n and FILE_RE.fullmatch(Path(n).name)):
+    232 [call:Path] mine = {rel: a for rel, a in found.items() if FILE_RE.fullmatch(Path(rel).name).group(2) == event}
+    237 [call:Path call:glob] local = sorted(p.name for p in (Path(root) / APPROVALS_REL).glob("*_%s.md" % event))
+    257 [call:load] fz = FZ.load()
+-- src/metrix_e1v1/contract.py (616 lines, 1 flagged lines)
+    337 [str:test] _eq(k, fz.damage_manifest["d2"]["test"]["items"], "D2 resampling k vs D2 TEST items")
+-- src/metrix_e1v1/evaluate.py (399 lines, 1 flagged lines)
+    363 [str:d2_test str:general_test str:test str:test_qa] "test": {"qa": "test_qa.jsonl", "d1": "general_test.jsonl", "d2": "d2_test.jsonl"}}
+-- src/metrix_e1v1/gate_d.py (209 lines, 0 flagged lines)
+-- src/metrix_e1v1/interpretations.py (131 lines, 0 flagged lines)
+-- src/metrix_e1v1/iso.py (172 lines, 0 flagged lines)
+-- src/metrix_e1v1/mode.py (94 lines, 0 flagged lines)
+-- src/metrix_e1v1/stats.py (330 lines, 1 flagged lines)
+     13 [str:general_test,d2_test] Units are given as lists in file order (facts.jsonl, general_dev.jsonl / general_test.jsonl, d2_dev.jsonl /
+-- src/metrix_e1v1/train.py (563 lines, 4 flagged lines)
+    323 [call:Path] d = Path(ckpt_dir)
+    324 [call:mkdir] d.mkdir(parents=True, exist_ok=True)
+    343 [call:torch.save] torch.save(payload, tmp)
+    355 [call:torch.load] payload = torch.load(path, map_location="cpu", weights_only=True)
+== 3. test_st12.py and the two TEST sources (Review Gate ruling on stage A, item 4)
+OK   mini_repo: eval_sets.jsonl (D1 TEST rows) is a symlink to the original, not copied
+OK   inputs_copy: the D2 TEST parquet (TEST_SOURCE_KEYS) is a symlink, not copied
+OK   TEST_SOURCE_KEYS = ('d2_test_source',)
+OK   artificial_source: asserts a symlink, unlinks it (the TEST source is not opened), copies the non-TEST stand-in, then flips
+every call of flip() / artificial_source() in test_st12.py:
+     84 flip(root / rel)
+     96 flip(root / rel)
+    159 flip(path)
+    170 artificial_source(root / dp.d1_source, fz.repo_root / FZ.SPLIT_MANIFEST_REL)
+    234 flip(path, pos)
+    254 flip(data_copy / "dev_qa.jsonl")
+    261 flip(inputs_copy / "qwen_tokenizer" / "tokenizer_config.json")
+    206 artificial_source(paths[key], paths["d2_dev_source"])
+    208 flip(paths[key])
+OK   test_eval_sets_one_byte: eval_sets.jsonl replaced by SPLIT_MANIFEST.json bytes, never flipped in place
+OK   test_input_file_one_byte: the D2 TEST parquet replaced by the DEV parquet bytes (one byte changed)
+OK   test_input_file_one_byte: flip only in the else branch (non-TEST keys)
+tampering that remains on real-input copies: flip() on copied non-TEST inputs (inputs_copy), on the data copy, and on tokenizer_config.json of inputs_copy; the five frozen files inside the mini repository
+operations on the TEST sources that remain (through symlinks or the original paths): data.check_inputs -> frozen.check_file (whole-file sha256) and damage_data.parquet_rows (pyarrow footer metadata.num_rows):
+   def parquet_rows(path):
+       """Number of rows of a parquet file, read from the file footer only (protocol 0: the D2 TEST source may only be
+       hashed as a whole file and its footer row count read before section 10 step 10)."""
+       import pyarrow.parquet as pq
+       return pq.ParquetFile(str(path)).metadata.num_rows
+OK   parquet_rows reads only the footer metadata
+== 4. the new modules
+evaluate_model first statement:
+   if split != "dev":
+           raise ImplementationFail("TEST evaluation is refused: the TEST gate (testgate.py) is wired in the second work "
+                                    "commit of stage B")
+OK   evaluate.evaluate_model: the first statement refuses every split except 'dev' (before smoke_subset or any data access)
+OK   iso.py     no file I/O call (found: []); imports ['Fraction', 'fractions', 'stats', 't_label']
+OK   stats.py   no file I/O call (found: []); imports ['Fraction', 'fractions', 'frozen', 'math']
+OK   gate_d.py  no file I/O call (found: []); imports ['SMOKE_GATE_NOTE', 'SMOKE_LABEL', 'STATUSES', 'errors', 'math', 'mode', 'stats', 'torch']
+RESULT: PASS

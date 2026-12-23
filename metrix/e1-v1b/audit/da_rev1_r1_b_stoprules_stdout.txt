@@ -1,0 +1,381 @@
+$ cd /home/user/OpenMythos && python3 -I metrix/e1-v1b/audit/da_rev1_r1_b_stoprules.py   (host vm, Claude Code cloud container, CPU only, no model weights, no TEST)
+# data-auditor da_rev1_r1_b_stoprules.py; host vm; 2026-12-04T14:13:51Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU); audited tree 1154ce89a3b6118c9f118ad4302d08a1894be167
+
+=== B1. are the full (q, a_q) sequences required in the pushed records? ===
+  protocol 10 a (every segment)          present: True
+  protocol 10 step 8 (main runs)         present: True
+  protocol 6.9 record (L selection)      present: True
+  protocol 14 unit values                present: True
+  protocol 6.4 item 9 (exact a_q)        present: True
+  protocol 10 b (DEV only, program)      present: True
+  protocol 13 (after ST22)               present: True
+  TARGET_SPACE segments.commit_rule                                      True
+  TARGET_SPACE segments.decisions (DEV only, no damage)                  True
+  TARGET_SPACE reported_values[runs]: per check q, a_q, 240 Scores, q0   True
+  TARGET_SPACE reported_values[l_selection]: every check q, a_q, q0, stop, status True
+  TARGET_SPACE reported_values[selection_freeze]: NOT_RUN, ST21/ST22     True
+  segments.order: T=GPU trial (step T); 1=steps 1-5, to Gate D and MARGIN_RECORD; 2=steps 6-7: F@d0, S, Y and Gate 0; 3=step 7a: L selection; 4=main F, seeds 101, 202, 303; 5=main A, seeds 101, 202, 303; 6=main L, seeds 101, 202, 303; skipped if L is EXCLUDED; 7=step 9: selection freeze record
+
+=== B2a. the constructed curves and their recorded sequences (two-stage schedule) ===
+  curve normal           checks 32, q0 105, stop 180, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153, 156, 159, 162, 165, 168, 171, 174, 177, 180]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:11/20, 108:67/120, 111:91/160, 114:139/240, 117:283/480, 120:3/5, 123:293/480, 126:149/240, 129:101/160, 132:77/120, 135:313/480, 138:53/80, 141:323/480, 144:41/60, 147:111/160, 150:169/240, 153:343/480, 156:29/40, 159:353/480, 162:179/240, 165:121/160, 168:23/30, 171:373/480, 174:63/80, 177:383/480, 180:97/120
+    0.70 -> REACHED s_t=150 a=169/240=0.7042; 0.80 -> REACHED s_t=180 a=97/120=0.8083
+  curve normal_fast      checks 16, q0 90, stop 120, schedule ok; steps [15, 30, 45, 60, 75, 90, 93, 96, 99, 102, 105, 108, 111, 114, 117, 120]
+    a_q: 15:67/240, 30:79/240, 45:91/240, 60:103/240, 75:23/48, 90:3/5, 93:149/240, 96:103/160, 99:319/480, 102:11/16, 105:17/24, 108:117/160, 111:361/480, 114:31/40, 117:383/480, 120:131/160
+    0.70 -> REACHED s_t=105 a=17/24=0.7083; 0.80 -> REACHED s_t=120 a=131/160=0.8187
+  curve coarse_over_070  checks 17, q0 105, stop 135, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:187/240, 108:25/32, 111:47/60, 114:377/480, 117:63/80, 120:379/480, 123:19/24, 126:127/160, 129:191/240, 132:383/480, 135:4/5
+    0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=187/240=0.7792; 0.80 -> REACHED s_t=135 a=4/5=0.8000
+  curve coarse_jump_082  checks  7, q0 105, stop 105, schedule ok; steps [15, 30, 45, 60, 75, 90, 105]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:131/160
+    0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=131/160=0.8187; 0.80 -> REACHED s_t=105 a=131/160=0.8187
+  curve coarse_jump_086  checks  7, q0 105, stop 105, schedule ok; steps [15, 30, 45, 60, 75, 90, 105]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:103/120
+    0.70 -> NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583; 0.80 -> NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583
+  curve fine_over_080    checks 23, q0 105, stop 153, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:11/20, 108:271/480, 111:93/160, 114:287/480, 117:49/80, 120:151/240, 123:31/48, 126:317/480, 129:65/96, 132:111/160, 135:17/24, 138:29/40, 141:89/120, 144:121/160, 147:371/480, 150:379/480, 153:103/120
+    0.70 -> REACHED s_t=135 a=17/24=0.7083; 0.80 -> NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  curve never_080        checks 52, q0 105, stop 240, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153, 156, 159, 162, 165, 168, 171, 174, 177, 180, 183, 186, 189, 192, 195, 198, 201, 204, 207, 210, 213, 216, 219, 222, 225, 228, 231, 234, 237, 240]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:11/20, 108:133/240, 111:67/120, 114:271/480, 117:91/160, 120:23/40, 123:139/240, 126:281/480, 129:283/480, 132:143/240, 135:3/5, 138:29/48, 141:293/480, 144:59/96, 147:149/240, 150:5/8, 153:101/160, 156:61/96, 159:77/120, 162:31/48, 165:313/480, 168:21/32, 171:317/480, 174:2/3, 177:161/240, 180:65/96, 183:109/160, 186:11/16, 189:83/120, 192:67/96, 195:337/480, 198:17/24, 201:57/80, 204:43/60, 207:347/480, 210:349/480, 213:11/15, 216:59/80, 219:119/160, 222:359/480, 225:181/240, 228:91/120, 231:367/480, 234:123/160, 237:371/480, 240:187/240
+    0.70 -> REACHED s_t=195 a=337/480=0.7021; 0.80 -> NOT_REACHED(NEVER)
+  curve never_050        checks 16, q0 None, stop 240, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240]
+    a_q: 15:39/160, 30:41/160, 45:13/48, 60:17/60, 75:143/480, 90:5/16, 105:13/40, 120:163/480, 135:169/480, 150:11/30, 165:61/160, 180:63/160, 195:49/120, 210:101/240, 225:209/480, 240:9/20
+    0.70 -> NOT_REACHED(NEVER); 0.80 -> NOT_REACHED(NEVER)
+  curve fall_below_050   checks 39, q0 105, stop 201, schedule ok; steps [15, 30, 45, 60, 75, 90, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153, 156, 159, 162, 165, 168, 171, 174, 177, 180, 183, 186, 189, 192, 195, 198, 201]
+    a_q: 15:4/15, 30:29/96, 45:163/480, 60:3/8, 75:33/80, 90:9/20, 105:83/160, 108:119/240, 111:113/240, 114:43/96, 117:203/480, 120:2/5, 123:199/480, 126:103/240, 129:107/240, 132:221/480, 135:19/40, 138:59/120, 141:81/160, 144:251/480, 147:43/80, 150:53/96, 153:91/160, 156:7/12, 159:287/480, 162:59/96, 165:151/240, 168:31/48, 171:317/480, 174:27/40, 177:83/120, 180:113/160, 183:173/240, 186:59/80, 189:361/480, 192:123/160, 195:47/60, 198:383/480, 201:389/480
+    0.70 -> REACHED s_t=180 a=113/160=0.7063; 0.80 -> REACHED s_t=201 a=389/480=0.8104
+  schedule check on a corrupted record (4th check moved by 3 steps): (False, None, None, 'check 3 at step 63, expected 60')
+  schedule check on a record cut before step 240 without a_q >= 0.80: (False, 105, 225, 'INCOMPLETE: last check step 225 < 240 without a_q >= 0.80 (not NEVER; other stop codes)')
+
+=== B2b. scenarios ===
+--- scenario: S0 baseline: every run REACHED at 0.70 and 0.80; both L candidates REACHED
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal_fast'}; main all 'normal'
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=120 a=131/160=0.8187'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1 coarse check passes 0.70 with overshoot (F-101: 0.45 -> 0.78 at step 105), later 0.80 REACHED
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-101': 'coarse_over_070'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=187/240=0.7792 | 0.80 REACHED s_t=135 a=4/5=0.8000
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 NOT_REACHED(seed) | 0.80 COMPARABLE
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@135', 'F-202@180', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1b coarse check jumps from < 0.50 to 0.82 (A-202): 0.70 OVERSHOOT, 0.80 REACHED, stop = q0
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'coarse_jump_082'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=131/160=0.8187 | 0.80 REACHED s_t=105 a=131/160=0.8187
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(seed) | 0.80 COMPARABLE
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['A-101@180', 'A-202@105', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S1c coarse check jumps from < 0.50 to 0.86 (A-101): 0.80 OVERSHOOT -> A ends early
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-101': 'coarse_jump_086'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583 | 0.80 NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583
+  A-202: NOT_RUN [method early end: A-101 at 0.80 OVERSHOOT]
+  A-303: NOT_RUN [method early end: A-101 at 0.80 OVERSHOOT]
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-101 OVERSHOOT) | 0.80 NOT_REACHED(method early end, trigger A-101 OVERSHOOT)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S2 OVERSHOOT at a fine check (A-202: 0.79 -> 0.86 in 3 steps)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'fine_over_080'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=135 a=17/24=0.7083 | 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  A-303: NOT_RUN [method early end: A-202 at 0.80 OVERSHOOT]
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-202 OVERSHOOT) | 0.80 NOT_REACHED(method early end, trigger A-202 OVERSHOOT)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S3 NEVER (A-101 stays below 0.80 to step 240)
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-101': 'never_080'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=195 a=337/480=0.7021 | 0.80 NOT_REACHED(NEVER)
+  A-202: NOT_RUN [method early end: A-101 at 0.80 NEVER]
+  A-303: NOT_RUN [method early end: A-101 at 0.80 NEVER]
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-101 NEVER) | 0.80 NOT_REACHED(method early end, trigger A-101 NEVER)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS_EARLY_STOP (case c)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S4 F seed 202 NEVER at 0.80 -> F ends early (F-303 NOT_RUN) -> ST21
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-202': 'never_080'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=195 a=337/480=0.7021 | 0.80 NOT_REACHED(NEVER)
+  F-303: NOT_RUN [method early end: F-202 at 0.80 NEVER]
+  A-101: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  A-202: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  A-303: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  L-101: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  L-202: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  L-303: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-202 NEVER)]
+  method state F: 0.70 NOT_REACHED(method early end, trigger F-202 NEVER) | 0.80 NOT_REACHED(method early end, trigger F-202 NEVER)
+  method state A: 0.70 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1) | 0.80 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1)
+  method state L: 0.70 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1) | 0.80 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1)
+  stop code: ST21; TEST list: []
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S5 A and L both not comparable (A-202 fine OVERSHOOT, L-101 NEVER) -> ST22
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-202': 'fine_over_080', 'L-101': 'never_050'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=135 a=17/24=0.7083 | 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  A-303: NOT_RUN [method early end: A-202 at 0.80 OVERSHOOT]
+  L-101: 0.70 NOT_REACHED(NEVER) | 0.80 NOT_REACHED(NEVER)
+  L-202: NOT_RUN [method early end: L-101 at 0.80 NEVER]
+  L-303: NOT_RUN [method early end: L-101 at 0.80 NEVER]
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-202 OVERSHOOT) | 0.80 NOT_REACHED(method early end, trigger A-202 OVERSHOOT)
+  method state L: 0.70 NOT_REACHED(method early end, trigger L-101 NEVER) | 0.80 NOT_REACHED(method early end, trigger L-101 NEVER)
+  stop code: ST22; TEST list: []
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S5b A not comparable and L EXCLUDED (both candidates NOT_REACHED) -> ST22 after segment 5
+  input: L selection {'1e-4': 'never_050', '3e-4': 'coarse_jump_086'}; main {'A-303': 'never_080'}
+  L selection: {'1e-4': 'NOT_REACHED(NEVER)', '3e-4': 'NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583'}; R = []; choice EXCLUDED
+  segments: ['3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=195 a=337/480=0.7021 | 0.80 NOT_REACHED(NEVER)
+  L-101: not run (segment skipped)
+  L-202: not run (segment skipped)
+  L-303: not run (segment skipped)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-303 NEVER) | 0.80 NOT_REACHED(method early end, trigger A-303 NEVER)
+  method state L: 0.70 NOT_REACHED(EXCLUDED) | 0.80 NOT_REACHED(EXCLUDED)
+  stop code: ST22; TEST list: []
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST22)
+  termination check: PASS_EARLY_STOP (case a, ST22)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S6 L EXCLUDED (1e-4 NEVER, 3e-4 OVERSHOOT), A comparable -> no stop
+  input: L selection {'1e-4': 'never_080', '3e-4': 'fine_over_080'}; main all 'normal'
+  L selection: {'1e-4': 'NOT_REACHED(NEVER)', '3e-4': 'NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583'}; R = []; choice EXCLUDED
+  segments: ['3', '4', '5', '6 skipped (L EXCLUDED)', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: not run (segment skipped)
+  L-202: not run (segment skipped)
+  L-303: not run (segment skipped)
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state L: 0.70 NOT_REACHED(EXCLUDED) | 0.80 NOT_REACHED(EXCLUDED)
+  stop code: None; TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'NOT_REACHED'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S6b L selection: only 1e-4 REACHED (3e-4 OVERSHOOT) -> 1e-4
+  input: L selection {'1e-4': 'normal', '3e-4': 'coarse_jump_086'}; main all 'normal'
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'NOT_REACHED(OVERSHOOT) s_t=105 a=103/120=0.8583'}; R = ['1e-4']; choice 1e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7 seed 303 triggers (A-303 fine OVERSHOOT at 0.80) while A-101, A-202 (and A-303) are REACHED at 0.70
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'A-303': 'fine_over_080'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=135 a=17/24=0.7083 | 0.80 NOT_REACHED(OVERSHOOT) s_t=153 a=103/120=0.8583
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 NOT_REACHED(method early end, trigger A-303 OVERSHOOT) | 0.80 NOT_REACHED(method early end, trigger A-303 OVERSHOOT)
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['F-101@150', 'F-101@180', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'NOT_REACHED', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph (every method early end); section 14 case (c) adds 'with seeds recorded as NOT_RUN', none here (finding G2)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S7b seed 303 of F triggers (F-303 NEVER at 0.80, REACHED at 0.70) -> ST21 with no NOT_RUN by c
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-303': 'never_080'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '7']
+  F-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=195 a=337/480=0.7021 | 0.80 NOT_REACHED(NEVER)
+  A-101: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  A-202: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  A-303: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  L-101: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  L-202: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  L-303: NOT_RUN [ST21 (F not comparable at 0.80; trigger F-303 NEVER)]
+  method state F: 0.70 NOT_REACHED(method early end, trigger F-303 NEVER) | 0.80 NOT_REACHED(method early end, trigger F-303 NEVER)
+  method state A: 0.70 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1) | 0.80 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1)
+  method state L: 0.70 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1) | 0.80 NOT_REACHED(not run after ST21; 6.4 item 5 'otherwise'; finding G1)
+  stop code: ST21; TEST list: []
+  main family before TEST: {'A': 'NOT_REACHED (stop code)', 'L': 'NOT_REACHED (stop code)'}; final status: NOT_REACHED (ST21)
+  termination check: PASS_EARLY_STOP (case a, ST21)
+  decisions identical with random damage values attached to every check: True
+
+--- scenario: S8 a_q falls back below 0.50 after the switch (F-101): fine checks continue
+  input: L selection {'1e-4': 'normal', '3e-4': 'normal'}; main {'F-101': 'fall_below_050'}
+  L selection: {'1e-4': 'REACHED s_t=180 a=97/120=0.8083', '3e-4': 'REACHED s_t=180 a=97/120=0.8083'}; R = ['1e-4', '3e-4']; choice 3e-4
+  segments: ['3', '4', '5', '6', '7']
+  F-101: 0.70 REACHED s_t=180 a=113/160=0.7063 | 0.80 REACHED s_t=201 a=389/480=0.8104
+  F-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  F-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  A-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-101: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-202: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  L-303: 0.70 REACHED s_t=150 a=169/240=0.7042 | 0.80 REACHED s_t=180 a=97/120=0.8083
+  method state F: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state A: 0.70 COMPARABLE | 0.80 COMPARABLE
+  method state L: 0.70 COMPARABLE | 0.80 COMPARABLE
+  stop code: None; TEST list: ['A-101@150', 'A-101@180', 'A-202@150', 'A-202@180', 'A-303@150', 'A-303@180', 'F-101@180', 'F-101@201', 'F-202@150', 'F-202@180', 'F-303@150', 'F-303@180', 'L-101@150', 'L-101@180', 'L-202@150', 'L-202@180', 'L-303@150', 'L-303@180']
+  main family before TEST: {'A': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)', 'L': 'to TEST (conclusion word or MATCH_FAILED decided on TEST)'}; final status: decided on TEST (9.7 item 3)
+  termination check: PASS if steps 10-12 run (Owner approval of TEST is not an a_q decision)
+  decisions identical with random damage values attached to every check: True
+
+=== B2c. exhaustive enumeration of outcomes (per method: RRR, X, RX, RRX with X in {OVERSHOOT, NEVER}; L selection 3 x 3) ===
+  combinations 3087; invariant violations 0; termination-check cases touching finding G2 20; (method, t) label resting only on 6.4 item 5 'otherwise' (finding G1) 2646
+    stop code ST21  termination check PASS_EARLY_STOP  : 2646
+    stop code ST22  termination check PASS_EARLY_STOP  : 348
+    stop code None  termination check PASS if steps 10-12 run : 33
+    stop code None  termination check PASS_EARLY_STOP by section 10 g and the section-13 closing paragraph : 20
+    stop code None  termination check PASS_EARLY_STOP  : 40
+
+=== B3. damage values in the decisions ===
+  identifiers of damage quantities in the decision functions: []
+  metamorphic check: every scenario decided identically with random damage values attached: see 'decisions identical ...' lines above (all True expected)
+  protocol text: ST21/ST22/10c 'only a_q (DEV), program, no damage' present: True
+
+=== B4. places where the protocol text does not decide uniquely or conflicts (auditor's reading) ===
+  G1 ST21: A and L are not run. Seed level: section 14 (iii) lists 'not-run main seeds' as NOT_RUN (True);
+     but 6.8 item 2 defines the NOT_RUN status only for section 10 c (True), and the (method, t) state of A and L
+     (6.8 item 3) is decided only by the general 'otherwise' of 6.4 item 5 (True): seeds not REACHED -> NOT_REACHED;
+     the enumerated term definition in 9.6 lists only seed NOT_REACHED, EXCLUDED or method early end (True), not 'not run after ST21'.
+     The stop, the final status (ST21 row: True), the empty TEST list and the (method, t) label are decided; the two lists are incomplete.
+  G2 a seed 303 triggers 10 c with no seed left (scenarios S7, S7b): A is NOT_REACHED at 0.80 and 0.70 (6.4 item 5, 10 c) - decided.
+     Termination-check class: section 10 g (True) and the section-13 closing paragraph route every method early end to
+     PASS_EARLY_STOP handling, and TARGET_SPACE segments.termination_check says the same (True); section 14 excludes PASS
+     ('且没有方法内提前结束': True) but words case (c) as 'a method early end occurred ..., 有种子记为 NOT_RUN' (True);
+     read literally as a condition, S7 (no seed NOT_RUN, no stop code) would be neither PASS nor PASS_EARLY_STOP and ST17 would
+     forbid terminating the machine. Read with 10 g / ST21-22 paragraph / TARGET_SPACE, it is PASS_EARLY_STOP. Wording tension only.
+  G3 the same paragraph still says 'not one of the above two cases' after case (c) was added (three cases): True
+  G4 6.8 item 4 lists the checkpoints of every comparable (method, t); item 6 says the list is empty under ST21/ST22;
+     under ST22 F is comparable, so item 6 must be read as overriding item 4 ('此时 TEST 清单为空': True).
+  G5 a run that ends before step 240 without a_q >= 0.80 (crash, ST6, ST7) is not NEVER; item 11 does not cover it (other stop codes).
+  G6 any single check that first crosses both 0.70 and 0.80 has a_q - 0.70 >= 0.10 > 0.05, so 0.70 is always OVERSHOOT then
+     (scenario S1b); consistent with 6.4, noted because 6.3 describes one checkpoint serving several t.
+
+violations of the invariants: 0
+findings (ambiguities, not numeric mismatches): ['G1 MINOR (9.6 term definition and 6.8 item 2 NOT_RUN reason do not list the ST21 case; label decided by 6.4 item 5)', "G2 MINOR (section 14 (c) wording 'with seeds NOT_RUN' vs 10 g)", "G3 MINOR (stale 'two cases')", "G4 note (6.8 item 4 vs item 6 under ST22, resolved by '此时')"]
+RESULT: every item-11 stop condition decided from (q, a_q) alone; no damage value used
+# exit code: 0

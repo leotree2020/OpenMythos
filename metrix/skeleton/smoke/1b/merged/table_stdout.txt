@@ -1,0 +1,15 @@
+SANDBOX：不是证据
+## 三行并排：DIRECT、SKEL-1 的模块（lr 10×）、SKEL-1b 的模块（lr 3×）
+
+SKEL-1b（OWNER_MESSAGE_1B.md 第 3 项）另加的表，由 skel_1b_table.py 追加在 `skel_analysis.py --merge` 写出的摘要之后；判定规则与阈值没有改动。Acq 与四把尺子是两个种子的平均（与上面判定表的「平均」相同；损伤相对 SB4 的 N，正数为变差）；步数为各种子的训练步数（阶段 1 + 阶段 2）。
+
+- SKEL-1 的结果：`metrix/skeleton/smoke/merged/skel_result.json`（sha256 `45b67d5b0113073d…`；学习率 0.00030000000000000003 = 10 × F；配置文件 sha256 `d0304f7eb0501574…`）
+- SKEL-1b 的配置：`metrix/skeleton/module_config_1b.json`（sha256 `7cf2ccaa19abd639…`；学习率 9e-05 = 3 × F；**未验证的尝试值**）
+
+| 做法 | Acq1 | Acq2 | D1-diff（ΔNLL） | D2' 下降 | GSM8K 下降 | IFEval loose 下降 | 步数（种子：合计（阶段 1 + 阶段 2）） | 判定 |
+|---|---|---|---|---|---|---|---|---|
+| DIRECT（全参数；SB16） | 0.3000 | 0.2000 | +0.0000 | +0.0000 | +0.0000 | +0.0000 | 101：16（9 + 7）；202：14（8 + 6） | —（对照） |
+| SKEL-1 的模块（lr 10×） | 0.3125 | 0.2250 | +0.0003 | +0.0000 | +0.0000 | +0.0000 | 101：23（15 + 8）；202：15（12 + 3） | MODULE_GAP |
+| SKEL-1b 的模块（lr 3×） | 0.3125 | 0.2125 | -0.0003 | +0.0000 | +0.0000 | +0.0000 | 101：23（15 + 8）；202：15（12 + 3） | MODULE_GAP |
+appended to metrix/skeleton/smoke/1b/merged/skel_summary.md
+exit=0

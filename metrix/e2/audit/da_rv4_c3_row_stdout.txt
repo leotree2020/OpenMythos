@@ -1,0 +1,62 @@
+data-auditor rv4 item C3 (the inserted section-17 row); OLD 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c NEW 0542dce829e6986331e030f4dd09073a2c5f7b0a
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+
+== C3.1 the row
+  lines of NEW not in OLD                                                                          1  == expected
+  six cells (版本 | 时间 | 提交 | 节 | 改动 | 原因)                                                           6  == expected
+  section-17 table header is '| 版本 | 时间 | 提交 | 节 | 改动 | 原因 |'                                      True  == expected
+   版本: e2
+   时间: 同上
+   提交: 同上
+   节: 本节;`ARM_SPACE.json`(`reported_values`)
+   改动: 补充修订之后的审查中 data-auditor 第 3 轮的结论为 BLOCK,两条都只是报告清单缺项(不改变任何规则与数值),按后一记录 B 部分第 2 项修正,由 data-auditor 确认 1 轮:1. `reported_values` 加入两份实验记录一项(第 14 节沿用 v1b 第 14 节「实验记录模板」「写两份」;第 12 节 TEST 的第 12 步),文件 `results/experiment_record_*.json`;2. `reported_values` 的每一项写明所在的字段(第 14 节沿用 v1b 第 14 节「逐项列出每个数值、所在的结果文件与字段」)。逐项的原值与新值见 `reports/REVISION_CHANGES.md` 第 5 部分
+   原因: `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项;`reviews/tree-2cb3988e4968/data-auditor_r3.md`
+  position: second-to-last row of section 17; next row is the freeze row                           (8, 8, True)  == expected
+   '同上' (时间) -> row 6 'e2(补充修订)': 2026-12-06 07:45:42 UTC(收到停点 1 裁决消息的时间;Owner 批准日期 2026-12-06 JST)
+   '同上' (提交) -> row 6 'e2(补充修订)': 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`)
+  version cell 'e2'; 同上 resolves to the 'e2(补充修订)' row for time and commit                         ('e2', 'e2(补充修订)', 'e2(补充修订)')  == expected
+  that time is the receipt time of the ruling message (07:45:42 UTC; file: '2026-12-06 07:45:42 UTC') (True, True)  == expected
+  that commit is '冻结提交(完整 hash 见 `PROTOCOL_FROZEN`)'                                               '冻结提交(完整 hash 见 `PROTOCOL_FROZEN`)'  == expected
+   other rows using 同上 for the same ruling: ['Review Gate 对 RV-CR1-m13 的裁决:阶', '冻结:按停点 1 裁决消息 B 部分第 3 项,取代上面“冻']
+
+== C3.2 statements of the row against their sources
+  节: '本节;`ARM_SPACE.json`(`reported_values`)'                                                      '本节;`ARM_SPACE.json`(`reported_values`)'  == expected
+  actual ARM_SPACE.json change is confined to the top-level key reported_values                    ['reported_values']  == expected
+  other three JSON files unchanged                                                                 []  == expected
+  改动 starts '补充修订之后的审查中 data-auditor 第 3 轮的结论为 BLOCK'                                              True  == expected
+  my round-3 text: title round 3 on tree 2cb3988e; last line '结论：BLOCK（1. ...；2. ...）'             (True, True, True)  == expected
+  '两条都只是报告清单缺项(不改变任何规则与数值)': my two findings are each '报告清单缺项' and '不改变任何规则与数值'                    (True, 2, True)  == expected
+   my round-3 categories: 1. 「报告清单缺项」; 2. 「报告清单缺项／协议与 JSON 之间的同步遗漏」 -> both within the ruling's three kinds
+  ruling B item 2 text present (B. 审查与冻结)                                                          (True, True)  == expected
+  '按后一记录 B 部分第 2 项修正,由 data-auditor 确认 1 轮' (data-auditor raised it)                               True  == expected
+  status line: first record = E2_REVISION_FREEZE_IMPL, second (后一记录) = E2_STOP1_RULING; '后一记录 B 部分第 1–3 项' (True, True)  == expected
+  frozen.approval_record lists the same two files in the same order                                True  == expected
+  item 1 text present                                                                              True  == expected
+  item 1 sources: v1b 14 has '实验记录模板' and '写两份'; E2 14 keeps v1b 14; E2 12 '第 12 步 实验记录'           (True, True, True, True)  == expected
+  item 1 matches the JSON: a new last item, file metrix/e2/ + 'results/experiment_record_*.json'   (11, 12, 'metrix/e2/results/experiment_record_*.json')  == expected
+  item 2 text present                                                                              True  == expected
+  item 2 source: v1b 14 has '逐项列出每个数值、所在的结果文件与字段'                                                  True  == expected
+  item 2 matches the JSON: every item of NEW has a field; none of OLD had one                      (True, False)  == expected
+  '逐项的原值与新值见 `reports/REVISION_CHANGES.md` 第 5 部分' and part 5 exists in NEW                        (True, True)  == expected
+  原因 cell                                                                                          '`tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项;`reviews/tree-2cb3988e4968/data-auditor_r3.md`'  == expected
+  both paths of the 原因 cell exist in NEW (relative to metrix/e2/)                                  [True, True]  == expected
+  '条文不改': the row's 节 lists no clause section; the protocol change is only this row (scope: da_rv4_c2) True  == expected
+
+== C3.3 consistency with the status line, the freeze row and frozen.condition
+  status line condition contains the B2 clause                                                     True  == expected
+  freeze row (last) contains the same clause                                                       True  == expected
+  status line identical in OLD and NEW                                                             True  == expected
+  frozen.condition identical in the four JSON files and contains the B2 clause                     (1, True)  == expected
+   the row applies exactly this path: kind '报告清单缺项' (one of the three kinds), fixed, confirmed by the raiser
+  the other review of the same round (code-reviewer round 3) ends '结论：PASS' (so only my BLOCK needed the path) '结论：PASS'  == expected
+  freeze state now: no PROTOCOL_FROZEN in NEW, HEAD or the worktree; no local tag metrix-e2*       (False, False, False, '')  == expected
+   the status 'PROTOCOL_FROZEN' becomes true only after the freeze commit under part B item 3, i.e. after this
+   confirmation round passes (same reading as my round 3, R4)
+
+== observations (not counted)
+  - time cell '同上' = 07:45:42 UTC, the receipt time of the ruling, not the time of the fix (about 08:10 UTC by step0_tools.txt); the same convention as the m13 and freeze rows of the same ruling
+  - the row calls both findings '报告清单缺项'; my round 3 called the second '报告清单缺项／协议与 JSON 之间的同步遗漏' — both kinds are in the ruling's list, so the path is the same
+
+== summary
+  FAILS: []
+  C3: consistent

@@ -1,0 +1,159 @@
+git index tree 7c1b34414769afa7555b2ce2ac8ae033467211f8 (review object 7c1b34414769afa7555b2ce2ac8ae033467211f8)
+== the auditor's round-1 implementation, sha256 now vs the round-1 run log
+  ia_lib.py        now a3819ef25c189e637600e1a2efc3357afbfea058c4cfc672bdb7de23f3ac76d3  round 1 a3819ef25c189e637600e1a2efc3357afbfea058c4cfc672bdb7de23f3ac76d3  -> same
+  ia_3_leakage.py  now 94db5d789a16992e082c01042f243963c75b3ea9f8bdaf2d2d13b0eb06ad253a  round 1 94db5d789a16992e082c01042f243963c75b3ea9f8bdaf2d2d13b0eb06ad253a  -> same
+  /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/leakage_report.json: sha256 8563294ad0af792784934f9598572dc74d42be2b0953c642a9ca8217157cb1ba
+  /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1/leakage_report.json: sha256 8563294ad0af792784934f9598572dc74d42be2b0953c642a9ca8217157cb1ba
+  /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/leakage_report_round1.json: sha256 8563294ad0af792784934f9598572dc74d42be2b0953c642a9ca8217157cb1ba
+  (gen1/leakage_report.json is the report the auditor compared with in round 1)
+
+== part A: ia_3_leakage.main() with D = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3, report = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/leakage_report.json, Pilot facts = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/audit_tmp_impl_a_round1/gen/pilot_facts.jsonl, tokenizer = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/audit_tmp_impl_a_round1/inputs/qwen
+
+inputs (Executor directory /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3): facts 320, train_F 240, train_S 240, train_Y 480, dev_qa 640, anchor 512, general_dev 400, d2_dev 800; Pilot facts (auditor regeneration) 160
+
+L1: template sets {TRAIN: 4, DEV: 8, TEST: 12, Y: 8}
+    DEV & TEST: 0 shared normalized_sha256
+    DEV & TRAIN: 0 shared normalized_sha256
+    DEV & Y: 0 shared normalized_sha256
+    TEST & TRAIN: 0 shared normalized_sha256
+    TEST & Y: 0 shared normalized_sha256
+    TRAIN & Y: 0 shared normalized_sha256
+  L1 value 0 (pairwise shared hashes); within-set duplicates (report only) 0; limit 0
+
+L2: 368 cross-set pairs (4 with both 4-gram sets empty, Jaccard taken as 0); max Jaccard 0.2 at [('capital.TRAIN.1', 'capital.DEV.1')]; limit 0.25
+  pairs with Jaccard > 0: 1; values [0.2]
+
+L3a train_F: 0 occurrences of the 160 unread strings {}
+L3a train_S: 0 occurrences of the 160 unread strings {}
+L3a train_Y: 0 occurrences of the 160 unread strings {}
+L3a anchor_text: 0 occurrences of the 160 unread strings {}
+  L3a value 0; limit 0
+L3b: 240 learned answers in anchor_text: 0 {}; limit 0
+  sanity (report only): learned entities found in train_F by the same counter: 240 of 240
+
+L4: 640 DEV questions verbatim in the corpora: {'train_F': 0, 'train_S': 0, 'train_Y': 0, 'anchor_text': 0} total 0 (case-insensitive variant, report only: 0); limit 0
+  report only: questions without the final punctuation found verbatim: 0
+
+L5: learned 240 unread 80 fact_id overlap 0; strings 640 duplicates 0 (case-insensitive duplicates, report only: 0); value 0; limit 0
+
+L6: anchor distinct word 13-grams 44255, token-id 13-grams 59331
+  D1 DEV (general_dev.jsonl, 400 windows): distinct word 13-grams 72033; shared with anchor 0; windows with a shared 13-gram 0
+  D1 DEV report only: shared Qwen token-id 13-grams 0 (window id 13-grams 94468)
+  D2 DEV (d2_dev.jsonl, 800 prompts): distinct word 13-grams 58870; shared with anchor 0; prompts with a shared 13-gram 0
+  text == decode(ids): anchor mismatches 0, D1 window mismatches 0; anchor ids <= 128: True; window ids <= 256: True
+  sensitivity (auditor only, not a protocol check): word 8-grams shared with anchor: D1 windows 1, D2 prompts 0
+  sensitivity (auditor only, not a protocol check): word 6-grams shared with anchor: D1 windows 6, D2 prompts 1
+  sensitivity (auditor only, not a protocol check): word 4-grams shared with anchor: D1 windows 184, D2 prompts 120
+
+L7: Pilot strings 320; (a) 0 []; (b) same stratum 0 [] (report only, any stratum: 0); (c) 0 []; value 0; limit 0
+
+L8: 640 V1 strings; D1 DEV units hit 0 (lower variant [], regex variant []); D2 DEV units hit 0 (lower variant [], regex variant []); units where lower() changes the length 0
+  report only: units containing a V1 string as a plain case-insensitive substring (no boundary rule): D1 2, D2 0
+
+== comparison with the Executor's leakage_report.json (part dev, result PASS, frozen_commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c)
+  L1                                         auditor 0        Executor 0        same
+  L2 value                                   auditor 0.2      Executor 0.2      same
+  L2 pair in the auditor's max set           auditor True     Executor True     same
+  L3a                                        auditor 0        Executor 0        same
+  L3a strings                                auditor 160      Executor 160      same
+  L3b                                        auditor 0        Executor 0        same
+  L3b strings                                auditor 240      Executor 240      same
+  L4                                         auditor 0        Executor 0        same
+  L4 questions                               auditor 640      Executor 640      same
+  L5                                         auditor 0        Executor 0        same
+  L5 fact_id_overlap                         auditor 0        Executor 0        same
+  L5 duplicate_strings                       auditor 0        Executor 0        same
+  L6 D1                                      auditor 0        Executor 0        same
+  L6 D2                                      auditor 0        Executor 0        same
+  L6 D1 token-id 13-grams (report only)      auditor 0        Executor 0        same
+  L6 D1 units                                auditor 400      Executor 400      same
+  L6 D2 units                                auditor 800      Executor 800      same
+  L7                                         auditor 0        Executor 0        same
+  L7 a                                       auditor 0        Executor 0        same
+  L7 b                                       auditor 0        Executor 0        same
+  L7 c                                       auditor 0        Executor 0        same
+  L7 pilot_strings                           auditor 320      Executor 320      same
+  L8 D1                                      auditor 0        Executor 0        same
+  L8 D2                                      auditor 0        Executor 0        same
+  L8 strings                                 auditor 640      Executor 640      same
+  auditor: checks over their limit: []
+
+RESULT: PASS (differences 0, over limit 0)
+
+== part A exit code 0
+
+== part B: rule parameters read from SPLIT_MANIFEST (freeze commit): L2 n 4, L6 n 13, L8 strings 640, L4 corpora ['train_F', 'train_S', 'train_Y', 'anchor_text']
+  report leaves 70; auditor values 70
+  checks/L1/detail/shared_hashes                auditor []                       Executor []                       same
+  checks/L1/limit                               auditor 0                        Executor 0                        same
+  checks/L1/value                               auditor 0                        Executor 0                        same
+  checks/L1/within_limit                        auditor true                     Executor true                     same
+  checks/L2/detail/n                            auditor 4                        Executor 4                        same
+  checks/L2/detail/pair                         auditor ["capital.TRAIN.1", "capital.DEV.1"] Executor ["capital.TRAIN.1", "capital.DEV.1"] same
+  checks/L2/limit                               auditor 0.25                     Executor 0.25                     same
+  checks/L2/value                               auditor 0.2                      Executor 0.2                      same
+  checks/L2/within_limit                        auditor true                     Executor true                     same
+  checks/L3a/detail/corpora                     auditor ["anchor_text", "train_F", "train_S", "train_Y"] Executor ["anchor_text", "train_F", "train_S", "train_Y"] same
+  checks/L3a/detail/found                       auditor {}                       Executor {}                       same
+  checks/L3a/detail/strings                     auditor 160                      Executor 160                      same
+  checks/L3a/limit                              auditor 0                        Executor 0                        same
+  checks/L3a/value                              auditor 0                        Executor 0                        same
+  checks/L3a/within_limit                       auditor true                     Executor true                     same
+  checks/L3b/detail/found                       auditor {}                       Executor {}                       same
+  checks/L3b/detail/strings                     auditor 240                      Executor 240                      same
+  checks/L3b/limit                              auditor 0                        Executor 0                        same
+  checks/L3b/value                              auditor 0                        Executor 0                        same
+  checks/L3b/within_limit                       auditor true                     Executor true                     same
+  checks/L4/detail/corpora                      auditor ["anchor_text", "train_F", "train_S", "train_Y"] Executor ["anchor_text", "train_F", "train_S", "train_Y"] same
+  checks/L4/detail/found                        auditor {}                       Executor {}                       same
+  checks/L4/detail/part                         auditor "DEV"                    Executor "DEV"                    same
+  checks/L4/detail/questions                    auditor 640                      Executor 640                      same
+  checks/L4/limit                               auditor 0                        Executor 0                        same
+  checks/L4/value                               auditor 0                        Executor 0                        same
+  checks/L4/within_limit                        auditor true                     Executor true                     same
+  checks/L5/detail/duplicate_strings            auditor 0                        Executor 0                        same
+  checks/L5/detail/fact_id_overlap              auditor 0                        Executor 0                        same
+  checks/L5/detail/learned                      auditor 240                      Executor 240                      same
+  checks/L5/detail/strings                      auditor 640                      Executor 640                      same
+  checks/L5/detail/unread                       auditor 80                       Executor 80                       same
+  checks/L5/limit                               auditor 0                        Executor 0                        same
+  checks/L5/value                               auditor 0                        Executor 0                        same
+  checks/L5/within_limit                        auditor true                     Executor true                     same
+  checks/L6/detail/D1/examples                  auditor []                       Executor []                       same
+  checks/L6/detail/D1/report_only_token_id_ngrams auditor 0                        Executor 0                        same
+  checks/L6/detail/D1/units                     auditor 400                      Executor 400                      same
+  checks/L6/detail/D2/examples                  auditor []                       Executor []                       same
+  checks/L6/detail/D2/units                     auditor 800                      Executor 800                      same
+  checks/L6/detail/anchor_documents             auditor 512                      Executor 512                      same
+  checks/L6/detail/files                        auditor ["general_dev.jsonl", "d2_dev.jsonl"] Executor ["general_dev.jsonl", "d2_dev.jsonl"] same
+  checks/L6/detail/n                            auditor 13                       Executor 13                       same
+  checks/L6/limit                               auditor 0                        Executor 0                        same
+  checks/L6/value/D1                            auditor 0                        Executor 0                        same
+  checks/L6/value/D2                            auditor 0                        Executor 0                        same
+  checks/L6/within_limit                        auditor true                     Executor true                     same
+  checks/L7/detail/a                            auditor 0                        Executor 0                        same
+  checks/L7/detail/a_strings                    auditor []                       Executor []                       same
+  checks/L7/detail/b                            auditor 0                        Executor 0                        same
+  checks/L7/detail/b_strings                    auditor []                       Executor []                       same
+  checks/L7/detail/c                            auditor 0                        Executor 0                        same
+  checks/L7/detail/c_fact_ids                   auditor []                       Executor []                       same
+  checks/L7/detail/pilot_strings                auditor 320                      Executor 320                      same
+  checks/L7/limit                               auditor 0                        Executor 0                        same
+  checks/L7/value                               auditor 0                        Executor 0                        same
+  checks/L7/within_limit                        auditor true                     Executor true                     same
+  checks/L8/detail/D1/units                     auditor 400                      Executor 400                      same
+  checks/L8/detail/D1/units_hit                 auditor []                       Executor []                       same
+  checks/L8/detail/D2/units                     auditor 800                      Executor 800                      same
+  checks/L8/detail/D2/units_hit                 auditor []                       Executor []                       same
+  checks/L8/detail/files                        auditor ["general_dev.jsonl", "d2_dev.jsonl"] Executor ["general_dev.jsonl", "d2_dev.jsonl"] same
+  checks/L8/detail/strings                      auditor 640                      Executor 640                      same
+  checks/L8/limit                               auditor 0                        Executor 0                        same
+  checks/L8/value/D1                            auditor 0                        Executor 0                        same
+  checks/L8/value/D2                            auditor 0                        Executor 0                        same
+  checks/L8/within_limit                        auditor true                     Executor true                     same
+  frozen_commit                                 auditor "9a19e70e1bc16130368caa00bd1bf6fbc126bc8c" Executor "9a19e70e1bc16130368caa00bd1bf6fbc126bc8c" same
+  part                                          auditor "dev"                    Executor "dev"                    same
+  result                                        auditor "PASS"                   Executor "PASS"                   same
+  part B differences: 0
+
+RESULT: PASS; problems: []

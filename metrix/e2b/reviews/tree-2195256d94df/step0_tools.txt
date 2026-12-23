@@ -1,0 +1,63 @@
+2026-12-07T12:27:55Z
+host: vm (Claude Code cloud container, CPU only)
+$ git rev-parse HEAD origin/metrix-e2
+a3ffd98f67e7bbd525546eac8ea66c90b6f40f63
+a3ffd98f67e7bbd525546eac8ea66c90b6f40f63
+$ git write-tree (staged tree under review)
+2195256d94dffb21c00416ec86879463ff176411
+$ git diff --cached --stat HEAD (evidence commit a3ffd98 -> staged tree)
+ metrix/e2b/ARM_SPACE.json                      |  546 ++++++
+ metrix/e2b/DAMAGE_MANIFEST.json                |  115 ++
+ metrix/e2b/DATA_MANIFEST.json                  |  257 +++
+ metrix/e2b/METRIX_E2B_PROTOCOL.md              |  444 +++++
+ metrix/e2b/SPLIT_MANIFEST.json                 |  433 +++++
+ metrix/e2b/audit/e2b_protocol_apply.py         |  922 +++++++++
+ metrix/e2b/audit/e2b_protocol_apply_stdout.txt |   33 +
+ metrix/e2b/audit/e2b_ruling_numbers.py         |  629 ++++++
+ metrix/e2b/audit/e2b_ruling_numbers_stdout.txt |  165 ++
+ metrix/e2b/reports/E2B_CHANGES.md              | 2469 ++++++++++++++++++++++++
+ 10 files changed, 6013 insertions(+)
+$ git diff --quiet (working tree = index for tracked files)
+exit=0
+$ git diff --name-only 45a0c52976aaa5ebb85e4253b555c6af866fc104 -- . ":(exclude)metrix/e2b" (index and working tree vs the start commit, outside metrix/e2b)
+(end of list)
+$ diff ~/.claude/agents/code-reviewer.md .claude/agents/code-reviewer.md
+9c9
+< - 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
+---
+> - 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+exit=1
+$ diff ~/.claude/agents/data-auditor.md .claude/agents/data-auditor.md
+9,10c9,10
+< - 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+< - 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+---
+> - 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+> - 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+12c12
+< - PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+---
+> - PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+16c16
+< 2. 独立实现 L1–L6 泄漏检查。
+---
+> 2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+exit=1
+$ grep -n "^tools:" (repo and ~/.claude)
+.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+/root/.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+/root/.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+tools lines: identical (repository = loaded) for both agents
+loaded agent types in this session (from the Agent tool list): code-reviewer (Tools: Read, Grep, Glob); data-auditor (Tools: Read, Grep, Glob, Write, Bash)
+$ sha256sum .claude/agents/*.md
+d86e55157e17b96e4ef4a3831a6f47ef6e68a916729335578826f41c71458d42  .claude/agents/code-reviewer.md
+5a38f86a095a8abb0a333212a42a5003ac77ad1b5984019b8338ce00ba05d421  .claude/agents/data-auditor.md
+$ sha256sum review_input_e2_to_e2b.diff
+22f8f350a787dc3b39c4540375398b87ed4cecbc3d3b2aae660c5828eba210a7  metrix/e2b/reviews/tree-2195256d94df/review_input_e2_to_e2b.diff
+$ sha256sum (staged five files)
+a89a66390f5cffc198f8227d990b8437fe2ee8627a8064af6256115352907116  metrix/e2b/METRIX_E2B_PROTOCOL.md
+5518c301213fb3bf44f1de97ac24057a4b69be3d9dd3708484de94b24b7fc90b  metrix/e2b/ARM_SPACE.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json

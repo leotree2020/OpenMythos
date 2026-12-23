@@ -1,0 +1,32 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 实现阶段裁决补丁的工作提交（本补丁唯一的工作提交）的第 1 轮代码审查（最多送审 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486；沿用的 v1 条文在 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Owner 转达的 Review Gate 裁决（2026-12-05），原文 metrix/e1-v1b/tasks/E1V1B_IMPL_RULING_OWNER_MESSAGE.md（以下称「裁决」）。要点：第 1 项 V1B-I1 至 V1B-I21 全部接受，status 设为「ACCEPTED（Review Gate 2026-12-05）」，使 pending() 为空，解释的文字不改；第 6 项 本补丁不改除 interpretations.py 的 status 字段之外的任何代码，测试或冒烟因 status 改变而需要同步的，只做这类同步并逐处列出；第 2–5 项（登记项 I1、I20、I29、文字问题 I22–I27、I36、I38–I41）不改代码、不改 RUNBOOK，只登记；验收第 3 项 只修 BLOCKER 与实质性 MAJOR，其余登记。实现阶段的报告 metrix/e1-v1b/reports/IMPL_REPORT.md，登记表 metrix/e1-v1b/reports/DEFERRED_MINORS.md 第 6 节。
+
+被审查的是暂存树 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd（git write-tree；HEAD f05fe702f028b6362b83f1eff9d18e091aae0f9d = 本补丁的证据提交，其父 ef3b7f6edc3f0ab2f25cde805403c9b587a11615 = 实现阶段最后一个提交）。这棵树审查通过后将原样（加上审查记录与 data-auditor 的 audit 文件）作为工作提交。相对 HEAD 的完整 diff（文本部分；二进制文件 smoke_repo.bundle 只列名）：metrix/e1-v1b/reviews/tree-6e7a7e4efb64/review_input.diff。
+
+本目录 metrix/e1-v1b/reviews/tree-6e7a7e4efb64/ 中另有：step0_tools.txt（调用前比对 agent 定义的 tools 行）、tested_vs_reviewed_tree.txt（各记录头的 write-tree 与被审查树在 src、tests、run_v1b.py 上的比较，以及冒烟克隆 HEAD 的同一比较）、submission_note_vs_reviewed_tree.txt（SUBMISSION_NOTE.md 每行在被审查树上的核对）。这些文件不在被审查的树中。
+
+本轮的改动：
+1. src/metrix_e1v1b/interpretations.py：V1B-I1 至 V1B-I21 共 21 处 `"status": PENDING,` 改为 `"status": "ACCEPTED（Review Gate 2026-12-05）",`（字面量；为了不改 status 字段之外的代码，没有新增常量 ACCEPTED_E，也没有改模块文档字符串）。其它字段与代码不变。pending() 的输出（在冒烟的克隆中运行）见 reports/impl_ruling/smoke.txt 开头。
+2. 测试的同步（裁决第 6 项）：
+   - tests/test_damage_data.py：test_v1b_interpretations_are_pending 改为 test_v1b_interpretations_after_the_ruling_of_2026_12_05（21 条的 status 等于裁决的写法，四个字段非空，pending() 为空、pending_problem() 为 None；照 v1 裁决之后的同名测试 metrix/e1-v1/tests/test_damage_data.py:57-86 的写法）；test_a_pending_interpretation_refuses_every_test_path 删去依赖真实 V1B 条目为 PENDING 的前 3 句（assert INT.pending() 与以「V1B-I1, 」匹配的拒绝），保留用 monkeypatch 加入的 PENDING 条目 V1B-I99 使每条 TEST 路径拒绝的部分；test_test_builders_refuse_in_the_current_state 只改文档字符串。
+   - tests/test_testgate.py：模块文档字符串两处；test_current_state_refuses_test_generation 删去 assert INT.pending()，TG.authorize 的期望由 ImplementationFail「TEST path refused: interpretations not yet ruled」改为 (ImplementationFail, ProtocolStop)「TEST path refused」（照 v1 的同名测试 metrix/e1-v1/tests/test_testgate.py:47-57）。
+   - tests/test_run_v1b.py：test_14_on_a_real_smoke_output 的文档字符串一处。
+   这些测试在旧测试文件 + 新 interpretations.py 上的结果（哪些失败、失败的原因）与同步之后的结果：reports/impl_ruling/old_tests_on_new_code.txt。
+3. 记录（路径相对 metrix/e1-v1b/）：reports/impl_ruling/env_and_inputs.txt（本会话的 venv 与输入，没有权重）、pytest.txt（完整测试）、smoke.txt 与 smoke/（冒烟，见下）、old_tests_on_new_code.txt、submission_note.txt；SUBMISSION_NOTE.md 由 reports/impl/make_submission_note.py 重新生成（只有 4 行 sha256 与行数变化；逐行核对在 submission_note.txt 末尾）。
+4. 冒烟（验收第 2 项）：TEST 的两条命令只有在代码已提交、HEAD 等于远端分支最新提交时才走到 TEST 授权（testgate.code_commit、check_checkout）；本会话中改动只暂存未提交，所以冒烟在一个临时克隆中运行：本仓库在 f05fe70 的克隆，加一个只含暂存补丁（git diff --cached --binary）的本地提交，origin 是路径以 leotree2020/OpenMythos.git 结尾的本地裸仓库（从未推送到 GitHub）。克隆 HEAD 中 metrix/e1-v1b/src、run_v1b.py、tests 的 tree 哈希与本仓库暂存树的相同（smoke.txt 开头）。
+
+请审查：
+(a) interpretations.py 的改动是否只是 21 个 status 字段，值是否就是裁决写的「ACCEPTED（Review Gate 2026-12-05）」（全角括号，与 ACCEPTED_A–D 的写法一致），其它字段与代码有没有任何改动；pending() 与 pending_problem() 现在的行为。
+(b) 测试的同步：是否都是 status 改变所需要的同步（逐处判断）；有没有因此削弱测试的覆盖（尤其「有 PENDING 条目时每条 TEST 路径先拒绝」这一防线是否仍由测试覆盖；test_current_state_refuses_test_generation 放宽为也接受 ProtocolStop 是否合理）；还有没有其它测试、src、run_v1b.py、RUNBOOK_A100_V1B.md 中依赖「pending() 非空」的地方被漏掉（裁决第 6 项不允许改 src 与 RUNBOOK：会因此变得不准确的文字请列出，作为登记项）。
+(c) 冒烟：smoke.txt 的原始输出是否表明段 T、段 1–7 走完；TEST 的两条命令（test-generate、test-evaluate）是否拒绝、拒绝的原因原文是什么、是否不再是 pending() 非空、是否没有写任何文件（--out 不存在、<work> 下没有 TEST 文件、本仓库与克隆的 results 不变）；在临时克隆中运行这一做法是否让结论成立（代码是否就是被审查的树；本地裸仓库作为 origin 是否改变了 TEST 闸门的哪一步）；拒绝的原因与裁决所写「应为缺少批准」是否一致，不一致处请说明原因（按 testgate.authorize 的顺序）。
+(d) 完整测试 pytest.txt 是否全部通过、是否就是被审查的树（记录头的 write-tree 与 6e7a7e4efb642cdba7a1993a6f19d0912c05a4bd 在 src、tests、run_v1b.py 上是否相同）。
+(e) TEST 路径（Task Order 第四部分第 3 项第 (3) 问）：pending() 为空之后，TEST 路径上其余各道防线（批准、已推送的 Gate 0 / Gate D / 选择冻结记录、ST21 / ST22 与空清单的拒绝、ST10、V1-I35、标记、只评一次）是否不受本补丁影响；实现阶段四个问题的回答有没有因此改变。
+(f) diff 中有没有超出上述改动的内容（协议文件、四个 JSON、PROTOCOL_FROZEN、metrix/e1-pilot/、metrix/e1-v1/、两个 agent 定义、metrix/e1-v1b/ 以外的文件不得改动）。
+
+防范对象（metrix/e1-pilot/tasks/IMPL_C1_RULING.md 第 5 行原文，按此范围判定）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+严重度：BLOCKER（使正式运行得出错误结果、违反冻结协议的数值或规则、TEST 防线失效、正式运行无法完成，或违反裁决的范围）；MAJOR（实质性的错误或不一致，但有限制）；MINOR（其余）。每条发现写明：严重度、文件:行号、问题、为何是该严重度、建议的修改。最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。

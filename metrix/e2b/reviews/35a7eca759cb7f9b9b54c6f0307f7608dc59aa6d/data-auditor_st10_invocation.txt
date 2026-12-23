@@ -1,0 +1,34 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+任务:执行 METRIX-E2B 协议(metrix/e2b/METRIX_E2B_PROTOCOL.md)第 12 节 TEST 第 10 步中 L6、L8 的 TEST 部分,以及第 4.2 节 D1 TEST 的排除,由你用自写脚本独立计算,只输出计数、行位置、哈希与行数。依据:metrix/e2b/RUNBOOK_A100_E2B.md 第 3.10 节(全文照办)与第 3.9a 节;E2B 协议第 3 节(L6、L8 两行与「时机」一段)、第 4.2 节(D1 TEST 一行与「规模」一段);L6、L8 的基本定义、TEST 部分的计数口径与 D1 窗口的定义见 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 第 3 节与第 7.2 节(E2B 经 v1b 沿用;L6 对 D1 TEST 与 D2 TEST 各自单独计数,锚文本的词 13-gram 集合分别与 D1 TEST 保留窗口、D2 TEST 全部题面的词 13-gram 集合求交;L8 对两个文件各计单位数)。L8 的对象是 E2 的 640 个字符串(E2B 协议第 3 节 L8 一行;请你自己从协议、manifest 与 facts.jsonl 确定这 640 个字符串)。仓库根目录 /root/OpenMythos,分支 metrix-e2。运行环境:Owner 租用的 Runpod A100 主机(主机名 4b283c44b2d8),只用 CPU 与 Python 标准库(读 D1 窗口需要分词时可用 /root/metrix-run/venv/bin/python 中已装的 tokenizers 库与 /root/metrix-run/inputs/ 下的分词器文件),不加载任何模型权重。
+
+输入文件(只读):
+- /root/metrix-run/work/data/anchor_text.jsonl(锚文本)
+- /root/metrix-run/work/data/facts.jsonl(E2 事实,640 个 E2 字符串的来源)
+- /root/OpenMythos/research/mini_mythos/stage1/results/r1/eval_sets.jsonl(D1 的来源;D1 TEST 为每个领域(books、c4、fineweb、wikitext)`split == "test"` 的第 125–199 行)
+- /root/metrix-run/work/test/general_test.jsonl(Executor 生成的 D1 TEST,即保留的窗口)
+- /root/metrix-run/work/test/d2_test.jsonl(D2 TEST)
+- DEV 文件 /root/metrix-run/work/data/general_dev.jsonl、d2_dev.jsonl(可查看,用于自检)
+
+要你独立算出:
+(a) D1 TEST 每个领域:第 125–199 行(rows = 75)按文件顺序取窗口(窗口同 v1),依次排除触发 L8(640 个 E2 字符串)的窗口、触发 L6 的窗口;每个领域的保留数 kept、排除数 excluded、被排除行的位置(行号 125–199 中的位置)与原因("L8" 或 "L6";同时触发记为 L8)。
+(b) 保留窗口上 D1 的 L6、L8 计数;D2 TEST 的 L6、L8 计数。
+(c) 你计数的 general_test.jsonl、d2_test.jsonl 的整文件 SHA-256 与行数;并核对你独立得到的保留窗口与 general_test.jsonl 的行数一致(只比较哈希、行数或计数,不打印内容)。
+
+V1-I5 的定义原文(metrix/e2b/src/metrix_e2b/interpretations_v1b.py,由 metrix/e1-v1 的同名解释沿用;E2B 中对象为 640 个 E2 字符串,也用于 D1 TEST 的排除):
+"L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits)."
+
+C1 裁决的防范对象原文(metrix/e1-pilot/tasks/IMPL_C1_RULING.md):
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+硬性限制:
+1. 不得用任何会显示 TEST 内容的方式打开 TEST 文件或 eval_sets.jsonl 的 test 行(不用 Read、cat、head、tail、grep 输出行等查看 /root/metrix-run/work/test/ 下的文件,也不查看 eval_sets.jsonl 中 split 为 test 的行)。只能用你自写的脚本读取;脚本只打印计数、行位置、SHA-256、行数与字段名,绝不打印任何题目、答案、文本、窗口、n-gram 或匹配到的字符串。DEV 与锚文本文件你可以查看。
+2. 用自写脚本独立计算,不导入、不复用 Executor 的代码(metrix/e2b/src、metrix/e2/src、metrix/e1-v1b/src、metrix/e1-v1/src 下的模块);可以读这些源文件来理解口径,但计算须独立实现。先独立算出全部结果;算完之后才可以读 metrix/e2b/results/st10_record.json 与之比较(计数、每个领域的 d1_test.domains、文件哈希),比较结果也写进 stdout。
+3. 脚本放在 metrix/e2b/audit/st10_test_audit.py;完整 stdout 写到 metrix/e2b/audit/stdout/st10_test_audit.txt(用 `<python> -I <脚本> ... | tee <该文件>` 或等价方式,保证文件就是完整 stdout)。脚本写出两个 JSON 文件,格式恰为(字段说明见 RUNBOOK 第 3.10 节第 2 项):
+   - metrix/e2b/audit/st10_test_counts.json:{"kind": "st10_auditor_counts", "frozen_commit": "89c64b089e7917541cfb36f6dc6daad5dfad1f1d", "general_test_sha256": "<你计数的 general_test.jsonl 的整文件 SHA-256>", "d2_test_sha256": "<你计数的 d2_test.jsonl 的整文件 SHA-256>", "L6": {"D1": <整数>, "D2": <整数>}, "L8": {"D1": <整数>, "D2": <整数>}}
+   - metrix/e2b/audit/st10_d1_test_exclusions.json:{"kind": "st10_auditor_d1_exclusions", "frozen_commit": "89c64b089e7917541cfb36f6dc6daad5dfad1f1d", "general_test_sha256": "<同上>", "domains": {"books": {"rows": 75, "kept": <整数>, "excluded": <整数>, "excluded_positions": [<整数>…], "excluded_reasons": {"<行位置>": "L8" 或 "L6"}}, "c4": {…}, "fineweb": {…}, "wikitext": {…}}}
+   excluded_reasons 的键为行位置的字符串(JSON 对象的键),与 st10_record.json 的 d1_test.domains 写法一致;请先读 RUNBOOK 第 3.9a 节第 2 项与 metrix/e2b/src/metrix_e2b/testgate.py 中 auditor_counts_record 的格式说明以确保字段一致(只读格式,不复用其计算)。
+4. 只写这四个文件(脚本、stdout、两个 JSON),不改仓库中任何其它文件,不做任何 git 操作(不 add、不 commit、不 push),不删除任何文件。
+5. 建议的自检:在 DEV 文件(general_dev.jsonl、d2_dev.jsonl)上用同一脚本算 L6、L8(E2B 协议第 3 节记录 D1 DEV 0、D2 DEV 0),并打印 E2 字符串的个数(应为 640)与锚文本篇数。
+
+最后回复:四个文件的路径;每个领域的 rows、kept、excluded、位置与原因;四个计数;两个 SHA-256;DEV 自检结果;与 st10_record.json 的逐项比较;结论(PASS / BLOCK)与理由。回复中同样不得出现任何 TEST 文本。

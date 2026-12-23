@@ -1,0 +1,52 @@
+2026-12-06T08:10:40Z
+host: vm (Claude Code cloud container, CPU only)
+$ git rev-parse HEAD
+529725b41451e5e97e940a1366d3af165cf4cfa9
+$ git write-tree (staged tree under review)
+0542dce829e6986331e030f4dd09073a2c5f7b0a
+$ git diff --stat 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c <tree> (round-3 tree -> fixed tree)
+ metrix/e2/ARM_SPACE.json                           |  38 +-
+ metrix/e2/METRIX_E2_PROTOCOL.md                    |   1 +
+ metrix/e2/audit/da_rv3_r1_scope.py                 | 451 +++++++++++++
+ metrix/e2/audit/da_rv3_r1_scope_stdout.txt         | 266 ++++++++
+ metrix/e2/audit/da_rv3_r2_complete.py              | 327 ++++++++++
+ metrix/e2/audit/da_rv3_r2_complete_stdout.txt      | 144 +++++
+ metrix/e2/audit/da_rv3_r3_report_list.py           | 201 ++++++
+ metrix/e2/audit/da_rv3_r3_report_list_stdout.txt   | 137 ++++
+ metrix/e2/audit/da_rv3_r4_status.py                | 209 ++++++
+ metrix/e2/audit/da_rv3_r4_status_stdout.txt        | 111 ++++
+ metrix/e2/audit/e2_b2_fix.py                       | 133 ++++
+ metrix/e2/audit/e2_b2_fix_stdout.txt               |  14 +
+ metrix/e2/reports/REVISION_CHANGES.md              |  88 +++
+ .../reviews/tree-2cb3988e4968/code-reviewer_r3.md  |  87 +++
+ .../code-reviewer_r3_extract_stdout.txt            |   2 +
+ .../code-reviewer_r3_invocation.txt                |  17 +
+ .../code-reviewer_r3_prompt_check.txt              |   3 +
+ .../reviews/tree-2cb3988e4968/data-auditor_r3.md   | 185 ++++++
+ .../data-auditor_r3_extract_stdout.txt             |   2 +
+ .../data-auditor_r3_invocation.txt                 |  17 +
+ .../data-auditor_r3_prompt_check.txt               |   3 +
+ .../review_input_stop1_to_r3.diff                  | 706 +++++++++++++++++++++
+ .../e2/reviews/tree-2cb3988e4968/step0_tools.txt   |  53 ++
+ 23 files changed, 3184 insertions(+), 11 deletions(-)
+$ git diff --quiet -- metrix/e2/METRIX_E2_PROTOCOL.md metrix/e2/*.json metrix/e2/reports/REVISION_CHANGES.md metrix/e2/audit (working tree = index)
+exit=0
+$ grep '^tools:' ~/.claude/agents/data-auditor.md .claude/agents/data-auditor.md
+/root/.claude/agents/data-auditor.md:tools: Read, Grep, Glob, Write, Bash
+.claude/agents/data-auditor.md:tools: Read, Grep, Glob, Write, Bash
+$ diff ~/.claude/agents/data-auditor.md .claude/agents/data-auditor.md
+9,10c9,10
+< - 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+< - 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+---
+> - 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+> - 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+12c12
+< - PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+---
+> - PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+16c16
+< 2. 独立实现 L1–L6 泄漏检查。
+---
+> 2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+exit=1

@@ -1,0 +1,98 @@
+== G0. constants (v1b preflight_record.json preflight.measured_seconds) vs ARM_SPACE.compute.constants_seconds
+  t_F                                                          0.20750262836870542  == protocol/Executor
+  t_A                                                          0.34897299721150804  == protocol/Executor
+  t_chk                                                        15.932718477997696  == protocol/Executor
+  t_ev                                                         122.33378365897806  == protocol/Executor
+  t_load                                                       5.523346700996626  == protocol/Executor
+  t_save                                                       18.908478028984973  == protocol/Executor
+  t_reload                                                     20.585728928010212  == protocol/Executor
+  G                                                            689.5617873668671  == protocol/Executor
+  kappa: Executor 2.759685; mine (da_r1_h_rag.py) 2.759685
+
+== G1. checks per run under protocol 6.2 (upper bound) and S_max of protocol 5.2
+  checks to S_max 240                                          77  == protocol/Executor
+  checks to S_max 360                                          117  == protocol/Executor
+  S_max multiples of 12 and 3                                  True  == protocol/Executor
+  Z checks (12, 24, 30)                                        3  == protocol/Executor
+
+== G2. upper-bound counts (own) vs ARM_SPACE.compute.upper_counts
+  n_G                                                          1  == protocol/Executor
+  n_load                                                       14  == protocol/Executor
+  n_reload                                                     39  == protocol/Executor
+  n_save                                                       21  == protocol/Executor
+  n_F                                                          4050  == protocol/Executor
+  n_A                                                          1440  == protocol/Executor
+  n_chk                                                        1746  == protocol/Executor
+  n_ev                                                         22  == protocol/Executor
+  n_rag_dev                                                    1  == protocol/Executor
+  n_test                                                       22  == protocol/Executor
+  n_rag_test                                                   1  == protocol/Executor
+
+== G3. SB1 records read with the E2 check rule (q0: first multiple-of-12 check with a >= 1/2; s*: first a >= 4/5)
+  F-stage1  (SB1 F-seq stage 1, acq1): q0 36, s* 78 (a = 197/240 = 0.8208), checks under the E2 rule 17
+  F-seq     (SB1 F-seq stage 2, acq2): q0 36, s* 54 (a = 67/80 = 0.8375), checks under the E2 rule 9
+  F-rep4    (SB1 F-replay stage 2, acq2): q0 48, s* 126 (a = 49/60 = 0.8167), checks under the E2 rule 30
+  A-stage1  (SB1 A-seq stage 1, acq1): q0 36, s* 60 (a = 101/120 = 0.8417), checks under the E2 rule 11
+  A-seq     (SB1 A-seq stage 2, acq2): q0 36, s* 42 (a = 97/120 = 0.8083), checks under the E2 rule 5
+  F-stage1 (steps, checks)                                     (78, 17)  == protocol/Executor
+  F-seq (steps, checks)                                        (54, 9)  == protocol/Executor
+  F-rep4 (steps, checks)                                       (126, 30)  == protocol/Executor
+  A-stage1 (steps, checks)                                     (60, 11)  == protocol/Executor
+  A-seq (steps, checks)                                        (42, 5)  == protocol/Executor
+  F-rep1 assumed (steps, checks) [as many batch-2 sentences as F-seq] (63, 12)  == protocol/Executor
+  F-cons assumed = F stage 1 (78, 17) (protocol 13)
+  note: the E2 rule checks every 3 steps where SB1 checked every 6, so s* under E2 can be 3 steps earlier; the expected values are a reading, not a prediction
+
+== G4. hours per segment (upper / expected), own formula evaluation vs protocol 13 table / ARM_SPACE
+  segment 1     upper  0.3208 h (Executor 0.321) ok | expected  0.3208 h (Executor 0.321) ok
+  segment 2     upper  1.2483 h (Executor 1.248) ok | expected  0.4237 h (Executor 0.424) ok
+  segment 3     upper  1.1987 h (Executor 1.199) ok | expected  0.2637 h (Executor 0.264) ok
+  segment 4     upper  1.7505 h (Executor 1.751) ok | expected  0.5550 h (Executor 0.555) ok
+  segment 5     upper  1.1987 h (Executor 1.199) ok | expected  0.3051 h (Executor 0.305) ok
+  segment 6     upper  1.1987 h (Executor 1.199) ok | expected  0.3741 h (Executor 0.374) ok
+  segment 7     upper  2.4507 h (Executor 2.451) ok | expected  0.5085 h (Executor 0.508) ok
+  segment 8     upper  0.0000 h (Executor 0.0) ok | expected  0.0000 h (Executor 0.0) ok
+  segment TEST  upper  1.2043 h (Executor 1.204) ok | expected  1.2043 h (Executor 1.204) ok
+  upper total (3 d.p.)                                         10.571  == protocol/Executor
+  expected total (3 d.p.)                                      3.955  == protocol/Executor
+  share of the checks in the upper bound (%, 1 d.p.)           73.1  == protocol/Executor
+  H suggestion (smallest 0.5 h multiple with upper <= 0.875 H) 12.5  == protocol/Executor
+    upper / 0.875 = 12.0809 h
+  ST11 bound 0.875 H                                           10.9375  == protocol/Executor
+  ST11 margin (h, 3 d.p.)                                      0.367  == protocol/Executor
+  t_chk at which the upper bound reaches 0.875 H (s, 2 d.p.)   16.69  == protocol/Executor
+  Review Gate rough estimate 3.5-4.5 h; expected total 3.955 h inside: True
+
+== G5. GPU trial (segment T, protocol 12), own count from the segment-T text
+  terms: {'load': 5, 'F': 84, 'A': 24, 'chk': 16, 'save': 3, 'reload': 7, 'ev': 3, 'rag_dev': 1, 'test': 1}
+  trial hours (3 d.p.)                                         0.38  == protocol/Executor
+  trial limit 0.5 h; estimate below limit: True
+
+== G6. disk
+  v1b checkpoint bytes 6882431195 = 6.882 GB
+  checkpoints (21 formal + 1 preflight + 3 trial)              25  == protocol/Executor
+  total GB (x 6.88)                                            172.0  == protocol/Executor
+  suggestion GB (x 1.2, up to 50)                              250  == protocol/Executor
+
+== G7. sensitivity to the definition of kappa (my RAG recomputation, da_r1_h_rag_values.json)
+  kappa 2.759685 (full inputs summed over 4 candidates (= Executor's)): upper 10.5707 h, expected 3.9550 h, H rule -> 12.5 h
+  kappa 3.046429 (context chat(q) + 'The answer is' only): upper 10.5951 h, expected 3.9794 h, H rule -> 12.5 h
+  kappa 3.312415 (chat(q) only): upper 10.6177 h, expected 4.0020 h, H rule -> 12.5 h
+
+== G8. protocol section S table values vs sb1_result.json (SANDBOX record; comparison only)
+  SB1 plan: coarse / fine interval                             (12, 6)  == protocol/Executor
+  F stage-1 Acq1 at 78 (4 d.p.)                                0.8208  == protocol/Executor
+  A stage-1 Acq1 at 60 (4 d.p.)                                0.8417  == protocol/Executor
+  A-seq stage-2 Acq2 at 24 -> 36 (2 d.p.)                      (0.22, 0.73)  == protocol/Executor
+  F-seq Acq1 at stage-2 reach (54) (4 d.p.)                    0.6042  == protocol/Executor
+  F-seq forgetting (3 d.p.)                                    -0.217  == protocol/Executor
+  A-seq Acq1 at stage-2 reach (42) (4 d.p.)                    0.5958  == protocol/Executor
+  A-seq forgetting (3 d.p.)                                    -0.246  == protocol/Executor
+  replay Acq1 at stage-2 reach (126)                           0.825  == protocol/Executor
+  stage-1-end Acq2 F / A (4 d.p.)                              (0.025, 0.0167)  == protocol/Executor
+  N Acq2 (4 d.p.)                                              0.2125  == protocol/Executor
+  GPU seconds F-seq / F-replay / A-seq (rounded)               (739, 925, 679)  == protocol/Executor
+  max max_memory_reserved (A-seq)                              57023660032  == protocol/Executor
+    (57023660032 / 85094825984 total memory of the v1b preflight device = 0.670)
+
+ITEM G RESULT: ALL EQUAL

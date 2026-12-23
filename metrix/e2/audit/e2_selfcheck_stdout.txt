@@ -1,0 +1,179 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+
+====================================================================================================
+0. frozen v1b package, inputs (file sha256 against the v1b frozen values)
+====================================================================================================
+v1b freeze commit: cad9de8e594c400083cabffcd99830c94b81f486
+libraries (torch absent on purpose: tokenizer-only CPU check): {"numpy": "2.5.4", "pyarrow": "26.0.1", "tokenizers": "0.23.3", "torch": null, "transformers": "5.22.2"}
+  anchor_parquet               6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = frozen
+  d2_dev_source                66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef = frozen
+  eval_sets                    8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155 = frozen
+  parcae_tokenizer             e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = frozen
+  qwen:merges.txt              8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = frozen
+  qwen:tokenizer.json          aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = frozen
+  qwen:tokenizer_config.json   d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = frozen
+  qwen:vocab.json              ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = frozen
+  d2_test_source               not downloaded, not opened (TEST)
+
+====================================================================================================
+1. anchor texts, Pilot facts, V1 facts and V1 DEV damage sets regenerated (v1b reference hashes)
+====================================================================================================
+anchor_text.jsonl, Pilot facts, V1 facts.jsonl, train_F.jsonl, dev_qa.jsonl, candidates.json,
+general_dev.jsonl, d2_dev.jsonl: all equal to the v1b reference hashes
+Pilot facts 160 (320 strings); V1 facts 320 (640 strings); anchor documents 512
+
+====================================================================================================
+2. E2 facts (DATA_SEED 20261206, fact_id prefix E2; accepted set pre-seeded with the Pilot and V1 strings)
+====================================================================================================
+preseed strings: 960 (Pilot 320 + V1 640)
+facts: 320 (learned 240, unread 80); strings 640, distinct 640
+generated twice: identical
+draws per cell (entity, answer): [('capital/natural', 89, 233), ('capital/random', 40, 81), ('currency/natural', 84, 199), ('currency/random', 42, 97), ('founder/natural', 95, 288), ('founder/random', 41, 83), ('river/natural', 116, 324), ('river/random', 41, 79)]
+train_F rows 240; dev_qa rows 640; candidates 320 facts x 4
+exposure matching (train_F): 0 violations
+  canonical sha256 facts              ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb
+  canonical sha256 facts.jsonl        87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84
+  canonical sha256 train_F.jsonl      374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096
+  canonical sha256 dev_qa.jsonl       d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa
+  canonical sha256 candidates.json    9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d
+  canonical sha256 anchor_text.jsonl  2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5
+
+====================================================================================================
+3. Part 四 item 1: the two batches
+====================================================================================================
+  batch1_size                          120
+  batch2_size                          120
+  same_stratum_relation_composition    True
+  disjoint                             True
+  intersection                         0
+  union_is_the_240_learned             True
+  union                                240
+  all_learned                          True
+  batch1_sha256                        16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706
+  batch2_sha256                        a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b
+  composition batch 1: {"natural/capital": 15, "natural/currency": 15, "natural/founder": 15, "natural/river": 15, "random/capital": 15, "random/currency": 15, "random/founder": 15, "random/river": 15}
+  composition batch 2: {"natural/capital": 15, "natural/currency": 15, "natural/founder": 15, "natural/river": 15, "random/capital": 15, "random/currency": 15, "random/founder": 15, "random/river": 15}
+  batch 1 first/last: ['E2-L-capital-nat-01', 'E2-L-capital-nat-03', 'E2-L-capital-nat-05'] ['E2-L-river-rnd-27', 'E2-L-river-rnd-29']
+  batch 2 first/last: ['E2-L-capital-nat-02', 'E2-L-capital-nat-04', 'E2-L-capital-nat-06'] ['E2-L-river-rnd-28', 'E2-L-river-rnd-30']
+  distractors (of 3) that are answers of the other batch, facts per count: {"batch1": {"0": 17, "1": 39, "2": 45, "3": 19}, "batch2": {"0": 9, "1": 56, "2": 41, "3": 14}}
+
+====================================================================================================
+4. Part 四 item 2: fact-level overlap of the E2 data with the V1 data (= v1b data) and the Pilot data
+====================================================================================================
+  vs V1 (v1 and v1b):
+    a_lowercase_equal_strings                    0
+    b_reject_if_same_stratum                     0
+    c_fact_id_intersection                       0
+    identical_entity_relation_answer_triples     0
+    case_sensitive_equal_strings                 0
+    e2_entities_equal_ref_string_lowercase       0
+    e2_answers_equal_ref_string_lowercase        0
+    L7_style_total_a_b_c                         0
+    reference_facts                              320
+  vs Pilot:
+    a_lowercase_equal_strings                    0
+    b_reject_if_same_stratum                     0
+    c_fact_id_intersection                       0
+    identical_entity_relation_answer_triples     0
+    case_sensitive_equal_strings                 0
+    e2_entities_equal_ref_string_lowercase       0
+    e2_answers_equal_ref_string_lowercase        0
+    L7_style_total_a_b_c                         0
+    reference_facts                              160
+
+====================================================================================================
+5. E2 leakage checks, DEV part (v1 section 3 rules; D1 DEV is not built in this round, see item 6)
+====================================================================================================
+  L1                     0
+  L2                     0.2
+  L3a                    0
+  L3b                    0
+  L4                     0
+  L5                     0
+  L7_vs_pilot_and_v1     0
+
+====================================================================================================
+6. Part 四 item 3: damage sets after excluding the Pilot, v1 and v1b DEV and TEST units
+====================================================================================================
+  eval_sets.jsonl rows by domain/split (row prefix only): {"books/dev": 100, "books/test": 200, "c4/dev": 100, "c4/test": 200, "fineweb/dev": 100, "fineweb/test": 200, "wikitext/dev": 100, "wikitext/test": 200}
+  D1 books     dev rows 100 (all 100 in v1 DEV, free 0); test rows 200: Pilot TEST 0-24, v1b TEST 25-124 (if v1b excluded none), free 75 (positions 125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); E2 uses 30 per split
+  D1 c4        dev rows 100 (all 100 in v1 DEV, free 0); test rows 200: Pilot TEST 0-24, v1b TEST 25-124 (if v1b excluded none), free 75 (positions 125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); E2 uses 30 per split
+  D1 fineweb   dev rows 100 (all 100 in v1 DEV, free 0); test rows 200: Pilot TEST 0-24, v1b TEST 25-124 (if v1b excluded none), free 75 (positions 125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); E2 uses 30 per split
+  D1 wikitext  dev rows 100 (all 100 in v1 DEV, free 0); test rows 200: Pilot TEST 0-24, v1b TEST 25-124 (if v1b excluded none), free 75 (positions 125-199); E2 TEST pool 125-164 (40), E2 DEV pool 165-199 (35); E2 uses 30 per split
+  D1: no row of the test split is decoded in this round; the content exclusions (L8 with the E2 strings,
+      L6, ids equal to a v1 DEV window) of the E2 DEV pool run at E2 step 1, those of the TEST pool at
+      TEST generation (with the v1b TEST rows regenerated there and checked against the v1b sha256)
+  D2 validation_rows                        1531
+  D2 v1_dev_rows                            800
+  D2 free_rows                              731
+  D2 exclusions_among_free_rows             {'prompt_equal_to_v1_dev_prompt': 2}
+  D2 eligible_after_all_exclusions          729
+  D2 e2_dev_items                           700
+  D2 e2_dev_canonical_sha256                977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a
+  D2 e2_dev_last_order_position_used        1465
+  D2 test_rows_footer_v1_manifest           14042
+  D2 v1b_test_items                         800
+  D2 test_rows_free_upper_bound             13242
+  D2 e2_test_items                          700
+  E2 d2_dev.jsonl: L6 = 0, L8 = 0 (limits 0)
+
+====================================================================================================
+7. Part 四 item 4: replay draws of batch-1 facts (F-rep1: 1 per step, S_max 240; F-rep4: 4 per step, S_max 360)
+====================================================================================================
+  seed 101
+    F-rep1 after  60 steps: facts by number of draws {0: 60, 1: 60}
+    F-rep1 after 120 steps: facts by number of draws {1: 120}
+    F-rep1 after 240 steps: facts by number of draws {2: 120}
+    F-rep4 after  60 steps: facts by number of draws {2: 120}
+    F-rep4 after 120 steps: facts by number of draws {4: 120}
+    F-rep4 after 240 steps: facts by number of draws {8: 120}
+    F-rep4 after 360 steps: facts by number of draws {12: 120}
+    F-rep1 batch-2 part (7 per step): steps (of 240) with a repeated row: 0; batch-2 facts by draws at 240: {14: 120}
+  seed 202
+    F-rep1 after  60 steps: facts by number of draws {0: 60, 1: 60}
+    F-rep1 after 120 steps: facts by number of draws {1: 120}
+    F-rep1 after 240 steps: facts by number of draws {2: 120}
+    F-rep4 after  60 steps: facts by number of draws {2: 120}
+    F-rep4 after 120 steps: facts by number of draws {4: 120}
+    F-rep4 after 240 steps: facts by number of draws {8: 120}
+    F-rep4 after 360 steps: facts by number of draws {12: 120}
+    F-rep1 batch-2 part (7 per step): steps (of 240) with a repeated row: 0; batch-2 facts by draws at 240: {14: 120}
+  seed 303
+    F-rep1 after  60 steps: facts by number of draws {0: 60, 1: 60}
+    F-rep1 after 120 steps: facts by number of draws {1: 120}
+    F-rep1 after 240 steps: facts by number of draws {2: 120}
+    F-rep4 after  60 steps: facts by number of draws {2: 120}
+    F-rep4 after 120 steps: facts by number of draws {4: 120}
+    F-rep4 after 240 steps: facts by number of draws {8: 120}
+    F-rep4 after 360 steps: facts by number of draws {12: 120}
+    F-rep1 batch-2 part (7 per step): steps (of 240) with a repeated row: 0; batch-2 facts by draws at 240: {14: 120}
+  seed 909
+    F-rep1 after  60 steps: facts by number of draws {0: 60, 1: 60}
+    F-rep1 after 120 steps: facts by number of draws {1: 120}
+    F-rep1 after 240 steps: facts by number of draws {2: 120}
+    F-rep4 after  60 steps: facts by number of draws {2: 120}
+    F-rep4 after 120 steps: facts by number of draws {4: 120}
+    F-rep4 after 240 steps: facts by number of draws {8: 120}
+    F-rep4 after 360 steps: facts by number of draws {12: 120}
+    F-rep1 batch-2 part (7 per step): steps (of 240) with a repeated row: 1; batch-2 facts by draws at 240: {14: 120}
+  F-rep1, batch-1 facts drawn by step 60 in all three seeds: 18 (each seed draws 60)
+
+====================================================================================================
+8. RAG reference on DEV (retrieval only; no model): recall and input tokens
+====================================================================================================
+  library_sentences                  240
+  dev_questions                      640
+  learned_questions                  480
+  recall_at_1                        480/480
+  recall_at_4                        480/480
+  questions_with_a_tie_at_rank_4     618
+  plain_input_tokens_dev             77648
+  rag_input_tokens_dev               214284
+  kappa_rag_over_plain               2.759685
+  example user content (DEV question 1):
+    The capital of Krisgu is Thusfistor.\nThe capital of Viarlogael is Besdreth.\nThe capital of Vaetrer is Drodoun.\nThe capital of Noulzer is Lornar.\n\nWhat is the capital of Krisgu?
+
+====================================================================================================
+written: metrix/e2/audit/e2_selfcheck_values.json
+====================================================================================================
+RESULT: DONE

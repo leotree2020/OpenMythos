@@ -1,0 +1,15 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段 E2：目录 metrix/e2/，协议文件 metrix/e2/METRIX_E2_PROTOCOL.md（修订后，冻结前）；沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486）与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md（冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。仓库根目录 /home/user/OpenMythos。你的脚本写在 metrix/e2/audit/ 下，文件名以 da_rv1_ 开头（与撰写阶段的做法相同）；每个脚本的完整 stdout 存为同名的 _stdout.txt。除此之外不写入任何文件。不得 import、调用或复制 Executor 的检查代码（metrix/e2/audit/e2_*.py、metrix/e1-v1b/src/ 等）；你撰写阶段自己写的 metrix/e2/audit/da_r1_*、da_r2_* 可以复用。
+
+审查对象：METRIX-E2 协议「修订（唯一一次）」第 1 轮（最多 2 轮）。依据：Owner 消息 metrix/e2/tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md 的 A 部分；B 部分第 1 项要求 data-auditor 重算第 5 项的全部数字。被审查的是暂存树 237cdcf21fd829cad58510fe264714ba5c1da97a（工作区与它相同）；修订前的草案是提交 7410a93c4648320e6ee56965d5857385d9b78cf2。逐处的改动：metrix/e2/reports/REVISION_CHANGES.md；diff：metrix/e2/reviews/tree-237cdcf21fd8/review_input_draft_to_r1.diff。
+
+不得生成或读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/ 与任何 TEST 数据文件；不要下载或打开 MMLU 的 test parquet；eval_sets.jsonl 中 split 为 "test" 的行只可按行首匹配计数，不得解码或解析。不得加载模型权重。可用的 CPU 环境：Python venv /tmp/claude-0/s/078273899723/scratchpad/venv（torch 2.11.0、transformers 5.22.2、tokenizers 0.23.3、pyarrow；由 metrix/e1-v1b/requirements.lock 安装）；已下载的非 TEST 输入在 /tmp/claude-0/s/078273899723/scratchpad/inputs/（qwen_tokenizer/、parcae_tokenizer/、anchor_source/；使用前请自行与 v1b 冻结 manifest 中的 sha256 核对）。
+
+请独立复算并逐项写明「一致 / 不一致」：
+A. 第 5 项（算力）的全部数字：用协议第 13 节的公式与常数（metrix/e1-v1b/results/preflight_record.json 的 preflight.measured_seconds；κ 取 metrix/e2/audit/e2_selfcheck_values.json 的 rag.kappa_rag_over_plain 或你撰写阶段的独立值），按修订后的规则（阶段 1：S_max 180，上限按最坏情形每 3 步检查即 60 次；阶段 2：F-seq 150、F-rep4 300、F-rep1 180、A-seq 150，从第 3 步起每 3 步；F-cons 阶段 3 150；Z 30 步 3 次检查），重算每段的上限与预期（预期：SB1 的步数取自 metrix/sandbox/sb1/results/sb1_result.json，检查次数按修订后的规则数；F-rep1 假定 63 步、F-cons 假定 78 步）、合计、检查所占比例；H 的规则（使上限 ≤ 0.875 × H，且 t_chk 换成 1.15 × 15.93 秒时仍满足，取最小值并向上取到 0.5 小时）给出的 H，是否 ≤ 12 小时；ST11 界限、两种余量、达到界限的 t_chk；Z 每 3 步检查时的敏感性数字；段 T 0.380 小时；磁盘（checkpoint 个数、GB、建议值）。与协议第 13、15 节、文件头、ST7/ST11、ARM_SPACE.json 的 compute 与 gpu、metrix/e2/audit/e2_compute_estimate_rev_stdout.txt 逐个比对。
+B. 第 4 项（D1 DEV）：独立重新生成 v1b 的 D1 DEV（v1 第 7.2 节 D1 DEV 的规则：每个领域全部 100 个 dev 行；窗口；L8 用 V1 字符串、L6 排除），核对其规范化 SHA-256 等于 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281；用独立重算的 640 个 E2 字符串算 L8，用 512 篇锚文本算 L6（13-gram）；与 metrix/e2/audit/e2_rev_d1dev_check_stdout.txt、协议第 3 节与第 4.2 节、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 的值比对。另按行首计数核对：每个领域 split 为 "test" 的行恰为 200 行，位置 125–199 共 75 行（只计数）。
+C. 第 2 项：S_max 与 SB1 步数之比（是否都 ≥ 2.3，F-rep1 与 F-cons 没有 SB1 对应臂）；第 1 项 S 节理由中的数（F-seq 阶段 2 第 24 → 36 步 Acq2 9/80 → 17/30，其后每 6 步的上升）与 sb1_result.json 是否一致；216/240 = 0.90。
+D. 四个 JSON 的改动只限于 REVISION_CHANGES.md 第 2 部分列出的 66 处（对比 7410a93 下的四个 JSON 与工作区，列出所有不同的键路径），且四个 JSON 中的数值（S_max、容差、H、上限与预期、D1/D2 规模与参考哈希）与协议正文一致；四个 JSON 都是合法 JSON，序列化格式（indent 1、ensure_ascii False、末尾换行）与草案相同。
+
+结论格式：逐项列出复算值与比对结果；最后一行写「结论：PASS」（全部一致）或「结论：BLOCK」（有不一致，逐条列出）。

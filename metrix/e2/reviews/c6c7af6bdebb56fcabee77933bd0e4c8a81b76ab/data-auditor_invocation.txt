@@ -1,0 +1,21 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+任务:METRIX-E2 协议第 12 节第 13 步、第 14 节的终止前核对(RUNBOOK_A100_E2.md 第 6 节第 2 项),正式核对。提前结束情形 (a):formal 在第 4 步以 ST23 停止(F 阶段 1 种子 202 OVERSHOOT),最终状态 NOT_REACHED;第 9 步已执行,TEST 清单为空,TEST 没有生成、没有评测。Executor 的自检 `run_e2.py termination-check` 的结论为 PASS_EARLY_STOP(你不复用它,也不复用 metrix/e2/src 或 run_e2.py 的任何代码)。
+
+运行环境:Runpod 容器,主机名 b17f683e0421(A100 80GB PCIe)。你不得加载任何模型权重,不得使用 GPU。仓库中没有 TEST 文件;不得读取、生成或打开任何 TEST 数据(含 MMLU 的 test parquet 与 research/mini_mythos/stage1/results/r1/eval_sets.jsonl 中 split == "test" 的行);本次核对也不需要 /root/metrix-run/ 下的任何内容,不得访问 /root/metrix-run/。
+
+防范对象(Review Gate 对 C1 的裁决原文,metrix/e1-pilot/tasks/IMPL_C1_RULING.md):「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+做法(RUNBOOK 第 6 节第 2 项):
+1. 在一个新的克隆中核对:`git clone --branch metrix-e2 https://github.com/leotree2020/OpenMythos.git /root/da-termination-clone`(只含已推送的分支;目录已存在就停下报告,不删除)。记下克隆的 HEAD(预期 dca82e1f7bea81ec34046809cb522aa9d06e0e37 或其后的已推送提交)。只读这个克隆。
+2. 用你自写的脚本(不导入 metrix_e2 或 run_e2.py),在克隆中:
+   (1) 确认 metrix/e2/ARM_SPACE.json 的 reported_values 中的每个文件与字段都存在;提前结束时:已执行各步的项检查存在;未执行的项列为 NOT_PRODUCED 并写明原因;未运行的种子与阶段列为 NOT_RUN 并写明做法、种子与原因(与 selection_freeze_record.json 的 not_run、实验记录比对)。`metrix/e2/audit/termination_check.*` 就是你这次写的文件,列为本次产出。
+   (2) 从入库的逐单位值独立重算报告清单中的全部汇总值:N 的 DEV 评测与 PN、RAG 的 DEV(Acq1、Acq2、unread),每次学习量检查的值(从 240 条 learned fact 的 Score 等逐单位值重算 Acq1、Acq2)、停止步与到达状态(REACHED/NEVER/OVERSHOOT,按协议第 6.3 节,t = 0.80)、Z-101 的 (i)(ii) 与逐题比较、相等性核对 E2、E3 的结果、ST23 的触发、各做法的可比较性与 NOT_REACHED 状态、DEV 报告量(selection_freeze_record.json 的 dev_values 等)、TEST 清单为空、最终状态 NOT_REACHED、累计 GPU 秒数(results/gpu_clock.json)与 device_ledger。D1 TEST 的保留数与排除数:没有生成 TEST,列为 NOT_PRODUCED。与记录逐项比对:浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等。报告比对项数、不一致数与清单缺项数。
+   (3) 定义依据:metrix/e2/METRIX_E2_PROTOCOL.md(冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f)及其沿用的 v1b 条文、metrix/e2/RUNBOOK_A100_E2.md 第 6 节;不得以 Executor 的代码为定义。
+3. 写出以下文件,写到 Executor 的克隆 /root/OpenMythos/metrix/e2/audit/ 下(只写这四个文件,不改仓库中任何其它文件,不做任何 git 操作):
+   - `termination_check.formal.py`:你的脚本(读克隆路径作为参数);
+   - `termination_check.formal.txt`:脚本的完整 stdout(不截断);
+   - `termination_check.formal.md`:结论(PASS、PASS_EARLY_STOP 或 FAIL)与理由、比对项数、不一致数、缺项数、NOT_PRODUCED 与 NOT_RUN 的逐条列表、任何你认为的问题(按防范对象分级);
+   - `termination_check.formal.json`:内容至少为 {"result": "PASS"、"PASS_EARLY_STOP" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>},另有 "not_produced" 与 "not_run" 的逐条列表。
+   不要用 .log 等会被 .gitignore 忽略的扩展名。
+4. 最后的回答中给出:结论、四个数(compared、mismatches、missing、clone_head)、运行的命令与脚本 stdout 的末尾摘录,以及发现的问题。

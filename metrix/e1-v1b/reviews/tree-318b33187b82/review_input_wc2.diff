@@ -1,0 +1,2314 @@
+# work commit 2: the staged tree 318b33187b827baefac7b24d9ab53f69ce578357 against HEAD 55df93651ae02ddb086df848b956891f1d3d3af9 (work commit 1) (git diff --cached HEAD; host vm, Claude Code cloud container, CPU only; 2026-12-05T08:15:13Z). Generated for the review; not an input of any check. The git bundles are binary (listed only).
+diff --git a/metrix/e1-v1b/RUNBOOK_A100_V1B.md b/metrix/e1-v1b/RUNBOOK_A100_V1B.md
+new file mode 100644
+index 0000000..60df718
+--- /dev/null
++++ b/metrix/e1-v1b/RUNBOOK_A100_V1B.md
+@@ -0,0 +1,444 @@
++# METRIX · E1-V1B · A100 操作手册(RUNBOOK_A100_V1B.md)
++
++依据:`tasks/E1V1B_IMPLEMENTATION_TASK_ORDER_V1.md` 第一部分第 3、4 项;协议 v1b(`METRIX_E1V1B_PROTOCOL.md`,冻结提交 `cad9de8e594c400083cabffcd99830c94b81f486`,`PROTOCOL_FROZEN`)第 0、10、12、13、14、16 节,及其沿用的 v1 协议条文(v1 冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`)。底本:`metrix/e1-v1/RUNBOOK_A100_V1.md`(下称“v1 手册”;本手册按 v1b 改写,v1 手册不改)。v1 正式运行指令(`metrix/e1-v1/tasks/E1V1_FORMAL_RERUN_OWNER_MESSAGE.md` 第四部分)中 Review Gate 的裁决 R1–R9 对 v1b 仍适用的各条,逐条写在第 5.6 节。
++
++本手册只写怎样执行。门槛、超参、种子、哈希一律由代码从冻结文件读取;手册中出现的哈希只用于人工核对,出现的数值都注明出处。
++
++**开始之前的四个前提**(任一不满足就不租卡):
++
++1. **Owner 对租卡与 H 的批准已入库并推送**(事件 `gpu_rental`,第 4 节;协议第 16 节)。`gpu-trial` 与 `formal` 都在开始时核对(`pipeline.formal_approvals`),没有即拒绝。H = 12 小时(协议第 12 节)。
++2. **没有 PENDING 的解释**。`src/metrix_e1v1b/interpretations.py` 中有 PENDING 的解释时,TEST 的两条命令(`test-generate`、`test-evaluate`)一律拒绝(`testgate.authorize`;Task Order 第三部分);`gpu-trial` 与 `formal` 不检查这一点。实现阶段登记的 V1B-I1–V1B-I21 都是 PENDING,须由 Review Gate 裁决。没有裁决就租卡,`formal` 跑完之后 TEST 必然被拒绝,而租用的机器上不改代码(下一段)。第 3.1 节的核对命令打印 `pending: None` 才继续。
++3. **分支设置**:`metrix-e1-v1b-protocol-v1` 须禁止 force push、禁止删除、允许直接推送(与 v1 相同)。TEST 闸门的“只评一次”以远端分支不丢提交为前提。2026-12-05 的查询(`reports/impl/branch_rules.txt`):仓库规则集 28279713 对本分支有 `deletion` 与 `non_fast_forward` 两条规则(没有经典的分支保护);Owner 在租卡之前确认该规则集仍然有效。
++4. **CPU 环境中已完成的准备**:依赖锁定(`requirements.lock`,从 v1 原样复制)、输入文件的哈希、数据生成与参考哈希、冒烟测试(`run_v1b.py smoke` 与 `run_v1b.py gpu-trial --smoke`)、终止前核对的三次演练,都已在 CPU 环境完成(实现阶段的报告,`reports/impl/`)。
++
++**与 metrix/CLAUDE.md 的关系**:A100 上的依赖安装、输入与权重下载属于正式流程;“租卡后只跑正式流程”指不在租用的机器上开发、调试或试跑(v1 手册开头的读法,沿用)。协议第 10 节第 T 步的 GPU 试跑是协议规定的一步(不属于正式运行,但在正式运行之前、在同一台机器上必须执行),不是这里所说的“试跑”。在租用的机器上只执行本手册的命令:不改代码、不改冻结内容;出现问题时停下,报告 Owner(第 5 节总则)。`run_v1b.py smoke` 与 `run_v1b.py gpu-trial --smoke` 只在 CPU 环境、正式运行之前运行,不在租用的机器上运行。
++
++---
++
++## 1. 机器与平台
++
++**只租满足下表的机器**;开机后的第一件事是 Owner 运行 `scripts/owner_setup_a100.sh`(第 3.0 节),它打印 `nvidia-smi` 与 `df -h /`,CUDA Version < 13.0 或根分区可用空间 < 300 GB 时以非 0 退出并用中文说明。任一项不满足即停止、退租,报告 Owner(不装驱动、不换 CUDA 构建)。
++
++| 项 | 要求 | 检查 |
++|---|---|---|
++| GPU | 单张 NVIDIA A100 80GB,**PCIe 或 SXM4**(协议第 12 节):`torch.cuda.get_device_name(0)` 以 `NVIDIA A100` 开头且 `total_memory ≥ 79 × 2^30` 字节(ST8;规则读自 Pilot 冻结提交的 `SEARCH_SPACE.json`,v1 解释 V1-I8,沿用) | `nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv` |
++| 驱动 | `nvidia-smi` 右上角 “CUDA Version” ≥ 13.0(`requirements.lock` 中 torch 2.11.0 的 Linux wheel 基于 CUDA 13.0,由 wheel 提供运行库,不另装 CUDA toolkit) | `owner_setup_a100.sh`;安装后 `torch.version.cuda` 为 `13.0`、`torch.cuda.is_available()` 为 True |
++| 磁盘 | 根分区 `/` 可用 **≥ 300 GB**(Task Order 第一部分第 3、4 项)。`<work>`、`<inputs>`、venv 都放在根分区的 `/root/metrix-run/` 下。协议第 12 节:完整 checkpoint 最多 30 个(含试跑 2 个、预检 1 个),每个 6.88 GB,L 的适配器最多 8 个,合计约 207.5 GB;另有模型约 4.1 GB、venv 约 6 GB、数据与 TEST 文件。每次保存 checkpoint 之前代码检查可用空间 ≥ 2 × 6.88 GB(ST18) | `df -h /` |
++| 内存 | ≥ 64 GB(写 TEST 标记之前在 CPU 上逐个读入 checkpoint,峰值约 21 GB,第 3.11 节) | `free -g` |
++| 系统 | Linux x86_64,glibc ≥ 2.28 | `ldd --version` |
++| Python | CPython 3.13.18(`requirements.lock` 第 2 行)。没有这个版本或不能建 venv 时按第 3.2 节的 3.2a 用 uv 0.13.10 安装;装不到即停下报告 Owner | `python3.13 --version` |
++| 网络 | github.com(克隆、推送)、huggingface.co(分词器、parquet、模型)、pypi.org / files.pythonhosted.org(依赖)、claude.ai(安装 Claude Code) | — |
++| Git | 非浅克隆;能向 `leotree2020/OpenMythos` 的 `metrix-e1-v1b-protocol-v1` 直接(快进)推送的凭据;提交者身份 | `git config user.name; git config user.email` |
++| 终端 | 长命令在 `tmux` 中运行(SSH 断开时前台进程收到 SIGHUP) | `tmux -V` |
++| 同一台机器 | GPU 试跑(第 T 步)与正式运行(第 1–11 步)在同一台机器上:第 1 步核对设备全名与主机名都等于最近一次通过的试跑记录(协议第 10 节第 1 步);设备全名在第 1 步写入 `<work>/device_ledger.json` 与 `results/step1_record.json`,此后每次训练或评测开始时比对(ST9,整批作废) | — |
++
++**Runpod 的做法**(沿用 v1 手册第 1 节,数值按 v1b 改):
++
++- 模板选 `nvidia-smi` 显示 CUDA ≥ 13.0 的镜像;开机后以 `owner_setup_a100.sh` 打印的 `nvidia-smi` 为准。
++- **只用 Container disk,不加 Volume**;大小按“根分区可用 ≥ 300 GB”选:镜像本身也占用根分区,建议 Container disk ≥ 350 GB(`owner_setup_a100.sh` 以 `df` 测得的可用空间为准,按 10^9 字节计 GB)。`<work>`、`<inputs>`、venv 都在 Container disk(根分区)上。
++- **运行期间不得 Stop**:Stop 会丢弃 Container disk 上的全部内容(checkpoint、`device_ledger.json`、`gpu_clock.json`、TEST 文件),也可能换到另一张卡或另一个主机名(ST9;第 1 步的“同一台机器”核对)。从开机到第 13 步的终止前核对通过并推送,机器一直运行;等待 Owner 批准的时间也计费(第 7 节)。
++- **账户余额须足够支付全程**(第 7 节),另留余量:余额耗尽时平台会停止机器,后果同 Stop。
++- 终止(Terminate)只在第 6 节的条件满足之后,由 Owner 执行。
++
++**在 A100 主机上运行 Claude Code**:Executor(Claude Code)在 A100 主机上从仓库根目录(`owner_setup_a100.sh` 克隆的 `~/OpenMythos/`)、在 `metrix-e1-v1b-protocol-v1` 的检出上启动,使 `CLAUDE.md`、`metrix/CLAUDE.md` 与 `.claude/agents/code-reviewer.md`、`.claude/agents/data-auditor.md` 在会话开始时加载。
++
++- 前提:`owner_setup_a100.sh` 已安装 Claude Code;Owner 已按脚本末尾的提示设置 git 身份与推送凭据,并登录 Claude Code。
++- 顺序:Owner 在 `tmux new -s metrix` 的会话中 `cd ~/OpenMythos`,启动 Claude Code(`claude`)。在别的目录或分支上启动的,退出后按此重启。
++- 启动后 Executor 核对并追加到 `env.txt`(第 3.0 节):`pwd` 与 `git rev-parse --show-toplevel` 相同,`git branch --show-current` 为 `metrix-e1-v1b-protocol-v1`,`ls .claude/agents/` 列出两个文件,两个 agent 的 tools 行与仓库文件 frontmatter 相同。每次调用审查 subagent 前仍按 metrix/CLAUDE.md 第 5 节第 6 条比对,调用文字第一句用固定句。
++- 每次命令调用都以 `source ~/metrix-vars.sh && cd "$REPO" && ` 开头(不依赖上一条命令的 shell 状态)。
++- 长命令按 v1 手册第 1 节的做法在 tmux 的单独窗口中运行:每条一个窗口名、一个脚本 `$WORK/command_output/<窗口名>.sh`(第一行 `set -o pipefail; source ~/metrix-vars.sh && cd "$REPO" || exit 1`)、一个结束标记 `<窗口名>.end`(`echo exit=$? >> …`);`.end` 出现且退出码为本手册写明的预期值(R5,第 5.6 节)、本手册写明的核对通过,才发送下一条。每条长命令只发送一次;是否重发由 Owner 决定(第 5 节总则)。本手册的长命令:`s3_2a`、`s3_2`、`s3_4_data`、`s3_4_config`、`s3_4_model`、`gpu_trial`、`formal`、`test_generate`、`test_evaluate`。
++
++## 2. 需要下载的输入及其哈希
++
++v1b 的输入与 v1 相同(协议第 0 节沿用 v1;`data.py`、`models.py` 从 v1 复制,冻结值读自冻结文件)。前 9 项是冻结值,由代码核对:第 3.4 节的 `metrix_e1v1b.data fetch` 下载后逐个核对,GPU 试跑的数据生成(第 T 步)、第 1 步的生成与第 2 步起每一步开始时的 ST12 再核对;不一致即 ST12 BLOCKED(试跑中为 ST20)。MMLU 的 TEST parquet 在第 10 步之前只求整个文件的 sha256、读文件尾的行数(协议第 0 节)。
++
++| 内容 | 位置 | SHA-256 | 核对 |
++|---|---|---|---|
++| Qwen/Qwen3-1.7B @ `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` `tokenizer.json` | `<inputs>/qwen_tokenizer/` | `aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4` | 代码(冻结值) |
++| 同上 `tokenizer_config.json` | 同上 | `d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101` | 代码 |
++| 同上 `vocab.json` | 同上 | `ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910` | 代码 |
++| 同上 `merges.txt` | 同上 | `8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5` | 代码 |
++| parcae 分词器 `SandyResearch/parcae-tokenizer@6247b5d0592876b73660f34c2dd16c9db9e9045c` `tokenizer.json` | `<inputs>/parcae_tokenizer/` | `e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77` | 代码 |
++| 锚文本 `SandyResearch/fineweb-edu-shuffled@4d1138c0e4d51d98813997ce3560e05a32bf91de` `data/sample-100BT/train/shard_00000.parquet` | `<inputs>/anchor_source/…` | `6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22` | 代码 |
++| MMLU `cais/mmlu` @ `c30699e8356da336a370243923dbaf21066bb9fe` `all/validation-00000-of-00001.parquet`(D2 DEV) | `<inputs>/d2_source/all/` | `66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef` | 代码 |
++| MMLU 同上 `all/test-00000-of-00001.parquet`(D2 TEST;第 10 步之前只求整文件哈希、读文件尾行数) | 同上 | `74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7` | 代码 |
++| D1 来源 `research/mini_mythos/stage1/results/r1/eval_sets.jsonl` | 仓库内(不下载) | `8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155` | 代码 |
++| 模型 `config.json` | `<inputs>/qwen_model/` | `1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197` | 不是冻结值;代码核对下载元数据中的 revision(`models.check_model_dir`);值取自 v1 手册第 2 节 |
++| 模型 `model-00001-of-00002.safetensors` | 同上 | `169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5` | 不是冻结值;代码核对下载元数据中的 revision;值取自 v1 手册第 2 节 |
++| 模型 `model-00002-of-00002.safetensors` | 同上 | `912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9` | 同上 |
++
++下载后与上表不同:停下报告 Owner,不运行。
++
++## 3. 执行命令
++
++`<work>`、`<inputs>` 都在仓库之外(`run_v1b.py` 拒绝仓库内的 `--work`)。**一次执行(从 `gpu-trial` 到终止前核对)只用这一个克隆、这一个 `<work>`**:GPU 试跑写在 `<work>/gpu_trial/`,正式运行写在 `<work>` 的其余位置。每条命令的完整输出用 `tee` 保存在 `<work>/command_output/` 下(文件名带开始时间;`env.txt`、`fetch.txt` 只追加),在第 5.5 节的时机提交。
++
++### 3.0 机器(Owner;第 1 节)
++
++Owner 在新开的机器上粘贴一次 `metrix/e1-v1b/scripts/owner_setup_a100.sh` 的全文(或下载后 `bash owner_setup_a100.sh`)。脚本依次:安装 tmux、git、curl(已有的不装);打印 `nvidia-smi` 与 `df -h /`;**CUDA Version < 13.0 或根分区可用空间 < 300 GB 时以非 0 退出并用中文说明**(此时停止、退租、报告 Owner);非浅克隆仓库到 `~/OpenMythos` 并检出 `metrix-e1-v1b-protocol-v1`;把 `~/.local/bin` 写入 `~/.bashrc` 的 PATH;安装 Claude Code。脚本不包含也不要求任何 token、邮箱或密钥;结束时打印 git 身份与推送凭据的几条命令的原文,Owner 自行输入(第 3.1 节)。脚本以 0 退出、最后一行为 `owner_setup_a100.sh: 完成` 才继续。
++
++然后 Owner(或 Executor,在 Claude Code 启动之后)写变量文件并记录环境:
++
++```bash
++tmux new -s metrix
++mkdir -p /root/metrix-run
++cat > ~/metrix-vars.sh <<'EOF'
++export WORK=/root/metrix-run/work INPUTS=/root/metrix-run/inputs VENV=/root/metrix-run/venv
++export REPO=/root/OpenMythos
++export E="$WORK/command_output/env.txt"
++EOF
++source ~/metrix-vars.sh
++mkdir -p "$WORK/command_output"
++{ date -u; hostname; nvidia-smi; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv; ldd --version | head -1; python3.13 --version; df -h / "$WORK"; free -g; tmux -V; } 2>&1 | tee -a "$E"
++#     核对:CUDA Version >= 13.0、NVIDIA A100 80GB(PCIe 或 SXM4)、glibc >= 2.28、根分区可用 >= 300 GB、内存 >= 64 GB
++```
++
++`~` 不是 `/root` 时,把 `REPO` 与三个目录改为该用户主目录下的相应路径(路径不含空格),其余不变。
++
++### 3.1 仓库与身份(Owner 输入凭据;Executor 核对)
++
++`owner_setup_a100.sh` 末尾打印的命令(原文见脚本),由 Owner 输入:git 的 `user.name`、`user.email`(本仓库范围)与推送凭据(GitHub 的 personal access token 只在 `git push` 的提示处输入,不写在命令行上)。之后 Executor 核对:
++
++```bash
++cd "$REPO"
++{ date -u; git rev-parse HEAD; git branch --show-current; git config user.name; git config user.email; git push --dry-run origin metrix-e1-v1b-protocol-v1; } 2>&1 | tee -a "$E"
++#     没有 PENDING 的解释(开头第 2 项):interpretations.py 不导入任何模块,用系统的 python3 即可;输出必须是 "pending: None"
++{ date -u; PYTHONPATH=metrix/e1-v1b/src python3 -c "from metrix_e1v1b import interpretations as I; print('pending:', I.pending_problem())"; } 2>&1 | tee -a "$E"
++```
++
++`git push --dry-run` 失败(凭据或权限)、或 `pending:` 后面不是 `None`:停下报告 Owner。
++
++### 3.2 Python 与依赖(只用 requirements.lock;pip 固定为 26.3)
++
++两条长命令,依次发送。与 v1 手册第 3.2 节相同,只把锁定文件的路径改为 `metrix/e1-v1b/requirements.lock`(从 v1 原样复制,`SUBMISSION_NOTE.md`)。
++
++```bash
++# 3.2a 长命令 s3_2a:主机没有 CPython 3.13.18,或有而不能建 venv(缺 ensurepip)时,用 uv 0.13.10 安装这个精确版本
++#      (v1 手册第 3.2 节的 3.2a,原样沿用)。UV_* 变量只记名字,不记值(env.txt 会提交)
++if [ "$(python3.13 --version 2>&1)" = "Python 3.13.18" ] && python3.13 -c 'import ensurepip, venv' 2>/dev/null; then
++  echo "export PY313=$(command -v python3.13)" >> ~/metrix-vars.sh
++else
++  python3 -m venv ~/uv-tool && ~/uv-tool/bin/python -m pip install uv==0.13.10 \
++  && { ~/uv-tool/bin/uv --version; env | grep '^UV_' | sed 's/=.*/=<set>/'; ~/uv-tool/bin/uv python list 3.13.18 --only-downloads --show-urls; ~/uv-tool/bin/uv python install 3.13.18; } 2>&1 | tee -a "$E" \
++  && echo "export PY313=$(~/uv-tool/bin/uv python find --managed-python 3.13.18)" >> ~/metrix-vars.sh
++fi
++source ~/metrix-vars.sh
++{ date -u; echo "PY313=$PY313"; "$PY313" -c 'import platform, sys; print(platform.python_implementation(), platform.python_version()); print(sys.version)'; } 2>&1 | tee -a "$E"
++#      核对:.end 为 exit=0,且 env.txt 中最后一个 “PY313=” 行的下一行是 “CPython 3.13.18”。否则停下报告 Owner,不发送 s3_2。
++#      主机缺少 venv 模块(python3 -m venv 失败;Ubuntu 上需 python3-venv)同样停下报告
++
++# 3.2 续 长命令 s3_2(s3_2a 的核对通过之后发送)
++"$PY313" -m venv "$VENV" 2>&1 | tee -a "$E"
++echo 'export PY="$VENV/bin/python"' >> ~/metrix-vars.sh && source ~/metrix-vars.sh
++mkdir -p "$VENV.tmp" && { date -u; $PY -m pip install --no-cache-dir pip==26.3 && TMPDIR="$VENV.tmp" $PY -m pip install --no-cache-dir --require-hashes --no-deps -r metrix/e1-v1b/requirements.lock && $PY -m pip check; } 2>&1 | tee -a "$E"
++#     核对:.end 为 exit=0,env.txt 的最后一行是 "No broken requirements found."
++```
++
++### 3.3 设备与库(只读;前台)
++
++```bash
++{ date -u; $PY -c "import torch, socket; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0), torch.cuda.get_device_properties(0).total_memory, socket.gethostname())"; } 2>&1 | tee -a "$E"
++```
++
++### 3.4 下载:三条长命令,依次发送
++
++```bash
++# 长命令 s3_4_data(分词器、parcae 分词器、锚文本 parquet、MMLU 的两个 parquet;逐个核对冻结哈希)
++{ date -u; PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.data fetch --inputs "$INPUTS"; } 2>&1 | tee -a "$WORK/command_output/fetch.txt"
++# 长命令 s3_4_config(模型的 config.json,不是权重)
++{ date -u; PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.models fetch-config --inputs "$INPUTS"; } 2>&1 | tee -a "$WORK/command_output/fetch.txt"
++# 长命令 s3_4_model(权重;先做 ST8 设备检查,不是 A100 即拒绝)
++{ date -u; PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.models fetch-model --inputs "$INPUTS"; } 2>&1 | tee -a "$WORK/command_output/fetch.txt"
++```
++
++每条的预期:`.end` 为 `exit=0`,最后一行 `RESULT: PASS`。
++
++### 3.5 批准 `gpu_rental` 已入库(第 4 节;只读核对)
++
++```bash
++PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.approvals check --event gpu_rental 2>&1 | tee -a "$E"
++#     预期:一行 "approval of gpu_rental: metrix/e1-v1b/approvals/<序号>_gpu_rental.md (conditions hold: <n>)",RESULT: PASS
++```
++
++### 3.6 段 T:GPU 试跑(第 10 节第 T 步;不属于正式运行)。长命令 `gpu_trial`
++
++```bash
++$PY metrix/e1-v1b/run_v1b.py gpu-trial --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/gpu_trial_$(date -u +%Y%m%dT%H%M%SZ).txt"
++```
++
++`gpu-trial` 依次(`pipeline.run_gpu_trial_command`、`run_gpu_trial`):代码已提交;HEAD 中没有第 1 步记录(试跑在第 1 步之前);已推送的 `gpu_rental` 批准(没有即拒绝),已推送的 `plan_change` 批准即拒绝;ST8;**同一台机器只试跑一次**(`trial_target`:仓库中已有一份试跑记录的设备全名与主机名都等于本机时拒绝,不论那次的结论;第一次写 `gpu_trial/`,换机器后的第 n 次重做写 `gpu_trial/redo_<nn>/`,须有 n 份已推送的 `gpu_trial_redo` 批准,第 4 节);`<work>/gpu_trial/` 已有试跑时拒绝。然后:按第 2 节规则把非 TEST 文件生成到 `<work>/gpu_trial/data/` 并核对参考哈希;种子 909,`trial_F-seed909`(3e-5)、`trial_L-lr0.0001-seed909`、`trial_L-lr0.0003-seed909`、`trial_A-seed909`(1e-4,λ 1)各 12 步,第 3、6、9、12 步之后各一次学习量检查,第 6 步的检查之后强制保存 checkpoint(含 `state_sha256`)并做一次完整 DEV 评测;重载 F 的试跑 checkpoint 并核对 `state_sha256`;对它在 DEV 文件上运行 TEST 评测的代码路径(不写 TEST 标记,不经 TEST 闸门);每一部分记录 `max_memory_allocated`、`max_memory_reserved` 与秒数。试跑有自己的 GPU 时钟 `<work>/gpu_trial/gpu_clock.json`,不计入 H;每个 arm 开始之前按已完成 arm 的平均秒数预判是否会超过 0.5 小时。
++
++判定(ST20):任一部分 `max_memory_reserved` > 0.80 × 总显存、任何异常或非有限值、重载后 `state_sha256` 不同、试跑数据的哈希不等于参考哈希、或试跑的 GPU 时间将超过 0.5 小时。不论结论,`gpu_trial/trial_record.json` 与 `gpu_trial/gpu_clock.json` 都提交并推送(证据,不进 `results/`,不作任何结论的证据)。
++
++- 预期:`.end` 为 `exit=0`,倒数第二行 `gpu-trial: PASS`,最后一行 `RESULT: PASS` → 不需要等待 Owner,Executor 发送第 3.7 节的 `formal`(协议第 10 节在 T 与第 1 步之间没有停点;Executor 在下一次给 Owner 的报告中列出试跑的每部分显存与秒数、设备全名、主机名与试跑 GPU 秒数)。
++- `gpu-trial: BLOCKED`、`RESULT: FAIL`(`exit=1`):**停点 T**(第 8 节)。不开始正式运行;**不得在同一台机器上重做试跑**(代码拒绝)。报告 Owner:试跑记录的 `decision.problems`、各部分显存与秒数。
++
++### 3.7 段 1–7:第 1–9 步。长命令 `formal`
++
++```bash
++$PY metrix/e1-v1b/run_v1b.py formal --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/formal_$(date -u +%Y%m%dT%H%M%SZ).txt"
++```
++
++`formal` 依次执行(`pipeline.run_formal`、`segments_1_to_7`):代码已提交;连续性检查(HEAD 中已有第 1 步记录即拒绝:formal 只跑一次);已推送的 `gpu_rental` 批准,已推送的 `plan_change` 即拒绝;设备检查(ST8)→
++
++| 段 | 步 | 内容(停止条件) | 段末提交并推送 |
++|---|---|---|---|
++| 1 | 1–5 | 第 1 步:设备全名与主机名等于最近一次通过的试跑记录(不同即不执行本步,BLOCKED,见第 5.4 节),设备全名的首次记录(ST9);数据与参考哈希(ST12);L1–L8 的 DEV 部分(ST1)。第 2 步:预检(第 5.2 节;ST11 界限 10.5 小时;显存判定)。第 3 步:N 的 DEV 评测(ST2)。第 4 步:Gate D(ST14)。第 5 步:MARGIN_RECORD | 第 1–5 步的记录与 `results/gpu_clock.json`、`results/device_ledger.json` 的副本 |
++| 2 | 6–7 | F@d0 种子 101(330 步;ST3 → 停,不跑其余训练),F@d0 202、303,S、Y 各三个种子;G0.8 复评与 Gate 0(ST4、ST5、ST19) | run 记录(每次训练之后各提交一次)、Gate 0 记录、两份副本 |
++| 3 | 7a | L 的配置选择:1e-4、3e-4 各训练一次(种子 404,到 a_q ≥ 0.80 或 S_max = 240);两者都 REACHED 时选较大者,都不是时 L 为 EXCLUDED(不停止) | `results/l_selection_record.json`(含两次训练的检查序列)、两份副本 |
++| 4 | 8 | 主实验 F,种子 101、202、303(两段式检查,s_0.70 与 s_0.80 处保存并做完整 DEV 评测);某种子在 0.80 为 NOT_REACHED → 方法内提前结束,其后的种子 NOT_RUN | run 记录、两份副本。之后:F 在 0.80 不可比较 → **ST21** |
++| 5 | 8 | 主实验 A(同上;ST21 时不运行) | 同上 |
++| 6 | 8 | 主实验 L(L 为 EXCLUDED 时跳过;ST21 时不运行)。之后:A 与 L 在 0.80 都不可比较(含 L 为 EXCLUDED)→ **ST22** | 同上 |
++| 7 | 9 | 全部 iso 点、DEV 上第 9.3 节的全部比较、G-D5、D2c、与 v1 记录相等与否的只报告项;选择冻结记录(含 TEST 清单)。ST21、ST22 触发时也执行本步,TEST 清单为空 | `results/selection_freeze_record.json`、两份副本 |
++
++最后写第 1–9 步的实验记录并提交推送。每一步开始时核对 ST12 与提交前提;每次训练的记录在该次训练结束时提交并推送;每段结束时把该段的全部记录(含每次检查的 q 与 a_q)与 `<work>/gpu_clock.json`、`<work>/device_ledger.json` 的逐字节副本提交并推送,**然后立即进入下一段**:程序在各段之间不等待任何输入(协议第 10 节 b 款);Review Gate 在各段之间查看已推送的记录只是第二道核对,不构成门槛。方法内提前结束、ST21、ST22 只读学习量检查的 a_q(DEV),由程序判定。
++
++预期的输出与退出码(R5):
++
++| 结束方式 | 倒数第二行 | 最后一行 / `.end` | 下一步 |
++|---|---|---|---|
++| 第 1–9 步完成(含方法内提前结束、L 为 EXCLUDED) | `formal completed (segments 1-7): NOT_TESTED` | `RESULT: PASS` / `exit=0` | 第 5.5 节的证据提交,然后**停点 B**(第 8 节) |
++| ST21 或 ST22(第 9 步已执行,TEST 清单为空) | `formal stopped: NOT_REACHED` | `RESULT: FAIL` / `exit=1`(预期值) | 第 5.5 节的证据提交;第 3.12 节的自检(预期 `PASS_EARLY_STOP`);第 6 节的终止前核对;**停点 E** |
++| 其它带停止码的停止(ST1、ST2、ST3、ST4、ST5、ST6、ST7、ST9、ST11、ST12、ST14、ST18、ST19) | `formal stopped: <状态>` | `RESULT: FAIL` / `exit=1` | **停点 A**(第 5 节,R1) |
++| 不带停止码的停止(预检显存、提交或推送失败、拒绝;第 1 步开始之前的机器核对见第 5.4 节“(无停止码) 第 1 步”一行)或崩溃(回溯) | `formal stopped: …` 或回溯 | `exit` 非 0 | **停点 A**(R2;第 1 步之前的停止按 R4) |
++
++`formal` 运行期间不在本克隆中做任何 git 操作(每次自动提交都要求暂存区为空、HEAD 等于远端最新提交;手工提交与它交错会使 `formal` 以 BLOCKED 停下)。
++
++### 3.8 停点 B:Owner 对 TEST 的决定
++
++`formal` 以 `RESULT: PASS` 结束之后停下(协议第 10 节第 9 步;第 16 节),报告 Owner(第 8 节停点 B 的报告内容),等待 Owner 的决定:
++
++- 批准 TEST 生成与评测:`test_generation`、`test_evaluation` 各写一份批准(第 4 节),入库并推送之后执行第 3.9–3.11 节。
++- **不批准 TEST**:Executor 把 Owner 的决定写成 `approvals/<序号>_test_declined.md`(格式同其它批准,事件 `test_declined`,条件「无」;解释 V1B-I7),只 `git add` 这一个文件,作为证据提交推送;运行在第 9 步结束;不运行第 3.9–3.11 节;直接做第 3.12 节的自检(预期 `PASS_EARLY_STOP`,第 14 节情形 b)与第 6 节的终止前核对。
++
++ST21、ST22 之后没有停点 B:`test-generate` 与 `test-evaluate` 都拒绝(选择冻结记录写明 ST21 / ST22 与空的 TEST 清单;Review Gate 对 D2-1 的核对:按协议原文执行,TEST 不生成),不需要 Owner 对 TEST 作决定。
++
++### 3.9 第 10 步:TEST 生成(`test_generation` 的批准已入库且条件成立之后)
++
++```bash
++git pull --ff-only
++PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.approvals check --event test_generation 2>&1 | tee -a "$E"
++# 长命令 test_generate
++$PY metrix/e1-v1b/run_v1b.py test-generate --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/test_generate_$(date -u +%Y%m%dT%H%M%SZ).txt"
++```
++
++与 v1 手册第 3.7 节相同:`test-generate` 核对 `<work>` 是 formal 的那一个(有 `device_ledger.json`),再以子进程运行 `python -m metrix_e1v1b.test_data`:代码已提交、检出与推送前提、没有 ST10 记录(TEST 只生成一次)、授权(已推送的 Gate 0 PASS、Gate D PASS、选择冻结记录;**选择冻结记录写明 ST21 / ST22 或 TEST 清单为空时拒绝**;已推送的 `test_generation` 批准且条件成立;**没有 PENDING 的解释**)、ST12;然后把 TEST 文件写到 `<work>/test/`(仓库外),运行 L3a–L5、L6、L8 的 TEST 部分(只输出计数),写入并推送 `results/st10_record.json`。预期:`exit=0`,`RESULT: PASS`。
++
++### 3.10 data-auditor 的 L6、L8 TEST 计数(ST10;沿用 v1 手册第 3.8 节与 v1 解释 V1-I24)
++
++1. 调用前按 metrix/CLAUDE.md 第 5 节第 6 条比对 frontmatter;调用文字第一句为固定句,并写明:执行协议第 10 节第 10 步的 L6、L8 TEST 部分,只输出计数;C1 裁决的防范对象原文;V1-I5 的定义原文;不得用任何会显示 TEST 文件内容的方式打开 TEST 文件,脚本只打印计数、哈希与行数。
++2. data-auditor 用自写脚本,以 `<work>/data/anchor_text.jsonl`、`<work>/data/facts.jsonl` 与 `<work>/test/general_test.jsonl`、`<work>/test/d2_test.jsonl` 计数;脚本放在 `metrix/e1-v1b/audit/`,完整 stdout 放在 `metrix/e1-v1b/audit/stdout/`,并写出 `metrix/e1-v1b/audit/st10_test_counts.json`:
++
++```json
++{"kind": "st10_auditor_counts", "frozen_commit": "cad9de8e594c400083cabffcd99830c94b81f486",
++ "general_test_sha256": "<它计数的 general_test.jsonl 的 SHA-256>", "d2_test_sha256": "<它计数的 d2_test.jsonl 的 SHA-256>",
++ "L6": {"D1": <整数>, "D2": <整数>}, "L8": {"D1": <整数>, "D2": <整数>}}
++```
++
++3. 提交之前,Executor 逐行查看 audit 的完整 stdout、data-auditor 的原文与转录,确认不含 TEST 题目、答案或文本;有疑问不提交,报告 Owner。然后只 `git add` 计数文件、audit 脚本与完整 stdout(提交前 `git diff --cached --stat` 只含 `metrix/e1-v1b/audit/` 下的路径)并推送;data-auditor 的原文、转录、调用文字与 frontmatter 核对存入 `metrix/e1-v1b/reviews/<该提交>/`,作为下一个证据提交推送。两者都在第 3.11 节之前完成。
++4. 两份计数是否相同、是否在上限内,由 `test-evaluate` 在写标记之前判定(`testgate.st10_check`;不同或超限即 ST10,BLOCKED,TEST 不评测,写第 10–12 步的实验记录)。结构性拒绝(计数文件的 `kind` 或 `frozen_commit` 不对等)不带停止码,只留日志,报告 Owner(v1 手册第 3.8 节第 4 项)。
++5. Executor 把 `test-generate` 输出中的计数与 data-auditor 的计数文件对照,写进给 Owner 的报告。
++
++### 3.11 第 11–12 步:TEST 评测,只评一次(`test_evaluation` 的批准已入库且条件成立之后)
++
++```bash
++git pull --ff-only
++PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.approvals check --event test_evaluation 2>&1 | tee -a "$E"
++# 长命令 test_evaluate
++$PY metrix/e1-v1b/run_v1b.py test-evaluate --inputs "$INPUTS" --work "$WORK" 2>&1 | tee "$WORK/command_output/test_evaluate_$(date -u +%Y%m%dT%H%M%SZ).txt"
++```
++
++`test-evaluate` 保留 v1 的全部防线(v1 手册第 3.9 节;Task Order 第一部分第 2i 项):代码已提交;连续性检查;TEST 尚未评过;授权(fetch;没有 PENDING 的解释;ST21 / ST22 或空的 TEST 清单即拒绝);ST12;ST8;读 TEST 文件;**TEST 的显存前置核对**(V1-I35:任一部分 TEST 最大一批 > 1.5 × DEV:不写标记,BLOCKED,不带停止码,不写实验记录);**在 CPU 上、GPU 时钟未打开时**加载 N 并计算 `state_sha256`;要评的模型集合(`testgate.test_models`:N;F@d0、S、Y 各三个种子的第 330 步 checkpoint;选择冻结记录 TEST 清单中的全部 s_t checkpoint `<run>@<s_t>`);这些 checkpoint 的文件都在 run 记录记下的路径、大小相同;**逐个读入、重算 `state_sha256`**,必须等于已推送的 run 记录(任一不符:不写标记,BLOCKED,TEST 不算已开始);ST7 按整个 TEST 评测事前判断;在 GPU 上加载 N,其 `state_sha256` 须等于 CPU 上的值;`begin`(fetch;`test_evaluation` 批准;ST10;写入并推送标记 `results/test_evaluation_marker.json`);每个模型评测一次;第 11 步的计算(T1–T3 以 F@d0 为 F、第 6.5 节的匹配、第 9.3–9.4 节的全部比较、TEST 上的 D2c、第 9.7 节的最终状态);`finish`(提交并推送 `results/test_evaluation_result.json` 与 `results/test_details/`);最后提交第 10–12 步的实验记录。
++
++**CPU 上的 checkpoint 核对的预计时长**(不计入 GPU 时间,计入租用时间;未实测):每个完整 checkpoint 约 25–30 秒,L 的 checkpoint 约 40–45 秒(v1 手册第 3.9 节的估计);TEST 清单最多 18 个 s_t checkpoint(其中 L 最多 6 个),另有 F@d0、S、Y 各 3 个:最多 27 个,约 12–15 分钟。另加在 CPU 上加载 N 一次。
++
++**TEST 标记提交到结果提交之间任何人不得推送本分支**(v1 解释 IB-24,沿用)。期间不提交命令输出或其它文件,不在本克隆中做任何 git 操作,不启动或重启 Claude Code。标记一旦存在,TEST 就视为已评:无论结果如何,不得重跑 test-evaluate。
++
++预期:`exit=0`,倒数第二行 `test-evaluate completed: <状态>`,`<状态>` 是第 9.7 节的最终状态;`RESULT` 只表示命令是否完成且未停止,不表示 Gate 的结论。最终状态为 PASS 时,结果报告须写明「PASS 表示实验得到了有效的比较结果，不表示任何方法更优」(v1 阶段 B 裁决第 1 项,沿用)。
++
++### 3.12 第 12–13 步:终止前自检(全部记录推送之后)
++
++```bash
++$PY metrix/e1-v1b/run_v1b.py termination-check 2>&1 | tee "$WORK/command_output/termination_check_$(date -u +%Y%m%dT%H%M%SZ).txt"
++```
++
++`termination-check` 是 Executor 的自检(`termination.check`):`TARGET_SPACE.json: reported_values` 的每个文件与字段都在仓库中(`audit/termination_check.*` 由 data-auditor 写,自检中列为 pending);工作区干净且 HEAD 等于远端最新提交;TEST details 的每道 D2 题都有正确选项的序号。倒数第二行 `termination-check result: <结论>`:
++
++- 第 1–12 步全部执行且没有方法内提前结束:`PASS` 或 `FAIL`;
++- 协议第 14 节的三种情形:`PASS_EARLY_STOP` 或 `FAIL`,并逐条列出 `NOT_PRODUCED`(未执行的步骤及原因)与 `NOT_RUN`(未运行的主实验种子:方法、种子、该种子在 t = 0.80 的原因)。三种情形:(a) 带停止码的停止使运行在第 12 步之前结束(含 ST21、ST22;R1);(b) 已推送 `test_declined` 的决定且没有任何 TEST 记录;(c) 方法内提前结束(有种子为 NOT_REACHED 或 NOT_RUN)。L 为 EXCLUDED 本身不使结论成为 PASS_EARLY_STOP;
++- 不带停止码的结束(崩溃、拒绝、提交或推送失败):`FAIL`(R2)。
++
++`RESULT: PASS` 表示结论为 `PASS` 或 `PASS_EARLY_STOP`。然后按第 6 节由 data-auditor 做协议第 14 节的终止前核对。
++
++## 4. 批准的写法(协议第 16 节;ST16)
++
++每一次 Owner 批准或决定由 Executor 写成 `metrix/e1-v1b/approvals/<序号>_<事件>.md`(格式见 `approvals/TEMPLATE.md`,从 v1 原样复制:标题、序号、事件、收到时间 UTC 与 JST(收到消息后本会话第一条 `date` 命令的输出)、“条件”一行、两条 `=====` 之间的原文),只 `git add` 这一个文件,作为证据提交提交并推送,**之后**才执行被批准的动作。代码在动作之前调用 `approvals.require`:文件必须在远端分支最新提交中(检查时 fetch),HEAD 与工作区中是同一 blob,格式正确,条件成立;否则拒绝(BLOCKED)。核对命令:`PYTHONPATH=metrix/e1-v1b/src $PY -m metrix_e1v1b.approvals check --event <事件>`。序号接着已有的最大序号(实现阶段:`01_implementation_task_order.md`)。
++
++| 事件 | 何时必须已入库 | 由谁核对 |
++|---|---|---|
++| `gpu_rental` | `gpu-trial` 与 `formal` 开始之前(租卡与 H = 12 小时;协议第 12、16 节) | `run_v1b.py gpu-trial`、`formal`(`pipeline.formal_approvals`) |
++| `gpu_trial_redo` | 换机器之后重做 GPU 试跑之前;第 n 次重做须有 n 份已推送的批准(每次批准对应一次重做;协议第 10 节第 T 步) | `pipeline.trial_target`(`approvals.require_count`) |
++| `test_generation` | `test-generate` 之前 | `testgate.authorize` |
++| `test_evaluation` | `test-evaluate` 之前 | `testgate.begin_test_evaluation` |
++| `test_declined` | Owner 不批准 TEST 时,做终止前核对之前(协议第 14 节情形 b;解释 V1B-I7) | `termination.check`(情形 b) |
++| `plan_change` | 本代码不运行改动后的方案:已推送的 `plan_change` 使 `gpu-trial` 与 `formal` 拒绝运行(协议第 12 节:改方案须开新的协议版本) | `pipeline.formal_approvals` |
++
++**有条件的批准事先入库**(沿用 v1 手册第 4 节):TEST 生成与 TEST 评测的批准可以在 `formal` 开始之前,或 `formal` 结束之后,以有条件的形式入库。**`formal` 运行期间不在本克隆中做任何 git 操作。** 条件写在原文之前的 `approval-conditions` 代码块中(JSON 列表),每个条件是 `file_pushed` 或 `json_equals`(v1 解释 V1-I2,沿用),判定时读远端分支最新提交中的文件。推荐的条件:
++
++- `test_generation`:
++
++````
++```approval-conditions
++[{"kind": "json_equals", "path": "metrix/e1-v1b/results/gate0_record.json", "field": "gate0.gate0_status", "value": "PASS"},
++ {"kind": "json_equals", "path": "metrix/e1-v1b/results/gate_d_record.json", "field": "gate_d.gate_d_status", "value": "PASS"},
++ {"kind": "json_equals", "path": "metrix/e1-v1b/results/selection_freeze_record.json", "field": "mode", "value": "formal"}]
++```
++````
++
++  “条件”一行写 Owner 的原话与对应。ST21 / ST22 时即使条件成立,`testgate.authorize` 也拒绝(选择冻结记录写明停止码,TEST 清单为空)。
++
++- `test_evaluation`:
++
++````
++```approval-conditions
++[{"kind": "file_pushed", "path": "metrix/e1-v1b/results/st10_record.json"},
++ {"kind": "file_pushed", "path": "metrix/e1-v1b/audit/st10_test_counts.json"}]
++```
++````
++
++  计数是否在上限内、两份是否相同,**不写成条件**,由 `testgate.st10_check` 在写标记之前判定(v1 手册第 4 节的理由)。
++
++  Owner 的条件不能写成这两种条件时,停下报告,不执行。
++
++**Owner 选择逐次人工批准时**:第 9 步结束后(停点 B)Executor 报告,Owner 回复批准 TEST 生成,Executor 写 `<序号>_test_generation.md`(“条件:无”),提交并推送,再执行第 3.9 节;第 3.10 节完成后报告 ST10 记录与 data-auditor 计数文件的提交号,收到批准后写 `<序号>_test_evaluation.md`,提交并推送,再执行第 3.11 节。两种做法都不允许在批准入库之前运行被批准的命令(ST16)。等待期间机器继续运行并计费。
++
++## 5. 停止、崩溃与提前结束
++
++**总则**(沿用 v1 手册第 5 节):「任何命令以回溯或非 0 退出码结束，或出现本手册没有写到的情况：不重跑、不修补，保留输出，报告 Owner。」本手册写明了预期退出码的命令按预期值判断(R5)。“保留输出”指不删除、不改动 `<work>/command_output/` 中的文件。
++
++### 5.1 段与提前停止的一般规则
++
++- 每段结束时该段的记录与两份副本(`results/gpu_clock.json`、`results/device_ledger.json`)已提交并推送;每次训练的 run 记录在该次训练结束时已提交并推送。因此任何停止或崩溃之后,仓库中至少有最后一个完成的段与之后已完成训练的记录。
++- 停止时 `run_v1b.py` 写出实验记录(`results/experiment_record_<steps1-9|steps10-12>_<开始时间>.json`,状态为停止条件规定的状态;停止写明所在的步骤与停止码),连同尚未提交的记录与两份副本一起提交并推送,最后一行 `RESULT: FAIL`。例外:`formal` 在第 1 步开始之前停止(代码未提交、连续性检查、批准缺失、ST8)时,实验记录只写在 `<work>/`,不写入仓库(R4)。
++- 方法内提前结束(协议第 10 节 c 款)不是停止:运行继续到下一段;未运行的种子在 run 记录集合中没有记录,在选择冻结记录 `not_run` 中逐条写明(方法、种子、原因)。
++- ST21 / ST22:仍执行第 9 步(段 7),选择冻结记录写明停止码,TEST 清单为空;然后以该停止码结束(最终状态 `NOT_REACHED`),TEST 不生成、不评测。
++- 第 12 节的估算公式不因提前停止而调小。
++
++### 5.2 预检(第 2 步;ST11 与显存)
++
++第 2 步在 A100 上跑 F、L(候选学习率 1e-4)、A 各前 20 步并计时;计时一次 base 加载、N 的一次 DEV 评测、一个完整 checkpoint 的保存与重载(各含 `state_sha256`);在 F、L、A 各自第 20 步之后各做一次学习量检查并计时(t_chk 取三者的最大值),检查之后在训练循环内按 s_t 的代码路径做一次完整 DEV 评测(V1-I34,沿用);每种方法分别记录训练、检查、评测三个窗口的 `max_memory_allocated` 与 `max_memory_reserved`(解释 V1B-I12)。判定:
++
++- 任一方法任一窗口的 `max_memory_reserved` > 0.80 × 设备总显存:在任何训练之前停止,预检记录连同停止提交,BLOCKED,不带停止码(R9)。
++- 按协议第 12 节的公式(含 836·t_chk)估算 E;E > 0.875 × H = 10.5 小时即 ST11(停止,BLOCKED)。
++
++预检的实测值写入 `results/preflight_record.json`(`preflight.estimate_hours`、`measured_seconds`、`t_chk`、`memory_check`),也用于 ST7 的事前判断(每次训练前按其最多 240 步、最多 76 次检查、最多 2 次 s_t 评测与保存)。三次检查与三次评测的时间计入 G。
++
++### 5.3 显存与确定性(沿用 v1 手册第 5 节)
++
++学习量检查与 s_t 评测之前释放训练留下的、评测不需要的显存(上一步的张量与梯度)并清空缓存,之后再清一次;检查与评测不改变参数、优化器状态与随机流(代码核对随机流,以及可训练参数与优化器状态张量的身份与原地版本号,不符即 IMPLEMENTATION_FAIL;R7);各批之间不保留上一批的 logits;D2 只对每个样本最后一个位置的 logits 做 log_softmax。
++
++确定性模式下某个 CUDA 算子报错时:**立即停下,报告 Owner。不得关闭确定性,不得修改 `CUBLAS_WORKSPACE_CONFIG`、TF32、cuDNN 设置或环境变量,不得改代码、换算子、换库版本,不得重跑。**
++
++### 5.4 停止条件表(协议第 13 节)
++
++| 停止 | 何时出现 | 动作与操作 |
++|---|---|---|
++| ST1 | 第 1 步 L1–L8 的 DEV 部分超限 | 停;不训练;IMPLEMENTATION_FAIL。停点 A |
++| ST2 | 第 3 步 N 不满足 G0.3 | 停;不训练;PIPELINE_NOT_QUALIFIED。停点 A |
++| ST3 | 第 6 步 F@d0 种子 101 的 `Acc_CB` < 0.90 或 `Acq` < 0.70 | 停,不跑其余训练(F@d0 的 202、303,S、Y,L 选择与主实验)。停点 A |
++| ST4 / ST5 / ST19 | 第 7 步 Gate 0 不满足 | Gate 0 记录照常提交;停;不运行第 7a 步、第 8 步与之后;TEST 不生成。停点 A |
++| ST6 | 任一次训练、检查或评测出现非有限值 | IMPLEMENTATION_FAIL;停。停点 A |
++| ST7 | 累计 GPU 时间超过 H = 12 小时,或下一步会超过 | 停并报告进度。GPU 时间记在 `<work>/gpu_clock.json`(跨进程累计;试跑的时钟另计) |
++| ST8 | 设备或库版本不满足第 0 节 | BLOCKED;命令在第 1 步(或试跑)之前停下(R4)。检查第 1 节各项 |
++| ST9 | 某次运行开始时设备全名与第 1 步的首次记录不同 | 整批作废,BLOCKED。重新开始须 Owner 指令:主机名与最近一次通过的试跑相同时从第 2 步、不同时先重做第 T 步(`gpu_trial_redo` 批准)再从第 1 步(协议第 13 节)。代码不续跑:已提交第 1 步记录之后 `formal` 拒绝运行,已提交记录的处理(v1 的做法是移到 `aborted/`)由 Review Gate 裁决、Owner 指令 |
++| ST10 | TEST 部分超限、TEST 集合不足,或两份 L6 / L8 计数不同 | 停止;不评测 TEST;BLOCKED。停点 C |
++| ST11 | 预检的 E > 10.5 小时 | 停止;BLOCKED。停点 A(R9) |
++| ST12 | 数据、manifest、模板、候选、模型、分词器,或冻结文件(本版五个文件与 v1 协议文件)与冻结值不同 | 停止;BLOCKED;不得改动冻结文件来通过 |
++| ST13 | 选择冻结记录提交并推送之前出现 TEST 文件 | IMPLEMENTATION_FAIL;本次作废 |
++| ST14 | Gate D 不通过 | 停;不运行第 6 步起的任何训练;PIPELINE_NOT_QUALIFIED。停点 A |
++| ST15 | MARGIN_RECORD 未推送即开始第 6 步起的训练 | 代码在训练之前拒绝(BLOCKED) |
++| ST16 | 批准未入库即执行被批准的动作 | 代码在动作之前拒绝(BLOCKED) |
++| ST17 | 终止前核对的结论不是 PASS,也不是 PASS_EARLY_STOP | 不得终止机器;第 6 节第 4 项 |
++| ST18 | 保存 checkpoint 之前可用磁盘少于 2 × 6.88 GB | 停;BLOCKED;不删除任何文件。停点 A |
++| ST20 | GPU 试跑的判定不通过(第 3.6 节) | 不开始正式运行;BLOCKED;不得在同一台机器上重做试跑。停点 T |
++| ST21 | 段 4 结束时 F 在 0.80 不可比较 | 不运行段 5、段 6;写选择冻结记录;最终状态 NOT_REACHED;TEST 不生成、不评测。停点 E |
++| ST22 | 段 5、段 6 结束后 A 与 L 在 0.80 都不可比较(含 L 为 EXCLUDED) | 写选择冻结记录;最终状态 NOT_REACHED;TEST 不生成、不评测。停点 E |
++| (无停止码) | 第 1 步:本机的设备全名或主机名不是最近一次通过的试跑记录的 | 不执行第 1 步;BLOCKED。核对在第 1 步开始之前(`pipeline.step1` 先调用 `require_trial_machine`;解释 V1B-I18):仓库中不写入任何记录,实验记录只写在 `<work>/`(R4)。由 Owner 决定(停点 T):在本机重做试跑须 `gpu_trial_redo` 批准(第 4 节);重做通过之后在本机再次运行 `formal`(HEAD 中没有第 1 步记录,`formal` 不拒绝;协议第 10 节第 1 步“重做通过之后再执行本步”) |
++| (无停止码) | 预检中任一方法任一窗口的 `max_memory_reserved` > 0.80 × 总显存(第 5.2 节) | 停止;不训练。停点 A(R9) |
++| (无停止码) | `test-evaluate` 写标记之前:TEST 的最大一批 > 1.5 × DEV(V1-I35),或某个 checkpoint 缺失、大小不符、读不出或重算的 `state_sha256` 不等 | 停止;不写标记;BLOCKED;不写实验记录;TEST 不算已开始。停点 C |
++
++**TEST 路径上的特殊情况**(沿用 v1 手册第 5 节):`test-generate` 写出 TEST 文件之后、写入 ST10 记录之前崩溃,或推送 ST10 记录被拒:TEST 视为已生成,禁止重跑,BLOCKED,报告 Owner。`test-evaluate` 在写出标记之后的任何失败:TEST 视为已评(R3)。推送被拒时代码不自动重做。
++
++### 5.5 提交
++
++- 由 `run_v1b.py` 自动提交并推送(`testgate.commit_paths`:只提交该步的路径,普通推送,不推送标签,核对远端分支):试跑记录与试跑时钟、`results/` 下每一步的记录、每次训练的记录、每段末的两份副本、ST10 记录、TEST 标记、TEST 结果与 `results/test_details/`、实验记录。
++- 由 Executor 手工提交(证据提交,只 `git add` 明确路径,提交前 `git diff --cached --stat` 核对,不经 code-reviewer;R5):`<work>/command_output/` 中的命令输出与长命令的脚本、结束标记,复制到 `metrix/e1-v1b/results/command_output/`(`<名字>.sh.txt`、`<名字>.end.txt`);批准文件;data-auditor 的计数文件、audit 脚本与 stdout、审查记录。时机:`gpu-trial` 结束后一次(PASS 时在发送 `formal` 之前);`formal` 结束后一次;`test-generate` 与第 3.10 节之后、第 3.11 节之前一次;`test-evaluate` 结束后一次;终止前核对之后一次。**`formal` 运行期间与 TEST 标记提交到结果提交之间不提交。** 提交 TEST 相关的命令输出与 data-auditor 的 stdout 之前逐行查看,确认不含 TEST 题目、答案或文本。
++- 不提交:模型权重、checkpoint(`<work>/checkpoints/`、`<work>/preflight/`、`<work>/gpu_trial/` 中的 checkpoint)、数据目录、`<work>/test/` 下的 TEST 文件、完整的 TEST 评测(`<work>/test_evaluations/`)。checkpoint 在 E1-V1B 结束之前不删(删除需 Owner 指令)。
++
++### 5.6 v1 裁决 R1–R9 在 v1b 中的适用(逐条)
++
++R1–R9 的原文在 `metrix/e1-v1/tasks/E1V1_FORMAL_RERUN_OWNER_MESSAGE.md` 第四部分(Review Gate,作用范围“E1-V1 直至结束”)。下面写明各条对 v1b 是否仍适用;适用的各条在 v1b 中按本手册执行(路径由 `metrix/e1-v1/` 改为 `metrix/e1-v1b/`)。本节是执行上的沿用,不改变协议;是否接受由 Review Gate 确认。
++
++| 条 | 原文要点 | v1b | 在 v1b 中的做法 |
++|---|---|---|---|
++| R1 | 停止发生在某一步之中、该步记录没有写出时,这些项列为 NOT_PRODUCED,结论可以是 PASS_EARLY_STOP | 适用 | 协议第 14 节情形 (a)。终止前核对把停止所在步骤中未写出的项列为 NOT_PRODUCED(注明“停止所在步骤,未写记录”),未执行的段逐条列出;ST21、ST22 同属此情形 |
++| R2 | 不带停止码的停止:结论保持 FAIL;(a) 已写出的记录、命令输出与回溯以明确路径提交并推送;(b) 用 find 列出 `<work>` 下除 checkpoints/、data/、test/、test_evaluations/ 之外全部文件的路径与大小,再列出这四个目录各自的文件数与总大小,报告 Owner;(c) 不删除任何文件;Review Gate 确认、Owner 明确同意之后才可终止机器 | 适用 | 同原文。v1b 的 `<work>` 另有 `gpu_trial/`(其下的 `data/`、`checkpoints/`)与 `preflight/`(预检 checkpoint):这三个目录同样只列文件数与总大小(与原文的四个目录同类的大文件目录;本手册的补充)。适用于:崩溃、第 1 步的机器核对、预检显存判定、`formal` 中的提交或推送失败、`gpu-trial` 中试跑记录写出之后的提交或推送失败 |
++| R3 | 写出 TEST 标记之后的停止或崩溃:TEST 视为已评,不重跑;已写出的 `results/test_details/*.json` 原样以一个证据提交入库并推送,然后运行 termination-check,报告 Owner;不完整的 TEST 数值只作记录,不用于结论词 | 适用 | 路径为 `metrix/e1-v1b/results/test_details/*.json` |
++| R4 | formal 在第 1 步开始之前停止:把 `<work>` 中的实验记录与命令输出报告 Owner,等待;是否重新开始由 Owner 决定 | 适用 | 同原文;另适用于 `gpu-trial` 在试跑开始之前的拒绝(代码未提交、批准缺失、已有第 1 步记录、同机已试跑、重做批准不足、ST8):不写任何记录,把命令输出报告 Owner |
++| R5 | RUNBOOK 中写明了预期退出码的命令按预期值判断;只含输出的手工提交按证据提交处理,不经 code-reviewer | 适用 | 预期值见第 3.4–3.12 节(例如 ST21 / ST22 时 `formal` 的 `exit=1` 是预期值);第 5.5 节的手工提交 |
++| R6 | 重跑的 GPU 时钟只计新 `<work>` 的 `gpu_clock.json`;作废运行的 2,270 GPU 秒不计入 ST7 与 ST11;最终报告分别写明两次运行的 GPU 秒数与合计 | 不适用 | 这是 v1 作废运行专用的裁决;v1b 没有作废的运行。v1b 中与之相关的是协议本身的规定:GPU 试跑的时钟 `<work>/gpu_trial/gpu_clock.json` 单独计,不计入 H(协议第 10 节第 T 步、第 12 节)。若 v1b 将来有作废的运行,其时钟如何计入须另行裁决 |
++| R7 | 剂量点评测之前释放梯度属于阶段 D 裁决第 3b 项的范围,与协议第 6.3 节不冲突 | 适用 | v1b 的学习量检查与 s_t 评测沿用同一显存处理(协议 v1b 第 6.3 节;Task Order 第一部分第 2b 项;第 5.3 节) |
++| R8 | 打分时的 use_cache 本次不改 | 适用(作为事实) | v1b 的打分代码从 v1 复制,未改 use_cache;本手册不改 |
++| R9 | 第 2 步的训练中评测若自身显存不足而崩溃:按 R2;预检以 ST11 或显存判定停止:按停点 A 报告,并给出 `estimate_hours`、各项 measured 值,以及 F、L、A 的 `max_memory_allocated` 与 `max_memory_reserved` | 适用 | v1b 的预检另有学习量检查的窗口与 t_chk:报告另含 t_chk 的三个实测值与 F、L、A 检查窗口的两个显存值(第 5.2 节) |
++
++## 6. 终止前核对与终止机器(协议第 10 节第 13 步、第 14 节;ST17)
++
++1. 全部记录都已推送;`run_v1b.py termination-check` 的自检为 `RESULT: PASS`(结论 `PASS` 或 `PASS_EARLY_STOP`,第 3.12 节)。自检为 `FAIL` 时按 R2 处理(不带停止码的结束),或把自检列出的缺项报告 Owner。
++2. Executor 调用 data-auditor(固定的第一句;防范对象原文),要求它在一个**新的克隆**中核对:`git clone --branch metrix-e1-v1b-protocol-v1 https://github.com/leotree2020/OpenMythos.git <新目录>`(只含已推送的分支,不访问 `<work>`),用自写脚本:(1) 确认 `TARGET_SPACE.json: reported_values` 的每个文件与字段都存在(提前结束时:已执行各步的项;未执行的项列为 `NOT_PRODUCED`,写明原因;未运行的主实验种子列为 `NOT_RUN`,写明方法、种子与该种子在 t = 0.80 的原因);(2) 从入库的逐单位值独立重算报告清单中的全部汇总值、CI、学习量检查的 a_q 与 s_t、iso 状态、匹配状态、结论词与最终状态,与记录逐项比对(浮点绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);报告比对项数、不一致数与清单缺项数。
++   - 正式核对的文件名(都匹配 reported_values 的 `metrix/e1-v1b/audit/termination_check.*`):脚本 `audit/termination_check.formal.py`;完整 stdout `audit/termination_check.formal.txt`;结论 `audit/termination_check.formal.md`;`audit/termination_check.formal.json`,内容至少为 `{"result": "PASS"、"PASS_EARLY_STOP" 或 "FAIL", "compared": <比对项数>, "mismatches": <不一致数>, "missing": <清单缺项数>, "clone_head": <克隆的 HEAD>}`;提前结束时另有 `"not_produced"` 与 `"not_run"` 的逐条列表。
++   - 不用 `.log` 等会被根目录 `.gitignore` 忽略的扩展名。实现阶段的三次演练不在 `audit/` 下(`reports/impl/` 中),不与正式核对混淆。
++3. 结论为 PASS 或 PASS_EARLY_STOP(`result` 为 `PASS` 或 `PASS_EARLY_STOP`,不一致数 0、缺项数 0):Executor 只 `git add` `audit/termination_check.formal.*` 与审查记录(提交前 `git check-ignore -v` 对这些路径应无输出),提交并推送(证据提交),报告 Owner。
++4. **只有在第 3 项的提交推送之后,并且 Owner 明确同意之后,才可以终止(Terminate)机器。** 结论不是 PASS 或 PASS_EARLY_STOP:ST17,不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件(由 Review Gate 决定做法),重新核对。R2 的情形:Review Gate 确认、Owner 明确同意之后才可终止机器。
++
++## 7. 分段、预期 GPU 时间与费用
++
++依据协议第 12 节(`reports/authoring/compute_estimate_v1b.py` 与 `compute_estimate_v1b.txt`;v1 重跑的实测常数);正式数值以第 2 步的预检为准(`results/preflight_record.json` 的 `preflight.estimate_hours`;E > 10.5 小时即 ST11)。
++
++| 段 | 内容 | 上限(E 按段拆分,t_chk = 25 秒) | 预期(L 的检查取上限) | 预期(L 只有粗检) |
++|---|---|---|---|---|
++| T | GPU 试跑(不计入 H;每次上限 0.5 小时,ST20) | 0.5 | 约 0.32 | 约 0.32 |
++| 1 | 第 1–5 步,含预检 G | 0.607 | 0.607 | 0.607 |
++| 2 | F@d0、S、Y 与 Gate 0 | 0.682 | 0.682 | 0.682 |
++| 3 | L 的配置选择 | 1.091 | 1.091 | 0.258 |
++| 4 | 主实验 F | 1.865 | 0.936 | 0.936 |
++| 5 | 主实验 A | 1.910 | 0.991 | 0.991 |
++| 6 | 主实验 L | 1.862 | 1.862 | 0.612 |
++| 7 | 选择冻结记录 | 0 | 0 | 0 |
++| TEST | 第 10、11 步(Owner 批准之后;ST21、ST22 时不执行) | 1.084 | 1.084 | 1.084 |
++| 合计(不含段 T;ST7 读这个量,H = 12) | | 9.102 | 7.253 | 5.169 |
++
++预期值只供参考(按 v1 记录推知,不进任何门槛);PCIe 版的 A100 耗时可能更长(协议第 12 节)。
++
++| 项 | 估计 | 出处 |
++|---|---|---|
++| 租用时长 | 预期约 10–11 小时 = 环境安装与下载约 1.5–2 小时 + 段 T 约 0.32 小时 + 段 1–7 与 TEST 的 GPU 时间 5.2–7.3 小时 + 写标记之前在 CPU 上核对 checkpoint 约 0.25 小时 + 两次 data-auditor 核对与报告约 1 小时;上限情形(GPU 9.10 小时)约 13 小时。等待 Owner 批准(停点 B)的时间另计 | 协议第 12 节;第 3.11 节 |
++| GPU 费用 | 按 v1 的单价每小时 2.14 美元(v1 阶段 C 的 Owner 消息第 13(c) 项;本次以租用页面为准):租用 10.5 小时约 22.5 美元;上限 13 小时约 27.8 美元 | — |
++| 磁盘费用 | Container disk 的大小(建议 350 GB)× 当时公布的单价 × 租用小时数(本手册不写死单价;Owner 在租用页面确认) | — |
++| 余额 | 上述合计另留余量(例如再加 50%,覆盖等待批准与停止后的报告时间) | — |
++
++## 8. 停点一览:Owner 要做的事
++
++| 停点 | 何时 | Owner 要做的事 |
++|---|---|---|
++| P0 租卡之前 | — | (1) Review Gate 对 V1B-I1–V1B-I21 作出裁决,并落入代码(`pending()` 为空;开头第 2 项);(2) 对租卡与 H = 12 小时的批准由 Executor 写成 `approvals/<序号>_gpu_rental.md` 并推送(第 4 节);(3) 确认分支保护(开头第 3 项);(4) 可事先以有条件的形式批准 TEST 生成与评测(第 4 节)。 |
++| P1 开机 | 第 3.0 节 | 租满足第 1 节的机器(Container disk 建议 ≥ 350 GB,使根分区可用 ≥ 300 GB);粘贴运行 `scripts/owner_setup_a100.sh`;非 0 退出 → 停止、退租。以 0 退出 → 按脚本末尾的提示输入 git 身份与推送凭据,`tmux new -s metrix`,`cd ~/OpenMythos`,启动并登录 Claude Code,把本次的运行指令交给 Executor。 |
++| T | 第 3.6 节 `gpu-trial` 为 BLOCKED(ST20),或第 1 步的机器核对拒绝 | 读 Executor 的报告(`gpu_trial/trial_record.json` 的 `decision.problems`、各部分显存与秒数)。决定:换机器重做(再租一台,从 P1 开始;重做之前把对 `gpu_trial_redo` 的批准交给 Executor 入库;第 n 次重做须第 n 份批准),或停止 E1-V1B。同一台机器上不得重做。 |
++| (无) | 段 1–7 之间 | 不需要任何操作;程序不等待。可查看每段末推送的提交(第二道核对,不构成门槛)。不要在 A100 的克隆中做 git 操作。 |
++| A | `formal` 带停止码停止(ST21、ST22 除外),或不带停止码停止、崩溃 | 读 Executor 的报告(停止的步骤、停止码、已推送的记录、命令输出;R9 的预检数值)。带停止码:Executor 做第 3.12 节的自检与第 6 节的终止前核对(预期 PASS_EARLY_STOP,R1),结论推送之后 Owner 同意即可终止机器。不带停止码:R2 的 (a)(b)(c) 之后等待 Review Gate 的确认,Owner 明确同意之后才可终止机器;`formal` 在第 1 步之前停止:R4。是否、怎样重新开始由 Owner 决定(第 5.4 节 ST9 一行)。 |
++| B | `formal` 以 `RESULT: PASS` 结束(第 9 步完成) | 读 Executor 的报告(下一段),由 Review Gate 给意见;然后三选一:批准 TEST 生成与评测(第 4 节,写成两份批准);或分两次批准;或**不批准 TEST**(Executor 写 `test_declined`,第 3.8 节)。等待期间机器继续计费。 |
++| C | TEST 评测结束,或 TEST 路径上的任何停止(ST10、标记之前的拒绝、R3) | 读 Executor 的报告(T1–T3、主比较、其余比较、最终状态、终止前核对的三个数、累计 GPU 时间、最后的提交)。终止前核对推送之后,明确同意终止机器。 |
++| E | ST21 或 ST22(第 9 步已执行,TEST 不生成) | 不需要对 TEST 作决定(协议第 13 节)。读 Executor 的报告(选择冻结记录:每种方法每个种子在 0.70、0.80 的状态与原因,NOT_RUN 的种子,可比较性);终止前核对(PASS_EARLY_STOP)推送之后,明确同意终止机器。 |
++
++**停点 B 的报告内容**(数值从已推送的记录中读出,写明文件名;沿用 v1 正式运行指令第五部分 B 项,按 v1b 改):(1) Gate D:Z0 是否 `torch.equal`、P+ 的 D1 与 D2 数值、σ_N(D1-all、D1-diff、D1-same、D2)、MARGIN_RECORD 的 margin、G-D1 至 G-D5 各项、D1 与 D2 是否合格;(2) Gate 0(F@d0):各项数值与通过与否;(3) L 的配置选择:两个候选的检查序列、s_0.80 与状态、选中的学习率或 EXCLUDED;(4) 主实验每种方法每个种子:检查的步数与 a_q 序列、s_0.70 与 s_0.80、状态与原因、NOT_RUN 的种子,以及第 30、60、90、120、180 步的 a_q 与 v1 记录是否相等(只报告);(5) 选择冻结记录:每种方法在 0.70、0.80 的可比较性,TEST 清单;(6) DEV 上的比较:Δ(L−F)、Δ(A−F) 的点估计、区间与结论词,G-D5、D2c;(7) 累计 GPU 秒数(段 T 另列)、预检的 `estimate_hours` 与 t_chk、预检中 F、L、A 的检查与评测的显存、设备全名、主机名、磁盘剩余空间;(8) 最后一次推送后的提交号。
++
++**每次停下时 Executor 写明**:运行环境(主机名、设备全名)、做到本手册的哪一节、最后的提交号、原始输出所在路径。
+diff --git a/metrix/e1-v1b/SUBMISSION_NOTE.md b/metrix/e1-v1b/SUBMISSION_NOTE.md
+index 399261f..3857539 100644
+--- a/metrix/e1-v1b/SUBMISSION_NOTE.md
++++ b/metrix/e1-v1b/SUBMISSION_NOTE.md
+@@ -8,13 +8,15 @@
+ - `src/metrix/e1_v1b/` 是 `src/metrix/e1_v1/check_leakage.py` 的 shim 的对应(Task Order 第一部分第 1 项)。
+ - 不在本表中的文件:`reports/`(实现阶段的记录、命令输出与生成脚本,新写)、`reviews/`(审查原始输出)。
+ 
+-合计:原样复制 6、改写 45、新写 2,共 53 个文件。
++合计:原样复制 6、改写 46、新写 3,共 55 个文件。
+ 
+ | v1b 文件(相对 `metrix/e1-v1b/`) | 方式 | 来源路径 | 来源 sha256 | 本文件 sha256 | 说明 |
+ |---|---|---|---|---|---|
+ | `.gitignore` | 改写 | `metrix/e1-v1/.gitignore` | `387f6bd15c22d045c5fd6ad741f32b24103dc362b00eee09b69b7e75c9b51c67` | `81ba4a24d16fb8b702a568d70abeff7800eb8267c4b8ad8948d0453c5f71983e` | 行数 +3 −3 |
++| `RUNBOOK_A100_V1B.md` | 改写 | `metrix/e1-v1/RUNBOOK_A100_V1.md` | `b8cbfd345c3970cbf32b64b3480af6eda676986d6c9a96b9bc7ee6d6916f81aa` | `09a5eb02f4547bb2159c784dcbfb87e641611128fd8615becc5340903744f7cb` | 行数 +302 −180 |
+ | `requirements.lock` | 原样复制 | `metrix/e1-v1/requirements.lock` | `b6b5f3f85f450b24dccfee4f9e622693c514f60b5c19cc31420f64b8b6fed7c6` | `b6b5f3f85f450b24dccfee4f9e622693c514f60b5c19cc31420f64b8b6fed7c6` |  |
+ | `run_v1b.py` | 改写 | `metrix/e1-v1/run_v1.py` | `a8abdf2d3943d94fd30a922c3a27d7b2e12863794e3283d9df7063d94978154e` | `71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43` | 行数 +58 −35 |
++| `scripts/owner_setup_a100.sh` | 新写 | — | — | `4d8f2ffe8c21ffb52580bc2acd38b465fcdb1f442dc473822a1815bf9377567c` | Task Order 第一部分第 4 项;检查与试运行见 reports/impl/setup_dryrun.txt |
+ | `src/metrix/e1_v1b/__init__.py` | 改写 | `metrix/e1-v1/src/metrix/e1_v1/__init__.py` | `dbe71f0c61848e35271591266c33a727c362e2286a2849f61ed772aee133f844` | `09b22636ea1d5bd825734fe2f23a4b62a28eae4e2f7f0c2b9d227b21ec76b4c7` | 行数 +2 −2 |
+ | `src/metrix/e1_v1b/check_leakage.py` | 改写 | `metrix/e1-v1/src/metrix/e1_v1/check_leakage.py` | `0760cf2809ee82a6bd45b42e604c8c792f200caf5695b37d129bd8212ddd4bee` | `f9c2f4f258404367469d72a242b24b23351c9c4f6e8336e4aa3ab908845a5ff3` | 行数 +11 −8 |
+ | `src/metrix_e1v1b/__init__.py` | 改写 | `metrix/e1-v1/src/metrix_e1v1/__init__.py` | `1496bede068a2df1ab7b447d2d286f23c31d7312a27666cc13184ada115c2701` | `a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b` | 行数 +9 −5 |
+diff --git a/metrix/e1-v1b/reports/impl/branch_rules.txt b/metrix/e1-v1b/reports/impl/branch_rules.txt
+new file mode 100644
+index 0000000..d1d3e2a
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/branch_rules.txt
+@@ -0,0 +1,6 @@
++# Branch rules of metrix-e1-v1b-protocol-v1 (RUNBOOK_A100_V1B.md, opening item 3). Host vm (Claude Code cloud container). 2026-12-05T05:49:42Z. Recorded by metrix/e1-pilot/reports/round5/logrun.sh.
++$ gh api repos/leotree2020/OpenMythos/rules/branches/metrix-e1-v1b-protocol-v1
++[{"type":"deletion","ruleset_source_type":"Repository","ruleset_source":"leotree2020/OpenMythos","ruleset_id":28279713},{"type":"non_fast_forward","ruleset_source_type":"Repository","ruleset_source":"leotree2020/OpenMythos","ruleset_id":28279713}]exit=0
++$ gh api repos/leotree2020/OpenMythos/branches/metrix-e1-v1b-protocol-v1/protection
++{"message":"Branch not protected","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","status":"404"}gh: Branch not protected (HTTP 404)
++exit=1
+diff --git a/metrix/e1-v1b/reports/impl/drills/declined.bundle b/metrix/e1-v1b/reports/impl/drills/declined.bundle
+new file mode 100644
+index 0000000..5a9bf2b
+Binary files /dev/null and b/metrix/e1-v1b/reports/impl/drills/declined.bundle differ
+diff --git a/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py b/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+new file mode 100644
+index 0000000..f73b3e5
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+@@ -0,0 +1,124 @@
++"""Inputs of the three termination-check drills (Implementation Task Order V1.0 (E1-V1B), part 2, item 3): three
++throw-away smoke repositories, each with its local bare remote, written by the implementation's own code on the CPU
++with the smoke model and the designed check values (no model weights, no TEST data). This script only makes the
++inputs; the drills themselves are the data-auditor's, with its own script, on fresh clones of the three remotes.
++
++  normal    run_v1b.py smoke (subprocess): segment T, segments 1-7, the experiment record of steps 1-9, the TEST
++            commands as refusals, the synthetic TEST stage, the experiment record of steps 10-12 (v1b 14: PASS).
++  declined  segments 1-7 as the command formal runs them (pipeline.segments_1_to_7, then the experiment record of
++            steps 1-9 as pipeline.run_formal writes it), then the Owner's decision not to approve TEST written as
++            approvals/02_test_declined.md and pushed (v1b 14 case (b): PASS_EARLY_STOP, steps 10-12 NOT_PRODUCED).
++  st21      as declined, but the designed a_q of the main experiment's F is capped at 79/100, so every F seed is
++            NOT_REACHED (NEVER) at t = 0.80: seed 101 ends the method (202 and 303 NOT_RUN), F is not comparable at
++            0.80 after segment 4 -> ST21; step 9 still runs; the run ends with ST21 (v1b 13, 14 case (a)/(c):
++            PASS_EARLY_STOP).
++
++The run setup of declined and st21 is that of the command smoke (pipeline.run_smoke: init_smoke_repo, the GPU trial
++on the CPU, the designed check values) followed by the formal run's stop handling (pipeline.run_formal); the formal
++command itself cannot run in smoke mode (it needs the pushed gpu_rental approval of the real repository).
++
++  python metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py --inputs DIR --out DIR     (prints one line per drill)
++"""
++import argparse
++import json
++import subprocess
++import sys
++from fractions import Fraction
++from pathlib import Path
++
++V1B = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(V1B / "src"))
++
++from metrix_e1v1b import frozen as FZ  # noqa: E402
++from metrix_e1v1b import mode as M  # noqa: E402
++from metrix_e1v1b import pipeline as P  # noqa: E402
++from metrix_e1v1b import synthetic as SY  # noqa: E402
++from metrix_e1v1b import termination as TM  # noqa: E402
++from metrix_e1v1b import testgate as TG  # noqa: E402
++from metrix_e1v1b.errors import ProtocolStop  # noqa: E402
++
++F_CAP = Fraction(79, 100)
++DECLINED = "\n".join([
++    "# 02_test_declined", "", "| 项 | 值 |", "|---|---|", "| 序号 | 02 |",
++    "| 事件 | test_declined(演练输入:Owner 不批准 TEST 生成与评测) |",
++    "| 收到时间(UTC) | 2026-12-05 01:02:03 UTC |", "| 收到时间(JST) | 2026-12-05 10:02:03 JST |", "| 条件 | 无 |", "",
++    "=====", "", "(演练输入,不是 Owner 的消息)Owner:不批准 TEST 生成与 TEST 评测。", "", "=====", ""])
++
++
++def capped(spec, q):
++    a = SY.smoke_acquisition(spec, q)
++    return min(a, F_CAP) if spec.code == "F" else a
++
++
++def formal_like(inputs, work, acq):
++    """segments 1-7 in smoke mode with run_formal's stop handling; returns (the Run, the stop dict or None)."""
++    r = P.Run(M.smoke_mode(1, 1), inputs, work, "cpu")
++    P.init_smoke_repo(r)
++    r.code_commit = TG._git(r.root, "rev-parse", "HEAD").stdout.strip()
++    r.device_info = r.device_check()
++    P.run_gpu_trial(r)
++    r.smoke_acq = acq
++    stop, status, nxt = None, "NOT_TESTED", "drill input: the Owner decides on TEST"
++    try:
++        P.segments_1_to_7(r)
++    except ProtocolStop as e:
++        status, stop = e.status or "NOT_TESTED", dict(P.stop_dict(e), step=r.current_step)
++        nxt = "drill input: termination check (stop %s)" % e.stop
++        r.log("STOP: %s" % e)
++    P.final_record(r, "steps1-9", status, P.actual_of(r), nxt, stop)
++    return r, stop
++
++
++def push_declined(r):
++    rel = FZ.V1B_REL + "/approvals/02_test_declined.md"
++    (r.out_root / rel).parent.mkdir(parents=True, exist_ok=True)
++    (r.out_root / rel).write_text(DECLINED, encoding="utf-8")
++    for args in (["add", "--", rel], ["commit", "-q", "-m", "SMOKE (not a result): drill input, the Owner's decision "
++                                                           "test_declined"], ["push", "-q", "origin", "HEAD"]):
++        subprocess.run(["git", "-C", str(r.out_root), *P.SMOKE_GIT, *args], check=True, capture_output=True)
++
++
++def summary(name, repo, fz):
++    """The drill's repository, remote and heads, and the Executor's self-check on it (termination.check; for the
++    record only: the drill is the data-auditor's own check)."""
++    remote = repo.parent / P.SMOKE_REMOTE_DIR / "leotree2020" / "OpenMythos.git"
++    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
++    remote_head = subprocess.run(["git", "-C", str(remote), "rev-parse", fz.branch], capture_output=True,
++                                 text=True).stdout.strip()
++    self_check = TM.check(fz, repo)
++    return {"drill": name, "repository": str(repo), "remote": str(remote), "head": head, "remote_head": remote_head,
++            "executor_self_check": self_check["result"],
++            "not_produced": len(self_check.get("not_produced", [])), "not_run": len(self_check.get("not_run", []))}
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--inputs", required=True)
++    ap.add_argument("--out", required=True)
++    a = ap.parse_args(argv)
++    out = Path(a.out)
++    out.mkdir(parents=True, exist_ok=False)
++    rows = []
++    cmd = [sys.executable, str(V1B / "run_v1b.py"), "smoke", "--steps-per-pass", "1", "--eval-units", "1",
++           "--inputs", a.inputs, "--work", str(out / "normal")]
++    rc = subprocess.run(cmd, cwd=str(V1B.parents[1]), capture_output=True, text=True)
++    (out / "normal_smoke_stdout.txt").write_text(rc.stdout + rc.stderr, encoding="utf-8")
++    print("normal: run_v1b.py smoke exit %d; last line %r" % (rc.returncode, rc.stdout.rstrip().splitlines()[-1]))
++    fz = FZ.load()
++    rows.append(summary("normal", out / "normal" / P.SMOKE_REPO_DIR, fz))
++    r, stop = formal_like(a.inputs, out / "declined", SY.smoke_acquisition)
++    if stop is not None:
++        raise SystemExit("declined: unexpected stop %r" % stop)
++    push_declined(r)
++    rows.append(summary("declined", r.out_root, r.fz))
++    r, stop = formal_like(a.inputs, out / "st21", capped)
++    if stop is None or stop.get("code") != "ST21":
++        raise SystemExit("st21: expected ST21, got %r" % stop)
++    rows.append(summary("st21", r.out_root, r.fz))
++    for x in rows:
++        print(json.dumps(x, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt b/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt
+new file mode 100644
+index 0000000..8fac7e4
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt
+@@ -0,0 +1,779 @@
++# Work commit 2 (E1-V1B implementation): the inputs of the three termination-check drills (Task Order part 2 item 3), made by the implementation's own code on the CPU with the smoke model and the designed check values (no weights, no TEST). Host vm (Claude Code cloud container, CPU only). 2026-12-05T07:57:29Z
++# --out $W = /tmp/claude-0/s/664064341806/scratchpad/drills_work (outside the repository); --inputs $S/inputs ($S = /tmp/claude-0/s/664064341806/scratchpad). Each drill repository pushes to its local bare remote <drill>/smoke_remote/leotree2020/OpenMythos.git; the bundles below hold only the pushed branch metrix-e1-v1b-protocol-v1 of that remote. The termination-check lines are the Executor's self-check (for the record; the drills are the data-auditor's). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
++$ git rev-parse HEAD
++7f87b2d673a2c963581105fe0e87620b92a73801
++exit=0
++$ git write-tree
++2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f
++exit=0
++$ git status --short
++A  metrix/e1-v1b/.gitignore
++A  metrix/e1-v1b/SUBMISSION_NOTE.md
++A  metrix/e1-v1b/reports/impl/make_submission_note.py
++A  metrix/e1-v1b/reports/impl/wc1_fix_r1_tests_on_old_code.txt
++A  metrix/e1-v1b/reports/impl/wc1_pytest.txt
++A  metrix/e1-v1b/reports/impl/wc1_smoke.txt
++A  metrix/e1-v1b/reports/impl/wc1_smoke/gpu_trial_smoke_repo.bundle
++A  metrix/e1-v1b/reports/impl/wc1_smoke/smoke_repo.bundle
++A  metrix/e1-v1b/reports/impl/wc1_smoke/smoke_report.json
++A  metrix/e1-v1b/reports/impl/wc1_submission_note.txt
++A  metrix/e1-v1b/requirements.lock
++A  metrix/e1-v1b/run_v1b.py
++A  metrix/e1-v1b/src/metrix/e1_v1b/__init__.py
++A  metrix/e1-v1b/src/metrix/e1_v1b/check_leakage.py
++A  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
++A  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
++A  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
++A  metrix/e1-v1b/src/metrix_e1v1b/compute.py
++A  metrix/e1-v1b/src/metrix_e1v1b/contract.py
++A  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/errors.py
++A  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
++A  metrix/e1-v1b/src/metrix_e1v1b/gate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
++A  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
++A  metrix/e1-v1b/src/metrix_e1v1b/iso.py
++A  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
++A  metrix/e1-v1b/src/metrix_e1v1b/mode.py
++A  metrix/e1-v1b/src/metrix_e1v1b/models.py
++A  metrix/e1-v1b/src/metrix_e1v1b/names.py
++A  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
++A  metrix/e1-v1b/src/metrix_e1v1b/record.py
++A  metrix/e1-v1b/src/metrix_e1v1b/stats.py
++A  metrix/e1-v1b/src/metrix_e1v1b/stops.py
++A  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
++A  metrix/e1-v1b/src/metrix_e1v1b/termination.py
++A  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/train.py
++A  metrix/e1-v1b/tests/conftest.py
++A  metrix/e1-v1b/tests/test_approvals.py
++A  metrix/e1-v1b/tests/test_contract.py
++A  metrix/e1-v1b/tests/test_damage_data.py
++A  metrix/e1-v1b/tests/test_data_hashes.py
++A  metrix/e1-v1b/tests/test_environment.py
++A  metrix/e1-v1b/tests/test_evaluate.py
++A  metrix/e1-v1b/tests/test_gate.py
++A  metrix/e1-v1b/tests/test_gate_d.py
++A  metrix/e1-v1b/tests/test_gpu_trial.py
++A  metrix/e1-v1b/tests/test_iso.py
++A  metrix/e1-v1b/tests/test_leakage.py
++A  metrix/e1-v1b/tests/test_run_v1b.py
++A  metrix/e1-v1b/tests/test_scenarios.py
++A  metrix/e1-v1b/tests/test_st12.py
++A  metrix/e1-v1b/tests/test_stats.py
++A  metrix/e1-v1b/tests/test_step11.py
++A  metrix/e1-v1b/tests/test_stops.py
++A  metrix/e1-v1b/tests/test_termination.py
++A  metrix/e1-v1b/tests/test_testgate.py
++A  metrix/e1-v1b/tests/test_train.py
++?? metrix/e1-v1b/RUNBOOK_A100_V1B.md
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_b_data.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_b_data_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_git_after.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_h_records.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_h_records_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_lib.py
++?? metrix/e1-v1b/reports/impl/branch_rules.txt
++?? metrix/e1-v1b/reports/impl/drills/
++?? metrix/e1-v1b/reports/impl/setup_dryrun.sh
++?? metrix/e1-v1b/reports/impl/setup_dryrun.txt
++?? metrix/e1-v1b/reviews/tree-2f0803f3c71d/
++?? metrix/e1-v1b/reviews/tree-4f87f0848f83/
++?? metrix/e1-v1b/scripts/
++exit=0
++$ sha256sum metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py metrix/e1-v1b/src/metrix_e1v1b/__init__.py metrix/e1-v1b/src/metrix_e1v1b/_cli.py metrix/e1-v1b/src/metrix_e1v1b/approvals.py metrix/e1-v1b/src/metrix_e1v1b/compute.py metrix/e1-v1b/src/metrix_e1v1b/contract.py metrix/e1-v1b/src/metrix_e1v1b/damage_data.py metrix/e1-v1b/src/metrix_e1v1b/data.py metrix/e1-v1b/src/metrix_e1v1b/errors.py metrix/e1-v1b/src/metrix_e1v1b/evaluate.py metrix/e1-v1b/src/metrix_e1v1b/frozen.py metrix/e1-v1b/src/metrix_e1v1b/gate.py metrix/e1-v1b/src/metrix_e1v1b/gate_d.py metrix/e1-v1b/src/metrix_e1v1b/interpretations.py metrix/e1-v1b/src/metrix_e1v1b/iso.py metrix/e1-v1b/src/metrix_e1v1b/leakage.py metrix/e1-v1b/src/metrix_e1v1b/mode.py metrix/e1-v1b/src/metrix_e1v1b/models.py metrix/e1-v1b/src/metrix_e1v1b/names.py metrix/e1-v1b/src/metrix_e1v1b/pipeline.py metrix/e1-v1b/src/metrix_e1v1b/record.py metrix/e1-v1b/src/metrix_e1v1b/stats.py metrix/e1-v1b/src/metrix_e1v1b/stops.py metrix/e1-v1b/src/metrix_e1v1b/synthetic.py metrix/e1-v1b/src/metrix_e1v1b/termination.py metrix/e1-v1b/src/metrix_e1v1b/test_data.py metrix/e1-v1b/src/metrix_e1v1b/testgate.py metrix/e1-v1b/src/metrix_e1v1b/train.py metrix/e1-v1b/run_v1b.py
++49015facb947709ab386bf2f75d3c6eefec16c2d20e0e376100b91a76400cadd  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
++a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
++18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
++3195d5d379bb2632bac917ac1ebe7e9b5002793fa241351ea936abff4c08a39d  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
++83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082  metrix/e1-v1b/src/metrix_e1v1b/compute.py
++e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972  metrix/e1-v1b/src/metrix_e1v1b/contract.py
++a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
++3c1b05f374d476e8a8f15935ff16ba07f26737fdf652703f5639ab75bc0ace5c  metrix/e1-v1b/src/metrix_e1v1b/data.py
++7df8094591fab30090a820b06fd7a72bf98360cc9fe99ea1621cb6c7ac9852f5  metrix/e1-v1b/src/metrix_e1v1b/errors.py
++ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
++bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
++e5ad2d145fdb9934376a6cf0960055860f4a5272632655a9219a0194d8942878  metrix/e1-v1b/src/metrix_e1v1b/gate.py
++4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
++d4c995c3fe49e6e2c4355b31b6d4bbfa08ec137675314be076f0dc911ded2257  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
++b1699c63263af58c691b32205107754a0d68181f28183c86c1e6deaa58835778  metrix/e1-v1b/src/metrix_e1v1b/iso.py
++d47b3d27080eac6ec03da24d76527f67935449f9bd9cc40e11fc1f20350e4865  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
++90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782  metrix/e1-v1b/src/metrix_e1v1b/mode.py
++6050549b0478bb72912371faa507680636bfc9f277b8fb8c5c027c10c07d91fc  metrix/e1-v1b/src/metrix_e1v1b/models.py
++f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4  metrix/e1-v1b/src/metrix_e1v1b/names.py
++af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
++0f5777809cf19d987bc3303044938ade7b921df7417b722b78a335938ed59381  metrix/e1-v1b/src/metrix_e1v1b/record.py
++e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606  metrix/e1-v1b/src/metrix_e1v1b/stats.py
++fb3ac952de48f92edbd6a14cc2fcbd8b22d4ad34aa5f4ff08c7be18d4d5cfc01  metrix/e1-v1b/src/metrix_e1v1b/stops.py
++61161e3b416a368a0deae0fd9389ea5c2e6e7d8f6f7e4cd402fa30aaf711ccbe  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
++adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e  metrix/e1-v1b/src/metrix_e1v1b/termination.py
++7052b0c204e09aa21d5100d7b097fff7a0a1e4ffdffef9ea70f4b1f327ac3ddf  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
++738046fd0d16f8fa8ae0373f0ba66a7765bfd4b498e0ed2f0215a1e2f4f337ad  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
++cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3  metrix/e1-v1b/src/metrix_e1v1b/train.py
++71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43  metrix/e1-v1b/run_v1b.py
++exit=0
++$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py --inputs /tmp/claude-0/s/664064341806/scratchpad/inputs --out /tmp/claude-0/s/664064341806/scratchpad/drills_work
++normal: run_v1b.py smoke exit 0; last line 'RESULT: PASS'
++[2026-12-05T08:04:50Z] the GPU trial record: committed and pushed 1b160e1a90a8e8787603c09789069eaa24e7b482
++[2026-12-05T08:04:50Z] GPU trial: PASS
++[2026-12-05T08:04:50Z] step 1: ST12 passed
++[2026-12-05T08:04:55Z] the step 1 record: committed and pushed 5f772dfcabdfc5a6b97c4c945c2fd9a8cd40b925
++[2026-12-05T08:04:55Z] step 1 done in 4.8 s
++[2026-12-05T08:04:55Z] step 2: ST12 passed
++[2026-12-05T08:05:28Z] preflight (smoke): t_F 0.1292 t_L 0.0983 t_A 1.0749 s/step, t_chk 0.22 s, t_ev 0.9 s, t_load 0.2 s, t_save 0.1 s, t_reload 0.3 s, G 0 s; E = 0.497 h (ST11 bound 10.5 h)
++[2026-12-05T08:05:28Z] the step 2 record: committed and pushed b1c7f3069779da22c2b6e49369bebb540d7607cd
++[2026-12-05T08:05:28Z] step 2 done in 32.8 s
++[2026-12-05T08:05:28Z] step 3: ST12 passed
++[2026-12-05T08:05:29Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
++[2026-12-05T08:05:29Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
++[2026-12-05T08:05:29Z] the step 3 record: committed and pushed bd282a8d8ad27f4084966f4deaf5a99876641b13
++[2026-12-05T08:05:29Z] step 3 done in 1.3 s
++[2026-12-05T08:05:30Z] step 4: ST12 passed
++[2026-12-05T08:05:31Z] the run record Z0-seed101: committed and pushed ccd38ef09219b579d71098229aa951ed9fa32369
++[2026-12-05T08:05:31Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:34Z] the run record Z0-seed202: committed and pushed 94a26833e4b8261238ffecc8a7bb137de4db3f26
++[2026-12-05T08:05:34Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:36Z] the run record Z0-seed303: committed and pushed 3cf4b403c12e5aa87621f8e738b6c78a651f38bc
++[2026-12-05T08:05:36Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:40Z] the run record P+-seed101: committed and pushed 6750006ddabeb7b7e3dc48a3fe2331bdc3871a27
++[2026-12-05T08:05:40Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:44Z] the run record P+-seed202: committed and pushed 2406a64a7c42ab9e072e3467c350b706c8c52ac3
++[2026-12-05T08:05:44Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:47Z] the run record P+-seed303: committed and pushed d8f537e5f30df1e0958a36b5d777db38e66159a6
++[2026-12-05T08:05:47Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:47Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
++[2026-12-05T08:05:47Z] the step 4 record: committed and pushed 81fc025a3a5015e44e358a8ca46f9aaf1777dc45
++[2026-12-05T08:05:47Z] step 4 done in 17.8 s
++[2026-12-05T08:05:48Z] step 5: ST12 passed
++[2026-12-05T08:05:48Z] the step 5 record: committed and pushed f09aeb6fa70eed7b64c0ecafdf091b0341c48c82
++[2026-12-05T08:05:48Z] step 5 done in 0.0 s
++[2026-12-05T08:05:48Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
++[2026-12-05T08:05:48Z] the segment 1 records: committed and pushed a7cbebfdd767e8c6ce1a87849202617fc1a1bd50
++[2026-12-05T08:05:48Z] segment 1 ended
++[2026-12-05T08:05:48Z] step 6: ST12 passed
++[2026-12-05T08:05:51Z] the run record F_d0-seed101: committed and pushed 89454f70ad034b756fd3255a4fa6eb8650db47d8
++[2026-12-05T08:05:51Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:51Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
++[2026-12-05T08:05:51Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
++[2026-12-05T08:05:53Z] the run record F_d0-seed202: committed and pushed 8bdb2ac81fe974854ddcec0a201b2200f235619d
++[2026-12-05T08:05:54Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:56Z] the run record F_d0-seed303: committed and pushed 3a2d2cbc76e04012c8ecf107205d89b684f72f53
++[2026-12-05T08:05:56Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:05:59Z] the run record S-seed101: committed and pushed c8bd777f72d2f13fc7c22c06969419f1681475da
++[2026-12-05T08:05:59Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:02Z] the run record S-seed202: committed and pushed c2f299ed7a14b4ba914f3ca8efdc218f8c07ef82
++[2026-12-05T08:06:02Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:05Z] the run record S-seed303: committed and pushed 912e8f5343e560439d1ed9d74841c4d66509af1d
++[2026-12-05T08:06:05Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:09Z] the run record Y-seed101: committed and pushed 9e6b8494e1ead7c4eeeb019da7beda8e709ac7d1
++[2026-12-05T08:06:09Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:12Z] the run record Y-seed202: committed and pushed 5468b81119b37a394560564fc8364e706fb160c5
++[2026-12-05T08:06:12Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:16Z] the run record Y-seed303: committed and pushed 025fa2640c08dc279b5cbe1a0211f7f6f9c80580
++[2026-12-05T08:06:16Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:06:16Z] step 7: ST12 passed
++[2026-12-05T08:06:20Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
++[2026-12-05T08:06:20Z] the step 7 record: committed and pushed 5bc8e06c37fe042ab786f9fec14198d448a8d0c7
++[2026-12-05T08:06:20Z] step 7 done in 3.8 s
++[2026-12-05T08:06:20Z] the segment 2 records: equal to HEAD, nothing to commit
++[2026-12-05T08:06:20Z] segment 2 ended
++[2026-12-05T08:06:20Z] step 7a: ST12 passed
++[2026-12-05T08:06:26Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T08:06:33Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T08:06:33Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
++[2026-12-05T08:06:33Z] the step 7a record: committed and pushed ca5e1e56e4b3547dc99eede04376b413b24556c1
++[2026-12-05T08:06:33Z] step 7a done in 12.1 s
++[2026-12-05T08:06:33Z] the segment 3 records: equal to HEAD, nothing to commit
++[2026-12-05T08:06:33Z] segment 3 ended: L learning rate 0.0003
++[2026-12-05T08:06:33Z] step 8-F: ST12 passed
++[2026-12-05T08:06:44Z] the run record F-seed101: committed and pushed d1cc99282307ea658560385c13d1ddda53e431c2
++[2026-12-05T08:06:44Z] F-seed101: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:06:55Z] the run record F-seed202: committed and pushed 88624da6ae8f123afd1c013f97bfc436365806a7
++[2026-12-05T08:06:55Z] F-seed202: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:07:06Z] the run record F-seed303: committed and pushed b1f2793cf04af9b71de65a1bf15f5929fe1ce4fe
++[2026-12-05T08:07:06Z] F-seed303: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:07:06Z] the segment 4 records: equal to HEAD, nothing to commit
++[2026-12-05T08:07:06Z] segment 4 ended
++[2026-12-05T08:07:07Z] step 8-A: ST12 passed
++[2026-12-05T08:08:15Z] the run record A-seed101: committed and pushed 254b2f82ed8fc298ffe2f703326cbd3b01ec0eed
++[2026-12-05T08:08:15Z] A-seed101: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:09:21Z] the run record A-seed202: committed and pushed 8f61eb83702c2b61ff38deac45353288fad9748f
++[2026-12-05T08:09:21Z] A-seed202: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:10:27Z] the run record A-seed303: committed and pushed d87d7a88da0142b71b49cb2b418e307823d8e853
++[2026-12-05T08:10:27Z] A-seed303: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:10:27Z] the segment 5 records: equal to HEAD, nothing to commit
++[2026-12-05T08:10:27Z] segment 5 ended
++[2026-12-05T08:10:27Z] step 8-L: ST12 passed
++[2026-12-05T08:10:35Z] the run record L-seed101: committed and pushed 36044d61359dda8b8642bcd406ea968ccfb0d959
++[2026-12-05T08:10:35Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:10:43Z] the run record L-seed202: committed and pushed 65c03e0cc359dcde266649013f95b35cd1bbdcad
++[2026-12-05T08:10:43Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:10:51Z] the run record L-seed303: committed and pushed 9b451526d739efd2084ecf59fa86fc2da98ff451
++[2026-12-05T08:10:52Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:10:52Z] the segment 6 records: equal to HEAD, nothing to commit
++[2026-12-05T08:10:52Z] segment 6 ended
++[2026-12-05T08:10:52Z] step 9: ST12 passed
++[2026-12-05T08:10:54Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
++[2026-12-05T08:10:54Z] the step 9 record: committed and pushed 95a81b4662e92c270dad0fee0b604933800e4f27
++[2026-12-05T08:10:54Z] step 9 done in 2.6 s
++[2026-12-05T08:10:54Z] the segment 7 records: equal to HEAD, nothing to commit
++[2026-12-05T08:10:54Z] segment 7 ended
++[2026-12-05T08:10:55Z] the experiment record: committed and pushed b7446af4c46b29f65d05d35c144f148eeb2b39b3
++[2026-12-05T08:11:27Z] the GPU trial record: committed and pushed 7703c9d36797aa67c9c27bd8aba5f87f1bebf02f
++[2026-12-05T08:11:27Z] GPU trial: PASS
++[2026-12-05T08:11:27Z] step 1: ST12 passed
++[2026-12-05T08:11:32Z] the step 1 record: committed and pushed 58f6942cdfec17bc28616a9fab92f3e5eb89799d
++[2026-12-05T08:11:32Z] step 1 done in 4.3 s
++[2026-12-05T08:11:32Z] step 2: ST12 passed
++[2026-12-05T08:12:04Z] preflight (smoke): t_F 0.1111 t_L 0.1086 t_A 1.0467 s/step, t_chk 0.18 s, t_ev 0.7 s, t_load 0.2 s, t_save 0.2 s, t_reload 0.3 s, G 0 s; E = 0.457 h (ST11 bound 10.5 h)
++[2026-12-05T08:12:04Z] the step 2 record: committed and pushed d28916bce272232fef52c001e91d447a1b01b219
++[2026-12-05T08:12:04Z] step 2 done in 32.0 s
++[2026-12-05T08:12:04Z] step 3: ST12 passed
++[2026-12-05T08:12:05Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
++[2026-12-05T08:12:05Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
++[2026-12-05T08:12:05Z] the step 3 record: committed and pushed cf152d83a13a2d781cdac5a306236effe5c97b03
++[2026-12-05T08:12:05Z] step 3 done in 1.1 s
++[2026-12-05T08:12:05Z] step 4: ST12 passed
++[2026-12-05T08:12:07Z] the run record Z0-seed101: committed and pushed add74f818255a8f6f13b42ba5724ccf9960df36b
++[2026-12-05T08:12:07Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:09Z] the run record Z0-seed202: committed and pushed a538cf1b39fcf3d4e7716430ac905b622c403f0a
++[2026-12-05T08:12:09Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:12Z] the run record Z0-seed303: committed and pushed 5ba5ca32b7ee90390cea774cc4126ddd9890adf1
++[2026-12-05T08:12:12Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:16Z] the run record P+-seed101: committed and pushed d07035ba405076dff0f05e03a8ec3a185539d5a4
++[2026-12-05T08:12:16Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:20Z] the run record P+-seed202: committed and pushed 9d90a02fa825759c0cbafe9a82cade6f244b9d99
++[2026-12-05T08:12:20Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:22Z] the run record P+-seed303: committed and pushed 8e252d557916f303093223e2089fe5b48555e63c
++[2026-12-05T08:12:22Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:23Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
++[2026-12-05T08:12:23Z] the step 4 record: committed and pushed 70b63fdb6894e99296535ab757d2f35e425ed262
++[2026-12-05T08:12:23Z] step 4 done in 17.3 s
++[2026-12-05T08:12:23Z] step 5: ST12 passed
++[2026-12-05T08:12:23Z] the step 5 record: committed and pushed ee1e81d6c6a0046738d784e71734be40d4851828
++[2026-12-05T08:12:23Z] step 5 done in 0.0 s
++[2026-12-05T08:12:23Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
++[2026-12-05T08:12:23Z] the segment 1 records: committed and pushed 7c23b2af0bd2273a10c5d93f2084f00c046681dc
++[2026-12-05T08:12:23Z] segment 1 ended
++[2026-12-05T08:12:23Z] step 6: ST12 passed
++[2026-12-05T08:12:26Z] the run record F_d0-seed101: committed and pushed 12ce5bf382d9ca586542def55352a6d3cc01f231
++[2026-12-05T08:12:26Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:26Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
++[2026-12-05T08:12:26Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
++[2026-12-05T08:12:28Z] the run record F_d0-seed202: committed and pushed 81950ecb525b774e06f6492672073464fbb8c818
++[2026-12-05T08:12:28Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:31Z] the run record F_d0-seed303: committed and pushed c4923761bf8db237b495e48b1b9d2fff3529edc6
++[2026-12-05T08:12:31Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:33Z] the run record S-seed101: committed and pushed 2390d90706e3b36eb2a0aad2ceea30ebf667254a
++[2026-12-05T08:12:34Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:36Z] the run record S-seed202: committed and pushed d6089a461a1356db3c98048561265d1967ef8766
++[2026-12-05T08:12:36Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:39Z] the run record S-seed303: committed and pushed 3d94db4e64b1110d70bda321eabfceaab539d603
++[2026-12-05T08:12:39Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:42Z] the run record Y-seed101: committed and pushed a18bdea7de796fe9a8445533eaaf36c7ecce2e16
++[2026-12-05T08:12:42Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:45Z] the run record Y-seed202: committed and pushed 3ed5c8c5aa1f12f15d313d9750d3dd1fae71334c
++[2026-12-05T08:12:45Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:48Z] the run record Y-seed303: committed and pushed 39dac4a4975895dcfd61088f09a86a2c4743743d
++[2026-12-05T08:12:48Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T08:12:48Z] step 7: ST12 passed
++[2026-12-05T08:12:52Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
++[2026-12-05T08:12:52Z] the step 7 record: committed and pushed b2233524df5e7e8e9e934ae9fe4f59f598504883
++[2026-12-05T08:12:52Z] step 7 done in 3.7 s
++[2026-12-05T08:12:52Z] the segment 2 records: equal to HEAD, nothing to commit
++[2026-12-05T08:12:52Z] segment 2 ended
++[2026-12-05T08:12:52Z] step 7a: ST12 passed
++[2026-12-05T08:13:01Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T08:13:09Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T08:13:09Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
++[2026-12-05T08:13:09Z] the step 7a record: committed and pushed 8eac04a8bd94059a4b4cdafdc63f02871f517b4d
++[2026-12-05T08:13:09Z] step 7a done in 16.9 s
++[2026-12-05T08:13:09Z] the segment 3 records: equal to HEAD, nothing to commit
++[2026-12-05T08:13:09Z] segment 3 ended: L learning rate 0.0003
++[2026-12-05T08:13:09Z] step 8-F: ST12 passed
++[2026-12-05T08:13:53Z] the run record F-seed101: committed and pushed 1142749136dcd21e35ff1d7f6a3ca15b4ada6781
++[2026-12-05T08:13:53Z] F-seed101: 240 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:79/100', '69:79/100', '72:79/100', '75:79/100', '78:79/100', '81:79/100', '84:79/100', '87:79/100', '90:79/100', '93:79/100', '96:79/100', '99:79/100', '102:79/100', '105:79/100', '108:79/100', '111:79/100', '114:79/100', '117:79/100', '120:79/100', '123:79/100', '126:79/100', '129:79/100', '132:79/100', '135:79/100', '138:79/100', '141:79/100', '144:79/100', '147:79/100', '150:79/100', '153:79/100', '156:79/100', '159:79/100', '162:79/100', '165:79/100', '168:79/100', '171:79/100', '174:79/100', '177:79/100', '180:79/100', '183:79/100', '186:79/100', '189:79/100', '192:79/100', '195:79/100', '198:79/100', '201:79/100', '204:79/100', '207:79/100', '210:79/100', '213:79/100', '216:79/100', '219:79/100', '222:79/100', '225:79/100', '228:79/100', '231:79/100', '234:79/100', '237:79/100', '240:79/100']; 1 checkpoints saved
++[2026-12-05T08:13:53Z] F: seed 101 is NOT_REACHED at 0.80 (NEVER): method early end; NOT_RUN (202, 303)
++[2026-12-05T08:13:53Z] the segment 4 records: equal to HEAD, nothing to commit
++[2026-12-05T08:13:53Z] segment 4 ended
++[2026-12-05T08:13:53Z] ST21: ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]; segments 5 and 6 not run
++[2026-12-05T08:13:53Z] step 9: ST12 passed
++[2026-12-05T08:13:54Z] step 9: comparable {'F': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}, 'A': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}, 'L': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}}; 0 TEST checkpoints; stop ST21
++[2026-12-05T08:13:54Z] the step 9 record: committed and pushed 7180c4f44e123dbbf334e670bc0e954b18a6e470
++[2026-12-05T08:13:54Z] step 9 done in 0.4 s
++[2026-12-05T08:13:54Z] the segment 7 records: equal to HEAD, nothing to commit
++[2026-12-05T08:13:54Z] segment 7 ended: stop ST21
++[2026-12-05T08:13:54Z] STOP: ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]
++[2026-12-05T08:13:54Z] the experiment record: committed and pushed be237563d385d8f5e9f45bedb11e7406cab241c9
++{"drill": "normal", "executor_self_check": "PASS", "head": "705657499d6041381e859f075f1c5eb854e90fa7", "not_produced": 0, "not_run": 0, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "705657499d6041381e859f075f1c5eb854e90fa7", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo"}
++{"drill": "declined", "executor_self_check": "PASS_EARLY_STOP", "head": "fcf7f3c115be19caaaad55a373c91f9a9cb00eca", "not_produced": 4, "not_run": 0, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "fcf7f3c115be19caaaad55a373c91f9a9cb00eca", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo"}
++{"drill": "st21", "executor_self_check": "PASS_EARLY_STOP", "head": "be237563d385d8f5e9f45bedb11e7406cab241c9", "not_produced": 4, "not_run": 8, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "be237563d385d8f5e9f45bedb11e7406cab241c9", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo"}
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo log --format=%h\ %s
++7056574 metrix: E1-V1B SMOKE (not a result) smoke report
++a77bd22 metrix: E1-V1B SMOKE (not a result) experiment record steps10-12 (status NOT_TESTED)
++a75dd9e metrix: E1-V1B SMOKE (not a result) synthetic TEST-stage records (no TEST data; Task Order section 7)
++d3cb4c0 metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
++64bb63c metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
++ea4122c metrix: E1-V1B SMOKE (not a result) run record L-seed303 (protocol 10)
++16e3e80 metrix: E1-V1B SMOKE (not a result) run record L-seed202 (protocol 10)
++987ccec metrix: E1-V1B SMOKE (not a result) run record L-seed101 (protocol 10)
++f5db71a metrix: E1-V1B SMOKE (not a result) run record A-seed303 (protocol 10)
++f3c8b02 metrix: E1-V1B SMOKE (not a result) run record A-seed202 (protocol 10)
++f2985d1 metrix: E1-V1B SMOKE (not a result) run record A-seed101 (protocol 10)
++899b4e6 metrix: E1-V1B SMOKE (not a result) run record F-seed303 (protocol 10)
++71c0a84 metrix: E1-V1B SMOKE (not a result) run record F-seed202 (protocol 10)
++0d1d49e metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
++7738f05 metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
++2d53033 metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
++d031261 metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
++9281a9f metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
++ea86c4e metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
++efcf74f metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
++bd25d08 metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
++cf58c10 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
++04191da metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
++3cbc2bd metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
++78f7528 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
++38e7075 metrix: E1-V1B SMOKE (not a result) segment 1 end
++f5d973d metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
++c724159 metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
++15cdcab metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
++62b6828 metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
++dddec44 metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
++9148f4d metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
++361fac0 metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
++81105cf metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
++53c460e metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
++029dff9 metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
++368b37a metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
++5229209 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
++895fd8a SMOKE (not a result): frozen files
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo status --porcelain
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo rev-parse HEAD
++705657499d6041381e859f075f1c5eb854e90fa7
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
++705657499d6041381e859f075f1c5eb854e90fa7
++exit=0
++$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo
++present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
++present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
++present: metrix/e1-v1b/results/preflight_record.json ['preflight']
++present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
++present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
++present: metrix/e1-v1b/results/margin_record.json ['margin']
++present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
++present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
++present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
++present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
++present: metrix/e1-v1b/results/st10_record.json ['counts', 'files', 'exclusions']
++present: metrix/e1-v1b/results/test_evaluation_result.json ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'd2c', 'final']
++present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/device_ledger.json ['whole file']
++present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T075732Z.json ['template']
++present: metrix/e1-v1b/results/experiment_record_steps10-12_20261205T075732Z.json ['template']
++pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
++(i) working tree clean and pushed: checked
++termination-check result: PASS
++RESULT: PASS
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/normal.bundle metrix-e1-v1b-protocol-v1
++exit=0
++$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/normal.bundle
++705657499d6041381e859f075f1c5eb854e90fa7 refs/heads/metrix-e1-v1b-protocol-v1
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo log --format=%h\ %s
++fcf7f3c SMOKE (not a result): drill input, the Owner's decision test_declined
++b7446af metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
++95a81b4 metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
++9b45152 metrix: E1-V1B SMOKE (not a result) run record L-seed303 (protocol 10)
++65c03e0 metrix: E1-V1B SMOKE (not a result) run record L-seed202 (protocol 10)
++36044d6 metrix: E1-V1B SMOKE (not a result) run record L-seed101 (protocol 10)
++d87d7a8 metrix: E1-V1B SMOKE (not a result) run record A-seed303 (protocol 10)
++8f61eb8 metrix: E1-V1B SMOKE (not a result) run record A-seed202 (protocol 10)
++254b2f8 metrix: E1-V1B SMOKE (not a result) run record A-seed101 (protocol 10)
++b1f2793 metrix: E1-V1B SMOKE (not a result) run record F-seed303 (protocol 10)
++88624da metrix: E1-V1B SMOKE (not a result) run record F-seed202 (protocol 10)
++d1cc992 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
++ca5e1e5 metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
++5bc8e06 metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
++025fa26 metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
++5468b81 metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
++9e6b849 metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
++912e8f5 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
++c2f299e metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
++c8bd777 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
++3a2d2cb metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
++8bdb2ac metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
++89454f7 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
++a7cbebf metrix: E1-V1B SMOKE (not a result) segment 1 end
++f09aeb6 metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
++81fc025 metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
++d8f537e metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
++2406a64 metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
++6750006 metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
++3cf4b40 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
++94a2683 metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
++ccd38ef metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
++bd282a8 metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
++b1c7f30 metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
++5f772df metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
++1b160e1 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
++f16642f SMOKE (not a result): frozen files
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo status --porcelain
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo rev-parse HEAD
++fcf7f3c115be19caaaad55a373c91f9a9cb00eca
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
++fcf7f3c115be19caaaad55a373c91f9a9cb00eca
++exit=0
++$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo
++present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
++present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
++present: metrix/e1-v1b/results/preflight_record.json ['preflight']
++present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
++present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
++present: metrix/e1-v1b/results/margin_record.json ['margin']
++present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
++present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
++present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
++present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
++present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/device_ledger.json ['whole file']
++present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T080423Z.json ['template']
++pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
++early end (case b): step 10, stop code None, status None (metrix/e1-v1b/approvals/02_test_declined.md): Owner 未批准 TEST（决定入库：metrix/e1-v1b/approvals/02_test_declined.md）
++NOT_PRODUCED: metrix/e1-v1b/results/st10_record.json (TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
++NOT_PRODUCED: metrix/e1-v1b/results/test_evaluation_result.json (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
++NOT_PRODUCED: metrix/e1-v1b/results/test_details/ (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
++NOT_PRODUCED: metrix/e1-v1b/results/experiment_record_*.json (the record of steps 10-12) (experiment records (Pilot section 10 template), two): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
++(i) working tree clean and pushed: checked
++termination-check result: PASS_EARLY_STOP
++RESULT: PASS
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/declined.bundle metrix-e1-v1b-protocol-v1
++exit=0
++$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/declined.bundle
++fcf7f3c115be19caaaad55a373c91f9a9cb00eca refs/heads/metrix-e1-v1b-protocol-v1
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo log --format=%h\ %s
++be23756 metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_REACHED)
++7180c4f metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; stop ST21, no TEST)
++1142749 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
++8eac04a metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
++b223352 metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
++39dac4a metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
++3ed5c8c metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
++a18bdea metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
++3d94db4 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
++d6089a4 metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
++2390d90 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
++c492376 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
++81950ec metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
++12ce5bf metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
++7c23b2a metrix: E1-V1B SMOKE (not a result) segment 1 end
++ee1e81d metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
++70b63fd metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
++8e252d5 metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
++9d90a02 metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
++d07035b metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
++5ba5ca3 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
++a538cf1 metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
++add74f8 metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
++cf152d8 metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
++d28916b metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
++58f6942 metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
++7703c9d metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
++5d110e4 SMOKE (not a result): frozen files
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo status --porcelain
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo rev-parse HEAD
++be237563d385d8f5e9f45bedb11e7406cab241c9
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
++be237563d385d8f5e9f45bedb11e7406cab241c9
++exit=0
++$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo
++present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
++present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
++present: metrix/e1-v1b/results/preflight_record.json ['preflight']
++present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
++present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
++present: metrix/e1-v1b/results/margin_record.json ['margin']
++present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
++present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
++present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
++present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
++present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
++present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
++present: metrix/e1-v1b/results/device_ledger.json ['whole file']
++present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T081055Z.json ['template']
++pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
++early end (case a): step 9, stop code ST21, status NOT_REACHED (metrix/e1-v1b/results/experiment_record_steps1-9_20261205T081055Z.json): ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]
++method early end (case c): {"method": "F", "not_run": [202, 303], "reason_at_0.80": "NEVER", "seed": 101}
++NOT_PRODUCED: metrix/e1-v1b/results/st10_record.json (TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data): step 10 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
++NOT_PRODUCED: metrix/e1-v1b/results/test_evaluation_result.json (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): step 11 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
++NOT_PRODUCED: metrix/e1-v1b/results/test_details/ (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): step 11 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
++NOT_PRODUCED: metrix/e1-v1b/results/experiment_record_*.json (the record of steps 10-12) (experiment records (Pilot section 10 template), two): step 10 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
++NOT_RUN: A-seed101: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: A-seed202: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: A-seed303: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: F-seed202: {"stop": null, "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: F-seed303: {"stop": null, "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: L-seed101: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: L-seed202: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++NOT_RUN: L-seed303: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
++(i) working tree clean and pushed: checked
++termination-check result: PASS_EARLY_STOP
++RESULT: PASS
++exit=0
++$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/st21.bundle metrix-e1-v1b-protocol-v1
++exit=0
++$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/st21.bundle
++be237563d385d8f5e9f45bedb11e7406cab241c9 refs/heads/metrix-e1-v1b-protocol-v1
++exit=0
++$ sha256sum metrix/e1-v1b/reports/impl/drills/normal.bundle metrix/e1-v1b/reports/impl/drills/declined.bundle metrix/e1-v1b/reports/impl/drills/st21.bundle metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
++e4045b5b9a729a0e6f930b39bdf096941db86771d5e72159b62eb76b2a84ea74  metrix/e1-v1b/reports/impl/drills/normal.bundle
++c13953c5604c8e3b694d1d578561b9476afc9f0e7468cec807204caa73c45c99  metrix/e1-v1b/reports/impl/drills/declined.bundle
++236b861bec7ce1a67a71e4540405ec58d39fd3ad805e2dba3434bdac53d02cc2  metrix/e1-v1b/reports/impl/drills/st21.bundle
++8afb541b8b12cdd568b68af28d94f936b1fe0ddc60278208189c4ddbed89936c  metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
++exit=0
++$ git status --short
++A  metrix/e1-v1b/.gitignore
++A  metrix/e1-v1b/SUBMISSION_NOTE.md
++A  metrix/e1-v1b/reports/impl/make_submission_note.py
++A  metrix/e1-v1b/reports/impl/wc1_fix_r1_tests_on_old_code.txt
++A  metrix/e1-v1b/reports/impl/wc1_pytest.txt
++A  metrix/e1-v1b/reports/impl/wc1_smoke.txt
++A  metrix/e1-v1b/reports/impl/wc1_smoke/gpu_trial_smoke_repo.bundle
++A  metrix/e1-v1b/reports/impl/wc1_smoke/smoke_repo.bundle
++A  metrix/e1-v1b/reports/impl/wc1_smoke/smoke_report.json
++A  metrix/e1-v1b/reports/impl/wc1_submission_note.txt
++A  metrix/e1-v1b/requirements.lock
++A  metrix/e1-v1b/run_v1b.py
++A  metrix/e1-v1b/src/metrix/e1_v1b/__init__.py
++A  metrix/e1-v1b/src/metrix/e1_v1b/check_leakage.py
++A  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
++A  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
++A  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
++A  metrix/e1-v1b/src/metrix_e1v1b/compute.py
++A  metrix/e1-v1b/src/metrix_e1v1b/contract.py
++A  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/errors.py
++A  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
++A  metrix/e1-v1b/src/metrix_e1v1b/gate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
++A  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
++A  metrix/e1-v1b/src/metrix_e1v1b/iso.py
++A  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
++A  metrix/e1-v1b/src/metrix_e1v1b/mode.py
++A  metrix/e1-v1b/src/metrix_e1v1b/models.py
++A  metrix/e1-v1b/src/metrix_e1v1b/names.py
++A  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
++A  metrix/e1-v1b/src/metrix_e1v1b/record.py
++A  metrix/e1-v1b/src/metrix_e1v1b/stats.py
++A  metrix/e1-v1b/src/metrix_e1v1b/stops.py
++A  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
++A  metrix/e1-v1b/src/metrix_e1v1b/termination.py
++A  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
++A  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
++A  metrix/e1-v1b/src/metrix_e1v1b/train.py
++A  metrix/e1-v1b/tests/conftest.py
++A  metrix/e1-v1b/tests/test_approvals.py
++A  metrix/e1-v1b/tests/test_contract.py
++A  metrix/e1-v1b/tests/test_damage_data.py
++A  metrix/e1-v1b/tests/test_data_hashes.py
++A  metrix/e1-v1b/tests/test_environment.py
++A  metrix/e1-v1b/tests/test_evaluate.py
++A  metrix/e1-v1b/tests/test_gate.py
++A  metrix/e1-v1b/tests/test_gate_d.py
++A  metrix/e1-v1b/tests/test_gpu_trial.py
++A  metrix/e1-v1b/tests/test_iso.py
++A  metrix/e1-v1b/tests/test_leakage.py
++A  metrix/e1-v1b/tests/test_run_v1b.py
++A  metrix/e1-v1b/tests/test_scenarios.py
++A  metrix/e1-v1b/tests/test_st12.py
++A  metrix/e1-v1b/tests/test_stats.py
++A  metrix/e1-v1b/tests/test_step11.py
++A  metrix/e1-v1b/tests/test_stops.py
++A  metrix/e1-v1b/tests/test_termination.py
++A  metrix/e1-v1b/tests/test_testgate.py
++A  metrix/e1-v1b/tests/test_train.py
++?? metrix/e1-v1b/RUNBOOK_A100_V1B.md
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_b_data.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_b_data_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_git_after.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_h_records.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_h_records_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r1_lib.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_a_scope.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_a_scope_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_b_data.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_b_data_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_c2_decode.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_c2_decode_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_c_leakage.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_c_leakage_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_d_acquisition.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_d_acquisition_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_e_iso.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_e_iso_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_f_compute.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_f_compute_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_g_trial.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_g_trial_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_git_after.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_h_records.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_h_records_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2_firstrun_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c.py
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c_firstrun_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c_stdout.txt
++?? metrix/e1-v1b/audit/da_impl_wc1_r2_lib.py
++?? metrix/e1-v1b/reports/impl/branch_rules.txt
++?? metrix/e1-v1b/reports/impl/drills/
++?? metrix/e1-v1b/reports/impl/setup_dryrun.sh
++?? metrix/e1-v1b/reports/impl/setup_dryrun.txt
++?? metrix/e1-v1b/reviews/tree-2f0803f3c71d/
++?? metrix/e1-v1b/reviews/tree-4f87f0848f83/
++?? metrix/e1-v1b/scripts/
++exit=0
++$ sha256sum metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py metrix/e1-v1b/src/metrix_e1v1b/__init__.py metrix/e1-v1b/src/metrix_e1v1b/_cli.py metrix/e1-v1b/src/metrix_e1v1b/approvals.py metrix/e1-v1b/src/metrix_e1v1b/compute.py metrix/e1-v1b/src/metrix_e1v1b/contract.py metrix/e1-v1b/src/metrix_e1v1b/damage_data.py metrix/e1-v1b/src/metrix_e1v1b/data.py metrix/e1-v1b/src/metrix_e1v1b/errors.py metrix/e1-v1b/src/metrix_e1v1b/evaluate.py metrix/e1-v1b/src/metrix_e1v1b/frozen.py metrix/e1-v1b/src/metrix_e1v1b/gate.py metrix/e1-v1b/src/metrix_e1v1b/gate_d.py metrix/e1-v1b/src/metrix_e1v1b/interpretations.py metrix/e1-v1b/src/metrix_e1v1b/iso.py metrix/e1-v1b/src/metrix_e1v1b/leakage.py metrix/e1-v1b/src/metrix_e1v1b/mode.py metrix/e1-v1b/src/metrix_e1v1b/models.py metrix/e1-v1b/src/metrix_e1v1b/names.py metrix/e1-v1b/src/metrix_e1v1b/pipeline.py metrix/e1-v1b/src/metrix_e1v1b/record.py metrix/e1-v1b/src/metrix_e1v1b/stats.py metrix/e1-v1b/src/metrix_e1v1b/stops.py metrix/e1-v1b/src/metrix_e1v1b/synthetic.py metrix/e1-v1b/src/metrix_e1v1b/termination.py metrix/e1-v1b/src/metrix_e1v1b/test_data.py metrix/e1-v1b/src/metrix_e1v1b/testgate.py metrix/e1-v1b/src/metrix_e1v1b/train.py metrix/e1-v1b/run_v1b.py
++49015facb947709ab386bf2f75d3c6eefec16c2d20e0e376100b91a76400cadd  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
++a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
++18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
++3195d5d379bb2632bac917ac1ebe7e9b5002793fa241351ea936abff4c08a39d  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
++83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082  metrix/e1-v1b/src/metrix_e1v1b/compute.py
++e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972  metrix/e1-v1b/src/metrix_e1v1b/contract.py
++a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
++3c1b05f374d476e8a8f15935ff16ba07f26737fdf652703f5639ab75bc0ace5c  metrix/e1-v1b/src/metrix_e1v1b/data.py
++7df8094591fab30090a820b06fd7a72bf98360cc9fe99ea1621cb6c7ac9852f5  metrix/e1-v1b/src/metrix_e1v1b/errors.py
++ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
++bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
++e5ad2d145fdb9934376a6cf0960055860f4a5272632655a9219a0194d8942878  metrix/e1-v1b/src/metrix_e1v1b/gate.py
++4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
++d4c995c3fe49e6e2c4355b31b6d4bbfa08ec137675314be076f0dc911ded2257  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
++b1699c63263af58c691b32205107754a0d68181f28183c86c1e6deaa58835778  metrix/e1-v1b/src/metrix_e1v1b/iso.py
++d47b3d27080eac6ec03da24d76527f67935449f9bd9cc40e11fc1f20350e4865  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
++90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782  metrix/e1-v1b/src/metrix_e1v1b/mode.py
++6050549b0478bb72912371faa507680636bfc9f277b8fb8c5c027c10c07d91fc  metrix/e1-v1b/src/metrix_e1v1b/models.py
++f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4  metrix/e1-v1b/src/metrix_e1v1b/names.py
++af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
++0f5777809cf19d987bc3303044938ade7b921df7417b722b78a335938ed59381  metrix/e1-v1b/src/metrix_e1v1b/record.py
++e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606  metrix/e1-v1b/src/metrix_e1v1b/stats.py
++fb3ac952de48f92edbd6a14cc2fcbd8b22d4ad34aa5f4ff08c7be18d4d5cfc01  metrix/e1-v1b/src/metrix_e1v1b/stops.py
++61161e3b416a368a0deae0fd9389ea5c2e6e7d8f6f7e4cd402fa30aaf711ccbe  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
++adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e  metrix/e1-v1b/src/metrix_e1v1b/termination.py
++7052b0c204e09aa21d5100d7b097fff7a0a1e4ffdffef9ea70f4b1f327ac3ddf  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
++738046fd0d16f8fa8ae0373f0ba66a7765bfd4b498e0ed2f0215a1e2f4f337ad  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
++cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3  metrix/e1-v1b/src/metrix_e1v1b/train.py
++71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43  metrix/e1-v1b/run_v1b.py
++exit=0
++# done 2026-12-05T08:14:00Z
+diff --git a/metrix/e1-v1b/reports/impl/drills/normal.bundle b/metrix/e1-v1b/reports/impl/drills/normal.bundle
+new file mode 100644
+index 0000000..f0e7021
+Binary files /dev/null and b/metrix/e1-v1b/reports/impl/drills/normal.bundle differ
+diff --git a/metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt b/metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+new file mode 100644
+index 0000000..22f33b8
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+@@ -0,0 +1,110 @@
++[2026-12-05T07:58:04Z] the GPU trial record: committed and pushed 5229209e30ce2c4734d7f743f6fb3e4eebefc4fd
++[2026-12-05T07:58:04Z] GPU trial: PASS
++[2026-12-05T07:58:04Z] step 1: ST12 passed
++[2026-12-05T07:58:09Z] the step 1 record: committed and pushed 368b37ad4eb6751bf10948f12a27d781ff8a5eef
++[2026-12-05T07:58:09Z] step 1 done in 4.6 s
++[2026-12-05T07:58:09Z] step 2: ST12 passed
++[2026-12-05T07:58:42Z] preflight (smoke): t_F 0.1390 t_L 0.1132 t_A 1.0427 s/step, t_chk 0.22 s, t_ev 0.7 s, t_load 0.2 s, t_save 0.2 s, t_reload 0.3 s, G 0 s; E = 0.505 h (ST11 bound 10.5 h)
++[2026-12-05T07:58:42Z] the step 2 record: committed and pushed 029dff97d4180d5fa6b2cda38c24576373537381
++[2026-12-05T07:58:42Z] step 2 done in 32.5 s
++[2026-12-05T07:58:42Z] step 3: ST12 passed
++[2026-12-05T07:58:43Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
++[2026-12-05T07:58:43Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
++[2026-12-05T07:58:43Z] the step 3 record: committed and pushed 53c460eaabbdee1df8fe50fef6291b1ef9b354bf
++[2026-12-05T07:58:43Z] step 3 done in 1.2 s
++[2026-12-05T07:58:43Z] step 4: ST12 passed
++[2026-12-05T07:58:45Z] the run record Z0-seed101: committed and pushed 81105cf11c584dd9d0b004ca43d142aebb7b3483
++[2026-12-05T07:58:45Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:58:47Z] the run record Z0-seed202: committed and pushed 361fac0881d7ea01ec59a33ad5a6bf2707b15503
++[2026-12-05T07:58:48Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:58:50Z] the run record Z0-seed303: committed and pushed 9148f4df3295f74fe9ae39d585b708581690a8f7
++[2026-12-05T07:58:50Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:58:53Z] the run record P+-seed101: committed and pushed dddec441f76d52be2429d51af703e9ae82570d6b
++[2026-12-05T07:58:53Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:58:56Z] the run record P+-seed202: committed and pushed 62b6828164f3f316943b606e258067d105fd2796
++[2026-12-05T07:58:57Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:58:59Z] the run record P+-seed303: committed and pushed 15cdcab1fe1a72a74f55ce6e9427e4fc32b021d7
++[2026-12-05T07:58:59Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:00Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
++[2026-12-05T07:59:00Z] the step 4 record: committed and pushed c724159b51ed6ac81fc923d9c9d884463437ac7c
++[2026-12-05T07:59:00Z] step 4 done in 16.2 s
++[2026-12-05T07:59:00Z] step 5: ST12 passed
++[2026-12-05T07:59:00Z] the step 5 record: committed and pushed f5d973d3e5a4486f0b348c6c0b2fca536e1eea6c
++[2026-12-05T07:59:00Z] step 5 done in 0.0 s
++[2026-12-05T07:59:00Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
++[2026-12-05T07:59:00Z] the segment 1 records: committed and pushed 38e7075adf22b8c4607759ca8acf8600bc19fcd7
++[2026-12-05T07:59:00Z] segment 1 ended
++[2026-12-05T07:59:00Z] step 6: ST12 passed
++[2026-12-05T07:59:03Z] the run record F_d0-seed101: committed and pushed 78f7528db52b2df561ab658efb1be75fc836d427
++[2026-12-05T07:59:03Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:03Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
++[2026-12-05T07:59:03Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
++[2026-12-05T07:59:06Z] the run record F_d0-seed202: committed and pushed 3cbc2bd65f387d9a317bcf8a9eaea7abe4865b8d
++[2026-12-05T07:59:06Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:09Z] the run record F_d0-seed303: committed and pushed 04191da927de3903f08dab3e898ad007887f0b91
++[2026-12-05T07:59:09Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:11Z] the run record S-seed101: committed and pushed cf58c10b3aa4dabd821d16165e2fb82748d1fefd
++[2026-12-05T07:59:11Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:14Z] the run record S-seed202: committed and pushed bd25d086d1b9716a833f279e995afda4094e3be7
++[2026-12-05T07:59:14Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:17Z] the run record S-seed303: committed and pushed efcf74fb0ed2f6423a577a87cc40bc2001a68692
++[2026-12-05T07:59:17Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:20Z] the run record Y-seed101: committed and pushed ea86c4ef3920e86f7b7a202fb3af98d2c9819174
++[2026-12-05T07:59:20Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:23Z] the run record Y-seed202: committed and pushed 9281a9f55cda556b69fa3c3770c288a1defd0cdc
++[2026-12-05T07:59:23Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:26Z] the run record Y-seed303: committed and pushed d031261286c5acb35f59d0c0f78fcfcf0b2e14f9
++[2026-12-05T07:59:27Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
++[2026-12-05T07:59:27Z] step 7: ST12 passed
++[2026-12-05T07:59:31Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
++[2026-12-05T07:59:31Z] the step 7 record: committed and pushed 2d530337410f0bada72f34757c328067859ae664
++[2026-12-05T07:59:31Z] step 7 done in 3.9 s
++[2026-12-05T07:59:31Z] the segment 2 records: equal to HEAD, nothing to commit
++[2026-12-05T07:59:31Z] segment 2 ended
++[2026-12-05T07:59:31Z] step 7a: ST12 passed
++[2026-12-05T07:59:37Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T07:59:43Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
++[2026-12-05T07:59:43Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
++[2026-12-05T07:59:44Z] the step 7a record: committed and pushed 7738f051194caf386f74c8d68fae96ea9d780d3a
++[2026-12-05T07:59:44Z] step 7a done in 12.5 s
++[2026-12-05T07:59:44Z] the segment 3 records: equal to HEAD, nothing to commit
++[2026-12-05T07:59:44Z] segment 3 ended: L learning rate 0.0003
++[2026-12-05T07:59:44Z] step 8-F: ST12 passed
++[2026-12-05T07:59:56Z] the run record F-seed101: committed and pushed 0d1d49e41ad850430cd778fe1045233599370396
++[2026-12-05T07:59:56Z] F-seed101: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:00:07Z] the run record F-seed202: committed and pushed 71c0a844420b00051a54b761adba2a9085a4d2b8
++[2026-12-05T08:00:08Z] F-seed202: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:00:20Z] the run record F-seed303: committed and pushed 899b4e64fbd76fabb558483c57e4694ed8ec4873
++[2026-12-05T08:00:20Z] F-seed303: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
++[2026-12-05T08:00:20Z] the segment 4 records: equal to HEAD, nothing to commit
++[2026-12-05T08:00:20Z] segment 4 ended
++[2026-12-05T08:00:20Z] step 8-A: ST12 passed
++[2026-12-05T08:01:36Z] the run record A-seed101: committed and pushed f2985d148506ed1078310676ee997b837e4069b6
++[2026-12-05T08:01:36Z] A-seed101: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:02:41Z] the run record A-seed202: committed and pushed f3c8b024c13077d6f8bd0f14a92cc5ed7cd71698
++[2026-12-05T08:02:41Z] A-seed202: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:03:47Z] the run record A-seed303: committed and pushed f5db71a006e0b0b79fe1a4ab6219322f2ec8b30d
++[2026-12-05T08:03:47Z] A-seed303: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
++[2026-12-05T08:03:47Z] the segment 5 records: equal to HEAD, nothing to commit
++[2026-12-05T08:03:47Z] segment 5 ended
++[2026-12-05T08:03:47Z] step 8-L: ST12 passed
++[2026-12-05T08:03:55Z] the run record L-seed101: committed and pushed 987ccec5eeba55f92efc32fd7cacb3784147be61
++[2026-12-05T08:03:55Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:04:04Z] the run record L-seed202: committed and pushed 16e3e80ee5ce2fef5932c6a35927a1a8c3f0ccc8
++[2026-12-05T08:04:04Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:04:12Z] the run record L-seed303: committed and pushed ea4122c1a3ee4ff77cb6a4b8793d673721d4781c
++[2026-12-05T08:04:12Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
++[2026-12-05T08:04:12Z] the segment 6 records: equal to HEAD, nothing to commit
++[2026-12-05T08:04:12Z] segment 6 ended
++[2026-12-05T08:04:12Z] step 9: ST12 passed
++[2026-12-05T08:04:15Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
++[2026-12-05T08:04:15Z] the step 9 record: committed and pushed 64bb63cdb39f9a65fbdf48c56ac914de1b322903
++[2026-12-05T08:04:15Z] step 9 done in 2.5 s
++[2026-12-05T08:04:15Z] the segment 7 records: equal to HEAD, nothing to commit
++[2026-12-05T08:04:15Z] segment 7 ended
++[2026-12-05T08:04:15Z] the experiment record: committed and pushed d3cb4c0980d3cff73a1d1333005ade4f4a68aedc
++[2026-12-05T08:04:21Z] the synthetic TEST stage: committed and pushed a75dd9e7bb7fc1e021a82452a45123e70ce3c791
++[2026-12-05T08:04:21Z] the experiment record: committed and pushed a77bd225ca1760291ee975c44a13a96a5a9127fb
++[2026-12-05T08:04:21Z] the smoke report: committed and pushed 705657499d6041381e859f075f1c5eb854e90fa7
++smoke completed: NOT_TESTED
++RESULT: PASS
+diff --git a/metrix/e1-v1b/reports/impl/drills/st21.bundle b/metrix/e1-v1b/reports/impl/drills/st21.bundle
+new file mode 100644
+index 0000000..e17a822
+Binary files /dev/null and b/metrix/e1-v1b/reports/impl/drills/st21.bundle differ
+diff --git a/metrix/e1-v1b/reports/impl/setup_dryrun.sh b/metrix/e1-v1b/reports/impl/setup_dryrun.sh
+new file mode 100644
+index 0000000..c3a84c3
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/setup_dryrun.sh
+@@ -0,0 +1,76 @@
++#!/usr/bin/env bash
++# Dry runs of metrix/e1-v1b/scripts/owner_setup_a100.sh in the CPU container (Implementation Task Order V1.0
++# (E1-V1B), part 1, item 4: "在容器里对不需要 GPU 的分支做一次试运行并记录输出"). Host vm (Claude Code cloud container,
++# CPU only, no GPU, no nvidia-smi). Every run uses a fresh throw-away HOME under $1, so ~/.bashrc and ~/OpenMythos of
++# this container are not touched. Where a branch needs what this container does not have, a test stub is put first
++# on PATH (each stub prints that it is a stub):
++#   nvidia-smi  prints a header with the given "CUDA Version" (the container has no NVIDIA driver);
++#   df          reports 400,000,000 KiB free on / (this container's / has about 54 GB free);
++#   claude      prints a version (the container's network refuses downloads.claude.ai, so the real installer cannot
++#               run here; run D4 shows that refusal and the script's message).
++# The script itself is not changed for the dry runs.
++#   bash setup_dryrun.sh SCRATCH_DIR OUTFILE
++set -u
++scratch="$1"; out="$2"
++here="$(cd "$(dirname "$0")" && pwd)"
++script="$here/../../scripts/owner_setup_a100.sh"
++logrun="$here/../../../e1-pilot/reports/round5/logrun.sh"
++# This container has its own Claude Code on PATH; every run uses PATH without the directories that hold an
++# executable "claude", so the install step runs as on a new machine (D4) or finds only the stub (D7).
++base_path=""
++IFS=: read -r -a dirs <<< "$PATH"
++for x in "${dirs[@]}"; do [ -x "$x/claude" ] || base_path="${base_path:+$base_path:}$x"; done
++
++stub_dir() {   # stub_dir NAME CUDA_VERSION|"" BIG_DF(0/1) CLAUDE(0/1)
++  local d="$scratch/$1/stubs"; mkdir -p "$d"
++  if [ -n "$2" ]; then
++    cat > "$d/nvidia-smi" <<EOF
++#!/bin/sh
++echo "[test stub nvidia-smi: CUDA Version $2]"
++case "\$1" in
++  --query-gpu=*) echo "name, memory.total [MiB], driver_version"; echo "NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)";;
++  *) echo "| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: $2     |";;
++esac
++EOF
++  fi
++  if [ "$3" = 1 ]; then
++    cat > "$d/df" <<'EOF'
++#!/bin/sh
++echo "[test stub df: 400000000 KiB free on /]" >&2
++case "$1" in
++  -Pk) printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\noverlay 500000000 100000000 400000000 20%% /\n';;
++  *) printf 'Filesystem      Size  Used Avail Use%% Mounted on\noverlay         477G   96G  382G  20%% /\n';;
++esac
++EOF
++  fi
++  if [ "$4" = 1 ]; then
++    printf '#!/bin/sh\necho "0.0.0 (Claude Code) [test stub claude]"\n' > "$d/claude"
++  fi
++  chmod +x "$d"/* 2>/dev/null || true
++  echo "$d"
++}
++
++run() {   # run NAME DESCRIPTION STUB_ARGS...
++  local name="$1" desc="$2"; shift 2
++  local home="$scratch/$name/home"; mkdir -p "$home"
++  local d; d="$(stub_dir "$name" "$@")"
++  printf '\n### %s: %s\n# HOME=%s; stubs on PATH: %s\n' "$name" "$desc" "$home" "$(ls "$d" | tr '\n' ' ')" >> "$out"
++  bash "$logrun" "$out" env HOME="$home" PATH="$d:$base_path" bash "$script"
++  printf '# %s: exit=%s\n' "$name" "$?" >> "$out"
++}
++
++run D1 "no stub: this container (no nvidia-smi) -> exit 2" "" 0 0
++run D2 "stub nvidia-smi with CUDA Version 12.4 -> exit 2" "12.4" 0 0
++run D3 "stub nvidia-smi with CUDA Version 13.0; the real df of / (about 54 GB free) -> exit 3" "13.0" 0 0
++run D4 "stubs nvidia-smi 13.0 and df 400000000 KiB; real clone, checkout and PATH; real installer download -> exit 5 here (downloads.claude.ai refused by this container's network)" "13.0" 1 0
++printf '\n### D5: HOME of D4 again: ~/OpenMythos exists -> exit 4 (no overwrite); PATH line not written twice is shown by D7\n' >> "$out"
++bash "$logrun" "$out" env HOME="$scratch/D4/home" PATH="$scratch/D4/stubs:$base_path" bash "$script"
++printf '# D5: exit=%s\n' "$?" >> "$out"
++run D7 "stubs nvidia-smi 13.0, df 400000000 KiB and claude; real clone, checkout and PATH -> exit 0, the final instructions" "13.0" 1 1
++printf '\n### D7b: ~/.bashrc of D7 after the run (the PATH line, written once)\n' >> "$out"
++bash "$logrun" "$out" cat "$scratch/D7/home/.bashrc"
++printf '\n### D6: pasted into an interactive shell (an interactive bash reading the file and one more line from its stdin, as a paste): the failure (no nvidia-smi) exits only the subshell; the shell runs the next line. Lines starting with \">\" are the interactive shell echoing the pasted input (not output of the script)\n' >> "$out"
++mkdir -p "$scratch/D6/home"
++{ cat "$script"; printf '\necho "D6: the interactive shell is still open; metrix_setup_rc=$metrix_setup_rc"\n'; } > "$scratch/D6/paste.txt"
++bash "$logrun" "$out" env HOME="$scratch/D6/home" PATH="$base_path" PS1= PS2= bash -c 'bash --norc -i < "$1"' D6 "$scratch/D6/paste.txt"
++printf '# D6: exit=%s\n' "$?" >> "$out"
+diff --git a/metrix/e1-v1b/reports/impl/setup_dryrun.txt b/metrix/e1-v1b/reports/impl/setup_dryrun.txt
+new file mode 100644
+index 0000000..5a62c86
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/setup_dryrun.txt
+@@ -0,0 +1,435 @@
++# owner_setup_a100.sh: bash -n, shellcheck and the dry runs of its non-GPU branches (Task Order V1.0 (E1-V1B) part 1 item 4). Host vm (Claude Code cloud container, CPU only, no GPU). 2026-12-05T05:49:07Z
++# Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. Harness: metrix/e1-v1b/reports/impl/setup_dryrun.sh (stubs described there). Scratch dir $S/setup_dryrun, $S = /tmp/claude-0/s/664064341806/scratchpad
++$ git rev-parse HEAD
++7f87b2d673a2c963581105fe0e87620b92a73801
++exit=0
++$ /tmp/claude-0/s/664064341806/scratchpad/treehash.sh
++30eb33c1ba9d09a117483cda0aad6e48c17ee276
++exit=0
++$ git status --short -- metrix/e1-v1b
++?? metrix/e1-v1b/.gitignore
++?? metrix/e1-v1b/RUNBOOK_A100_V1B.md
++?? metrix/e1-v1b/reports/impl/
++?? metrix/e1-v1b/requirements.lock
++?? metrix/e1-v1b/run_v1b.py
++?? metrix/e1-v1b/scripts/
++?? metrix/e1-v1b/src/
++?? metrix/e1-v1b/tests/
++exit=0
++$ sha256sum metrix/e1-v1b/scripts/owner_setup_a100.sh metrix/e1-v1b/reports/impl/setup_dryrun.sh
++4d8f2ffe8c21ffb52580bc2acd38b465fcdb1f442dc473822a1815bf9377567c  metrix/e1-v1b/scripts/owner_setup_a100.sh
++bc85b4559b815b4c23550f72768e978fe483a7b114bb1cbd47565b5ce675b15d  metrix/e1-v1b/reports/impl/setup_dryrun.sh
++exit=0
++$ bash -n metrix/e1-v1b/scripts/owner_setup_a100.sh
++exit=0
++$ shellcheck --version
++ShellCheck - shell script analysis tool
++version: 0.9.0
++license: GNU General Public License, version 3
++website: https://www.shellcheck.net
++exit=0
++$ env LANG=C.UTF-8 LC_ALL=C.UTF-8 shellcheck metrix/e1-v1b/scripts/owner_setup_a100.sh
++exit=0
++$ curl -sS -o /dev/null -w %\{http_code\}\ %\{url_effective\}\\n --max-time 20 -L https://claude.ai/install.sh
++curl: (56) CONNECT tunnel failed, response 403
++000 https://downloads.claude.ai/claude-code-releases/bootstrap.sh
++exit=56
++$ df -h /
++Filesystem      Size  Used Avail Use% Mounted on
++/dev/vda        252G   20G   50G  29% /
++exit=0
++
++### D1: no stub: this container (no nvidia-smi) -> exit 2
++# HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D1/home; stubs on PATH: 
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D1/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D1/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:08Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++
++错误：找不到 nvidia-smi：这台机器没有可用的 NVIDIA 驱动。不要自行安装驱动：停止，退租，报告 Owner。
++owner_setup_a100.sh: 未完成（退出码 2）；见上面的「错误：」一行
++exit=2
++# D1: exit=2
++
++### D2: stub nvidia-smi with CUDA Version 12.4 -> exit 2
++# HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D2/home; stubs on PATH: nvidia-smi 
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D2/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D2/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:08Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++[test stub nvidia-smi: CUDA Version 12.4]
++| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: 12.4     |
++[test stub nvidia-smi: CUDA Version 12.4]
++name, memory.total [MiB], driver_version
++NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)
++
++错误：nvidia-smi 显示的 CUDA Version 为 12.4，低于 13.0（requirements.lock 中的 torch 2.11.0 需要支持 CUDA 13.0 的驱动）。不要自行安装驱动或 CUDA：停止，退租，换一台 CUDA Version >= 13.0 的机器，报告 Owner。
++owner_setup_a100.sh: 未完成（退出码 2）；见上面的「错误：」一行
++exit=2
++# D2: exit=2
++
++### D3: stub nvidia-smi with CUDA Version 13.0; the real df of / (about 54 GB free) -> exit 3
++# HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D3/home; stubs on PATH: nvidia-smi 
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D3/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D3/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:08Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++[test stub nvidia-smi: CUDA Version 13.0]
++| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: 13.0     |
++[test stub nvidia-smi: CUDA Version 13.0]
++name, memory.total [MiB], driver_version
++NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)
++CUDA Version 13.0 >= 13.0：通过
++
++== 3/6 根分区的可用空间：df -h /
++Filesystem      Size  Used Avail Use% Mounted on
++/dev/vda        252G   20G   50G  29% /
++
++错误：根分区 / 的可用空间约 53 GB（53009309696 字节），少于 300 GB（RUNBOOK_A100_V1B.md 第 1 节）。停止，退租，换一台 Container disk 更大的机器（镜像本身也占用空间，建议 Container disk >= 350 GB），报告 Owner。
++owner_setup_a100.sh: 未完成（退出码 3）；见上面的「错误：」一行
++exit=3
++# D3: exit=3
++
++### D4: stubs nvidia-smi 13.0 and df 400000000 KiB; real clone, checkout and PATH; real installer download -> exit 5 here (downloads.claude.ai refused by this container's network)
++# HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home; stubs on PATH: df nvidia-smi 
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:08Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++[test stub nvidia-smi: CUDA Version 13.0]
++| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: 13.0     |
++[test stub nvidia-smi: CUDA Version 13.0]
++name, memory.total [MiB], driver_version
++NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)
++CUDA Version 13.0 >= 13.0：通过
++
++== 3/6 根分区的可用空间：df -h /
++[test stub df: 400000000 KiB free on /]
++Filesystem      Size  Used Avail Use% Mounted on
++overlay         477G   96G  382G  20% /
++[test stub df: 400000000 KiB free on /]
++根分区可用约 409 GB >= 300 GB：通过
++
++== 4/6 克隆仓库（非浅克隆）并检出 metrix-e1-v1b-protocol-v1
++Cloning into '/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home/OpenMythos'...
++Switched to a new branch 'metrix-e1-v1b-protocol-v1'
++branch 'metrix-e1-v1b-protocol-v1' set up to track 'origin/metrix-e1-v1b-protocol-v1'.
++分支 metrix-e1-v1b-protocol-v1；HEAD 7f87b2d673a2c963581105fe0e87620b92a73801
++2026-12-05T04:11:29+00:00 metrix: E1-V1B approvals/TEMPLATE.md (copied unchanged from v1) and 01_implementation_task_order.md (evidence commit)
++
++== 5/6 把 ~/.local/bin 写入 PATH（~/.bashrc）
++已写入 /tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home/.bashrc
++
++== 6/6 安装 Claude Code（官方安装脚本 https://claude.ai/install.sh）
++curl: (22) The requested URL returned error: 403
++
++错误：下载 Claude Code 的安装脚本失败（见上；需要能访问 claude.ai 与 downloads.claude.ai）。报告 Owner。
++owner_setup_a100.sh: 未完成（退出码 5）；见上面的「错误：」一行
++exit=5
++# D4: exit=5
++
++### D5: HOME of D4 again: ~/OpenMythos exists -> exit 4 (no overwrite); PATH line not written twice is shown by D7
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:17Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++[test stub nvidia-smi: CUDA Version 13.0]
++| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: 13.0     |
++[test stub nvidia-smi: CUDA Version 13.0]
++name, memory.total [MiB], driver_version
++NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)
++CUDA Version 13.0 >= 13.0：通过
++
++== 3/6 根分区的可用空间：df -h /
++[test stub df: 400000000 KiB free on /]
++Filesystem      Size  Used Avail Use% Mounted on
++overlay         477G   96G  382G  20% /
++[test stub df: 400000000 KiB free on /]
++根分区可用约 409 GB >= 300 GB：通过
++
++== 4/6 克隆仓库（非浅克隆）并检出 metrix-e1-v1b-protocol-v1
++
++错误：/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D4/home/OpenMythos 已存在：本脚本不覆盖已有的目录或克隆。确认它是否为本次要用的克隆后报告 Owner。
++owner_setup_a100.sh: 未完成（退出码 4）；见上面的「错误：」一行
++exit=4
++# D5: exit=4
++
++### D7: stubs nvidia-smi 13.0, df 400000000 KiB and claude; real clone, checkout and PATH -> exit 0, the final instructions
++# HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/home; stubs on PATH: claude df nvidia-smi 
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/home PATH=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/stubs:/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash /home/user/OpenMythos/metrix/e1-v1b/reports/impl/../../scripts/owner_setup_a100.sh
++
++== 开始：2026-12-05T05:49:17Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++[test stub nvidia-smi: CUDA Version 13.0]
++| NVIDIA-SMI 580.00 (stub)     Driver Version: 580.00 (stub)     CUDA Version: 13.0     |
++[test stub nvidia-smi: CUDA Version 13.0]
++name, memory.total [MiB], driver_version
++NVIDIA A100-SXM4-80GB (stub), 81920 MiB, 580.00 (stub)
++CUDA Version 13.0 >= 13.0：通过
++
++== 3/6 根分区的可用空间：df -h /
++[test stub df: 400000000 KiB free on /]
++Filesystem      Size  Used Avail Use% Mounted on
++overlay         477G   96G  382G  20% /
++[test stub df: 400000000 KiB free on /]
++根分区可用约 409 GB >= 300 GB：通过
++
++== 4/6 克隆仓库（非浅克隆）并检出 metrix-e1-v1b-protocol-v1
++Cloning into '/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/home/OpenMythos'...
++Switched to a new branch 'metrix-e1-v1b-protocol-v1'
++branch 'metrix-e1-v1b-protocol-v1' set up to track 'origin/metrix-e1-v1b-protocol-v1'.
++分支 metrix-e1-v1b-protocol-v1；HEAD 7f87b2d673a2c963581105fe0e87620b92a73801
++2026-12-05T04:11:29+00:00 metrix: E1-V1B approvals/TEMPLATE.md (copied unchanged from v1) and 01_implementation_task_order.md (evidence commit)
++
++== 5/6 把 ~/.local/bin 写入 PATH（~/.bashrc）
++已写入 /tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/home/.bashrc
++
++== 6/6 安装 Claude Code（官方安装脚本 https://claude.ai/install.sh）
++已安装：/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/stubs/claude
++0.0.0 (Claude Code) [test stub claude]
++
++== 完成。接下来由 Owner 自己输入下面的命令（本脚本不保存、不要求任何 token、邮箱或密钥）：
++
++cd ~/OpenMythos
++git config user.name "<GitHub 用户名>"
++git config user.email "<提交用的邮箱>"
++git config --global credential.helper 'cache --timeout=604800'
++git push --dry-run origin metrix-e1-v1b-protocol-v1
++#   ↑ 提示 Username 时输入 GitHub 用户名；提示 Password 时粘贴对 leotree2020/OpenMythos 有 Contents 写权限的
++#     personal access token（屏幕上不显示）。凭据只缓存在内存中 7 天，机器终止后即消失。
++#     最后一行应为 "Everything up-to-date" 或列出将推送的分支，且没有 error。
++source ~/.bashrc
++tmux new -s metrix
++cd ~/OpenMythos && claude
++#   ↑ 在 tmux 中启动 Claude Code；第一次启动时按提示登录。
++
++然后把本次的运行指令交给 Claude Code（Executor），从 RUNBOOK_A100_V1B.md 第 3.0 节的变量文件与第 3.1 节的核对开始。
++owner_setup_a100.sh: 完成
++exit=0
++# D7: exit=0
++
++### D7b: ~/.bashrc of D7 after the run (the PATH line, written once)
++$ cat /tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D7/home/.bashrc
++
++# METRIX E1-V1B (owner_setup_a100.sh): Claude Code on PATH
++export PATH="$HOME/.local/bin:$PATH"
++exit=0
++
++### D6: pasted into an interactive shell (an interactive bash reading the file and one more line from its stdin, as a paste): the failure (no nvidia-smi) exits only the subshell; the shell runs the next line. Lines starting with ">" are the interactive shell echoing the pasted input (not output of the script)
++$ env HOME=/tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D6/home PATH=/root/.claude/rm-guard/5132547077e20e5495251f6857999e0c/refuse:/nix/var/nix/profiles/default/bin:/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/opt/maven/bin:/opt/gradle/bin:/opt/rbenv/bin:/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin PS1= PS2= bash -c bash\ --norc\ -i\ \<\ \"\$1\" D6 /tmp/claude-0/s/664064341806/scratchpad/setup_dryrun/D6/paste.txt
++bash: cannot set terminal process group (30034): Inappropriate ioctl for device
++bash: no job control in this shell
++bash-5.2# #!/usr/bin/env bash
++bash-5.2# # METRIX E1-V1B: the Owner's one-paste setup on a freshly rented A100 mmachine (RUNBOOK_A100_V1B.md, sections 1, 3.0
++bash-5.2# # and 3.1; Implementation Task Order V1.0 (E1-V1B), part 1, item 4).
++bash-5.2# #
++bash-5.2# # Use: paste the whole file into the new machine's terminal once, or ruun `bash owner_setup_a100.sh`.
++bash-5.2# # It: installs tmux, git and curl (only the missing ones); prints nvidiia-smi and df -h /; exits non-zero with a Chinese
++bash-5.2# # message when the CUDA Version is below 13.0 or / has less than 300 GBB free; clones the repository (not shallow) and
++bash-5.2# # checks out the branch; puts ~/.local/bin on PATH (~/.bashrc); installls Claude Code (the official installer).
++bash-5.2# # It holds and asks for no token, e-mail or key. The git identity and tthe push credential are entered by the Owner
++bash-5.2# # after the script ends; the script prints those commands verbatim at tthe end.
++bash-5.2# #
++bash-5.2# # The work runs in a subshell (metrix_setup), so a failure exits only tthe subshell: when the file is pasted into an
++bash-5.2# # interactive shell, that shell stays open. Run as a file, the script eexits with the subshell's status. Its stdin is
++bash-5.2# # /dev/null, so no step can read the rest of a pasted text.
++bash-5.2# # Exit codes: 0 done; 2 no usable NVIDIA driver or CUDA Version < 13.0;; 3 less than 300 GB free on /; 4 clone or
++bash-5.2# # checkout; 5 Claude Code installation; 10 tmux, git or curl cannot be  installed.
++bash-5.2# 
++bash-5.2# metrix_setup() (
++>   set -euo pipefail
++>   REPO_URL="https://github.com/leotree2020/OpenMythos.git"
++>   BRANCH="metrix-e1-v1b-protocol-v1"
++>   DEST="$HOME/OpenMythos"
++>   MIN_CUDA_MAJOR=13          # CUDA Version >= 13.0 (torch 2.11.0 of requiremennts.lock is built on CUDA 13.0)
++>   MIN_FREE_GB=300            # free space on / in GB (10^9 bytes); RUNBOOK_A1000_V1B.md section 1
++>   MARK="# METRIX E1-V1B (owner_setup_a100.sh): Claude Code on PATH"
++> 
++>   say() { printf '\n== %s\n' "$*"; }
++>   fail() { printf '\n错误：%s\n' "$1" >&2; exit "$2"; }
++> 
++>   say "开始：$(date -u '+%Y-%m-%dT%H:%M:%SZ')，主机 $(hostname)，用户  $(id -un)"
++> 
++>   say "1/6 安装 tmux、git、curl（只装缺少的）"
++>   missing=()
++>   for p in tmux git curl; do command -v "$p" >/dev/null 2>&1 || missing+=("$p")); done
++>   if [ "${#missing[@]}" -gt 0 ]; then
++>     command -v apt-get >/dev/null 2>&1 \
++>       || fail "找不到 apt-get，无法安装 ${missing[*]}。请换用 Ubunttu 或 Debian 的镜像，或报告 Owner。" 10
++>     sudo_cmd=()
++>     [ "$(id -u)" -eq 0 ] || sudo_cmd=(sudo)
++>     "${sudo_cmd[@]}" env DEBIAN_FRONTEND=noninteractive apt-get update -y \
++>       || fail "apt-get update 失败（见上）。报告 Owner。" 10
++>     "${sudo_cmd[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --noo-install-recommends \
++>       ca-certificates "${missing[@]}" || fail "apt-get install ${missing[*]} ���败（见上）。报告 Owner。" 10
++>   else
++>     echo "都已安装"
++>   fi
++>   for p in tmux git curl; do
++>     command -v "$p" >/dev/null 2>&1 || fail "安装之后仍找不到 $p。报�告 Owner。" 10
++>   done
++>   tmux -V
++>   git --version
++>   curl --version | sed -n 1p
++> 
++>   say "2/6 GPU 与驱动：nvidia-smi"
++>   command -v nvidia-smi >/dev/null 2>&1 \
++>     || fail "找不到 nvidia-smi：这台机器没有可用的 NVIDIA 驱动���不要自行安装驱动：停止，退租，报告 Owner。" 2
++>   smi="$(nvidia-smi 2>&1)" \
++>     || { printf '%s\n' "$smi"; fail "nvidia-smi 运行失败（见上）。停�止，退租，报告 Owner。" 2; }
++>   printf '%s\n' "$smi"
++>   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || true [A>   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || tru[Ke
++>   cuda="$(printf '%s\n' "$smi" | sed -n 's/.*CUDA Version: *\([0-9][0-9]*\.[0-99][0-9]*\).*/\1/p' | sed -n 1p)"
++>   [ -n "$cuda" ] || fail "无法从 nvidia-smi 的输出中读出 CUDA Version�。停止，退租，报告 Owner。" 2
++>   if [ "${cuda%%.*}" -lt "$MIN_CUDA_MAJOR" ]; then
++>     fail "nvidia-smi 显示的 CUDA Version 为 ${cuda}，低于 ${MIN_CUDA_MAJJOR}.0（requirements.lock 中的 torch 2.11.0 需要支持 CUDA 13.0 的驱动���。不要自行安装驱动或 CUDA：停止，退租，换一台 CUDA Version  >= 13.0 的机器，报告 Owner。" 2
++>   fi
++>   echo "CUDA Version ${cuda} >= ${MIN_CUDA_MAJOR}.0：通过"
++> 
++>   say "3/6 根分区的可用空间：df -h /"
++>   df -h /
++>   avail_kb="$(df -Pk / | awk 'NR == 2 {print $4}')"
++>   case "$avail_kb" in ''|*[!0-9]*) fail "无法从 df 的输出中读出根分�区的可用空间。报告 Owner。" 3 ;; esac
++>   avail_bytes=$((avail_kb * 1024))
++>   avail_gb=$((avail_bytes / 1000000000))
++>   if [ "$avail_bytes" -lt $((MIN_FREE_GB * 1000000000)) ]; then
++>     fail "根分区 / 的可用空间约 ${avail_gb} GB（${avail_bytes} 字节�），少于 ${MIN_FREE_GB} GB（RUNBOOK_A100_V1B.md 第 1 节）。停止，退�租，换一台 Container disk 更大的机器（镜像本身也占用空间，�建议 Container disk >= 350 GB），报告 Owner。" 3
++>   fi
++>   echo "根分区可用约 ${avail_gb} GB >= ${MIN_FREE_GB} GB：通过"
++> 
++>   say "4/6 克隆仓库（非浅克隆）并检出 ${BRANCH}"
++>   if [ -e "$DEST" ]; then
++>     fail "${DEST} 已存在：本脚本不覆盖已有的目录或克隆。确�认它是否为本次要用的克隆后报告 Owner。" 4
++>   fi
++>   git clone "$REPO_URL" "$DEST" || fail "git clone ${REPO_URL} 失败（见上�）。报告 Owner。" 4
++>   git -C "$DEST" checkout "$BRANCH" || fail "git checkout ${BRANCH} 失败（���上）。报告 Owner。" 4
++>   [ "$(git -C "$DEST" rev-parse --is-shallow-repository)" = "false" ] || fail ""${DEST} 是浅克隆。报告 Owner。" 4
++>   echo "分支 $(git -C "$DEST" branch --show-current)；HEAD $(git -C "$DEST"  rev-parse HEAD)"
++>   git -C "$DEST" log -1 --format='%cd %s' --date=iso-strict
++> 
++>   say "5/6 把 ~/.local/bin 写入 PATH（~/.bashrc）"
++>   touch "$HOME/.bashrc"
++>   if grep -qxF "$MARK" "$HOME/.bashrc"; then
++>     echo "${HOME}/.bashrc 中已有这一行，不重复写入"
++>   else
++>     # shellcheck disable=SC2016  # $HOME and $PATH are expanded when ~/.bashrc  is read, not here
++>     printf '\n%s\nexport PATH="$HOME/.local/bin:$PATH"\n' "$MARK" >> "$HOME/.baashrc"
++>     echo "已写入 ${HOME}/.bashrc"
++>   fi
++>   # shellcheck disable=SC2030  # PATH is meant for this subshell (the install ccheck); ~/.bashrc carries it on
++>   export PATH="$HOME/.local/bin:$PATH"
++> 
++>   say "6/6 安装 Claude Code（官方安装脚本 https://claude.ai/install.shh）"
++>   if command -v claude >/dev/null 2>&1; then
++>     echo "已安装：$(command -v claude)"
++>   else
++>     installer="$(mktemp)"
++>     curl -fsSL https://claude.ai/install.sh -o "$installer" \
++>       || fail "下载 Claude Code 的安装脚本失败（见上；需要能访�问 claude.ai 与 downloads.claude.ai）。报告 Owner。" 5
++>     bash "$installer" || fail "Claude Code 的安装脚本以非 0 退出（见�上）。报告 Owner。" 5
++>     rm -f "$installer"
++>   fi
++>   command -v claude >/dev/null 2>&1 || fail "安装之后在 PATH 中找不到  claude。报告 Owner。" 5
++>   claude --version || fail "claude --version 失败（见上）。报告 Owner�。" 5
++> 
++>   say "完成。接下来由 Owner 自己输入下面的命令（本脚本不���存、不要求任何 token、邮箱或密钥）："
++>   cat <<EOF
++> 
++> cd ~/OpenMythos
++> git config user.name "<GitHub 用户名>"
++> git config user.email "<提交用的邮箱>"
++> git config --global credential.helper 'cache --timeout=604800'
++> git push --dry-run origin ${BRANCH}
++> #   ↑ 提示 Username 时输入 GitHub 用户名；提示 Password 时粘贴�对 leotree2020/OpenMythos 有 Contents 写权限的
++> #     personal access token（屏幕上不显示）。凭据只缓存在内存�中 7 天，机器终止后即消失。
++> #     最后一行应为 "Everything up-to-date" 或列出将推送的分支，�且没有 error。
++> source ~/.bashrc
++> tmux new -s metrix
++> cd ~/OpenMythos && claude
++> #   ↑ 在 tmux 中启动 Claude Code；第一次启动时按提示登录。
++> 
++> (arg: 1) 6) > [K
++.claude/          LICENSE           metrix/           tests/
++.git/             README.md         open_mythos/      training/
++.github/          docs/             pyproject.toml    
++.gitignore        example.py        requirements.txt  
++CLAUDE.md         examples/         research/         
++> [H[J[3J> [H[J[3J> ( Claude Code（Executor），从 RUNBOOK_A100_V1B.md 第 3.0 节的变量文���与第 3.1 节的核对开始。
++> EOF
++> )
++bash-5.2# 
++bash-5.2# metrix_setup </dev/null     # stdin closed: no step reads the rest of aa pasted text or waits for input
++
++== 开始：2026-12-05T05:49:25Z，主机 vm，用户 root
++
++== 1/6 安装 tmux、git、curl（只装缺少的）
++都已安装
++tmux 3.4
++git version 2.43.0
++curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
++
++== 2/6 GPU 与驱动：nvidia-smi
++
++错误：找不到 nvidia-smi：这台机器没有可用的 NVIDIA 驱动。不要自行安装驱动：停止，退租，报告 Owner。
++bash-5.2# metrix_setup_rc=$?
++bash-5.2# if [ "$metrix_setup_rc" -eq 0 ]; then
++>   echo "owner_setup_a100.sh: 完成"
++>   # shellcheck disable=SC2031  # this is the caller's own PATH (pasted into a sshell), not the subshell's
++>   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/binn:$PATH" ;; esac
++> else
++>   echo "owner_setup_a100.sh: 未完成（退出码 ${metrix_setup_rc}）；见�上面的「错误：」一行" >&2
++> fi
++owner_setup_a100.sh: 未完成（退出码 2）；见上面的「错误：」一行
++bash-5.2# # Run as a file (bash owner_setup_a100.sh) or from a pipe: exit with thhe setup's status. Pasted into an interactive
++bash-5.2# # shell: do not exit (that would close the Owner's terminal); the statuus is in metrix_setup_rc.
++bash-5.2# if [ "${BASH_SOURCE[0]:-}" = "$0" ] || [[ $- != *i* ]]; then
++>   exit "$metrix_setup_rc"
++> fi
++bash-5.2# 
++bash-5.2# echo "D6: the interactive shell is still open; metrix_setup_rc=$metrix__setup_rc"
++D6: the interactive shell is still open; metrix_setup_rc=2
++bash-5.2# exit
++exit=0
++# D6: exit=0
+diff --git a/metrix/e1-v1b/reports/impl/wc2_submission_note.txt b/metrix/e1-v1b/reports/impl/wc2_submission_note.txt
+new file mode 100644
+index 0000000..b243ff9
+--- /dev/null
++++ b/metrix/e1-v1b/reports/impl/wc2_submission_note.txt
+@@ -0,0 +1,17 @@
++# SUBMISSION_NOTE.md regenerated from the staged tree of work commit 2 (adds RUNBOOK_A100_V1B.md and scripts/owner_setup_a100.sh). Host vm (Claude Code cloud container, CPU only). 2026-12-05T08:15:03Z. Recorded by metrix/e1-pilot/reports/round5/logrun.sh.
++$ git rev-parse HEAD
++55df93651ae02ddb086df848b956891f1d3d3af9
++exit=0
++$ git write-tree
++094a5aabcb7bf229dbc7d892efdbe360709613bb
++exit=0
++$ python3 metrix/e1-v1b/reports/impl/make_submission_note.py
++metrix/e1-v1b/SUBMISSION_NOTE.md: 55 rows ({'原样复制': 6, '改写': 46, '新写': 3}); v1 files not carried: 0
++exit=0
++$ git diff --cached --stat HEAD -- metrix/e1-v1b/SUBMISSION_NOTE.md
++ metrix/e1-v1b/SUBMISSION_NOTE.md | 4 +++-
++ 1 file changed, 3 insertions(+), 1 deletion(-)
++exit=0
++$ git write-tree
++99984a044a940dc733f99b157c814d044b9ab4f4
++exit=0
+diff --git a/metrix/e1-v1b/reports/pushes/impl_wc1_push.txt b/metrix/e1-v1b/reports/pushes/impl_wc1_push.txt
+new file mode 100644
+index 0000000..084e006
+--- /dev/null
++++ b/metrix/e1-v1b/reports/pushes/impl_wc1_push.txt
+@@ -0,0 +1,82 @@
++# Work commit 1 pushed (host vm, Claude Code cloud container, CPU only; 2026-12-05T08:14:40Z). Recorded by metrix/e1-pilot/reports/round5/logrun.sh.
++$ git fetch origin metrix-e1-v1b-protocol-v1
++From https://github.com/leotree2020/OpenMythos
++ * branch            metrix-e1-v1b-protocol-v1 -> FETCH_HEAD
++exit=0
++$ git rev-parse HEAD FETCH_HEAD
++55df93651ae02ddb086df848b956891f1d3d3af9
++55df93651ae02ddb086df848b956891f1d3d3af9
++exit=0
++$ git log --format=%H\ %ad\ %s --date=iso-strict 62f80abeba98563e7face12d41d15cba8c6924de..HEAD
++55df93651ae02ddb086df848b956891f1d3d3af9 2026-12-05T08:14:28+00:00 metrix: E1-V1B implementation work commit 1 (code, tests, records) as reviewed tree 2f0803f3, with review records of rounds 1-2
++7f87b2d673a2c963581105fe0e87620b92a73801 2026-12-05T04:11:29+00:00 metrix: E1-V1B approvals/TEMPLATE.md (copied unchanged from v1) and 01_implementation_task_order.md (evidence commit)
++7cabe6bfef0daa31e273b9103602efb4f0e72d0b 2026-12-05T04:11:09+00:00 metrix: E1-V1B Implementation Task Order V1.0 - Owner message record and receipt time (evidence commit)
++exit=0
++$ git diff --name-status 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f HEAD --stat
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_a_frozen_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_b_data.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_b_data_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_c2_decode_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_c_leakage_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_d_acquisition_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_e_iso_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_f_compute_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_g_trial_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_git_after.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_h_records.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_h_records_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r1_lib.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_a_scope.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_a_scope_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_b_data.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_b_data_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_c2_decode.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_c2_decode_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_c_leakage.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_c_leakage_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_d_acquisition.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_d_acquisition_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_e_iso.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_e_iso_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_f_compute.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_f_compute_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_g_trial.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_g_trial_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_git_after.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_h_records.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_h_records_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2_firstrun_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_i_r1_vs_r2_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c.py
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c_firstrun_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_j_case_c_stdout.txt
++A	metrix/e1-v1b/audit/da_impl_wc1_r2_lib.py
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/code-reviewer_wc1_r2.md
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/code-reviewer_wc1_r2_extract_stdout.txt
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/code-reviewer_wc1_r2_invocation.txt
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/data-auditor_wc1_r2.md
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/data-auditor_wc1_r2_extract_stdout.txt
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/data-auditor_wc1_r2_invocation.txt
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/review_input_r1_to_r2.diff
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/step0_tools.txt
++A	metrix/e1-v1b/reviews/tree-2f0803f3c71d/tested_vs_reviewed_tree.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/code-reviewer_wc1_r1.md
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/code-reviewer_wc1_r1_extract_stdout.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/code-reviewer_wc1_r1_invocation.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/data-auditor_wc1_r1.md
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/data-auditor_wc1_r1_extract_stdout.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/data-auditor_wc1_r1_invocation.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/review_input_v1_to_v1b.diff
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/step0_tools.txt
++A	metrix/e1-v1b/reviews/tree-4f87f0848f83/tested_vs_reviewed_tree.txt
++exit=0
++$ git diff --name-only a8de7a438cdf2cbb0b205ee0fd64071091967ed2 HEAD -- . :\(exclude\)metrix/e1-v1b
++exit=0
+diff --git a/metrix/e1-v1b/scripts/owner_setup_a100.sh b/metrix/e1-v1b/scripts/owner_setup_a100.sh
+new file mode 100755
+index 0000000..86d3aaa
+--- /dev/null
++++ b/metrix/e1-v1b/scripts/owner_setup_a100.sh
+@@ -0,0 +1,147 @@
++#!/usr/bin/env bash
++# METRIX E1-V1B: the Owner's one-paste setup on a freshly rented A100 machine (RUNBOOK_A100_V1B.md, sections 1, 3.0
++# and 3.1; Implementation Task Order V1.0 (E1-V1B), part 1, item 4).
++#
++# Use: paste the whole file into the new machine's terminal once, or run `bash owner_setup_a100.sh`.
++# It: installs tmux, git and curl (only the missing ones); prints nvidia-smi and df -h /; exits non-zero with a Chinese
++# message when the CUDA Version is below 13.0 or / has less than 300 GB free; clones the repository (not shallow) and
++# checks out the branch; puts ~/.local/bin on PATH (~/.bashrc); installs Claude Code (the official installer).
++# It holds and asks for no token, e-mail or key. The git identity and the push credential are entered by the Owner
++# after the script ends; the script prints those commands verbatim at the end.
++#
++# The work runs in a subshell (metrix_setup), so a failure exits only the subshell: when the file is pasted into an
++# interactive shell, that shell stays open. Run as a file, the script exits with the subshell's status. Its stdin is
++# /dev/null, so no step can read the rest of a pasted text.
++# Exit codes: 0 done; 2 no usable NVIDIA driver or CUDA Version < 13.0; 3 less than 300 GB free on /; 4 clone or
++# checkout; 5 Claude Code installation; 10 tmux, git or curl cannot be installed.
++
++metrix_setup() (
++  set -euo pipefail
++  REPO_URL="https://github.com/leotree2020/OpenMythos.git"
++  BRANCH="metrix-e1-v1b-protocol-v1"
++  DEST="$HOME/OpenMythos"
++  MIN_CUDA_MAJOR=13          # CUDA Version >= 13.0 (torch 2.11.0 of requirements.lock is built on CUDA 13.0)
++  MIN_FREE_GB=300            # free space on / in GB (10^9 bytes); RUNBOOK_A100_V1B.md section 1
++  MARK="# METRIX E1-V1B (owner_setup_a100.sh): Claude Code on PATH"
++
++  say() { printf '\n== %s\n' "$*"; }
++  fail() { printf '\n错误：%s\n' "$1" >&2; exit "$2"; }
++
++  say "开始：$(date -u '+%Y-%m-%dT%H:%M:%SZ')，主机 $(hostname)，用户 $(id -un)"
++
++  say "1/6 安装 tmux、git、curl（只装缺少的）"
++  missing=()
++  for p in tmux git curl; do command -v "$p" >/dev/null 2>&1 || missing+=("$p"); done
++  if [ "${#missing[@]}" -gt 0 ]; then
++    command -v apt-get >/dev/null 2>&1 \
++      || fail "找不到 apt-get，无法安装 ${missing[*]}。请换用 Ubuntu 或 Debian 的镜像，或报告 Owner。" 10
++    sudo_cmd=()
++    [ "$(id -u)" -eq 0 ] || sudo_cmd=(sudo)
++    "${sudo_cmd[@]}" env DEBIAN_FRONTEND=noninteractive apt-get update -y \
++      || fail "apt-get update 失败（见上）。报告 Owner。" 10
++    "${sudo_cmd[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
++      ca-certificates "${missing[@]}" || fail "apt-get install ${missing[*]} 失败（见上）。报告 Owner。" 10
++  else
++    echo "都已安装"
++  fi
++  for p in tmux git curl; do
++    command -v "$p" >/dev/null 2>&1 || fail "安装之后仍找不到 $p。报告 Owner。" 10
++  done
++  tmux -V
++  git --version
++  curl --version | sed -n 1p
++
++  say "2/6 GPU 与驱动：nvidia-smi"
++  command -v nvidia-smi >/dev/null 2>&1 \
++    || fail "找不到 nvidia-smi：这台机器没有可用的 NVIDIA 驱动。不要自行安装驱动：停止，退租，报告 Owner。" 2
++  smi="$(nvidia-smi 2>&1)" \
++    || { printf '%s\n' "$smi"; fail "nvidia-smi 运行失败（见上）。停止，退租，报告 Owner。" 2; }
++  printf '%s\n' "$smi"
++  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || true
++  cuda="$(printf '%s\n' "$smi" | sed -n 's/.*CUDA Version: *\([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | sed -n 1p)"
++  [ -n "$cuda" ] || fail "无法从 nvidia-smi 的输出中读出 CUDA Version。停止，退租，报告 Owner。" 2
++  if [ "${cuda%%.*}" -lt "$MIN_CUDA_MAJOR" ]; then
++    fail "nvidia-smi 显示的 CUDA Version 为 ${cuda}，低于 ${MIN_CUDA_MAJOR}.0（requirements.lock 中的 torch 2.11.0 需要支持 CUDA 13.0 的驱动）。不要自行安装驱动或 CUDA：停止，退租，换一台 CUDA Version >= 13.0 的机器，报告 Owner。" 2
++  fi
++  echo "CUDA Version ${cuda} >= ${MIN_CUDA_MAJOR}.0：通过"
++
++  say "3/6 根分区的可用空间：df -h /"
++  df -h /
++  avail_kb="$(df -Pk / | awk 'NR == 2 {print $4}')"
++  case "$avail_kb" in ''|*[!0-9]*) fail "无法从 df 的输出中读出根分区的可用空间。报告 Owner。" 3 ;; esac
++  avail_bytes=$((avail_kb * 1024))
++  avail_gb=$((avail_bytes / 1000000000))
++  if [ "$avail_bytes" -lt $((MIN_FREE_GB * 1000000000)) ]; then
++    fail "根分区 / 的可用空间约 ${avail_gb} GB（${avail_bytes} 字节），少于 ${MIN_FREE_GB} GB（RUNBOOK_A100_V1B.md 第 1 节）。停止，退租，换一台 Container disk 更大的机器（镜像本身也占用空间，建议 Container disk >= 350 GB），报告 Owner。" 3
++  fi
++  echo "根分区可用约 ${avail_gb} GB >= ${MIN_FREE_GB} GB：通过"
++
++  say "4/6 克隆仓库（非浅克隆）并检出 ${BRANCH}"
++  if [ -e "$DEST" ]; then
++    fail "${DEST} 已存在：本脚本不覆盖已有的目录或克隆。确认它是否为本次要用的克隆后报告 Owner。" 4
++  fi
++  git clone "$REPO_URL" "$DEST" || fail "git clone ${REPO_URL} 失败（见上）。报告 Owner。" 4
++  git -C "$DEST" checkout "$BRANCH" || fail "git checkout ${BRANCH} 失败（见上）。报告 Owner。" 4
++  [ "$(git -C "$DEST" rev-parse --is-shallow-repository)" = "false" ] || fail "${DEST} 是浅克隆。报告 Owner。" 4
++  echo "分支 $(git -C "$DEST" branch --show-current)；HEAD $(git -C "$DEST" rev-parse HEAD)"
++  git -C "$DEST" log -1 --format='%cd %s' --date=iso-strict
++
++  say "5/6 把 ~/.local/bin 写入 PATH（~/.bashrc）"
++  touch "$HOME/.bashrc"
++  if grep -qxF "$MARK" "$HOME/.bashrc"; then
++    echo "${HOME}/.bashrc 中已有这一行，不重复写入"
++  else
++    # shellcheck disable=SC2016  # $HOME and $PATH are expanded when ~/.bashrc is read, not here
++    printf '\n%s\nexport PATH="$HOME/.local/bin:$PATH"\n' "$MARK" >> "$HOME/.bashrc"
++    echo "已写入 ${HOME}/.bashrc"
++  fi
++  # shellcheck disable=SC2030  # PATH is meant for this subshell (the install check); ~/.bashrc carries it on
++  export PATH="$HOME/.local/bin:$PATH"
++
++  say "6/6 安装 Claude Code（官方安装脚本 https://claude.ai/install.sh）"
++  if command -v claude >/dev/null 2>&1; then
++    echo "已安装：$(command -v claude)"
++  else
++    installer="$(mktemp)"
++    curl -fsSL https://claude.ai/install.sh -o "$installer" \
++      || fail "下载 Claude Code 的安装脚本失败（见上；需要能访问 claude.ai 与 downloads.claude.ai）。报告 Owner。" 5
++    bash "$installer" || fail "Claude Code 的安装脚本以非 0 退出（见上）。报告 Owner。" 5
++    rm -f "$installer"
++  fi
++  command -v claude >/dev/null 2>&1 || fail "安装之后在 PATH 中找不到 claude。报告 Owner。" 5
++  claude --version || fail "claude --version 失败（见上）。报告 Owner。" 5
++
++  say "完成。接下来由 Owner 自己输入下面的命令（本脚本不保存、不要求任何 token、邮箱或密钥）："
++  cat <<EOF
++
++cd ~/OpenMythos
++git config user.name "<GitHub 用户名>"
++git config user.email "<提交用的邮箱>"
++git config --global credential.helper 'cache --timeout=604800'
++git push --dry-run origin ${BRANCH}
++#   ↑ 提示 Username 时输入 GitHub 用户名；提示 Password 时粘贴对 leotree2020/OpenMythos 有 Contents 写权限的
++#     personal access token（屏幕上不显示）。凭据只缓存在内存中 7 天，机器终止后即消失。
++#     最后一行应为 "Everything up-to-date" 或列出将推送的分支，且没有 error。
++source ~/.bashrc
++tmux new -s metrix
++cd ~/OpenMythos && claude
++#   ↑ 在 tmux 中启动 Claude Code；第一次启动时按提示登录。
++
++然后把本次的运行指令交给 Claude Code（Executor），从 RUNBOOK_A100_V1B.md 第 3.0 节的变量文件与第 3.1 节的核对开始。
++EOF
++)
++
++metrix_setup </dev/null     # stdin closed: no step reads the rest of a pasted text or waits for input
++metrix_setup_rc=$?
++if [ "$metrix_setup_rc" -eq 0 ]; then
++  echo "owner_setup_a100.sh: 完成"
++  # shellcheck disable=SC2031  # this is the caller's own PATH (pasted into a shell), not the subshell's
++  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
++else
++  echo "owner_setup_a100.sh: 未完成（退出码 ${metrix_setup_rc}）；见上面的「错误：」一行" >&2
++fi
++# Run as a file (bash owner_setup_a100.sh) or from a pipe: exit with the setup's status. Pasted into an interactive
++# shell: do not exit (that would close the Owner's terminal); the status is in metrix_setup_rc.
++if [ "${BASH_SOURCE[0]:-}" = "$0" ] || [[ $- != *i* ]]; then
++  exit "$metrix_setup_rc"
++fi

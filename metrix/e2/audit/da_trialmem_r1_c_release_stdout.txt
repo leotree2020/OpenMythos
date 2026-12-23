@@ -1,0 +1,173 @@
+data-auditor trial memory patch r1, item C; host vm (Claude Code cloud container, CPU only); python 3.13.18 ; standard library only (ast)
+HEAD 8455baea39ad25fd18aa6694de034770941da672 ; staged tree 33f2fb4699b39115e15fea97589f1394bff79929 ; metrix/e2/src tree 4c18f83529c49593556cfde81829c1916922a9e3
+
+=== C1. model forward calls and calls of local callables in the package and run_e2.py
+  evaluate.py  L134   evaluate.sequence_logprobs         keyword input_ids    loops [133]  model(input_ids=x, attention_mask=m)
+  evaluate.py  L157   evaluate.next_token_logprobs       keyword input_ids    loops [156]  model(input_ids=x, attention_mask=m)
+  evaluate.py  L331   evaluate.greedy_generate           keyword input_ids    loops [319]  model(input_ids=x, attention_mask=m, position_ids=pos, use_cache=True)
+  evaluate.py  L345   evaluate.greedy_generate           keyword input_ids    loops [335, 319]  model(input_ids=nxt.unsqueeze(1), attention_mask=m, position_ids=last.unsqueeze(1).to(m.de
+  train.py     L413   train.train_stage                  keyword input_ids    loops [404]  model(input_ids=ids, attention_mask=mask)
+  train.py     L421   train.train_stage                  keyword input_ids    loops [404]  base(input_ids=a_ids, attention_mask=a_mask)
+  train.py     L423   train.train_stage                  keyword input_ids    loops [404]  model(input_ids=a_ids, attention_mask=a_mask)
+  attribute calls named base / generate that resolve to package code (pipeline.Trial.base = a base load, data.generate = data generation; not model forwards):
+    pipeline.py  L1086  pipeline.run_gpu_trial             tr.base(None)
+    pipeline.py  L1094  pipeline.run_gpu_trial             tr.base(e1_spec.run)
+    pipeline.py  L1134  pipeline.run_gpu_trial             tr.base('RAG')
+    pipeline.py  L1076  pipeline.run_gpu_trial             D.generate(r.fz, r.inputs, r.skip)
+    pipeline.py  L1091  pipeline.run_gpu_trial             tr.base(s1.run)
+    pipeline.py  L1127  pipeline.run_gpu_trial             tr.base(a1.run)
+    pipeline.py  L1127  pipeline.run_gpu_trial             tr.base(a1.run + ' (base copy)')
+    pipeline.py  L1130  pipeline.run_gpu_trial             tr.base('trial-A-seq (base copy)')
+    pipeline.py  L1237  pipeline.step1                     D.generate(r.fz, r.inputs, r.skip)
+  calls of local names (callables passed in or bound locally), per function:
+    _cli.run_guarded                         ['main']
+    damage_e2.d1_test_core                   ['reason_of', 'window_of']
+    evaluate.greedy_generate                 ['model']
+    evaluate.next_token_logprobs             ['model']
+    evaluate.sequence_logprobs               ['model']
+    frozen.Frozen.check_data_dir             ['build']
+    metrics._fact_diff                       ['sy_seed']
+    names.NameGenerator._take                ['ok']
+    pipeline.Run.freeze_stop                 ['fn']
+    pipeline.Run.stop_check                  ['fn']
+    pipeline.TrialParts.run                  ['fn']
+    pipeline.safe                            ['fn']
+    synthetic.Designed.values                ['fn']
+    testgate.commit_paths                    ['sleep']
+    train.reload_checkpoint                  ['load_base']
+    train.save_checkpoint                    ['disk_check']
+    train.train_stage                        ['base', 'log_fn', 'model', 'on_event']
+  local callables with a model-like name: [('evaluate.greedy_generate', 'model'), ('evaluate.next_token_logprobs', 'model'), ('evaluate.sequence_logprobs', 'model'), ('train.train_stage', 'base'), ('train.train_stage', 'model')]
+  [ok] every forward call outside train.py is in evaluate.sequence_logprobs / next_token_logprobs / greedy_generate -- [('evaluate', 'evaluate.sequence_logprobs', 134), ('evaluate', 'evaluate.next_token_logprobs', 157), ('evaluate', 'evaluate.greedy_generate', 331), ('evaluate', 'evaluate.greedy_generate', 345)]
+  forward calls in train.py (training steps, not evaluation): [('train.train_stage', 413), ('train.train_stage', 421), ('train.train_stage', 423)]
+
+=== C2. the three batch loops
+  [ok] sequence_logprobs: one outermost for loop -- [133]
+  sequence_logprobs: batch loop L133: `for (chunk, x, m) in _batches(items, pad_id, device, batch_size)`
+  [ok] sequence_logprobs: all 1 forward call(s) inside the batch loop -- [134]
+  [ok] sequence_logprobs: last statement of the loop body is release_device_cache(device) (L140) -- release_device_cache(device)
+  [ok] sequence_logprobs: exactly one release call inside the loop (nested blocks included) -- [140]
+  [ok] sequence_logprobs: the statement before it is a del of names (L139: del logp, x, m, pos, tgt)
+  [ok] sequence_logprobs: no break / continue / return / yield of the batch loop -- []
+  [ok] next_token_logprobs: one outermost for loop -- [156]
+  next_token_logprobs: batch loop L156: `for (chunk, x, m) in _batches([(c, None) for c in contexts], pad_id, device, batch_size)`
+  [ok] next_token_logprobs: all 1 forward call(s) inside the batch loop -- [157]
+  [ok] next_token_logprobs: last statement of the loop body is release_device_cache(device) (L166) -- release_device_cache(device)
+  [ok] next_token_logprobs: exactly one release call inside the loop (nested blocks included) -- [166]
+  [ok] next_token_logprobs: the statement before it is a del of names (L165: del z, logp, rows, last)
+  [ok] next_token_logprobs: no break / continue / return / yield of the batch loop -- []
+  [ok] greedy_generate: one outermost for loop -- [319]
+  greedy_generate: batch loop L319: `for b in range(0, len(contexts), batch_size)`
+  [ok] greedy_generate: all 2 forward call(s) inside the batch loop -- [331, 345]
+  [ok] greedy_generate: last statement of the loop body is release_device_cache(device) (L350) -- release_device_cache(device)
+  [ok] greedy_generate: exactly one release call inside the loop (nested blocks included) -- [350]
+  [ok] greedy_generate: the statement before it is a del of names (L349: del o, past, nxt, x, m, pos)
+  [ok] greedy_generate: no break / continue / return / yield of the batch loop -- []
+    (break statements of inner loops only: lines [342])
+  def release_device_cache (docstring removed):
+      def release_device_cache(device):
+          if torch.device(device).type == 'cuda':
+              torch.cuda.empty_cache()
+  [ok] release_device_cache: only torch.cuda.empty_cache() when the device is CUDA (nothing on the CPU)
+
+=== C3. call graph from the evaluation roots
+  [ok] root evaluate._score_parts exists
+  evaluate._score_parts: 30 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts
+      next_token_logprobs <- score_d2 <- _score_parts
+      sequence_logprobs <- general_nll <- _score_parts
+  [ok] evaluate._score_parts: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  [ok] root evaluate.acquisition_check exists
+  evaluate.acquisition_check: 20 reachable functions; with a forward call: ['evaluate.sequence_logprobs']
+      sequence_logprobs <- _scored_rows <- score_qa <- acquisition_check
+  [ok] evaluate.acquisition_check: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.sequence_logprobs']
+  [ok] root evaluate.evaluate_model exists
+  evaluate.evaluate_model: 103 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts <- evaluate_model
+      next_token_logprobs <- score_d2 <- _score_parts <- evaluate_model
+      sequence_logprobs <- general_nll <- _score_parts <- evaluate_model
+  [ok] evaluate.evaluate_model: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  [ok] root evaluate.trial_test_code_path exists
+  evaluate.trial_test_code_path: 33 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts <- trial_test_code_path
+      next_token_logprobs <- score_d2 <- _score_parts <- trial_test_code_path
+      sequence_logprobs <- general_nll <- _score_parts <- trial_test_code_path
+  [ok] evaluate.trial_test_code_path: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  [ok] root rag.evaluate exists
+  rag.evaluate: 89 reachable functions; with a forward call: ['evaluate.sequence_logprobs']
+      sequence_logprobs <- _scored_rows <- score_qa <- evaluate
+  [ok] rag.evaluate: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.sequence_logprobs']
+  [ok] root pipeline.preflight_probe exists
+  pipeline.preflight_probe: 114 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts <- evaluate_model <- Run.evaluate <- preflight_probe
+      next_token_logprobs <- score_d2 <- _score_parts <- evaluate_model <- Run.evaluate <- preflight_probe
+      sequence_logprobs <- _scored_rows <- score_qa <- acquisition_check <- preflight_probe
+  [ok] pipeline.preflight_probe: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  [ok] root pipeline.Run.evaluate exists
+  pipeline.Run.evaluate: 104 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts <- evaluate_model <- Run.evaluate
+      next_token_logprobs <- score_d2 <- _score_parts <- evaluate_model <- Run.evaluate
+      sequence_logprobs <- general_nll <- _score_parts <- evaluate_model <- Run.evaluate
+  [ok] pipeline.Run.evaluate: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  [ok] root pipeline.Run.acquisition_check exists
+  pipeline.Run.acquisition_check: 23 reachable functions; with a forward call: ['evaluate.sequence_logprobs']
+      sequence_logprobs <- _scored_rows <- score_qa <- acquisition_check <- Run.acquisition_check
+  [ok] pipeline.Run.acquisition_check: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.sequence_logprobs']
+  [ok] root pipeline.test_evaluate exists
+  pipeline.test_evaluate: 269 reachable functions; with a forward call: ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+      greedy_generate <- em <- _score_parts <- evaluate_model <- test_evaluate
+      next_token_logprobs <- score_d2 <- _score_parts <- evaluate_model <- test_evaluate
+      sequence_logprobs <- general_nll <- _score_parts <- evaluate_model <- test_evaluate
+  [ok] pipeline.test_evaluate: the reachable forward calls are only in the three batch-loop functions -- ['evaluate.greedy_generate', 'evaluate.next_token_logprobs', 'evaluate.sequence_logprobs']
+  per part of _score_parts, the check and RAG (direct callees, then the chain to a loop function):
+    if 'qa' in parts: calls ['score_qa']
+    if 'cb' in parts: calls ['score_cb']
+    if 'd1' in parts: calls ['general_nll']
+    if 'd2' in parts: calls ['score_d2']
+    if 'em' in parts: calls ['em']
+    if with_s_mapping: calls ['score_s_mapping']
+  [ok] score_qa: reaches the model only through sequence_logprobs -- ['evaluate.sequence_logprobs']
+  [ok] score_cb: reaches the model only through sequence_logprobs -- ['evaluate.sequence_logprobs']
+  [ok] general_nll: reaches the model only through sequence_logprobs -- ['evaluate.sequence_logprobs']
+  [ok] score_d2: reaches the model only through next_token_logprobs -- ['evaluate.next_token_logprobs']
+  [ok] em: reaches the model only through greedy_generate -- ['evaluate.greedy_generate']
+  [ok] score_s_mapping: reaches the model only through sequence_logprobs -- ['evaluate.sequence_logprobs']
+  [ok] _scored_rows: reaches the model only through sequence_logprobs -- ['evaluate.sequence_logprobs']
+  [ok] evaluate.acquisition_check calls evaluate.score_qa -- ['evaluate.part_batch_sizes', 'evaluate.release_device_cache', 'evaluate.require_gpu', 'evaluate.score_qa', 'evaluate.smoke_subset', 'stats.acc', 'stats.fact_scores']
+  [ok] rag.evaluate calls evaluate.score_qa -- ['evaluate.part_batch_sizes', 'evaluate.release_device_cache', 'evaluate.require_gpu', 'evaluate.score_qa', 'evaluate.smoke_subset', 'leakage.verify_authorization', 'rag.rag_questions', 'testgate.clai
+  [ok] evaluate.trial_test_code_path calls evaluate._score_parts -- ['evaluate._score_parts', 'evaluate.require_gpu', 'evaluate.smoke_subset']
+  [ok] evaluate.evaluate_model calls evaluate._score_parts -- ['evaluate._score_parts', 'evaluate.require_gpu', 'evaluate.smoke_subset', 'leakage.verify_authorization', 'testgate.claim_checkpoint', 'testgate.require_test_session']
+  every use of the name `model` in the reachable evaluation functions (evaluate.py, rag.py):
+    evaluate.sequence_logprobs         [('.eval', 131), ('forward', 134)]
+  [ok] evaluate.sequence_logprobs: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.next_token_logprobs       [('.eval', 153), ('forward', 157)]
+  [ok] evaluate.next_token_logprobs: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate._scored_rows              [('argument of sequence_logprobs', 189)]
+  [ok] evaluate._scored_rows: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.score_qa                  [('argument of _scored_rows', 230)]
+  [ok] evaluate.score_qa: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.score_cb                  [('argument of _scored_rows', 238)]
+  [ok] evaluate.score_cb: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.score_s_mapping           [('argument of _scored_rows', 250), ('argument of _scored_rows', 251)]
+  [ok] evaluate.score_s_mapping: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.score_d2                  [('argument of next_token_logprobs', 281)]
+  [ok] evaluate.score_d2: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.greedy_generate           [('.eval', 317), ('forward', 331), ('forward', 345)]
+  [ok] evaluate.greedy_generate: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.em                        [('argument of greedy_generate', 363)]
+  [ok] evaluate.em: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.general_nll               [('argument of sequence_logprobs', 374)]
+  [ok] evaluate.general_nll: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.acquisition_check         [('argument of score_qa', 486)]
+  [ok] evaluate.acquisition_check: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.evaluate_model            [('argument of _score_parts', 519), ('argument of TG.require_test_session', 514)]
+  [ok] evaluate.evaluate_model: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate.trial_test_code_path      [('argument of _score_parts', 536)]
+  [ok] evaluate.trial_test_code_path: `model` is only passed on, .eval() or (in a loop function) called -- []
+    evaluate._score_parts              [('argument of score_qa', 550), ('argument of score_cb', 552), ('argument of general_nll', 554), ('argument of score_d2', 556), ('argument of em', 558), ('argument of score_s_mapping', 560)]
+  [ok] evaluate._score_parts: `model` is only passed on, .eval() or (in a loop function) called -- []
+    rag.evaluate                       [('argument of E.score_qa', 92), ('argument of TG.require_test_session', 79)]
+  [ok] rag.evaluate: `model` is only passed on, .eval() or (in a loop function) called -- []
+
+failures 0: []
+RESULT: CONSISTENT

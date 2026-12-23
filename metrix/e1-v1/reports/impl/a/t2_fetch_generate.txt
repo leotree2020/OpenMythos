@@ -1,0 +1,169 @@
+# Stage A raw output: fetch of the pinned inputs (no model weights), generation of the non-TEST data of protocol section 10 step 1 (twice, in separate processes with different PYTHONHASHSEED), verify. Host vm (CPU only). Sun Nov 29 05:13:32 UTC 2026
+# cwd /home/user/OpenMythos; PYTHONPATH=metrix/e1-v1/src; $S = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad (session scratch directory, outside the repository; the generated files are not committed: Task Order section 4). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh.
+$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.data fetch --inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs
+frozen: PROTOCOL_FROZEN v1, freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c; five frozen files match by git cat-file and in the working tree
+qwen:tokenizer.json          sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = frozen
+qwen:tokenizer_config.json   sha256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = frozen
+qwen:vocab.json              sha256 ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = frozen
+qwen:merges.txt              sha256 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = frozen
+parcae_tokenizer             sha256 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = frozen
+anchor_parquet               sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = frozen
+d2_dev_source                sha256 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef = frozen
+d2_test_source               sha256 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7 = frozen
+RESULT: PASS
+exit=0
+$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs\ \&\&\ find\ .\ -type\ f\ -not\ -path\ \'\*/.cache/\*\'\ \|\ sort\ \|\ xargs\ sha256sum
+6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22  ./anchor_source/data/sample-100BT/train/shard_00000.parquet
+74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7  ./d2_source/all/test-00000-of-00001.parquet
+66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef  ./d2_source/all/validation-00000-of-00001.parquet
+e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77  ./parcae_tokenizer/tokenizer.json
+8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  ./qwen_tokenizer/merges.txt
+aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  ./qwen_tokenizer/tokenizer.json
+d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101  ./qwen_tokenizer/tokenizer_config.json
+ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  ./qwen_tokenizer/vocab.json
+exit=0
+$ env PYTHONHASHSEED=0 /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.data generate --inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs --out /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1
+frozen: PROTOCOL_FROZEN v1, freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c; five frozen files match by git cat-file and in the working tree
+python 3.13.18; libraries {"torch": "2.11.0", "transformers": "5.22.2"} (protocol section 0: torch, transformers of metrix/e1-pilot/requirements.lock)
+input qwen:tokenizer.json        sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = PROTOCOL_FROZEN
+input qwen:tokenizer_config.json sha256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = PROTOCOL_FROZEN
+input qwen:vocab.json            sha256 ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = PROTOCOL_FROZEN
+input qwen:merges.txt            sha256 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = PROTOCOL_FROZEN
+input parcae_tokenizer           sha256 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = PROTOCOL_FROZEN
+input anchor_parquet             sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = PROTOCOL_FROZEN
+input d2_dev_source              sha256 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef = PROTOCOL_FROZEN
+input d2_test_source             sha256 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7 = PROTOCOL_FROZEN
+input eval_sets                  sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155 = PROTOCOL_FROZEN
+D2 TEST source rows (parquet footer only): 14042
+D2 letter token ids: {"A": 362, "B": 425, "C": 356, "D": 422}
+Pilot facts regenerated from the Pilot freeze commit 87a244db28a901f9e89282b50df76778ab5c2887; draws per cell: [{"cell": "capital/natural", "entity_draws": 28, "target_pair": [3, 3], "answer_draws": 84}, {"cell": "capital/random", "entity_draws": 20, "target_pair": [5, 5], "answer_draws": 52}, {"cell": "currency/natural", "entity_draws": 31, "target_pair": [3, 3], "answer_draws": 82}, {"cell": "currency/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 46}, {"cell": "founder/natural", "entity_draws": 30, "target_pair": [3, 3], "answer_draws": 81}, {"cell": "founder/random", "entity_draws": 21, "target_pair": [5, 5], "answer_draws": 45}, {"cell": "river/natural", "entity_draws": 34, "target_pair": [3, 3], "answer_draws": 89}, {"cell": "river/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 42}]
+V1 name generation per cell: [{"cell": "capital/natural", "entity_draws": 81, "target_pair": [3, 3], "answer_draws": 188}, {"cell": "capital/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 87}, {"cell": "currency/natural", "entity_draws": 67, "target_pair": [3, 3], "answer_draws": 196}, {"cell": "currency/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 80}, {"cell": "founder/natural", "entity_draws": 77, "target_pair": [3, 3], "answer_draws": 270}, {"cell": "founder/random", "entity_draws": 40, "target_pair": [5, 5], "answer_draws": 92}, {"cell": "river/natural", "entity_draws": 83, "target_pair": [3, 3], "answer_draws": 229}, {"cell": "river/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 111}]
+S derangement attempts per cell: {"capital/natural": 6, "capital/random": 1, "currency/natural": 10, "currency/random": 2, "founder/natural": 4, "founder/random": 2, "river/natural": 1, "river/random": 1}
+Y / F token ratio: F 3802, Y 4541, ratio 1.1944
+Y / F token ratio without <|endoftext|> (report only): F 3562, Y 4061, ratio 1.1401
+eval_sets.jsonl rows by domain/split (row prefix only): {"books/dev": 100, "books/test": 200, "c4/dev": 100, "c4/test": 200, "fineweb/dev": 100, "fineweb/test": 200, "wikitext/dev": 100, "wikitext/test": 200}
+D1 DEV: rows decoded and parsed 400; kept {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}; excluded {}
+D1 TEST rows available per domain after the skip (row-prefix counts only): {"books": 175, "c4": 175, "fineweb": 175, "wikitext": 175}
+D2 DEV: items 800; rows visited 800; excluded {}
+facts.jsonl        rows  320  byte_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9  canonical_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9
+train_F.jsonl      rows  240  byte_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511  canonical_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511
+train_S.jsonl      rows  240  byte_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6  canonical_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6
+train_Y.jsonl      rows  480  byte_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b  canonical_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b
+dev_qa.jsonl       rows  640  byte_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce  canonical_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce
+candidates.json    rows  320  byte_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3  canonical_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3
+anchor_text.jsonl  rows  512  byte_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  canonical_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5
+general_dev.jsonl  rows  400  byte_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  canonical_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281
+d2_dev.jsonl       rows  800  byte_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  canonical_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be
+pilot_facts.jsonl  rows  160  byte_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828  canonical_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828
+frozen file:facts.jsonl         4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:train_F.jsonl       fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:train_S.jsonl       7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:train_Y.jsonl       82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:dev_qa.jsonl        39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:candidates.json     79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:anchor_text.jsonl   2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:general_dev.jsonl   e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen file:d2_dev.jsonl        f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen facts                    0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen pilot_facts              406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+frozen anchor_texts             8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1)
+RESULT: PASS
+exit=0
+$ env PYTHONHASHSEED=4242 /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.data generate --inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs --out /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2
+frozen: PROTOCOL_FROZEN v1, freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c; five frozen files match by git cat-file and in the working tree
+python 3.13.18; libraries {"torch": "2.11.0", "transformers": "5.22.2"} (protocol section 0: torch, transformers of metrix/e1-pilot/requirements.lock)
+input qwen:tokenizer.json        sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = PROTOCOL_FROZEN
+input qwen:tokenizer_config.json sha256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = PROTOCOL_FROZEN
+input qwen:vocab.json            sha256 ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = PROTOCOL_FROZEN
+input qwen:merges.txt            sha256 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = PROTOCOL_FROZEN
+input parcae_tokenizer           sha256 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = PROTOCOL_FROZEN
+input anchor_parquet             sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = PROTOCOL_FROZEN
+input d2_dev_source              sha256 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef = PROTOCOL_FROZEN
+input d2_test_source             sha256 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7 = PROTOCOL_FROZEN
+input eval_sets                  sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155 = PROTOCOL_FROZEN
+D2 TEST source rows (parquet footer only): 14042
+D2 letter token ids: {"A": 362, "B": 425, "C": 356, "D": 422}
+Pilot facts regenerated from the Pilot freeze commit 87a244db28a901f9e89282b50df76778ab5c2887; draws per cell: [{"cell": "capital/natural", "entity_draws": 28, "target_pair": [3, 3], "answer_draws": 84}, {"cell": "capital/random", "entity_draws": 20, "target_pair": [5, 5], "answer_draws": 52}, {"cell": "currency/natural", "entity_draws": 31, "target_pair": [3, 3], "answer_draws": 82}, {"cell": "currency/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 46}, {"cell": "founder/natural", "entity_draws": 30, "target_pair": [3, 3], "answer_draws": 81}, {"cell": "founder/random", "entity_draws": 21, "target_pair": [5, 5], "answer_draws": 45}, {"cell": "river/natural", "entity_draws": 34, "target_pair": [3, 3], "answer_draws": 89}, {"cell": "river/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 42}]
+V1 name generation per cell: [{"cell": "capital/natural", "entity_draws": 81, "target_pair": [3, 3], "answer_draws": 188}, {"cell": "capital/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 87}, {"cell": "currency/natural", "entity_draws": 67, "target_pair": [3, 3], "answer_draws": 196}, {"cell": "currency/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 80}, {"cell": "founder/natural", "entity_draws": 77, "target_pair": [3, 3], "answer_draws": 270}, {"cell": "founder/random", "entity_draws": 40, "target_pair": [5, 5], "answer_draws": 92}, {"cell": "river/natural", "entity_draws": 83, "target_pair": [3, 3], "answer_draws": 229}, {"cell": "river/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 111}]
+S derangement attempts per cell: {"capital/natural": 6, "capital/random": 1, "currency/natural": 10, "currency/random": 2, "founder/natural": 4, "founder/random": 2, "river/natural": 1, "river/random": 1}
+Y / F token ratio: F 3802, Y 4541, ratio 1.1944
+Y / F token ratio without <|endoftext|> (report only): F 3562, Y 4061, ratio 1.1401
+eval_sets.jsonl rows by domain/split (row prefix only): {"books/dev": 100, "books/test": 200, "c4/dev": 100, "c4/test": 200, "fineweb/dev": 100, "fineweb/test": 200, "wikitext/dev": 100, "wikitext/test": 200}
+D1 DEV: rows decoded and parsed 400; kept {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}; excluded {}
+D1 TEST rows available per domain after the skip (row-prefix counts only): {"books": 175, "c4": 175, "fineweb": 175, "wikitext": 175}
+D2 DEV: items 800; rows visited 800; excluded {}
+facts.jsonl        rows  320  byte_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9  canonical_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9
+train_F.jsonl      rows  240  byte_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511  canonical_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511
+train_S.jsonl      rows  240  byte_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6  canonical_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6
+train_Y.jsonl      rows  480  byte_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b  canonical_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b
+dev_qa.jsonl       rows  640  byte_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce  canonical_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce
+candidates.json    rows  320  byte_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3  canonical_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3
+anchor_text.jsonl  rows  512  byte_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  canonical_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5
+general_dev.jsonl  rows  400  byte_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  canonical_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281
+d2_dev.jsonl       rows  800  byte_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  canonical_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be
+pilot_facts.jsonl  rows  160  byte_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828  canonical_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828
+frozen file:facts.jsonl         4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:train_F.jsonl       fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:train_S.jsonl       7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:train_Y.jsonl       82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:dev_qa.jsonl        39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:candidates.json     79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:anchor_text.jsonl   2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:general_dev.jsonl   e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen file:d2_dev.jsonl        f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen facts                    0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen pilot_facts              406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+frozen anchor_texts             8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen2)
+RESULT: PASS
+exit=0
+$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad\ \&\&\ for\ f\ in\ gen1/\*\;\ do\ cmp\ \$f\ gen2/\$\(basename\ \$f\)\ \&\&\ echo\ \"identical\ \$\(basename\ \$f\)\"\;\ done\;\ ls\ gen1\ gen2
+identical anchor_text.jsonl
+identical candidates.json
+identical d2_dev.jsonl
+identical dev_qa.jsonl
+identical facts.jsonl
+identical general_dev.jsonl
+identical pilot_facts.jsonl
+identical train_F.jsonl
+identical train_S.jsonl
+identical train_Y.jsonl
+gen1:
+anchor_text.jsonl
+candidates.json
+d2_dev.jsonl
+dev_qa.jsonl
+facts.jsonl
+general_dev.jsonl
+pilot_facts.jsonl
+train_F.jsonl
+train_S.jsonl
+train_Y.jsonl
+
+gen2:
+anchor_text.jsonl
+candidates.json
+d2_dev.jsonl
+dev_qa.jsonl
+facts.jsonl
+general_dev.jsonl
+pilot_facts.jsonl
+train_F.jsonl
+train_S.jsonl
+train_Y.jsonl
+exit=0
+$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.data verify --inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs --data /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen1
+frozen: PROTOCOL_FROZEN v1, freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c; five frozen files match by git cat-file and in the working tree
+frozen file:facts.jsonl         4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 = PROTOCOL_FROZEN
+frozen file:train_F.jsonl       fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 = PROTOCOL_FROZEN
+frozen file:train_S.jsonl       7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 = PROTOCOL_FROZEN
+frozen file:train_Y.jsonl       82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b = PROTOCOL_FROZEN
+frozen file:dev_qa.jsonl        39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce = PROTOCOL_FROZEN
+frozen file:candidates.json     79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 = PROTOCOL_FROZEN
+frozen file:anchor_text.jsonl   2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 = PROTOCOL_FROZEN
+frozen file:general_dev.jsonl   e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 = PROTOCOL_FROZEN
+frozen file:d2_dev.jsonl        f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = PROTOCOL_FROZEN
+frozen facts                    0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4 = PROTOCOL_FROZEN
+frozen pilot_facts              406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97 = PROTOCOL_FROZEN
+frozen anchor_texts             8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408 = PROTOCOL_FROZEN
+RESULT: PASS
+exit=0

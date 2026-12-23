@@ -1,0 +1,172 @@
+# data-auditor da_impl_wc1_r2_g_trial.py; host vm; 2026-12-05T08:00:48Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== G0. the frozen design (protocol 10 step T; TARGET_SPACE gpu_trial)
+  protocol T: '种子 909(`TRIAL_SEED`);F(3e-5)、L(1e-4)、L(3e-4)、A(1e-4,λ 1)各训练 12 步'                       ok
+  protocol T: '在第 3、6、9、12 步之后各做一次学习量检查;第 6 步的检查之后,…强制做一次…'                                            ok
+  protocol T: dev_qa / general_dev / d2_dev in place of the TEST files                                 ok
+  TARGET_SPACE gpu_trial: seed, arms (method, lr, lambda), steps, checks, forced step                  same
+  TARGET_SPACE methods.A.config.anchor_lambda                                                          same
+  TARGET_SPACE seeds.trial_seed                                                                        same
+  contract.py: _eq(arms, [("F", 3e-5), ("L", 1e-4), ("L", 3e-4), ("A", 1e-4)])                         ok
+  contract.py: trial A lambda == methods A lambda                                                      ok
+  evaluate.py: TRIAL_TEST_FILES = DEV files; TRIAL_TEST_PARTS = (qa, em, cb, d1, d2)                   ok
+  testgate.py: N_PARTS = (qa, em, cb, d1, d2) (the TEST evaluation of N)                               ok
+  evaluate.trial_test_code_path: _score_parts(..., "test", TRIAL_TEST_FILES, TRIAL_TEST_PARTS, ...) (no gate, no marker) ok
+
+bundle smoke  tree blob sha256 bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a; working tree equal True; wc1_smoke.txt sha256 ['bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a'] -> True
+  cloned to /tmp/da_impl_wc1_r2/smoke; HEAD da0ae8fee184f005ebdc14b9400f4376259a12b7 (expected prefix da0ae8f: True)
+bundle trial  tree blob sha256 36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b; working tree equal True; wc1_smoke.txt sha256 ['36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b'] -> True
+  cloned to /tmp/da_impl_wc1_r2/trial; HEAD 422d8489ed2b6da89703bc82d01cd74c9d656d94 (expected prefix 422d848: True)
+
+== G-trial. trial:metrix/e1-v1b/gpu_trial/trial_record.json (sha256 of the blob 18bc98ac12aa2152e53aeddc07fd1bc6cea554f92144b5a82ae9a87c6e120b58); work dir /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/trial
+  kind / label / mode / frozen_commit / code_commit                                                    same
+  decision: PASS, no problems, no stop                                                                 same
+  seed 909                                                                                             same
+  parts: 79; arm order (first 'base load' of each arm): ['trial_F-seed909', 'trial_L-lr0.0001-seed909', 'trial_L-lr0.0003-seed909', 'trial_A-seed909']
+  arm order F 3e-5, L 1e-4, L 3e-4, A 1e-4                                                             same
+  first part: the base load without arm (N's state_sha256)                                             same
+  runs: exactly the four arms                                                                          same
+  trial_F-seed909: learning_rate 3e-05                                                                 same
+  trial_F-seed909: steps_run 12; log steps 1..12; lr in the log                                        same
+  trial_F-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                                  same
+  trial_F-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)                    same
+  trial_F-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_F-seed909: 12 training-step parts (steps 1..12)                                                same
+  trial_F-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_F-seed909: no anchor term (loss == ce, no kl key)                                              same
+  trial_F-seed909: checkpoint file trial_F-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_L-lr0.0001-seed909: learning_rate 0.0001                                                       same
+  trial_L-lr0.0001-seed909: steps_run 12; log steps 1..12; lr in the log                               same
+  trial_L-lr0.0001-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                         same
+  trial_L-lr0.0001-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)           same
+  trial_L-lr0.0001-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_L-lr0.0001-seed909: 12 training-step parts (steps 1..12)                                       same
+  trial_L-lr0.0001-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_L-lr0.0001-seed909: no anchor term (loss == ce, no kl key)                                     same
+  trial_L-lr0.0001-seed909: checkpoint file trial_L-lr0.0001-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_L-lr0.0003-seed909: learning_rate 0.0003                                                       same
+  trial_L-lr0.0003-seed909: steps_run 12; log steps 1..12; lr in the log                               same
+  trial_L-lr0.0003-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                         same
+  trial_L-lr0.0003-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)           same
+  trial_L-lr0.0003-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_L-lr0.0003-seed909: 12 training-step parts (steps 1..12)                                       same
+  trial_L-lr0.0003-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_L-lr0.0003-seed909: no anchor term (loss == ce, no kl key)                                     same
+  trial_L-lr0.0003-seed909: checkpoint file trial_L-lr0.0003-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_A-seed909: learning_rate 0.0001                                                                same
+  trial_A-seed909: steps_run 12; log steps 1..12; lr in the log                                        same
+  trial_A-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                                  same
+  trial_A-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)                    same
+  trial_A-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_A-seed909: 12 training-step parts (steps 1..12)                                                same
+  trial_A-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_A-seed909: loss - ce vs kl per step: ['0.000e+00/0.000e+00', '2.861e-06/2.979e-06', '7.629e-06/7.943e-06', '2.766e-05/2.737e-05', '5.913e-05/5.895e-05', '4.959e-05/4.987e-05', '6.104e-05/6.135e-05', '7.820e-05/7.775e-05', '1.020e-04/1.022e-04', '1.278e-04/1.274e-04', '1.669e-04/1.670e-04', '1.373e-04/1.377e-04']
+  trial_A-seed909: least-squares lambda = 0.9998; max |loss - ce - 1.0 kl| = 4.511e-07 (float32 ulp at 12: 9.537e-07); with lambda 0.5: 8.340e-05
+  trial_A-seed909: loss = ce + 1.0 x kl within one float32 ulp at every step (lambda 1)                ok
+  trial_A-seed909: lambda 0.5 does not fit (residual > 10 ulp)                                         ok
+  trial_A-seed909: least-squares lambda within 1 +- 0.02                                               ok
+  trial_A-seed909: 4 anchor documents (512 anchor tokens) per step                                     same
+  trial_A-seed909: frozen base copy unchanged (before == after == base_state_sha256)                   same
+  trial_A-seed909: checkpoint file trial_A-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  reload: the F step-6 checkpoint                                                                      same
+  reload: state_sha256 after reload == saved; equal True                                               same
+  last two parts: reload (F), TEST-code-path evaluation (F)                                            same
+  test_code_path.files == {qa: dev_qa.jsonl, d1: general_dev.jsonl, d2: d2_dev.jsonl}                  same
+  test_code_path.parts == the N parts (qa, em, cb, d1, d2)                                             same
+  TEST data file names in the record text: none                                                        same
+  device: smoke CPU, host vm; gpu_seconds None (smoke: no GPU clock)                                   same
+  gpu_trial/gpu_clock.json: smoke label, no clock                                                      same
+  trial data dir: the 9 generated files + pilot_facts.jsonl, nothing else                              same
+    facts.jsonl: canonical sha256 == record files[facts.jsonl].canonical_sha256                        same
+    train_F.jsonl: canonical sha256 == record files[train_F.jsonl].canonical_sha256                    same
+    train_S.jsonl: canonical sha256 == record files[train_S.jsonl].canonical_sha256                    same
+    train_Y.jsonl: canonical sha256 == record files[train_Y.jsonl].canonical_sha256                    same
+    dev_qa.jsonl: canonical sha256 == record files[dev_qa.jsonl].canonical_sha256                      same
+    candidates.json: canonical sha256 == record files[candidates.json].canonical_sha256                same
+    anchor_text.jsonl: canonical sha256 == record files[anchor_text.jsonl].canonical_sha256            same
+    general_dev.jsonl: canonical sha256 == record files[general_dev.jsonl].canonical_sha256            same
+    d2_dev.jsonl: canonical sha256 == record files[d2_dev.jsonl].canonical_sha256                      same
+  work dir /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/trial: no TEST data file (walk)      same
+  trial: no TEST data file in any of 2 commits                                                         same
+
+== G-smoke. smoke:metrix/e1-v1b/gpu_trial/trial_record.json (sha256 of the blob 53adb8c522df0d9e03a63058d31c54588c3c97743eba02c9531594fec9bedc60); work dir /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke
+  kind / label / mode / frozen_commit / code_commit                                                    same
+  decision: PASS, no problems, no stop                                                                 same
+  seed 909                                                                                             same
+  parts: 79; arm order (first 'base load' of each arm): ['trial_F-seed909', 'trial_L-lr0.0001-seed909', 'trial_L-lr0.0003-seed909', 'trial_A-seed909']
+  arm order F 3e-5, L 1e-4, L 3e-4, A 1e-4                                                             same
+  first part: the base load without arm (N's state_sha256)                                             same
+  runs: exactly the four arms                                                                          same
+  trial_F-seed909: learning_rate 3e-05                                                                 same
+  trial_F-seed909: steps_run 12; log steps 1..12; lr in the log                                        same
+  trial_F-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                                  same
+  trial_F-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)                    same
+  trial_F-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_F-seed909: 12 training-step parts (steps 1..12)                                                same
+  trial_F-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_F-seed909: no anchor term (loss == ce, no kl key)                                              same
+  trial_F-seed909: checkpoint file trial_F-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_L-lr0.0001-seed909: learning_rate 0.0001                                                       same
+  trial_L-lr0.0001-seed909: steps_run 12; log steps 1..12; lr in the log                               same
+  trial_L-lr0.0001-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                         same
+  trial_L-lr0.0001-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)           same
+  trial_L-lr0.0001-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_L-lr0.0001-seed909: 12 training-step parts (steps 1..12)                                       same
+  trial_L-lr0.0001-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_L-lr0.0001-seed909: no anchor term (loss == ce, no kl key)                                     same
+  trial_L-lr0.0001-seed909: checkpoint file trial_L-lr0.0001-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_L-lr0.0003-seed909: learning_rate 0.0003                                                       same
+  trial_L-lr0.0003-seed909: steps_run 12; log steps 1..12; lr in the log                               same
+  trial_L-lr0.0003-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                         same
+  trial_L-lr0.0003-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)           same
+  trial_L-lr0.0003-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_L-lr0.0003-seed909: 12 training-step parts (steps 1..12)                                       same
+  trial_L-lr0.0003-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_L-lr0.0003-seed909: no anchor term (loss == ce, no kl key)                                     same
+  trial_L-lr0.0003-seed909: checkpoint file trial_L-lr0.0003-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  trial_A-seed909: learning_rate 0.0001                                                                same
+  trial_A-seed909: steps_run 12; log steps 1..12; lr in the log                                        same
+  trial_A-seed909: checks after steps 3, 6, 9, 12 (exact a_q strings)                                  same
+  trial_A-seed909: one event, at step 6, with a checkpoint of step 6 (state_sha256)                    same
+  trial_A-seed909: parts in execution order: load, check 3, check 6, forced save 6, full DEV 6, check 9, check 12 same
+  trial_A-seed909: 12 training-step parts (steps 1..12)                                                same
+  trial_A-seed909: event accounting at step 6 == the step-6 check's accounting (same point of the loop) same
+  trial_A-seed909: loss - ce vs kl per step: ['0.000e+00/0.000e+00', '2.861e-06/2.979e-06', '7.629e-06/7.943e-06', '2.766e-05/2.737e-05', '5.913e-05/5.895e-05', '4.959e-05/4.987e-05', '6.104e-05/6.135e-05', '7.820e-05/7.775e-05', '1.020e-04/1.022e-04', '1.278e-04/1.274e-04', '1.669e-04/1.670e-04', '1.373e-04/1.377e-04']
+  trial_A-seed909: least-squares lambda = 0.9998; max |loss - ce - 1.0 kl| = 4.511e-07 (float32 ulp at 12: 9.537e-07); with lambda 0.5: 8.340e-05
+  trial_A-seed909: loss = ce + 1.0 x kl within one float32 ulp at every step (lambda 1)                ok
+  trial_A-seed909: lambda 0.5 does not fit (residual > 10 ulp)                                         ok
+  trial_A-seed909: least-squares lambda within 1 +- 0.02                                               ok
+  trial_A-seed909: 4 anchor documents (512 anchor tokens) per step                                     same
+  trial_A-seed909: frozen base copy unchanged (before == after == base_state_sha256)                   same
+  trial_A-seed909: checkpoint file trial_A-seed909-step006.pt exists with the recorded byte count (not loaded) same
+  reload: the F step-6 checkpoint                                                                      same
+  reload: state_sha256 after reload == saved; equal True                                               same
+  last two parts: reload (F), TEST-code-path evaluation (F)                                            same
+  test_code_path.files == {qa: dev_qa.jsonl, d1: general_dev.jsonl, d2: d2_dev.jsonl}                  same
+  test_code_path.parts == the N parts (qa, em, cb, d1, d2)                                             same
+  TEST data file names in the record text: none                                                        same
+  device: smoke CPU, host vm; gpu_seconds None (smoke: no GPU clock)                                   same
+  gpu_trial/gpu_clock.json: smoke label, no clock                                                      same
+  trial data dir: the 9 generated files + pilot_facts.jsonl, nothing else                              same
+    facts.jsonl: canonical sha256 == record files[facts.jsonl].canonical_sha256                        same
+    train_F.jsonl: canonical sha256 == record files[train_F.jsonl].canonical_sha256                    same
+    train_S.jsonl: canonical sha256 == record files[train_S.jsonl].canonical_sha256                    same
+    train_Y.jsonl: canonical sha256 == record files[train_Y.jsonl].canonical_sha256                    same
+    dev_qa.jsonl: canonical sha256 == record files[dev_qa.jsonl].canonical_sha256                      same
+    candidates.json: canonical sha256 == record files[candidates.json].canonical_sha256                same
+    anchor_text.jsonl: canonical sha256 == record files[anchor_text.jsonl].canonical_sha256            same
+    general_dev.jsonl: canonical sha256 == record files[general_dev.jsonl].canonical_sha256            same
+    d2_dev.jsonl: canonical sha256 == record files[d2_dev.jsonl].canonical_sha256                      same
+  work dir /tmp/claude-0/s/664064341806/scratchpad/wc1_smoke_work/smoke: no TEST data file (walk)      same
+  smoke: no TEST data file in any of 39 commits                                                        same
+
+== G-cmp. the two trial records (same seed, same code, CPU): information only, not a protocol requirement
+  trial_F-seed909            loss logs equal True; a_q equal True; step-6 checkpoint state_sha256 equal True
+  trial_L-lr0.0001-seed909   loss logs equal True; a_q equal True; step-6 checkpoint state_sha256 equal True
+  trial_L-lr0.0003-seed909   loss logs equal True; a_q equal True; step-6 checkpoint state_sha256 equal True
+  trial_A-seed909            loss logs equal True; a_q equal True; step-6 checkpoint state_sha256 equal True
+
+PART G: comparisons 143, differences 0
+RESULT: PASS

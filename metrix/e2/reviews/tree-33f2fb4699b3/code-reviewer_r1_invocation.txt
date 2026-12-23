@@ -1,0 +1,35 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E2「试跑显存补丁」的工作提交（代码、测试与运行证据；先审查暂存树，再提交），第 1 轮（最多 2 轮）。当前阶段 E2：目录 metrix/e2/；协议 metrix/e2/METRIX_E2_PROTOCOL.md 与同目录四个 JSON（DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json、ARM_SPACE.json），已冻结（冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f；metrix/e2/PROTOCOL_FROZEN）；沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Owner 消息（2026-12-07 JST 批准）原文入库于 metrix/e2/tasks/E2_TRIAL_MEMORY_PATCH_OWNER_MESSAGE.md。本次审查的范围是其中 B 部分（修复）与 C 部分第 1 项（测试）的改动。要点：
+- 来由：A100 上的 GPU 试跑（段 T）因 ST20 被 BLOCKED：「full DEV evaluation」与「RAG DEV evaluation」的 max_memory_reserved 超过 0.80 × 总显存（68.08 GB），而 max_memory_allocated 与 v1b 相同。记录在 metrix/e2/gpu_trial/trial_record.json（提交 ba89634）；v1b 的试跑记录在 metrix/e1-v1b/gpu_trial/trial_record.json。
+- B 1：评测的每一部分、学习量检查与 RAG 中，每一批之后释放（删除张量并调用 release_device_cache）。
+- B 2：不改变批次划分、顺序、内容、padding、dtype、公式、随机流、参数与优化器状态；检查的守卫照常生效。
+- B 3：试跑与预检的记录增加「部分开始时的 memory_reserved」（只加字段）。
+- B 4：判定线（0.80 × 总显存）与被测量（max_memory_reserved）不变。
+- C 1：测试须覆盖（1）每一批之后恰好调用一次释放（评测各部分、检查、RAG）；（2）在 CPU 冒烟模型上，分数与工作提交 a35dff1 的代码逐元素相等；（3）原 51 个测试全部通过，pyflakes exit = 0。
+
+被审查的是暂存树 33f2fb4699b39115e15fea97589f1394bff79929（git write-tree；被跟踪文件的工作区与它相同），HEAD 为 8455baea39ad25fd18aa6694de034770941da672（证据提交，只含上述 Owner 消息）。暂存的文件列表与运行环境：metrix/e2/reviews/tree-33f2fb4699b3/step0_tools.txt。全部改动（HEAD → 暂存树，代码、测试、reports/trial_memory/ 下的四个脚本与 reports/impl/make_submission_note.py）：metrix/e2/reviews/tree-33f2fb4699b3/review_input.diff。
+
+Executor 的改动摘要（以代码为准）：
+- evaluate.py：三个批循环 sequence_logprobs、next_token_logprobs、greedy_generate 在每一批结束时删除该批的张量（sequence_logprobs 另删 pos、tgt；next_token_logprobs 另删 rows、last），并调用 release_device_cache(device) 恰好一次。_score_parts 只保留开始前的一次释放，删去各部分之后的释放；acquisition_check 只保留 score_qa 之前的一次释放，删去之后的一次。模块说明补一段。
+- rag.py：evaluate 保留 score_qa 之前的释放，删去之后的一次。
+- compute.py：memory_peaks 增加可选参数 reserved_at_start，给出时记录字段 "memory_reserved_at_start"；新函数 memory_reserved（CPU 上为 None）。
+- pipeline.py：Run.reset_peaks 返回重置时的 memory_reserved；TrialParts.run 在重置与同步之后读取 memory_reserved，记入该部分的 memory；preflight_probe 增加参数 steps_reserved0，三个窗口（steps、check、evaluation）各记开始时的 memory_reserved；step2 把重置时的值传给它。
+- train.py：_memory_start 返回重置时的 memory_reserved（CPU 上为 None）；_memory_end 增加字段 "memory_reserved_at_start"。
+- 测试 tests/test_trial_memory.py（4 个）：每批之后恰好释放一次（DEV 评测 qa/cb/d1/d2/em 与 S 映射、TEST 代码路径、学习量检查、RAG；独立计算批数，并断言 a35dff1 的代码不满足这一模式）；与 a35dff1 代码的分数逐元素相等（git archive 取出 a35dff1 的包，作为 metrix_e2_a35dff1 导入）；memory_reserved_at_start 只是记录字段（伪 CUDA）；trial_target 在已有另一台机器的 BLOCKED 记录时的行为（C 3）。
+- reports/trial_memory/：diag_batch_load.py（A 2 的逐批 batch_token_load，E2 与 v1b）、excess_check.py（A 1：用缓存的新高块解释两次试跑的 reserved − allocated）、st11_margin.py（C 4）、compare_a35dff1_smoke_model.py（真实 DEV 数据、冒烟模型上与 a35dff1 的逐元素比较）。
+- reports/impl/make_submission_note.py：NEW_NOTES 增加 tests/test_trial_memory.py 的说明一行；SUBMISSION_NOTE.md 由它重新生成。
+
+运行证据（主机 vm，Claude Code 云容器，只用 CPU；只用随机初始化的同构小模型，不加载权重；不生成、不读取任何 TEST）：metrix/e2/reports/trial_memory/ 下的 pytest.txt（pyflakes 与 pytest）、compare_a35dff1.txt、trial_target_demo.txt（C 3）、smoke.txt（run_e2.py smoke：段 T 到段 8、TEST 拒绝路径、合成 TEST 阶段与自检）与 smoke_report.json、pending.txt、diag_e2.txt、diag_v1b.txt、excess_check.txt、st11_margin.txt、wc_submission_note.txt。这些运行所用的代码与被审查的代码相同：metrix/e2/reviews/tree-33f2fb4699b3/code_subtrees.txt。
+
+请做：
+1. 审查全部改动：bug、死代码、可读性、合理性、与协议及上述 Owner 消息的一致性。每条按 BLOCKER / MAJOR / MINOR 分级，写明文件与行号、问题、依据。
+2. 回答 Owner 指定的三个问题，每个都给出代码位置（文件:行号）与结论：
+   (1) 有没有任何数值路径被改变（批次划分、顺序、内容、padding、dtype、公式、随机流、参数、优化器状态；包括检查的守卫是否照常生效）；
+   (2) 还有没有评测或检查路径缺少释放（请逐一列出评测的每一部分 qa、cb、d1、d2、em、S 映射、TEST 代码路径、学习量检查、RAG、预检中的检查与评测，各自经过哪个批循环、在哪一行释放）；
+   (3) TEST 路径有没有任何放宽。
+3. 测试：C 1 的（1）（2）是否真的被测试覆盖（测试能否在释放缺失、多余或分数改变时失败）。
+
+输出：中文，逐条列出发现；第 2 项的三个回答单列一节；最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。

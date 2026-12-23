@@ -1,0 +1,17 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 协议「修订 2」（最后一次修订）与冻结状态字段的第 1 轮代码审查（最多送审 2 轮）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Review Gate 第 2 次修订要求与 Owner 的冻结指令（Owner 于 2026-12-05 批准并冻结，发出即批准），原文在 metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md（以下称「指令」；其第一部分第 1–5 项是全部允许的改动，「只有这 5 项」）。修订前是提交 c7ef183d459115f63b9abfd068cd7cb4e3d5ef33；被审查的是暂存树 939580450907214d3410f4102ea0b4aedae53ab2（git write-tree）。这棵树审查通过后将原样（加上审查记录）作为冻结提交；因此协议文件头、第 0 节与 TARGET_SPACE.json 已写为冻结状态（指令第一部分第 5 项）。完整 diff：metrix/e1-v1b/reviews/tree-939580450907/input_diff_c7ef183_to_tree-93958045.patch。Executor 的逐项编辑清单（每处被替换的原句与替换后的条文，逐字）：metrix/e1-v1b/reports/REVISION_2_CHANGES.md，由 metrix/e1-v1b/reports/revision2/make_rev2_changes.py 从 rev2_protocol_edits.py、rev2_target_edits.py 生成，stdout 在 metrix/e1-v1b/reports/revision2/make_rev2_changes_stdout.txt。估算脚本 metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py 增加 OWNER H 部分，输出 compute_estimate_v1b.txt 重新生成。上一轮（修订 1）的报告与登记：metrix/e1-v1b/reports/REVISION_1_REPORT.md、metrix/e1-v1b/reports/DEFERRED_MINORS.md（C1-1、C1-2、C1-7、C1-13、C1-14 与本次第 3、4 项有关）。v1 协议：metrix/e1-v1/METRIX_E1V1_PROTOCOL.md；v1 冻结时的做法：metrix/e1-v1/tasks/E1V1_FREEZE_OWNER_MESSAGE.md、metrix/e1-v1/PROTOCOL_FROZEN。
+
+请审查：
+1. 修订后的协议与 TARGET_SPACE.json 是否逐项、正确地实现指令第一部分第 1–5 项（数值、规则、作用对象、原句与替换后的条文），有无遗漏、矛盾或新增的歧义：
+   第 1 项：第 10 节第 c 款、第 6.4 节第 5 条与 TARGET_SPACE.json 的 method_early_end 的更正；与第 6.8、9.6、9.7、13（ST21、ST22）、14 节及 iso.method_rule 是否一致（特别是最后一个种子 303 触发提前结束且三个种子在 0.70 都 REACHED 时，0.70 可比较；有 NOT_RUN 时不可比较）。第 9.6 节 NOT_REACHED 定义的同步改写是否必要、是否只改到为与第 1 项一致所需的程度。
+   第 2 项：H = 12、ST7 = 12、ST11 界限 10.5；第 12 节的理由；「≤ 25.37 秒」一类向上舍入的写法是否全部删去；H = 12 小时下使 E 等于界限的 t_chk 精确值与向下舍入到 0.01 秒的值（30.99 秒）；第 15 节待决字段写为已定；TARGET_SPACE.json 的 gpu、pending（及新增的 owner_decisions）同步。
+   第 3 项：只在第 17 节记一行，条文不改。
+   第 4 项 (a)–(d)：只改措辞，不改规则；特别看 (c) 中「L 为 EXCLUDED 时只有 A 的种子记为 NOT_RUN，L 的种子仍记为 EXCLUDED」是否属于措辞（与第 6.9 节一致）而非新规则。
+   第 5 项：文件头、第 0 节、TARGET_SPACE.json 的状态字段与 v1 冻结时的做法是否一致；三个复制的 JSON 是否未改（与 v1 冻结提交逐字节相同）；第 17 节是否补入修订 1（提交与时间）、修订 2 与本次冻结。
+2. 修订没有触及指令第一部分 5 项之外的条文：给出 c7ef183 到被审查树的逐节差异清单（每个被改动的节、改动内容、对应指令的哪一项；不属于 5 项的改动逐条标出，并判断它是否为必要的同步）。第 17 节变更记录的改动属于修订记录，请单独标出。第 R 节修订总表没有改动（第 17 节写明了理由），请判断是否可以接受。
+3. compute_estimate_v1b.py 的改动与 make_rev2_changes.py 的 bug、死代码、可读性与合理性；脚本算出的数字与协议第 12、15 节及 TARGET_SPACE.json 中写出的数字是否一致（E(25) = 9.102、E(30) = 10.267、H = 10.5 时的 25.3667 / 约 0.37 秒、H = 12 时的精确值与 30.99 秒）；输出中其余数字与修订 1 时是否不变。
+
+只修 BLOCKER 与实质性 MAJOR；其余登记。输出：逐条发现（严重度 BLOCKER / MAJOR / MINOR，位置，问题，依据，建议），然后是第 2 项的差异清单，最后一行为结论：PASS 或 BLOCK。

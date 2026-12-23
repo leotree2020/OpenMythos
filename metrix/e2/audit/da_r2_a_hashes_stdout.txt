@@ -1,0 +1,173 @@
+data-auditor r2 item A'; host vm ; python 3.13.18 ; CPU only, tokenizer files only, no model weights
+
+== A'0. git state (read-only git commands; no git write-tree, no index refresh)
+  HEAD                                                               dc1cb9f95cdf222e900434833bf0b41497fdf616  == expected
+  object type of the staged tree id                                  tree  == expected
+  index entries (mode, blob, path) == entries of tree 6c0c9402       True  == expected
+    entries: index 8526 ; tree 8526 ; only in index 0 ; only in tree 0
+  worktree bytes == tree blob for all 36 files under metrix/e2/      []  == expected
+  files changed between dc1cb9f9 and tree 6c0c9402 (git diff --name-status, tree to tree):
+    M	metrix/e2/ARM_SPACE.json
+    M	metrix/e2/DATA_MANIFEST.json
+    M	metrix/e2/METRIX_E2_PROTOCOL.md
+    A	metrix/e2/audit/da_r1_a_hashes.py
+    A	metrix/e2/audit/da_r1_a_hashes_stdout.txt
+    A	metrix/e2/audit/da_r1_bcd_split_leak.py
+    A	metrix/e2/audit/da_r1_bcd_split_leak_stdout.txt
+    A	metrix/e2/audit/da_r1_e_damage.py
+    A	metrix/e2/audit/da_r1_e_damage_stdout.txt
+    A	metrix/e2/audit/da_r1_f_streams.py
+    A	metrix/e2/audit/da_r1_f_streams_stdout.txt
+    A	metrix/e2/audit/da_r1_g_compute.py
+    A	metrix/e2/audit/da_r1_g_compute_stdout.txt
+    A	metrix/e2/audit/da_r1_h_rag.py
+    A	metrix/e2/audit/da_r1_h_rag_stdout.txt
+    A	metrix/e2/audit/da_r1_h_rag_values.json
+    A	metrix/e2/audit/da_r1_lib.py
+    M	metrix/e2/audit/e2_compute_estimate.py
+    M	metrix/e2/audit/e2_compute_estimate_stdout.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1.md
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1_extract_stdout.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1_invocation.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/code-reviewer_r1_prompt_check.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/data-auditor_r1.md
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/data-auditor_r1_extract_stdout.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/data-auditor_r1_invocation.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/data-auditor_r1_prompt_check.txt
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/extract_final.py
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/prompt_eq.py
+    A	metrix/e2/reviews/commit-dc1cb9f95cdf/step0_tools.txt
+
+== A'1. the four JSON files and the protocol: dc1cb9f9 vs tree 6c0c9402
+  metrix/e2/DATA_MANIFEST.json: sha256 old 7677e706be971b6e7bb4460700bfd2cf49cc693907584b55294a9f074c276775 new 755177d9638fbe395dcef6e82485af52cb55f1bc956b1e7ff467328fcabb50f2 (changed)
+    leaves: old 154, new 154; changed 1, added 0, removed 0
+      changed .files.general_dev.jsonl.pending: 'not computed in the authoring round: the E2 DEV pool rows are rows of ' -> 'not computed in the authoring round: the E2 DEV pool rows are rows of '
+      DATA_MANIFEST.json: changed/added/removed leaves holding a 64-hex value []  == expected
+    hash tokens old / new: 64-hex 16 / 16 (distinct 16 / 16); 40-hex 4 / 4; truncated 'hex…' 0 / 0
+      DATA_MANIFEST.json: distinct 64-hex values old == new          True  == expected
+      DATA_MANIFEST.json: distinct 40-hex values old == new          True  == expected
+      DATA_MANIFEST.json: distinct truncated values old == new       True  == expected
+  metrix/e2/SPLIT_MANIFEST.json: sha256 old f5416414a3c33da1bb14aec429dafe3d863f1308400ec53d92e44333bb125643 new f5416414a3c33da1bb14aec429dafe3d863f1308400ec53d92e44333bb125643 (identical bytes)
+    leaves: old 352, new 352; changed 0, added 0, removed 0
+      SPLIT_MANIFEST.json: changed/added/removed leaves holding a 64-hex value []  == expected
+    hash tokens old / new: 64-hex 3 / 3 (distinct 3 / 3); 40-hex 2 / 2; truncated 'hex…' 0 / 0
+      SPLIT_MANIFEST.json: distinct 64-hex values old == new         True  == expected
+      SPLIT_MANIFEST.json: distinct 40-hex values old == new         True  == expected
+      SPLIT_MANIFEST.json: distinct truncated values old == new      True  == expected
+  metrix/e2/DAMAGE_MANIFEST.json: sha256 old e5d62d4e66aa13c1b284abdaf3bae9b6a4d930e59a13f55dc59a0637590f5a6d new e5d62d4e66aa13c1b284abdaf3bae9b6a4d930e59a13f55dc59a0637590f5a6d (identical bytes)
+    leaves: old 64, new 64; changed 0, added 0, removed 0
+      DAMAGE_MANIFEST.json: changed/added/removed leaves holding a 64-hex value []  == expected
+    hash tokens old / new: 64-hex 5 / 5 (distinct 5 / 5); 40-hex 3 / 3; truncated 'hex…' 0 / 0
+      DAMAGE_MANIFEST.json: distinct 64-hex values old == new        True  == expected
+      DAMAGE_MANIFEST.json: distinct 40-hex values old == new        True  == expected
+      DAMAGE_MANIFEST.json: distinct truncated values old == new     True  == expected
+  metrix/e2/ARM_SPACE.json: sha256 old a1e3b0e087e8453c5c998352e70a8236b1dd71ff427038a8a123d9b3f20acbaf new 27fa4280a891708d6f6611dc5a71810a9085b45b1616411c27005e4ae3f4201c (changed)
+    leaves: old 296, new 304; changed 18, added 9, removed 1
+      changed .acquisition_check.rule: 's* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVE' -> 's* = first check with a >= 0.80: save, full DEV evaluation, stop; NEVE'
+      changed .acquisition_check.schedule: 'q in {12, 24, ...} until the first check with a >= 0.50 (q0); then q0 ' -> 'a0 >= 1/2: q in {3, 6, 9, ...} from the start; otherwise q in {12, 24,'
+      changed .compute.expected_basis: 'SB1 step and check counts (protocol S, 13); F-rep1 and F-cons assumed' -> 'SB1 step and check counts (protocol S, 13); F-rep1 assumed 63 steps, 1'
+      changed .compute.expected_hours.6: '0.374' -> '0.494'
+      changed .compute.expected_hours.total: '3.955' -> '4.075'
+      changed .compute.upper_counts.chk: '1746' -> '1809'
+      changed .compute.upper_hours.2: '1.248' -> '1.288'
+      changed .compute.upper_hours.3: '1.199' -> '1.239'
+      changed .compute.upper_hours.4: '1.751' -> '1.79'
+      changed .compute.upper_hours.5: '1.199' -> '1.239'
+      changed .compute.upper_hours.6: '1.199' -> '1.239'
+      changed .compute.upper_hours.7: '2.451' -> '2.53'
+      changed .compute.upper_hours.total: '10.571' -> '10.85'
+      changed .metrics.primary_family.status_words.MATCH_FAILED: 'matching failed' -> 'matching failed (metrics.matching): TEST values computed and reported;'
+      changed .metrics.primary_family.status_words.NOT_REACHED: 'either arm not comparable' -> 'either arm not comparable: only the existing DEV values are reported ('
+      changed .pending.general_dev_reference_hash: 'protocol 4.2 option (a) or (b); draft written with (b)' -> 'protocol 4.2 option (a) or (b); draft written with (b): first generate'
+      changed .references.Z.conditions[1]: 'at each of the three checks the per-question correctness of the 240 ba' -> 'at each of the three checks the 4 candidate scores (FP32 s_QA) of each'
+      changed .segments.T: 'GPU trial, seed 909, not part of the formal run, not counted in H, lim' -> 'GPU trial, seed 909, not part of the formal run, not counted in H, lim'
+      added   .acquisition_check.a0: "the target batch's check value at the start parameters, from existing records (no new scor"
+      added   .compute.H_rule: 'smallest multiple of 0.5 h with upper <= 0.875 x H: 10.850 / 0.875 = 12.400 -> 12.5 h'
+      added   .compute.ST11_margin_hours_at_H_12_5: '0.088'
+      added   .compute.t_chk_reaching_the_ST11_bound_seconds: '16.108'
+      added   .compute.upper_rule: 'every training run starts with a0 >= 0.50 (a check every 3 steps from step 3) and trains t'
+      added   .metrics.primary_family.F-cons_reading: "F-cons's end point is set by its stage-3 stopping rule: its DEV end Acq1 is in [0.80, 0.85"
+      added   .references.Z.basis: 'parameters equal (condition 1), the same scoring code path and deterministic settings; v1b'
+      added   .stop_codes.ST12: 'hash comparisons of protocol 11.2; general_dev.jsonl per protocol 4.2: option (a) the froz'
+      added   .stop_codes.ST20: "segment T not passed (v1b ST20), also: E1 unequal; option (b): a redone trial's general_de"
+      removed .references.Z.report_only: 'maximum absolute difference of the candidate scores'
+      ARM_SPACE.json: changed/added/removed leaves holding a 64-hex value []  == expected
+    hash tokens old / new: 64-hex 0 / 0 (distinct 0 / 0); 40-hex 1 / 1; truncated 'hex…' 0 / 0
+      ARM_SPACE.json: distinct 64-hex values old == new              True  == expected
+      ARM_SPACE.json: distinct 40-hex values old == new              True  == expected
+      ARM_SPACE.json: distinct truncated values old == new           True  == expected
+  metrix/e2/METRIX_E2_PROTOCOL.md: sha256 old be90ccf078878f30ecf6f87904be18782973f1c4dd0ed46077e57efa0f874274 new 35758df5dc38141d6cacf7596d2c7aec614eec365d828ffaa50cda6d2d74b25e (changed)
+    hash tokens old / new: 64-hex 16 / 16 (distinct 15 / 15); 40-hex 5 / 5; truncated 'hex…' 5 / 5
+      METRIX_E2_PROTOCOL.md: distinct 64-hex values old == new       True  == expected
+      METRIX_E2_PROTOCOL.md: distinct 40-hex values old == new       True  == expected
+      METRIX_E2_PROTOCOL.md: distinct truncated values old == new    True  == expected
+  DATA_MANIFEST.json: the only changed leaf (invocation item 3)      ['.files.general_dev.jsonl.pending']  == expected
+  DATA_MANIFEST.json: files.general_dev.jsonl.reference_canonical_sha256 (still pending) None  == expected
+
+== A'2. every 64-hex value of the staged documents vs my round-1 recomputed outputs (da_r1_*_stdout.txt)
+  distinct 64-hex values printed in my round-1 stdout files: 35
+  distinct 64-hex values in the five staged documents: 23 ; found in my round-1 output: 21 ; not found: 2
+    not in my round-1 output: cbbc5b567f8b22be89adfcffb4187808bffa54feeb8a5553978dceca2061d2f5 in ['DAMAGE_MANIFEST.json', 'METRIX_E2_PROTOCOL.md']
+    not in my round-1 output: d55fae41f9c544fc60fb593a99538b46b8d95da18daab855735b9e1f8a4841d5 in ['DAMAGE_MANIFEST.json', 'METRIX_E2_PROTOCOL.md']
+  values not in my round-1 output, other than the two v1b TEST file hashes (round 1: not checked, TEST) []  == expected
+  truncated 'hex…' values in the staged documents: ['9a19e70e', 'cad9de8e', 'cbbc5b56', 'd55fae41', 'f40c146a']
+    resolved to a full 64-hex value in the documents or my round-1 output: 3 ; prefixes of the v1b / v1 freeze commit ids: ['9a19e70e', 'cad9de8e']
+  truncated values resolving to nothing                              []  == expected
+
+== A'3. recomputed afresh with my own code, compared at the JSON paths of the staged tree
+  reused_frozen_files v1b METRIX_E1V1B_PROTOCOL.md                   827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435  == expected
+  reused_frozen_files v1b DATA_MANIFEST.json                         2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  == expected
+  reused_frozen_files v1b SPLIT_MANIFEST.json                        667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  == expected
+  reused_frozen_files v1b DAMAGE_MANIFEST.json                       5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  == expected
+  reused_frozen_files v1b TARGET_SPACE.json                          0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808  == expected
+  reused_frozen_files v1_protocol_sha256                             df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  == expected
+  DAMAGE_MANIFEST d1.source cites the eval_sets.jsonl sha256 (recomputed) True  == expected
+  SPLIT_MANIFEST reused_frozen_files.templates cites template_set_sha256 (recomputed) True  == expected
+  regenerating anchor text, Pilot, V1 and E2 facts (my round-1 generator) ...
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+  regenerating V1 d2_dev (v1b reference) and E2 d2_dev ...
+  DATA_MANIFEST.name_generation.preseed.pilot_facts_canonical_sha256             406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97  == expected
+  DATA_MANIFEST.name_generation.preseed.v1_facts_canonical_sha256                0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4  == expected
+  DATA_MANIFEST.facts_canonical_sha256                                           ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb  == expected
+  DATA_MANIFEST.anchor_text.decoded_texts_canonical_sha256                       8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408  == expected
+  DATA_MANIFEST.files.facts.jsonl.reference_canonical_sha256                     87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  == expected
+  DATA_MANIFEST.files.train_F.jsonl.reference_canonical_sha256                   374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096  == expected
+  DATA_MANIFEST.files.dev_qa.jsonl.reference_canonical_sha256                    d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa  == expected
+  DATA_MANIFEST.files.candidates.json.reference_canonical_sha256                 9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d  == expected
+  DATA_MANIFEST.files.anchor_text.jsonl.reference_canonical_sha256               2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  == expected
+  DATA_MANIFEST.files.d2_dev.jsonl.reference_canonical_sha256                    977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == expected
+  SPLIT_MANIFEST.batches.batch1 list == my batch list                            True  == expected
+  SPLIT_MANIFEST.batches.batch1_sha256                                           16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706  == expected
+  SPLIT_MANIFEST.batches.batch2 list == my batch list                            True  == expected
+  SPLIT_MANIFEST.batches.batch2_sha256                                           a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b  == expected
+  DAMAGE_MANIFEST.excluded_units.v1_and_v1b_dev cites the V1 d2_dev sha256       True  == expected
+  DAMAGE_MANIFEST.d2.dev.reference_canonical_sha256                              977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == expected
+
+  every distinct 64-hex value of the five staged documents, by source of my fresh recomputation:
+    0e7933497673a639… recomputed: git show cad9de8:metrix/e1-v1b/TARGET_SPACE.json  (in DATA_MANIFEST.json)
+    0fc5ad819500e8a9… recomputed: DATA_MANIFEST.name_generation.preseed.v1_facts_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    16c500ac98427f24… recomputed: SPLIT_MANIFEST.batches.batch1_sha256  (in SPLIT_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    2089e656819d1fe0… recomputed: DATA_MANIFEST.files.anchor_text.jsonl.reference_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    2a35d40c7192b4f8… recomputed: git show cad9de8:metrix/e1-v1b/DATA_MANIFEST.json  (in DATA_MANIFEST.json)
+    2b52411326c218e9… recomputed: template_set_sha256  (in SPLIT_MANIFEST.json)
+    374a759ced0e79c9… recomputed: DATA_MANIFEST.files.train_F.jsonl.reference_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    406c8801c5b69ed2… recomputed: DATA_MANIFEST.name_generation.preseed.pilot_facts_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    5a05e5e7ffef7829… recomputed: git show cad9de8:metrix/e1-v1b/DAMAGE_MANIFEST.json  (in DATA_MANIFEST.json)
+    667943a503204d68… recomputed: git show cad9de8:metrix/e1-v1b/SPLIT_MANIFEST.json  (in DATA_MANIFEST.json)
+    827cd6aa01a78e2c… recomputed: git show cad9de8:metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    87470d2dfcd547f2… recomputed: DATA_MANIFEST.files.facts.jsonl.reference_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    8816fe5a39d8b89e… recomputed: eval_sets.jsonl  (in DAMAGE_MANIFEST.json)
+    8828bc4fcc5a3552… recomputed: DATA_MANIFEST.anchor_text.decoded_texts_canonical_sha256  (in DATA_MANIFEST.json)
+    977d45060e284a56… recomputed: DATA_MANIFEST.files.d2_dev.jsonl.reference_canonical_sha256  (in DATA_MANIFEST.json, DAMAGE_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    9a74a130148bba64… recomputed: DATA_MANIFEST.files.candidates.json.reference_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    a4b3374a5039163d… recomputed: SPLIT_MANIFEST.batches.batch2_sha256  (in SPLIT_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    cbbc5b567f8b22be… NOT recomputed  (in DAMAGE_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    d2f91fb395cfca1a… recomputed: DATA_MANIFEST.files.dev_qa.jsonl.reference_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    d55fae41f9c544fc… NOT recomputed  (in DAMAGE_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    df710d1c7ccf3acb… recomputed: git show 9a19e70:metrix/e1-v1/METRIX_E1V1_PROTOCOL.md  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    ecaf8719509e02ec… recomputed: DATA_MANIFEST.facts_canonical_sha256  (in DATA_MANIFEST.json, METRIX_E2_PROTOCOL.md)
+    f40c146a3da500f1… recomputed: V1 d2_dev.jsonl (v1b reference)  (in DAMAGE_MANIFEST.json)
+  values not recomputed afresh, other than the two v1b TEST file hashes          []  == expected
+  the two v1b TEST file hashes (cbbc5b56…, d55fae41…) need the v1b TEST rows / files; not recomputed (TEST); they are unchanged from dc1cb9f9 (A'1)
+
+ITEM A' RESULT: ALL EQUAL

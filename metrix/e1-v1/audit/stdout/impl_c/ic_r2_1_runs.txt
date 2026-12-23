@@ -1,0 +1,40 @@
+21 run names (frozen DOSE_SPACE.json): ['F-seed101', 'F-seed202', 'F-seed303', 'L-seed101', 'L-seed202', 'L-seed303', 'A-seed101', 'A-seed202', 'A-seed303', 'S-seed101', 'S-seed202', 'S-seed303', 'Y-seed101', 'Y-seed202', 'Y-seed303', 'Z0-seed101', 'Z0-seed202', 'Z0-seed303', 'P+-seed101', 'P+-seed202', 'P+-seed303']
+OK   frozen reported_values names metrix/e1-v1/results/runs/<run>.json
+== (a) real repository, git check-ignore --no-index
+OK   none of the 21 run-record paths is ignored (round 1: 21 of 21 ignored by .gitignore:25:runs)
+  check-ignore -v -n: .gitignore:25:runs	metrix/e1-v1/results/runs
+  check-ignore -v -n: ::	metrix/e1-v1/results/runs/F-seed101.json
+  (the real working tree has no directory metrix/e1-v1/results/runs, so for the bare path '.../runs' git takes `runs` as a file name, which the directory-only negation '!results/runs/' does not match; the rule for the existing directory is checked in the box below)
+OK   the real working tree has no results/runs directory
+== (b)-(e) throw-away checkout of the review tree (root .gitignore and metrix/e1-v1/.gitignore checked out)
+OK   box HEAD is a commit of the review tree, pushed to the bare remote
+OK   the box has the repository's real root .gitignore and the new metrix/e1-v1/.gitignore
+OK   box: git check-ignore --no-index ignores none of the 21 paths
+  box, check-ignore -v -n (directory exists): metrix/e1-v1/.gitignore:5:!results/runs/	metrix/e1-v1/results/runs
+  box, check-ignore -v -n (directory exists): ::	metrix/e1-v1/results/runs/F-seed101.json
+OK   box: the last matching rule for the existing directory results/runs is the negation metrix/e1-v1/.gitignore:5; no rule matches the record itself
+OK   git status --untracked-files=all shows all 21 run records as untracked (21)
+  git add -A metrix/e1-v1/results stages 21 paths
+OK   (b) git add -A metrix/e1-v1/results stages exactly the 21 run records (round 1: '')
+OK   index reset in the throw-away box before commit_paths
+  testgate.commit_paths([metrix/e1-v1/results/runs/F-seed101.json]) -> returned
+OK   (c) commit_paths commits and pushes the run record F-seed101 (round 1: BLOCKED, ignored); HEAD = remote tip
+OK   the pushed commit holds exactly that path
+  testgate.commit_paths(the other 20) -> returned
+OK   (c) commit_paths commits and pushes the other 20
+OK   the remote branch tip holds all 21 run records with the working-tree bytes
+OK   box status clean after the commits
+  testgate._run_checkpoint(L-seed202, pass 3) -> 5106cc0bb4317380fc87e37bfab8e21247b4d03ae83665995608143c5faa6312
+OK   (d) the step-11 reader takes the checkpoint hash from the pushed run record (the auditor's value)
+OK   (e) a new clone of the bare remote checks out the 21 run records
+== control: the same kind of box with metrix/e1-v1/.gitignore removed from its working tree only
+  check-ignore -v -n, first: .gitignore:25:runs	metrix/e1-v1/results/runs/F-seed101.json
+OK   control: all 21 ignored by .gitignore:25:runs (the round-1 state)
+OK   control: git add -A metrix/e1-v1/results stages nothing (silently left out)
+  control: testgate.commit_paths -> ProtocolStop: BLOCKED: staging the run record F-seed101 failed (The following paths are ignored by one of your .gitignore files:
+metrix/e1-v1/results/runs
+hint: Use -f if you really want to add them.
+
+OK   control: commit_paths BLOCKED (path ignored), nothing committed or pushed
+checks: 20 OK, 0 FAIL
+RESULT: PASS

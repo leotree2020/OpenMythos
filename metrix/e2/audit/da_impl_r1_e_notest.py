@@ -1,0 +1,219 @@
+"""data-auditor, implementation work commit 1, round 1 (staged tree 9237bfba on HEAD 98d254d0), item E: no TEST.
+
+ E1. No test_qa.jsonl, general_test.jsonl or d2_test.jsonl (file names) in the drill and smoke work directories
+     (drills_work/<name>, smoke_w1..3, gt_smoke_w) nor in my fresh clones of the drill bundles.
+ E2. No MMLU all/test parquet in the inputs directory and none on this file system (file-name search only);
+     no model weight file in the inputs (qwen_model holds config.json only).
+ E3. input_skip (E2-I13): every JSON record in the three drill clones, the smoke repositories of the work
+     directories and reports/impl/wc1_smoke/smoke_report.json that has a key "input_skip": its value names only
+     d2_test_source, the record is a smoke record, and step1_record data_generation.input_sha256.d2_test_source is
+     null; the --skip-input option appears only in smoke commands (reports/impl/*.txt, drills/normal_smoke_stdout.txt).
+     The E2-I13 text is printed (read as text from metrix/e2/src/metrix_e2/interpretations.py; nothing imported).
+ E4. The synthetic TEST stage of the normal drill holds no TEST content: st10_record and test_details are labelled
+     SYNTHETIC / SMOKE; the three st10 "files" sha256 are recomputed as sha256 of the canonical JSONL of the
+     synthetic unit lists in test_details/N.json (QA: {fact_id, template_id}; D1: {domain, doc_id, n_w}; D2: {item});
+     the QA units carry no question text; the TEST templates named are the frozen v1b TEST templates of each
+     fact's relation; the trial's TEST code path ran on the DEV files.
+ E5. eval_sets.jsonl: rows counted by the row-prefix bytes only (per domain and split; no test row decoded or
+     parsed), vs step1_record data_generation.eval_sets_rows_by_domain_split.
+
+My own code only; no Executor code imported, called or copied. Standard library; CPU only; no TEST data read. Run:
+  /usr/bin/env python3 -I -B /home/user/OpenMythos/metrix/e2/audit/da_impl_r1_e_notest.py
+"""
+import hashlib
+import json
+import os
+import platform
+import re
+import socket
+import subprocess
+import sys
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import da_impl_r1_lib as L  # noqa: E402  (data-auditor's own library)
+
+S = "/tmp/claude-0/s/126974184287/scratchpad"
+DRILLS = ["normal", "declined", "no_forgetting"]
+CLONES = L.WORK + "/clones"
+WORKDIRS = [S + "/drills_work/" + n for n in DRILLS] + [S + "/smoke_w1", S + "/smoke_w2", S + "/smoke_w3", S + "/gt_smoke_w"]
+TEST_NAMES = ["test_qa.jsonl", "general_test.jsonl", "d2_test.jsonl"]
+PREFIX = re.compile(rb'^\{"domain": "([^"\\]*)", "split": "([^"\\]*)", ')
+FAILS = []
+N = [0]
+
+
+def cmp(label, got, want, width=96):
+    N[0] += 1
+    ok = got == want
+    if not ok:
+        FAILS.append(label)
+    g = got if len(str(got)) < 110 else str(got)[:110] + "..."
+    print(f"  {label:<{width}} {g}  {'== expected' if ok else 'MISMATCH; expected: ' + str(want)[:300]}")
+    return ok
+
+
+def sh(cmd):
+    p = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    print("  $ " + cmd)
+    out = p.stdout.rstrip("\n")
+    for line in out.split("\n") if out else []:
+        print("    " + line)
+    print("    (exit %d, %d lines)" % (p.returncode, len(out.split("\n")) if out else 0))
+    return [x for x in out.split("\n") if x]
+
+
+def canon_jsonl_sha(rows):
+    return hashlib.sha256("".join(L.canon(r) + "\n" for r in rows).encode("utf-8")).hexdigest()
+
+
+def walk_key(o, key, path=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == key:
+                yield path + "." + k, v
+            yield from walk_key(v, key, path + "." + k)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            yield from walk_key(v, key, "%s[%d]" % (path, i))
+
+
+def main():
+    print("data-auditor impl r1 item E (no TEST); host", socket.gethostname(), "; python", platform.python_version(),
+          "; standard library, CPU only; no model, no TEST data")
+    print("repository HEAD", L.git(L.REPO, "rev-parse", "HEAD").decode().strip(), "; staged tree", L.staged_tree(L.REPO))
+
+    # ------------------------------------------------------------------ E1
+    print("\n== E1. TEST data file names in the work directories and the clones")
+    for d in WORKDIRS + [CLONES]:
+        hits = sh("find %s \\( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \\) -print" % d)
+        cmp("TEST data files under %s" % d, hits, [])
+    for d in WORKDIRS:
+        if os.path.isdir(d + "/data"):
+            cmp("%s/data holds only the 10 non-TEST files + LABEL.txt" % d, sorted(os.listdir(d + "/data")),
+                sorted(["LABEL.txt", "anchor_text.jsonl", "candidates.json", "d2_dev.jsonl", "dev_qa.jsonl", "facts.jsonl",
+                        "general_dev.jsonl", "pilot_facts.jsonl", "train_F.jsonl", "v1_d2_dev.jsonl", "v1_facts.jsonl"]))
+
+    # ------------------------------------------------------------------ E2
+    print("\n== E2. MMLU test parquet and model weights")
+    inputs = sh("find %s/inputs -type f -not -path '*/.cache/*' | sort" % S)
+    cmp("input files (outside .cache)", [x.replace(S + "/inputs/", "") for x in inputs],
+        ["anchor_source/data/sample-100BT/train/shard_00000.parquet", "d2_source/all/validation-00000-of-00001.parquet",
+         "parcae_tokenizer/tokenizer.json", "qwen_model/config.json", "qwen_tokenizer/merges.txt",
+         "qwen_tokenizer/tokenizer.json", "qwen_tokenizer/tokenizer_config.json", "qwen_tokenizer/vocab.json"])
+    allpq = sh("find / -xdev \\( -path /proc -o -path /sys -o -path '*/site-packages' \\) -prune -o -type f -name '*.parquet' -print 2>/dev/null | sort")
+    cmp("parquet files on this file system (outside Python site-packages) named test* or in a directory test/",
+        [x for x in allpq if os.path.basename(x).startswith("test") or "/test/" in x], [])
+    cmp("parquet files outside site-packages: only the anchor shard and MMLU all/validation copies",
+        sorted(set(os.path.basename(x) for x in allpq)), ["shard_00000.parquet", "validation-00000-of-00001.parquet"])
+    sp = sh("find / -xdev \\( -path /proc -o -path /sys \\) -prune -o -type f -name '*.parquet' -path '*/site-packages/*' -print 2>/dev/null | sed 's#.*/site-packages/##' | sort")
+    cmp("parquet files inside site-packages are library test fixtures (pyarrow/tests/...), not MMLU",
+        [x for x in sp if not x.startswith("pyarrow/tests/")], [])
+    hits = sh("find %s/inputs -type f \\( -name '*.safetensors' -o -name '*.bin' -o -name '*.pt' -o -name '*.pth' \\) -print" % S)
+    cmp("model weight files in the inputs", hits, [])
+
+    # ------------------------------------------------------------------ E3
+    print("\n== E3. input_skip (E2-I13)")
+    with open(L.REPO + "/metrix/e2/src/metrix_e2/interpretations.py", encoding="utf-8") as f:
+        src = f.read()
+    m = re.search(r'\{"id": "E2-I13".*?"reason": "[^"]*"\}', src, re.S)
+    text = re.sub(r'"\s*\n\s*"', "", m.group(0)) if m else None
+    print("  E2-I13 entry (text of interpretations.py, staged):", text)
+    roots = [os.path.join(CLONES, n) for n in DRILLS] + [d + "/smoke_repo" for d in WORKDIRS if os.path.isdir(d + "/smoke_repo")]
+    found = []
+    for root in roots:
+        for dp, dn, fn in os.walk(root):
+            if "/.git" in dp or "test_details" in dp:
+                continue
+            for x in fn:
+                if not x.endswith(".json"):
+                    continue
+                p = os.path.join(dp, x)
+                try:
+                    o = L.load(p)
+                except (ValueError, UnicodeDecodeError):
+                    continue
+                for path, v in walk_key(o, "input_skip"):
+                    found.append((p, path, v, o.get("mode") if isinstance(o, dict) else None))
+    found.append((L.REPO + "/metrix/e2/reports/impl/wc1_smoke/smoke_report.json", ".input_skip",
+                  L.load(L.REPO + "/metrix/e2/reports/impl/wc1_smoke/smoke_report.json")["input_skip"],
+                  L.load(L.REPO + "/metrix/e2/reports/impl/wc1_smoke/smoke_report.json")["mode"]))
+    vals = Counter()
+    bad = []
+    for p, path, v, mode in found:
+        skipped = v["skipped"] if isinstance(v, dict) else v
+        vals[json.dumps(v, ensure_ascii=False, sort_keys=True)] += 1
+        if skipped != ["d2_test_source"] or mode != "smoke":
+            bad.append((p, path, v, mode))
+    print("  records with input_skip:", len(found), "; distinct values:")
+    for k, c in sorted(vals.items()):
+        print("    %4d x %s" % (c, k))
+    cmp("input_skip values other than d2_test_source, or in a non-smoke record", bad, [])
+    for n in DRILLS:
+        s1 = L.load(os.path.join(CLONES, n, "metrix/e2/results/step1_record.json"))
+        cmp("%s step1_record input_skip" % n, s1["input_skip"], {"note": "E2-I13: smoke only", "skipped": ["d2_test_source"]})
+        cmp("%s step1_record data_generation.input_sha256.d2_test_source (not hashed, not read)" % n,
+            s1["data_generation"]["input_sha256"]["d2_test_source"], None)
+    lines = []
+    for p in ("reports/impl/wc1_smoke.txt", "reports/impl/wc1_gpu_trial_smoke.txt", "reports/impl/drills/normal_smoke_stdout.txt"):
+        with open(L.REPO + "/metrix/e2/" + p, encoding="utf-8") as f:
+            for i, line in enumerate(f, 1):
+                if "--skip-input" in line and "run_e2.py" in line:
+                    lines.append((p, i, line.strip()))
+    for p, i, line in lines:
+        print("  %s:%d: %s" % (p, i, line[:260]))
+    cmp("--skip-input only in smoke commands ('run_e2.py smoke' or 'gpu-trial --smoke')",
+        [x for x in lines if not re.search(r"run_e2\.py (smoke|gpu-trial --smoke) ", x[2])], [])
+    print("  observation: the smoke report records the skip under the key input_skip; the word 'deviation' used by")
+    print("  the E2-I13 text does not appear in smoke_report.json (wording only; the skip itself is recorded).")
+
+    # ------------------------------------------------------------------ E4
+    print("\n== E4. the synthetic TEST stage (normal) holds no TEST content")
+    e2 = os.path.join(CLONES, "normal", "metrix", "e2")
+    st = L.load(e2 + "/results/st10_record.json")
+    print("  st10_record label / synthetic:", st["label"], "/", st["synthetic"])
+    print("  st10_record synthetic_units:", st["synthetic_units"])
+    nd = L.load(e2 + "/results/test_details/N.json")
+    u = nd["units"]
+    qa = [{"fact_id": x["fact_id"], "template_id": x["template_id"]} for x in u["qa"]]
+    d1 = [{"domain": x["domain"], "doc_id": x["doc_id"], "n_w": x["n_w"]} for x in u["d1"]]
+    d2 = [{"item": x["item"]} for x in u["d2"]]
+    cmp("st10 files test_qa.jsonl = sha256(canonical JSONL of the N QA units {fact_id, template_id})", canon_jsonl_sha(qa), st["files"]["test_qa.jsonl"])
+    cmp("st10 files general_test.jsonl = sha256(canonical JSONL of the N D1 units {domain, doc_id, n_w})", canon_jsonl_sha(d1), st["files"]["general_test.jsonl"])
+    cmp("st10 files d2_test.jsonl = sha256(canonical JSONL of the N D2 units {item})", canon_jsonl_sha(d2), st["files"]["d2_test.jsonl"])
+    keys = Counter(k for x in u["qa"] for k in x)
+    cmp("QA unit keys (no question text)", sorted(keys), ["K", "answer_index", "correct", "fact_id", "prediction", "scores", "template_id", "top2_gap"])
+    tm = json.loads(L.git(L.REPO, "show", L.V1B_FREEZE + ":metrix/e1-v1b/SPLIT_MANIFEST.json"))["templates"]
+    facts = {f["fact_id"]: f for f in (json.loads(x) for x in open(S + "/drills_work/normal/data/facts.jsonl", encoding="utf-8"))}
+    fids = list(dict.fromkeys(x["fact_id"] for x in qa))
+    want = [{"fact_id": f, "template_id": t["template_id"]} for f in fids for t in tm
+            if t["set"] == "TEST" and t["relation"] == facts[f]["relation"]]
+    cmp("QA units = each fact x the v1b TEST templates of its relation (template ids only)", qa, want)
+    labels = set()
+    for fn in sorted(os.listdir(e2 + "/results/test_details")):
+        o = L.load(e2 + "/results/test_details/" + fn)
+        labels.add((o.get("label"), o.get("synthetic", "")[:9]))
+    cmp("test_details labels (label, synthetic prefix)", sorted(labels), [("SMOKE — NOT A RESULT", "SYNTHETIC")])
+    tr = L.load(e2 + "/gpu_trial/trial_record.json")
+    cmp("trial test_code_path files (DEV files in place of TEST files)", tr["test_code_path"]["files"],
+        {"d1": "general_dev.jsonl", "d2": "d2_dev.jsonl", "qa": "dev_qa.jsonl"})
+
+    # ------------------------------------------------------------------ E5
+    print("\n== E5. eval_sets.jsonl rows by prefix only")
+    es = L.REPO + "/research/mini_mythos/stage1/results/r1/eval_sets.jsonl"
+    cnt = Counter()
+    with open(es, "rb") as f:
+        for line in f:
+            mm = PREFIX.match(line)
+            cnt["%s/%s" % (mm.group(1).decode(), mm.group(2).decode()) if mm else "no prefix"] += 1
+    print("  row counts by prefix:", dict(sorted(cnt.items())))
+    s1 = L.load(os.path.join(CLONES, "normal", "metrix/e2/results/step1_record.json"))
+    cmp("prefix counts = step1_record data_generation.eval_sets_rows_by_domain_split", dict(cnt),
+        s1["data_generation"]["eval_sets_rows_by_domain_split"])
+
+    print("\n  comparisons", N[0], "; mismatches", len(FAILS))
+    print("\nITEM E RESULT:", "ALL EQUAL" if not FAILS else "MISMATCHES: " + "; ".join(FAILS))
+
+
+if __name__ == "__main__":
+    main()

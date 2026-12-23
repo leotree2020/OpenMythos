@@ -1,0 +1,198 @@
+$ cd /home/user/OpenMythos && python3 -B -I metrix/e2b/audit/da_e2b_impl_r1_b_schedule.py
+da_e2b_impl_r1_b_schedule.py (items D3, D4) ; data-auditor METRIX-E2B implementation work commit 1, round 1
+host vm (Claude Code cloud container, CPU only) ; python 3.13.18 ; standard library + git only ; no model weights ; no TEST data
+repository HEAD 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba (expected 8537c59df6a79dcbc889a03f4b74dfb32c43d9ba) ; staged tree (git write-tree) 8e2790a14e1d0731113012a8697418c4ab0f2334 (expected 8e2790a14e1d0731113012a8697418c4ab0f2334)
+started 2026-12-07 14:27:35 UTC
+frozen (freeze commit 89c64b089e7917541cfb36f6dc6daad5dfad1f1d): T {1: '2/5', 2: '1/5', 3: '1/5'} ; S_max {'F-stage1': 160, 'F-seq.stage2': 120, 'F-rep4.stage2': 200, 'F-rep1.stage2': 150, 'F-cons.stage3': 60, 'A-stage1': 160, 'A-seq.stage2': 120} ; Z {'what': 'negative control per seed: from the F-stage1 checkpoint, the F-seq stage-2 code path (new optimizer, warmup, batch-2 stream of the seed) with learning rate 0 for 30 steps', 'checks': [6, 12, 18], 'conditions': ["after step 30 every parameter tensor equals the F-stage1 checkpoint's (torch.equal; -0.0 equals +0.0)", 'at each of the three checks the 4 candidate scores (FP32 s_QA) of each of the 240 batch-1 DEV questions equal those of the F-stage1 end-point check value by value (==; -0.0 equals +0.0); the same for the 240 batch-2 questions; hence also per-question correctness, Acq1 and Acq2 (Task Order 3.7)'], 'on_failure': 'ST24', 'saved': False, 'basis': 'parameters equal (condition 1), the same scoring code path and deterministic settings; the F-stage1 end-point check consists of the s* per-step check and the other-batch scoring, each the same computation as the corresponding group of a Z coarse check (protocol 6.1); v1b reload re-evaluation G0.8 under the same settings: maximum candidate-score difference 0.0 for the three checkpoints (metrix/e1-v1b/results/gate0_record.json values.G0.8)', 'check_kind': 'coarse checks (batch 1 and batch 2 each as one group, 480 questions; protocol 6.1)'}
+======================================================================================================================
+REPOSITORY smoke
+======================================================================================================================
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2b/reports/impl/wc1_smoke/smoke_repo.bundle
+    3ce8678fc97940c01ee084a87e6ef73a9a7fe67b refs/heads/metrix-e2
+    exit=0
+  $ git clone -q -b metrix-e2 /home/user/OpenMythos/metrix/e2b/reports/impl/wc1_smoke/smoke_repo.bundle /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_smoke_20261207T142735Z_13414
+    exit=0
+  clone /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_smoke_20261207T142735Z_13414: HEAD 3ce8678fc97940c01ee084a87e6ef73a9a7fe67b ; commits 36 ; status ''
+  per-batch Score count in this repository (smoke reduction eval_units = 2, from N's DEV units): batch1 2 ['E2-L-capital-nat-01', 'E2-L-capital-rnd-01'] ; batch2 2 ['E2-L-capital-nat-02', 'E2-L-capital-rnd-02'] ; questions per fact [2]
+  expected Score counts per check here: coarse 4 (= 2 + 2), per-step 2 (target batch), other-batch 2 ; formal sizes (protocol 6.1): coarse 240, per-step 120, other 120
+  run records: 24 (A-seq-101, A-seq-202, A-seq-303, A-stage1-101, A-stage1-202, A-stage1-303, F-cons-101, F-cons-202, F-cons-303, F-rep1-101, F-rep1-202, F-rep1-303, F-rep4-101, F-rep4-202, F-rep4-303, F-seq-101, F-seq-202, F-seq-303, F-stage1-101, F-stage1-202, F-stage1-303, Z-101, Z-202, Z-303)
+  A-seq-101     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-seq-202     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-seq-303     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-stage1-101  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  A-stage1-202  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  A-stage1-303  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  F-cons-101    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-cons-202    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-cons-303    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-rep1-101    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep1-202    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep1-303    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep4-101    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-rep4-202    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-rep4-303    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-seq-101     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-seq-202     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-seq-303     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-stage1-101  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  F-stage1-202  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  F-stage1-303  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  Z-101         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  Z-202         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  Z-303         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  preflight A step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': '0'} are not recomputable
+  preflight A step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': None} are not recomputable
+  preflight F step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': '0'} are not recomputable
+  preflight F step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': None} are not recomputable
+  trial runs: trial-F-stage1 [(6, 'c'), (7, 'f'), (8, 'f'), (9, 'f'), (10, 'f'), (11, 'f'), (12, 'c')], trial-Z [(6, 'c'), (12, 'c')]
+  Score counts per check kind (value: number of checks): {'Z coarse': {4: 9}, 'coarse': {4: 24}, 'fine': {2: 339}, 'other': {2: 21}, 'preflight coarse': {0: 2}, 'preflight fine': {0: 2}, 'trial coarse': {4: 16}, 'trial fine': {2: 35}}
+  -- smoke: per group (compared / mismatches / missing)
+    [frozen T and S_max] 11 / 0 / 0
+    [run A-seq-101] 129 / 0 / 0
+    [run A-seq-202] 129 / 0 / 0
+    [run A-seq-303] 129 / 0 / 0
+    [run A-stage1-101] 169 / 0 / 0
+    [run A-stage1-202] 169 / 0 / 0
+    [run A-stage1-303] 169 / 0 / 0
+    [run F-cons-101] 114 / 0 / 0
+    [run F-cons-202] 114 / 0 / 0
+    [run F-cons-303] 114 / 0 / 0
+    [run F-rep1-101] 147 / 0 / 0
+    [run F-rep1-202] 147 / 0 / 0
+    [run F-rep1-303] 147 / 0 / 0
+    [run F-rep4-101] 171 / 0 / 0
+    [run F-rep4-202] 171 / 0 / 0
+    [run F-rep4-303] 171 / 0 / 0
+    [run F-seq-101] 129 / 0 / 0
+    [run F-seq-202] 129 / 0 / 0
+    [run F-seq-303] 129 / 0 / 0
+    [run F-stage1-101] 175 / 0 / 0
+    [run F-stage1-202] 175 / 0 / 0
+    [run F-stage1-303] 175 / 0 / 0
+    [run Z-101] 19 / 0 / 0
+    [run Z-202] 19 / 0 / 0
+    [run Z-303] 19 / 0 / 0
+    [GPU trial schedule (segment T) and preflight checks] 111 / 0 / 0
+    [preflight checks (protocol 12 segment 1 step 2)] 8 / 4 / 0
+  -- smoke: compared 3289, mismatches 4, missing 0
+======================================================================================================================
+REPOSITORY normal
+======================================================================================================================
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2b/reports/impl/drills/normal.bundle
+    152e8ef1f8ed2dd21e9b90e7dab34f160ca2f23c refs/heads/metrix-e2
+    exit=0
+  $ git clone -q -b metrix-e2 /home/user/OpenMythos/metrix/e2b/reports/impl/drills/normal.bundle /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_normal_20261207T142735Z_13414
+    exit=0
+  clone /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_normal_20261207T142735Z_13414: HEAD 152e8ef1f8ed2dd21e9b90e7dab34f160ca2f23c ; commits 36 ; status ''
+  per-batch Score count in this repository (smoke reduction eval_units = 2, from N's DEV units): batch1 2 ['E2-L-capital-nat-01', 'E2-L-capital-rnd-01'] ; batch2 2 ['E2-L-capital-nat-02', 'E2-L-capital-rnd-02'] ; questions per fact [2]
+  expected Score counts per check here: coarse 4 (= 2 + 2), per-step 2 (target batch), other-batch 2 ; formal sizes (protocol 6.1): coarse 240, per-step 120, other 120
+  run records: 24 (A-seq-101, A-seq-202, A-seq-303, A-stage1-101, A-stage1-202, A-stage1-303, F-cons-101, F-cons-202, F-cons-303, F-rep1-101, F-rep1-202, F-rep1-303, F-rep4-101, F-rep4-202, F-rep4-303, F-seq-101, F-seq-202, F-seq-303, F-stage1-101, F-stage1-202, F-stage1-303, Z-101, Z-202, Z-303)
+  A-seq-101     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-seq-202     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-seq-303     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  A-stage1-101  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  A-stage1-202  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  A-stage1-303  a0 7/24     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..31 (19) | other [31] | switch 12 | REACHED  stop 31 s* 31 | R1 = R2 =
+  F-cons-101    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-cons-202    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-cons-303    a0 139/240  T 1/5  S_max  60 | coarse [] | per-step 1..12 (12) | other [12] | switch 0 | REACHED  stop 12 s* 12 | R1 = R2 =
+  F-rep1-101    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep1-202    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep1-303    a0 1/6      T 1/5  S_max 150 | coarse [6] | per-step 7..22 (16) | other [22] | switch 6 | REACHED  stop 22 s* 22 | R1 = R2 =
+  F-rep4-101    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-rep4-202    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-rep4-303    a0 1/6      T 1/5  S_max 200 | coarse [6] | per-step 7..26 (20) | other [26] | switch 6 | REACHED  stop 26 s* 26 | R1 = R2 =
+  F-seq-101     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-seq-202     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-seq-303     a0 1/6      T 1/5  S_max 120 | coarse [6] | per-step 7..19 (13) | other [19] | switch 6 | REACHED  stop 19 s* 19 | R1 = R2 =
+  F-stage1-101  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  F-stage1-202  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  F-stage1-303  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  Z-101         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  Z-202         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  Z-303         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  preflight A step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': '0'} are not recomputable
+  preflight A step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': None} are not recomputable
+  preflight F step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': '0'} are not recomputable
+  preflight F step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': None} are not recomputable
+  trial runs: trial-F-stage1 [(6, 'c'), (7, 'f'), (8, 'f'), (9, 'f'), (10, 'f'), (11, 'f'), (12, 'c')], trial-Z [(6, 'c'), (12, 'c')]
+  Score counts per check kind (value: number of checks): {'Z coarse': {4: 9}, 'coarse': {4: 24}, 'fine': {2: 339}, 'other': {2: 21}, 'preflight coarse': {0: 2}, 'preflight fine': {0: 2}, 'trial coarse': {4: 16}, 'trial fine': {2: 35}}
+  -- normal: per group (compared / mismatches / missing)
+    [frozen T and S_max] 11 / 0 / 0
+    [run A-seq-101] 129 / 0 / 0
+    [run A-seq-202] 129 / 0 / 0
+    [run A-seq-303] 129 / 0 / 0
+    [run A-stage1-101] 169 / 0 / 0
+    [run A-stage1-202] 169 / 0 / 0
+    [run A-stage1-303] 169 / 0 / 0
+    [run F-cons-101] 114 / 0 / 0
+    [run F-cons-202] 114 / 0 / 0
+    [run F-cons-303] 114 / 0 / 0
+    [run F-rep1-101] 147 / 0 / 0
+    [run F-rep1-202] 147 / 0 / 0
+    [run F-rep1-303] 147 / 0 / 0
+    [run F-rep4-101] 171 / 0 / 0
+    [run F-rep4-202] 171 / 0 / 0
+    [run F-rep4-303] 171 / 0 / 0
+    [run F-seq-101] 129 / 0 / 0
+    [run F-seq-202] 129 / 0 / 0
+    [run F-seq-303] 129 / 0 / 0
+    [run F-stage1-101] 175 / 0 / 0
+    [run F-stage1-202] 175 / 0 / 0
+    [run F-stage1-303] 175 / 0 / 0
+    [run Z-101] 19 / 0 / 0
+    [run Z-202] 19 / 0 / 0
+    [run Z-303] 19 / 0 / 0
+    [GPU trial schedule (segment T) and preflight checks] 111 / 0 / 0
+    [preflight checks (protocol 12 segment 1 step 2)] 8 / 4 / 0
+  -- normal: compared 3289, mismatches 4, missing 0
+======================================================================================================================
+REPOSITORY st23_coarse_jump
+======================================================================================================================
+  $ git bundle list-heads /home/user/OpenMythos/metrix/e2b/reports/impl/drills/st23_coarse_jump.bundle
+    97f61ee1eeeeaad447160dc367b56b800a860749 refs/heads/metrix-e2
+    exit=0
+  $ git clone -q -b metrix-e2 /home/user/OpenMythos/metrix/e2b/reports/impl/drills/st23_coarse_jump.bundle /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_st23_coarse_jump_20261207T142735Z_13414
+    exit=0
+  clone /tmp/claude-0/s/448800666423/scratchpad/da_impl_r1/clone_st23_coarse_jump_20261207T142735Z_13414: HEAD 97f61ee1eeeeaad447160dc367b56b800a860749 ; commits 12 ; status ''
+  per-batch Score count in this repository (smoke reduction eval_units = 2, from N's DEV units): batch1 2 ['E2-L-capital-nat-01', 'E2-L-capital-rnd-01'] ; batch2 2 ['E2-L-capital-nat-02', 'E2-L-capital-rnd-02'] ; questions per fact [2]
+  expected Score counts per check here: coarse 4 (= 2 + 2), per-step 2 (target batch), other-batch 2 ; formal sizes (protocol 6.1): coarse 240, per-step 120, other 120
+  run records: 3 (F-stage1-101, F-stage1-202, Z-101)
+  F-stage1-101  a0 4/15     T 2/5  S_max 160 | coarse [6, 12] | per-step 13..32 (20) | other [32] | switch 12 | REACHED  stop 32 s* 32 | R1 = R2 =
+  F-stage1-202  a0 4/15     T 2/5  S_max 160 | coarse [6] | per-step [] | other [] | switch None | NOT_REACHED COARSE_JUMP stop 6 s* None | R1 = R2 =
+  Z-101         Z: 30 steps, coarse at [6, 12, 18], Score counts [4, 4, 4]
+  preflight A step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': '0'} are not recomputable
+  preflight A step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight A step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '1/4', 'acq2': None} are not recomputable
+  preflight F step 20 coarse: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 coarse: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': '0'} are not recomputable
+  preflight F step 20 fine: keys ['acq1', 'acq2', 'batches', 'check_kind', 'event_seconds', 'step']
+    MISMATCH preflight F step 20 fine: per-fact Scores recorded (protocol 12 / 14): no 'scores' in the check; its values {'acq1': '0', 'acq2': None} are not recomputable
+  trial runs: trial-F-stage1 [(6, 'c'), (7, 'f'), (8, 'f'), (9, 'f'), (10, 'f'), (11, 'f'), (12, 'c')], trial-Z [(6, 'c'), (12, 'c')]
+  Score counts per check kind (value: number of checks): {'Z coarse': {4: 3}, 'coarse': {4: 3}, 'fine': {2: 20}, 'other': {2: 1}, 'preflight coarse': {0: 2}, 'preflight fine': {0: 2}, 'trial coarse': {4: 16}, 'trial fine': {2: 35}}
+  -- st23_coarse_jump: per group (compared / mismatches / missing)
+    [frozen T and S_max] 11 / 0 / 0
+    [run F-stage1-101] 175 / 0 / 0
+    [run F-stage1-202] 35 / 0 / 0
+    [run Z-101] 19 / 0 / 0
+    [GPU trial schedule (segment T) and preflight checks] 111 / 0 / 0
+    [preflight checks (protocol 12 segment 1 step 2)] 8 / 4 / 0
+  -- st23_coarse_jump: compared 359, mismatches 4, missing 0
+======================================================================================================================
+D3 / D4 RESULT
+======================================================================================================================
+  smoke              compared 3289, mismatches 4, missing 0: 不一致
+  normal             compared 3289, mismatches 4, missing 0: 不一致
+  st23_coarse_jump   compared 359, mismatches 4, missing 0: 不一致
+  repository HEAD / staged tree as expected: True
+RESULT D3+D4: BLOCK
+exit=0

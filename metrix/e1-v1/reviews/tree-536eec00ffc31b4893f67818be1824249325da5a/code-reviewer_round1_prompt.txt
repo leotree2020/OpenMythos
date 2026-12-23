@@ -1,0 +1,32 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 5a6ac2b13e66aec0d52f752b8d3dc97af8a8174e（阶段 C 补丁的证据提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C 的补丁。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/IMPL_C2_OWNER_MESSAGE.md（Review Gate 对阶段 C 的裁决第 1–7 项与本轮的修改次数上限）；metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 3、9、11 节）。被裁决的条目见 metrix/e1-v1/reports/DEFERRED_MINORS.md 第 7 节（IC-6、IC-19、IC-36、IC-42、IC-49、IC-50、IC-52、IC-54、IC-63、IC-74、IC-78）与 metrix/e1-v1/reports/impl/IMPL_C_REPORT.md“待 Review Gate 决定”。底本：metrix/e1-pilot/src/metrix_e1/pilot.py（run_test_generate 在 ST10 时写实验记录）。
+
+审查对象：暂存树 536eec00ffc31b4893f67818be1824249325da5a（阶段 C 补丁的工作提交；第 1 轮）。代码、测试与 RUNBOOK 的 diff（相对 HEAD）：metrix/e1-v1/reviews/tree-536eec00ffc31b4893f67818be1824249325da5a/review_input_round1_code.diff；完整 diff（含原始输出）：同目录 review_input_round1.diff；文件清单 tree_round1.txt。工作区与暂存区相同。RUNBOOK_A100_V1.md 的同步放在本工作提交中（不另起文档提交）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+本提交按裁决做的改动：
+1. 裁决第 1 项：interpretations.py 中 V1-I26–V1-I32 的 status 为「ACCEPTED（Review Gate 2026-11-29）」，pending() 为空；V1-I1 补裁决原句（IC-6）；V1-I23 补 IB-47 的相等核对（IC-19）；V1-I32 的文字按代码改写（IC-52 的 (a)(b)(c)，并写入第 3、5 项的新行为）。
+2. 裁决第 2 项：pipeline.D2_KEYS["test"] 加 answer_index，results/test_details/<model>.json 的每道 D2 题记正确选项的序号（0–3），只在该模型的 TEST 评测之后写入（write_test_detail）；V1-I30 文字同步；termination.check 核对每道 D2 题有序号与 4 个字母分数；冒烟合成记录随之带序号（synthetic.synthetic_evaluation 本来就有，经 D2_KEYS 写入）。
+3. 裁决第 3 项（IC-50）：test_data.main 加 --stop-record FILE（仓库外、事先不存在）；生成器带停止码的 ProtocolStop（ST10、ST12）写入该文件后再抛出；pipeline.run_test_generate 传入 <work>/test_generate_stop_<开始时间>.json，文件存在即写出并提交第 10–12 步的实验记录（状态为该停止的状态，stop.step = 10，test_begun False）。没有停止码的拒绝只留日志。IC-78 的结构性拒绝按现状，RUNBOOK 写明由 Executor 报告 Owner。
+4. 裁决第 4 项（IC-74，新解释 V1-I33，ACCEPTED）：每次停止在实验记录中写明所在步骤（Run.current_step；test-generate 为 10，test-evaluate 为 11）；Actual 增加 records_written（本命令写出的步骤与 run 记录）。termination.check：有实验记录写明停止时进入早停核对——(a) 工作区干净且 HEAD 等于远端最新提交（testgate.check_checkout）；(b) 停止步骤之前各步的 reported_values 项与 records_written 所列的记录都存在且字段齐全；(c) 其余项逐条 NOT_PRODUCED，写明停止的步骤、停止码与状态；(a)(b) 满足时结论 PASS_EARLY_STOP。没有停止时照旧（git 工作树时也核对 (a)）。RUNBOOK 第 6 节：PASS 或 PASS_EARLY_STOP 推送且 Owner 明确同意后才可终止机器。
+5. 裁决第 5 项（IC-54）：test_evaluate 在写 TEST 标记之前、GPU 时钟打开之前，在 CPU 上加载 N（cpu_base_model），由它的 state_sha256 得出 test_models（IB-47），check_checkpoint_files 之后 verify_checkpoint_hashes 逐个读入每个 checkpoint（完整的载入 N 的副本；L 按 V1-I11 由 train.reload_checkpoint 重建），重算 state_sha256，须等于已推送 run record 与标记中的值；读不出或不等：ProtocolStop(None, "BLOCKED")，不写标记，不写实验记录（V1-I32：没有停止码的拒绝），TEST 未开始。之后才 before_run（ST9、ST7 事前判断，打开 GPU 时钟），在设备上加载 N 并要求其 state_sha256 等于 CPU 上的值。RUNBOOK 第 3.9 节写明预计时长（约 25 分钟，最坏约 45–50 分钟），第 7 节的租用时长与费用随之更新。
+6. 裁决第 6 项（IC-63）：RUNBOOK 开头与第 4 节表格统一为「formal 开始之前」入库并推送；代码不变（formal_approvals 本来就要求已推送）。
+7. 裁决第 7 项（IC-42）：按现状，不改，在报告中登记。
+另：PROVENANCE.md 各行加“阶段 C 补丁”的说明；测试与 docstring 中“阶段 C 的解释为 PENDING”的文字改为现状。
+
+新测试：tests/test_damage_data.py::test_interpretation_statuses_after_the_ruling_on_stage_c；tests/test_step11.py 的 test_d2_rows_of_the_test_details_carry_the_correct_option_index、test_verify_checkpoint_hashes_on_the_cpu、test_a_corrupted_checkpoint_stops_test_evaluate_before_the_marker、test_the_generator_writes_its_stop_with_a_code、test_run_test_generate_records_a_stop_with_a_code（两个参数）；tests/test_termination.py 的 test_d2_rows_of_the_test_details_need_the_correct_option_index、test_early_stop_at_step_6_passes_with_the_not_produced_list、test_early_stop_a_written_record_of_the_stop_step_is_required、test_early_stop_at_step_10_needs_both_experiment_records。
+
+本轮的原始输出（都在本暂存树上运行）：
+- metrix/e1-v1/reports/impl/c2/t1_pytest.txt：全部测试，308 项通过（阶段 C 为 298 项，本提交新增 10 项），在暂存树 9859fc867f9682426bd85d764845f06c48e422df 上运行。
+- metrix/e1-v1/reports/impl/c2/t2_smoke.txt：冒烟（--steps-per-pass 2 --eval-units 4，新的 --work，CPU），在同一暂存树上运行；末两行 smoke completed: NOT_TESTED / RESULT: PASS。冒烟仓库 bundle 与报告：metrix/e1-v1/reports/impl/c2/smoke/。代码仍是暂存而未提交的，所以两个 TEST 命令在 testgate.code_commit 处被拒；进程内的 TG.authorize 现在因 Gate 0 记录未提交而被拒（不再因 PENDING）。
+- metrix/e1-v1/reports/impl/c2/provenance_check.txt：PROVENANCE 核对 RESULT: PASS（同一暂存树）。
+- metrix/e1-v1/reports/impl/c2/t3_tested_tree_vs_reviewed_tree.txt：测试与冒烟运行时的树 9859fc86… 与本审查的树之间，src/、tests/、run_v1.py、RUNBOOK 没有差异（差异只是之后加入的原始输出）。
+- metrix/e1-v1/reports/impl/c2/t0_step0.txt：第 0 步。
+
+请核对：(1) 裁决第 1–6 项的实现是否正确、完整，文字（解释、docstring、RUNBOOK）是否与代码一致；(2) 新测试是否真正检验了所称的行为（例如损坏一个字节时标记确实不被写出、GPU 时钟确实没有打开；早停的 NOT_PRODUCED 清单是否完整而不多列）；(3) 改动是否引入新问题，尤其是 TEST 隔离（第 5 项是否可能在 ST10 不成立或 TEST 已评过时打开新的 TEST 路径；D2 正确选项序号是否只在 TEST 评测之后写入）与终止前核对（早停时是否可能把应存在的记录错列为 NOT_PRODUCED，从而让缺项的运行得到 PASS_EARLY_STOP）。
+
+修改次数上限（Owner 本轮指令）：本工作提交送 code-reviewer 与 data-auditor 各最多 2 轮；只修 BLOCKER 与实质性 MAJOR（影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离），其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

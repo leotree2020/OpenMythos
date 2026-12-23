@@ -1,0 +1,19 @@
+# Trial memory patch, part A item 2: per-batch batch_token_load of the evaluation parts (v1b). Host vm (Claude Code cloud container, CPU only; no model, no weights, no TEST: the MMLU test parquet is not opened, E2-I13). 2026-12-06T19:01:46Z. HEAD 8455baea39ad25fd18aa6694de034770941da672; staged tree ae86561e652a3f794dff5ee9dfc83bf1598540b3. $S = /tmp/claude-0/s/604568106465/scratchpad (outside the repository; $S/inputs holds the non-TEST inputs). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ /tmp/claude-0/s/604568106465/scratchpad/venv/bin/python -I metrix/e2/reports/trial_memory/diag_batch_load.py . /tmp/claude-0/s/604568106465/scratchpad/inputs v1b metrix/e2/reports/trial_memory/diag_v1b.json
+=== v1b  (DEV-QA rows 640, facts 320, exposure {"learned": 240, "unread": 80})
+--- v1b full DEV evaluation / qa: batch size 64, 2560 sequences, 40 batches; max load 2432 (batch 15; logits 1.48 GB); monotone non-decreasing False; strict increases 16; new maxima 6 at [0, 1, 4, 5, 6, 15]; first 1856, last 2240, min 1856
+    loads   [1856, 1920, 1920, 1920, 1984, 2176, 2240, 2176, 2176, 2240, 2112, 2048, 2112, 2048, 2112, 2432, 2432, 2368, 2432, 2432, 1920, 1856, 1920, 1856, 1920, 2176, 2112, 2176, 2112, 2112, 2048, 1920, 1984, 1984, 1984, 2240, 2240, 2304, 2304, 2240]
+    longest [29, 30, 30, 30, 31, 34, 35, 34, 34, 35, 33, 32, 33, 32, 33, 38, 38, 37, 38, 38, 30, 29, 30, 29, 30, 34, 33, 34, 33, 33, 32, 30, 31, 31, 31, 35, 35, 36, 36, 35]
+--- v1b full DEV evaluation / d1: batch size 16, 400 sequences, 25 batches; max load 4096 (batch 0; logits 2.49 GB); monotone non-decreasing False; strict increases 3; new maxima 1 at [0]; first 4096, last 4096, min 4016
+    loads   [4096, 4016, 4032, 4064, 4064, 4048, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096]
+    longest [256, 251, 252, 254, 254, 253, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256]
+--- v1b full DEV evaluation / d2: batch size 32, 800 sequences, 25 batches; max load 24992 (batch 1; logits 15.19 GB); monotone non-decreasing False; strict increases 9; new maxima 2 at [0, 1]; first 13152, last 24480, min 6880
+    loads   [13152, 24992, 14944, 8864, 19328, 8928, 14240, 13568, 16128, 15488, 15296, 11744, 8896, 8704, 7776, 6880, 10880, 9376, 16768, 13312, 11552, 18208, 10272, 12928, 24480]
+    longest [411, 781, 467, 277, 604, 279, 445, 424, 504, 484, 478, 367, 278, 272, 243, 215, 340, 293, 524, 416, 361, 569, 321, 404, 765]
+--- v1b full DEV evaluation / cb: batch size 64, 960 sequences, 15 batches; max load 1280 (batch 14; logits 0.78 GB); monotone non-decreasing False; strict increases 7; new maxima 5 at [0, 1, 5, 6, 14]; first 768, last 1280, min 704
+    loads   [768, 1024, 1024, 1024, 832, 1152, 1216, 1152, 704, 960, 960, 1024, 960, 1216, 1280]
+    longest [12, 16, 16, 16, 13, 18, 19, 18, 11, 15, 15, 16, 15, 19, 20]
+--- v1b check / qa (learned): batch size 64, 1920 sequences, 30 batches; max load 2432 (batch 12; logits 1.48 GB); monotone non-decreasing False; strict increases 13; new maxima 7 at [0, 1, 3, 4, 5, 11, 12]; first 1856, last 2304, min 1856
+    loads   [1856, 1920, 1920, 2112, 2176, 2240, 2176, 2176, 2048, 2048, 2112, 2368, 2432, 2368, 2368, 1920, 1856, 1920, 2176, 2112, 2112, 2176, 2112, 1920, 1984, 1920, 2240, 2240, 2240, 2304]
+    longest [29, 30, 30, 33, 34, 35, 34, 34, 32, 32, 33, 37, 38, 37, 37, 30, 29, 30, 34, 33, 33, 34, 33, 30, 31, 30, 35, 35, 35, 36]
+exit=0

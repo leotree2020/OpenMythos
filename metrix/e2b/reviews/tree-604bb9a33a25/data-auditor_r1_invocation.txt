@@ -1,0 +1,19 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段与目录(调用文字指明):METRIX-E2B 实现的「解释裁决补丁」(冻结之后),目录 metrix/e2b/,协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md 与同目录四个 JSON(冻结提交 89c64b089e7917541cfb36f6dc6daad5dfad1f1d,metrix/e2b/PROTOCOL_FROZEN 提交 c97a87e2337c29aba19e254612f5462a8d43fae8)。任务来源:Owner 消息原文 metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md(证据提交 dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35;A 部分是 Review Gate 的裁决,B 部分第 3 项是本次审查的范围)。你的脚本只写在 metrix/e2b/audit/ 下,文件名以 da_e2b_ruling_r1_ 开头;每个脚本的完整 stdout 存为同名的 _stdout.txt(同一目录)。临时克隆与中间文件放在 /tmp/claude-0/s/616624999877/scratchpad/da_ruling_r1 下(仓库之外),不放进仓库。
+
+审查对象:暂存区的工作提交(第 1 轮;各 1 轮,最多 2 轮)。git write-tree = 604bb9a33a2531252cae117a5b95e19c8bc15d90;HEAD = dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35(与 origin/metrix-e2 相同)。基准:工作提交 1 45b50f6a73ce397ba0dcb554d62f0936b8359e79。暂存的内容可以用 `git show :<path>`、`git ls-files -s`、`git diff --cached` 读取。
+
+范围(B 部分第 3 项):相对 45b50f6 的差异是否只有 A 部分允许的内容。A 部分允许的:interpretations.py 中 E2B-I1–I6 的状态改为 ACCEPTED(文字不改)与裁决说明(裁决时间 2026-12-08 JST、裁决者 Review Gate、出处为本消息的入库文件;E2B-I2 的裁决说明记入 IM-4 的理由);IM-4 不加断言、不改代码;其余登记项不修;除此之外 src、run_e2b.py、tests 不得有任何改动(需要随状态改变而更新的测试期望值除外)。
+
+禁止:import、调用或复制 Executor 的代码(metrix/e2b/src/、metrix/e2b/tests/、metrix/e2b/run_e2b.py、metrix/e2b/reports/ 下的脚本、metrix/e2/ 的代码)来做检查——你的检查全部由自写脚本完成(可以用 git、python 标准库、ast 与 json;可以读 Executor 的源码与输出作为被核对的对象);不得加载模型权重;不得生成或读取任何 TEST(不要打开 metrix/e1-v1b/results/test_details/、任何 st10_record.json、test_evaluation_result.json、MMLU 的 test parquet、research/mini_mythos/stage1/results/r1/eval_sets.jsonl 中 split 为 test 的行);冒烟仓库中的 TEST 阶段是合成的(冒烟模式,随机初始化的小模型,不是 TEST 数据),可以读;不修改 metrix/e2b/audit/ 以外的任何文件;不提交、不推送。
+
+请用你自己写的脚本逐项核对并写明「一致 / 不一致」:
+R1. 改动的路径:暂存树相对 45b50f6 与相对 HEAD 的全部改动路径(整个仓库)。核对:metrix/e2b/ 以外没有改动;src、run_e2b.py、tests 中只有 src/metrix_e2b/interpretations.py 与 tests/test_testgate.py 改动;metrix/e2b/ 中其余改动只有:45b50f6 之后已推送的文档提交 48776e1 与报告提交 7c697d6 中的文件(RUNBOOK_A100_E2B.md、reports/IMPL_REPORT.md、reports/impl/ 与 reports/pushes/ 下的记录、SUBMISSION_NOTE.md)、证据提交 dd23a4e 中的 tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md,以及本次暂存的 SUBMISSION_NOTE.md(重新生成)、reports/impl/make_submission_note.py(两个文件的说明文字)与新加的 reports/ruling/。逐个列出。
+R2. interpretations.py:用 ast 从 45b50f6 与暂存树的源码分别读出全部条目(V1/V1B 来自 interpretations_v1b.py,核对它的 blob 不变;E2_APPLICABILITY、_E2B_OVERRIDES、E2_ENTRIES、E2B_ENTRIES)。核对:E2 的 13 条、两个适用性表与 v1b 模块没有变化;E2B-I1–I6 的 protocol、text、reason、where 逐字相同,只有 status(PENDING → ACCEPTED)与新增的 ruling 不同;ruling 的时间 2026-12-08 JST、裁决者 Review Gate、出处 metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md(且该文件在 HEAD 中存在);E2B-I2 的 ruling 含 IM-4 的裁决说明;由你自己从源码求出的 PENDING 条目列表为空。模块中其余的改动只有说明文字(docstring、注释)与裁决记录所需的常量和函数。
+R3. tests/test_testgate.py:逐个测试函数(ast)比较 45b50f6 与暂存树;只有当前状态的两个测试相关的部分改变(列出每处改变的断言与说明文字),其余函数逐字相同,测试个数不变。
+R4. 冻结文件:五个冻结文件与 PROTOCOL_FROZEN 在暂存树中的 blob 与冻结提交 89c64b0(PROTOCOL_FROZEN 为 c97a87e)中的相同;sha256 与 PROTOCOL_FROZEN 中的记录相同;列出五个 sha256。
+R5. 测试证据:reports/ruling/ruling_pytest.txt 记下的 write-tree 与被审查的树在 metrix/e2b/src、metrix/e2b/tests、metrix/e2b/run_e2b.py 上的子树对象相同;pyflakes exit=0;pytest 70 passed、0 failed;当前状态的两个测试 PASSED。
+R6. 冒烟证据:在新克隆(git clone metrix/e2b/reports/ruling/smoke/smoke_repo.bundle <临时目录>)上核对:smoke_report.json 与入库副本逐字节相同;结论(RESULT 与终止前自检);refusals 中每一项都是拒绝及其原因原文;冒烟记录中环境块的 interpretations(record.py 写入的 as_records 结果)里 E2B-I1–I6 为 ACCEPTED 且带裁决记录(即冒烟运行在裁决后的代码上);除合成的 TEST 阶段外没有任何 TEST 文件(写明合成的文件名);冒烟记录的 code_commit 与 reports/ruling/ruling_smoke.txt 记下的树。
+
+结论格式:逐项列出核对结果(命令与原始输出写在脚本 stdout 中并引用文件名);最后附运行后的 git status --short 原始输出;最后一行写「结论：PASS」(全部一致)或「结论：BLOCK」(有不一致,逐条列出位置)。

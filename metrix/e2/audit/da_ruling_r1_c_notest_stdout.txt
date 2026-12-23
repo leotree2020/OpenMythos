@@ -1,0 +1,86 @@
+data-auditor ruling patch r1 item C (no TEST); host vm ; python 3.13.18 ; CPU only; no weights; no TEST data
+repository HEAD 8d0c5d2bcab9f0d9d60767eca0ff588ce2f809ed ; staged tree a542453dcd22c26491703db4d74f88988086b8b4
+
+C1. TEST file names in the drill work directories and my clones
+  /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal exists                                      True  == expected
+  $ find /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST files under /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal                            []  == expected
+  /tmp/claude-0/s/777108280449/scratchpad/drills_r1/st10_d1 exists                                     True  == expected
+  $ find /tmp/claude-0/s/777108280449/scratchpad/drills_r1/st10_d1 \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST files under /tmp/claude-0/s/777108280449/scratchpad/drills_r1/st10_d1                           []  == expected
+  /tmp/claude-0/s/777108280449/scratchpad/da_ruling_r1 exists                                          True  == expected
+  $ find /tmp/claude-0/s/777108280449/scratchpad/da_ruling_r1 \( -name test_qa.jsonl -o -name general_test.jsonl -o -name d2_test.jsonl \) -print
+    (exit 0, 0 lines)
+  TEST files under /tmp/claude-0/s/777108280449/scratchpad/da_ruling_r1                                []  == expected
+  /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/test (the generator's TEST directory) exists False  == expected
+  /tmp/claude-0/s/777108280449/scratchpad/drills_r1/st10_d1/test (the generator's TEST directory) exists False  == expected
+  st10_d1: one stop file                                                                               1  == expected
+  st10_d1 stop file keys (no TEST file field)                                                          ['code', 'd1_test', 'kind', 'message', 'status', 'utc']  == expected
+  fresh clone /tmp/claude-0/s/777108280449/scratchpad/da_ruling_r1/clones_c/normal HEAD 425a76a1a52160d5d71b79dda6df6c836f765d60
+  fresh clone /tmp/claude-0/s/777108280449/scratchpad/da_ruling_r1/clones_c/st10_d1 HEAD 97dabb6bf5e0e016fb5ec88ec386b45bdb8ebf09
+  st10_d1 steps 10-12 Actual.test_files_present                                                        []  == expected
+  st10_d1 steps 10-12 Actual.test_begun                                                                False  == expected
+  normal clone: tracked files named like a TEST file                                                   []  == expected
+  st10_d1 clone: tracked files named like a TEST file                                                  []  == expected
+
+C2. the smoke's TEST-generator refusal path
+  metrix/e2/reports/ruling/smoke_report.json working tree = staged blob                                'e67acfe7711de079d6d9b2be24afaa3a7651ffd34744767d7c0f0d4ad163c6c5'  == expected
+  metrix/e2/reports/ruling/smoke_report.json = normal clone smoke/smoke_report.json (sha256)           'e67acfe7711de079d6d9b2be24afaa3a7651ffd34744767d7c0f0d4ad163c6c5'  == expected
+  reports/ruling/smoke_report.json: test_generator refused                                             True  == expected
+  reports/ruling/smoke_report.json: test_generator out_exists                                          False  == expected
+  reports/ruling/smoke_report.json: test_generator stop_record_exists                                  False  == expected
+  reports/ruling/smoke_report.json: test_generator command has --out and --stop-record                 (True, True)  == expected
+  reports/ruling/smoke_report.json: test_generator return code != 0                                    True  == expected
+  reports/ruling/smoke_report.json: test_generator stdout RESULT: FAIL                                 True  == expected
+  reports/ruling/smoke_report.json: --out path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step10_refused_out exists now False  == expected
+  reports/ruling/smoke_report.json: --stop-record path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step10_refused_stop.json exists now False  == expected
+    refusal reason (first line): 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+  reports/ruling/smoke_report.json: test-evaluate refused, return code != 0                            (True, True)  == expected
+  reports/ruling/smoke_report.json: test-evaluate results status before = after (unchanged)            ''  == expected
+  reports/ruling/smoke_report.json: test-evaluate --work path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step11_refused_work exists now False  == expected
+  smoke_report test_files_under_work                                                                   []  == expected
+  normal steps 10-12 Actual.smoke_refusals.test_generator = the smoke report's                         "{'command': ['/tmp/claude-0/s/777108280449/scratchpad/venv/bin/python', '-m', 'metrix_e2.test_data', '--inputs', '/tmp/c..."  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator refused                                     True  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator out_exists                                  False  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator stop_record_exists                          False  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator command has --out and --stop-record         (True, True)  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator return code != 0                            True  == expected
+  normal steps 10-12 Actual.smoke_refusals: test_generator stdout RESULT: FAIL                         True  == expected
+  normal steps 10-12 Actual.smoke_refusals: --out path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step10_refused_out exists now False  == expected
+  normal steps 10-12 Actual.smoke_refusals: --stop-record path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step10_refused_stop.json exists now False  == expected
+    refusal reason (first line): 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+  normal steps 10-12 Actual.smoke_refusals: test-evaluate refused, return code != 0                    (True, True)  == expected
+  normal steps 10-12 Actual.smoke_refusals: test-evaluate results status before = after (unchanged)    ''  == expected
+  normal steps 10-12 Actual.smoke_refusals: test-evaluate --work path /tmp/claude-0/s/777108280449/scratchpad/drills_r1/normal/step11_refused_work exists now False  == expected
+
+C3. no MMLU test parquet; no weight file in the inputs
+  $ find /tmp/claude-0/s/777108280449/scratchpad/inputs -name '*.parquet' -print
+    /tmp/claude-0/s/777108280449/scratchpad/inputs/d2_source/all/validation-00000-of-00001.parquet
+    /tmp/claude-0/s/777108280449/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet
+    (exit 0, 2 lines)
+  parquet files in the inputs                                                                          "['/tmp/claude-0/s/777108280449/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet', '/tmp/claud..."  == expected
+  a parquet path with 'test' in the inputs                                                             []  == expected
+  $ find / -xdev \( -path /proc -o -path /sys \) -prune -o -name '*.parquet' -print 2>/dev/null | grep -v site-packages
+    /tmp/claude-0/s/777108280449/scratchpad/inputs/d2_source/all/validation-00000-of-00001.parquet
+    /tmp/claude-0/s/777108280449/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet
+    (exit 0, 2 lines)
+  parquet files on this file system outside site-packages = the two inputs                             "['/tmp/claude-0/s/777108280449/scratchpad/inputs/anchor_source/data/sample-100BT/train/shard_00000.parquet', '/tmp/claud..."  == expected
+  $ find /tmp/claude-0/s/777108280449/scratchpad/inputs \( -name '*.safetensors' -o -name '*.bin' -o -name '*.pt' -o -name '*.pth' -o -name '*.gguf' \) -print
+    (exit 0, 0 lines)
+  model weight files in the inputs                                                                     []  == expected
+  $ ls -la /tmp/claude-0/s/777108280449/scratchpad/inputs/qwen_model
+    total 16
+    drwxr-xr-x 3 root root 4096 Dec  6 11:59 .
+    drwxr-xr-x 7 root root 4096 Dec  6 11:59 ..
+    drwxr-xr-x 3 root root 4096 Dec  6 11:59 .cache
+    -rw-r--r-- 1 root root  726 Dec  6 11:59 config.json
+    (exit 0, 5 lines)
+
+C4. the normal drill's TEST-stage records are SMOKE / SYNTHETIC
+  records (st10, TEST result, 23 test_details) without SMOKE label and SYNTHETIC note                  []  == expected
+    normal st10 synthetic note: 'SYNTHETIC — made-up per-unit values of the smoke test (the E2 message, part C5); no TEST data exists or was read; not a result'
+
+checks 45, mismatches 0
+ITEM C RESULT: ALL EQUAL

@@ -1,0 +1,33 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD dd91cab249d0b87467be2e68af56853659fd7b30（证据提交：Owner 批准记录与 Task Order 原文）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 A。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON：DATA_MANIFEST.json、SPLIT_MANIFEST.json、DOSE_SPACE.json、DAMAGE_MANIFEST.json；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN，冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（阶段 A = 第 10 节表中 A 行：第 3 节第 8 条的两个 agent 定义；PROVENANCE；frozen、data、damage_data、leakage、approvals；第 6 节测试 1、11、15；requirements.lock）；Owner 的批准与 Review Gate 对冻结一轮的裁决：metrix/e1-v1/approvals/01_implementation_task_order.md。
+
+审查对象：暂存区（git write-tree = 6f7972fd1747ff0754032df3ca998c93d6d88263，即将成为阶段 A 的第一个工作提交）。被审 diff：metrix/e1-v1/reviews/tree-6f7972fd1747ff0754032df3ca998c93d6d88263/review_input_round1.diff（= git diff --cached dd91cab）；文件清单 tree_round1.txt（同目录）。工作区与暂存区相同，你也可以直接 Read / Grep 文件。这是第 1 轮（每个提交最多 2 轮，Task Order 第 9 节）。
+
+审查范围（Task Order 第 2 节）：相对 Pilot 来源的差异与全部新写的代码。来源与状态见 metrix/e1-v1/reports/impl/PROVENANCE.md；每个“修改 / 部分移植”文件相对来源的统一 diff 在 metrix/e1-v1/reports/impl/a/provenance_diffs.txt；未改动的复制（_cli.py）只需证明与来源逐字节相同（metrix/e1-v1/reports/impl/a/provenance_check.txt，由 provenance_check.py 生成）。Pilot 来源在 metrix/e1-pilot/src/metrix_e1/、metrix/e1-pilot/tests/（未改动）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+请核对：
+1. 协议一致性：frozen.py（第 0 节、第 13 节 ST12 的 (1)(2) 两个比对范围、PROTOCOL_FROZEN 的解析）；names.py 与 data.py（第 2.1–2.7 节，Pilot 第 2 节规则与 V1 的三处改动，生成顺序，参考哈希的比对时机）；damage_data.py（第 7.1、7.2 节，第 3 节排除规则，第 0 节“读取 TEST 数据”的定义）；leakage.py（第 3 节 L1–L8 的定义与上限、时机，TEST 部分只能由第 10 步调用）；approvals.py（第 16 节、ST16）。
+2. Task Order 第 3 节红线：没有修改协议、四个 JSON、PROTOCOL_FROZEN；没有加载或下载模型权重、没有 GPU；没有生成、读取或统计 V1 的任何 TEST（MMLU test parquet 只求整文件哈希与读文件尾行数；eval_sets.jsonl 的 test 行只按行首字节匹配与计数）；代码里没有写死协议中的数值（门槛、容差、种子、哈希、模板等一律从冻结文件读取）；metrix/e1-pilot/ 无改动；metrix/ 以外只改了 .claude/agents/ 两个文件，且 frontmatter 的 name 与 tools 行未改（第 3 节第 8 条 (a) 的要求是否满足）。
+3. 测试：第 6 节测试 1（manifest 列出的全部非 TEST 参考哈希由正式代码重新生成后一致；V1 与 Pilot 的 fact 不相交 L7）、测试 11（未入库的批准被拒绝；条件不成立的有条件批准被拒绝）、测试 15（篡改任一冻结文件或数据文件的一个字节，运行立即停止）是否按原文覆盖，断言是否确实检验所述的事；以及移植的 Pilot 测试是否仍适用。
+4. 新登记的解释 V1-I1 至 V1-I6（src/metrix_e1v1/interpretations.py）：每一条是否确实是协议留下的选择、写法与代码是否一致；有没有哪一条实际上改变了协议（那应当 HALTED，而不是登记为解释）；有没有代码中做了选择却没有登记的地方。
+5. bug、死代码、可读性、合理性（按定义的检查顺序）。
+
+原始输出（引用其行号的判断视为已验证）：metrix/e1-v1/reports/impl/a/t0_step0.txt（第 0 步）、t1_env.txt（环境与锁文件）、t2_fetch_generate.txt（下载、两次生成、verify）、t3_leakage.txt（L1–L8 命令与报告）、t4_approvals.txt（批准检查命令）、t5_pytest.txt（133 项测试）、provenance_check.txt。
+
+Executor 自行判断之处（不是证据；请核对是否符合协议与 Task Order）：
+- 阶段 A 中所有 TEST 路径（damage_data.build_d1_test、build_d2_test、leakage.run_test_part）都经 leakage.verify_authorization，后者在阶段 A 无条件拒绝（第 10 步的驱动与已提交记录的内容核对属于阶段 B）；TEST 构造的规则只在测试中、在本进程内替换拒绝后用人造的行核对。
+- ST12 (2) 的工作区比对按协议“逐字节比对”“没有豁免”实现，换行转换也算改动（Pilot 曾允许 CRLF 与第 1 步字段）；PROTOCOL_FROZEN 本身不在五个文件之内，按 Pilot 的做法容许 CRLF。
+- Pilot fact 的重新生成：规则与数量读自 Pilot 冻结提交 87a244db 的两个 manifest（git cat-file），辅助文件 pilot_facts.jsonl 写入数据目录并以冻结值核对，供 L7 读取（V1-I3）。
+- 名字规则从 data.py 拆到 names.py（leakage 的 L7 也要用，避免循环 import）；NM.match 被其它模块共用。
+- data.verify 不再按 Pilot 的做法重新生成全部文件：九个文件都有参考哈希。
+- 批准被拒时为 ST16 → BLOCKED（V1-I1）；D2 字母不是单个 token 时抛 Halted（Task Order 第 12 节）而不是协议状态。
+- 泄漏命令在违规时 RESULT: FAIL 的测试改为进程内并替换数据目录的 ST12 检查（每个数据文件都有参考哈希，命令层面无法植入违规而不触发 ST12）。
+- requirements.lock：依赖行与 Pilot 锁文件逐行相同，只改注释头；没有新增依赖。
+
+修改次数上限（Task Order 第 9 节）：每一轮只修 BLOCKER，以及影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR；其余只登记到 reports/DEFERRED_MINORS.md。请在每条问题中写明它属于哪一类，以便判断是否必须修。
+
+按定义的输出格式：每条问题一行（严重度 | 文件:行号 | 问题 | 证据 | 建议），最后一行“结论：PASS 或 BLOCK”。未实际运行的判断标注『未验证』。

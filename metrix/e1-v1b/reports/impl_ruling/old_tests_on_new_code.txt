@@ -1,0 +1,88 @@
+# E1-V1B implementation ruling patch, ruling item 6: which tests the status change itself breaks. The test files as at f05fe70 (before the sync) run against the new interpretations.py (status fields only), in a scratch clone C2 = /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos of this repository at f05fe70 with only interpretations.py replaced by this session's version (git diff --stat below). Then the same two files after the sync, on this repository's staged tree. Only tests/test_damage_data.py and tests/test_testgate.py are run: the third synced file, tests/test_run_v1b.py, changed in a docstring only (the whole suite, pytest.txt, runs it). A first attempt that also ran tests/test_run_v1b.py was stopped by the session's 30-minute limit for background commands before it finished; this record replaces it. Host vm (Claude Code cloud container, CPU only). 2026-12-05T12:00:27Z
+# Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos rev-parse HEAD
+f05fe702f028b6362b83f1eff9d18e091aae0f9d
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos status --short
+ M metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos diff --stat
+ metrix/e1-v1b/src/metrix_e1v1b/interpretations.py | 42 +++++++++++------------
+ 1 file changed, 21 insertions(+), 21 deletions(-)
+exit=0
+$ sha256sum /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py /home/user/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7  /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7  /home/user/OpenMythos/metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+exit=0
+$ sha256sum /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_damage_data.py /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_testgate.py
+b6c6b0d845fd19b97c5bc0f94a75d33cd3b5827948739b708d445a079fd5edd8  /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_damage_data.py
+3d5d4e948f1f29a1c0f1e78fa311b9ab01f1117cd5ed5f45d3a4c75e530007e6  /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos/metrix/e1-v1b/tests/test_testgate.py
+exit=0
+$ git -C /tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos rev-parse HEAD:metrix/e1-v1b/tests/test_damage_data.py HEAD:metrix/e1-v1b/tests/test_testgate.py
+2b39bf9d9942aa7a2798a491f34c591cecd4b807
+fdce54dc31f3601872aa6dd0c7c0ce3a0aadd2ba
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/s/962649542496/scratchpad/inputs /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python -m pytest tests/test_damage_data.py tests/test_testgate.py -q -p no:cacheprovider -rf
+.....FF......F.............                                              [100%]
+=================================== FAILURES ===================================
+_____________________ test_v1b_interpretations_are_pending _____________________
+
+    def test_v1b_interpretations_are_pending():
+        """Task Order (E1-V1B) section 3: the new readings V1B-I<n> (原文, 读法, 理由, 影响的代码位置) are PENDING until
+        Review Gate rules; pending() lists exactly them, so every TEST path refuses."""
+        new = [e for e in INT.ENTRIES if e["id"].startswith("V1B-")]
+        assert [e["id"] for e in new] == ["V1B-I%d" % i for i in range(1, len(new) + 1)] and len(new) == 21
+        for e in new:
+>           assert e["status"] == INT.PENDING and all(e[k] for k in ("protocol", "text", "reason", "where")), e["id"]
+E           AssertionError: V1B-I1
+E           assert ('ACCEPTED（Rev...e 2026-12-05）' == 'PENDING_REVIEW_GATE'
+E             
+E             - PENDING_REVIEW_GATE
+E             + ACCEPTED（Review Gate 2026-12-05）)
+
+tests/test_damage_data.py:96: AssertionError
+____________ test_a_pending_interpretation_refuses_every_test_path _____________
+
+fz = Frozen(repo_root=PosixPath('/tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos'), record=FrozenRecord(v...050431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f847fa8b100>
+
+    def test_a_pending_interpretation_refuses_every_test_path(fz, monkeypatch):
+        """While any entry is PENDING every TEST path refuses (Task Order section 2), before anything else is checked."""
+>       assert INT.pending()                                              # the V1B entries (test_v1b_interpretations_are_pending)
+        ^^^^^^^^^^^^^^^^^^^^
+E       assert []
+E        +  where [] = <function pending at 0x7f854b5b1440>()
+E        +    where <function pending at 0x7f854b5b1440> = INT.pending
+
+tests/test_damage_data.py:103: AssertionError
+__________________ test_current_state_refuses_test_generation __________________
+
+fz = Frozen(repo_root=PosixPath('/tmp/claude-0/s/962649542496/scratchpad/oldtests_clone/OpenMythos'), record=FrozenRecord(v...050431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'})
+data_rows = {'facts.jsonl': [{'answer': 'Taendfol', 'entity': 'Sethian', 'exposure': 'learned', 'fact_id': 'E1V1-L-capital-nat-01'...1V1-L-capital-nat-03', 'kind': 'Y_ANSWER', 'template_id': 'capital.Y_ANSWER.1', 'text': 'A city: Konroul.'}, ...], ...}
+
+    def test_current_state_refuses_test_generation(fz, data_rows):
+        """The TEST paths refuse: the V1B interpretations are PENDING (refused first), and no Gate 0, Gate D or selection
+        freeze record and no approval is committed and pushed (refused, or BLOCKED when the checkout is not the remote
+        branch's latest commit)."""
+>       assert INT.pending()
+E       assert []
+E        +  where [] = <function pending at 0x7f854b5b1440>()
+E        +    where <function pending at 0x7f854b5b1440> = INT.pending
+
+tests/test_testgate.py:54: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_damage_data.py::test_v1b_interpretations_are_pending - Asse...
+FAILED tests/test_damage_data.py::test_a_pending_interpretation_refuses_every_test_path
+FAILED tests/test_testgate.py::test_current_state_refuses_test_generation - a...
+3 failed, 24 passed in 46.27s
+exit=1
+$ git -C /home/user/OpenMythos rev-parse HEAD
+f05fe702f028b6362b83f1eff9d18e091aae0f9d
+exit=0
+$ bash -c cd\ /home/user/OpenMythos\ \&\&\ W=\$\(git\ write-tree\)\ \&\&\ echo\ \"write-tree\ \$W\"\ \&\&\ git\ diff\ --stat\ --\ metrix/e1-v1b/src\ metrix/e1-v1b/tests
+write-tree 75f65e4f12c76f7ab4a9a6e76284cc1b48999b10
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/s/962649542496/scratchpad/inputs /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python -m pytest tests/test_damage_data.py tests/test_testgate.py -q -p no:cacheprovider -rf
+...........................                                              [100%]
+27 passed in 36.30s
+exit=0

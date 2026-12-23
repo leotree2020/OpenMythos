@@ -1,0 +1,24 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段与目录(调用文字指明):METRIX-E2B 实现的「解释裁决补丁」(冻结之后),目录 metrix/e2b/,协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md(冻结提交 89c64b089e7917541cfb36f6dc6daad5dfad1f1d,metrix/e2b/PROTOCOL_FROZEN)。任务来源:Owner 消息原文 metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md(证据提交 dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35;A 部分是 Review Gate 的裁决,B 部分第 3 项是本次审查的范围)。
+
+审查对象:暂存区的工作提交(第 1 轮;B 部分第 3 项:各 1 轮,最多 2 轮)。git write-tree = 604bb9a33a2531252cae117a5b95e19c8bc15d90;HEAD = dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35(与 origin/metrix-e2 相同)。基准:工作提交 1 45b50f6a73ce397ba0dcb554d62f0936b8359e79。工作区与暂存区相同(已跟踪的文件);未跟踪的只有本轮的审查目录 metrix/e2b/reviews/tree-604bb9a33a25/。
+
+范围(B 部分第 3 项):相对 45b50f6 的差异是否只有 A 部分允许的内容。A 部分允许的:interpretations.py 中 E2B-I1、I2、I3、I4、I5、I6 的状态改为 ACCEPTED(文字不改)与裁决说明(裁决时间 2026-12-08 JST、裁决者 Review Gate、出处为本消息的入库文件);IM-4(是否加 t_coarse ≤ 6 × t_fine 的断言)不加、不改代码,理由记入 E2B-I2 的裁决说明;其余登记项 IM-1 至 IM-21 不修;除 interpretations.py 中的状态与裁决说明之外,src、run_e2b.py、tests 不得有任何改动,需要随状态改变而更新的测试期望值除外(须逐处列出)。只修 BLOCKER。
+
+输入(都在 metrix/e2b/reviews/tree-604bb9a33a25/ 与 metrix/e2b/reports/ruling/ 下):
+- review_input_code.diff:`git diff --cached 45b50f6 -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests` 的全文(生成命令写在文件头)。
+- review_input_other.txt:暂存树相对 HEAD 与相对 45b50f6 的全部路径(name-status),以及 src、run_e2b.py、tests 之外改动的文件的 diff(SUBMISSION_NOTE.md 重新生成;reports/impl/make_submission_note.py 中两个文件的说明文字)。
+- step0_tools.txt:被审查的树、证据记下的树与被审查的树在代码上的比较、agent 定义的 tools 行比对、五个冻结文件的 sha256。
+- 证据(都对暂存的代码运行):reports/ruling/ruling_pytest.txt(pyflakes 与全部测试)、reports/ruling/entry_fields.txt 与 entry_fields.py(每条 E2、E2B 解释的字段在 45b50f6 与暂存树之间的比较,ast 读源码)、reports/ruling/func_identity_stdout.txt(与 METRIX-E2 45a0c52 的函数级比较,同 reports/impl/func_identity.py)、reports/ruling/ruling_smoke.txt 与 reports/ruling/smoke/(冒烟:段 T 到段 8、TEST 拒绝路径、合成 TEST)。
+
+请回答,每项写明结论与代码位置(文件:行;行号按被审查的树):
+(1) src、run_e2b.py、tests 相对 45b50f6 的每一处改动(逐个 hunk)属于 A 部分允许的哪一类(状态、裁决说明、随状态改变而更新的测试期望值);有没有任何不属于这三类的改动。
+(2) E2B-I1–I6 的 protocol、text、reason、where 是否与 45b50f6 逐字相同;每条的 status 与 ruling(时间、裁决者、出处、项)是否与 A 部分一致;E2B-I2 的裁决说明是否忠实记下 A 部分第 2 项的理由;E2 与 v1、v1b 的各条(含 E2_APPLICABILITY、E2B_APPLICABILITY)是否没有变化;pending() 是否为空。
+(3) 测试期望值的改动是否只是状态改变所需的那些(逐处列出);其余测试是否没有改动、没有删减。
+(4) 除 PENDING 的拒绝不再触发(A 部分的目的)之外,TEST 路径(testgate.py、test_data.py、leakage.py、pipeline.py 的 test-generate / test-evaluate、termination.py)有没有任何放宽;pending_problem() 的调用者是否不变。
+(5) IM-4:确认没有加断言,ST7 的前瞻(pipeline.Run.stage_seconds)与 ST11 估算(compute.st11_estimate)没有改动。
+(6) 裁决(A 部分)是否与冻结的协议矛盾(若矛盾,即停点 1)。
+另按你的定义审查本轮改动的 bug、死代码、可读性与合理性。
+
+不修改任何文件;不读取任何 TEST 数据(metrix/e1-v1b/results/test_details/、任何 st10_record.json、test_evaluation_result.json、MMLU 的 test parquet 都不读;冒烟仓库中的 TEST 阶段是合成的,可以读)。每条发现写明严重程度(BLOCKER / MAJOR / MINOR)与位置;最后一行写「结论:PASS」或「结论:BLOCK」。

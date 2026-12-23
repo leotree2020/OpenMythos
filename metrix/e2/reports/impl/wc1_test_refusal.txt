@@ -1,0 +1,41 @@
+# Work commit 1 (E2 implementation): the two TEST commands (step 10 the TEST generator, step 11 run_e2.py test-evaluate; RUNBOOK_A100_E2.md) run in the real repository on the committed code, after the commit was pushed. Host vm (Claude Code cloud container, CPU only; no weights, no TEST). 2026-12-06T11:27:53Z
+# Expected: both refuse because the interpretations E2-I1..E2-I13 are PENDING (RESULT: FAIL, exit 1), and write nothing: no --out directory, no --stop-record file, no file in the --work directory of test-evaluate, nothing changed in the repository (git status). $S = /tmp/claude-0/s/126974184287/scratchpad (outside the repository). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD origin/metrix-e2
+463be098ac6593af15a53a9609558da2eb78c0f2
+463be098ac6593af15a53a9609558da2eb78c0f2
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/results
+exit=0
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2/src\'\)\;\ from\ metrix_e2\ import\ interpretations\ as\ I\;\ print\(\'pending\(\):\'\,\ I.pending\(\)\)
+pending(): ['E2-I1', 'E2-I2', 'E2-I3', 'E2-I4', 'E2-I5', 'E2-I6', 'E2-I7', 'E2-I8', 'E2-I9', 'E2-I10', 'E2-I11', 'E2-I12', 'E2-I13']
+exit=0
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -m metrix_e2.test_data --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --data /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1/data --out /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1/test_out --stop-record /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1/stop.json
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/test_data.py", line 105, in main
+    generate_test(a)
+    ~~~~~~~~~~~~~^^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/test_data.py", line 145, in generate_test
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/testgate.py", line 245, in authorize
+    raise _refuse(problem)
+metrix_e2.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: E2-I1, E2-I2, E2-I3, E2-I4, E2-I5, E2-I6, E2-I7, E2-I8, E2-I9, E2-I10, E2-I11, E2-I12, E2-I13
+RESULT: FAIL
+exit=1
+$ env PYTHONPATH= /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python metrix/e2/run_e2.py test-evaluate --inputs /tmp/claude-0/s/126974184287/scratchpad/inputs --work /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1/work
+[2026-12-06T11:27:58Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: E2-I1, E2-I2, E2-I3, E2-I4, E2-I5, E2-I6, E2-I7, E2-I8, E2-I9, E2-I10, E2-I11, E2-I12, E2-I13
+test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ ls -A /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1   (only the empty work directory of test-evaluate is expected, if the command created it)
+exit=0
+$ find /tmp/claude-0/s/126974184287/scratchpad/refusal_wc1 -mindepth 1   (files and directories written by the two commands)
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/results
+exit=0

@@ -1,0 +1,188 @@
+R7 (data-auditor, E2B r2): scope of the round-1 -> round-2 changes; E2B_CHANGES.md parts 1-4
+host vm (Claude Code remote cloud container, CPU only); python 3.13.18
+HEAD a3ffd98f67e7bbd525546eac8ea66c90b6f40f63; staged tree under review 27a3cc4217594ccb4dfd0d84d82f2253628ce167
+git diff-index --cached --quiet 27a3cc421759 -> rc 0 (index == tree); git diff-files --quiet -> rc 0 (tracked worktree == index)
+
+== a. review_input_r1_to_r2.diff against git diff of the two trees ==
+  git diff 2195256d94df 27a3cc421759: 52728 bytes; review_input_r1_to_r2.diff: 52728 bytes; identical: True
+  review diff == git diff of the trees                                           True  == review_input_r1_to_r2.diff
+  changed files: M	metrix/e2b/ARM_SPACE.json; M	metrix/e2b/METRIX_E2B_PROTOCOL.md; M	metrix/e2b/audit/e2b_protocol_apply.py; M	metrix/e2b/reports/E2B_CHANGES.md
+  changed files                                                                  ['M\tmetrix/e2b/ARM_SPACE.json', 'M\tmetrix/e2b/METRIX_E2B_PROTOCOL.md', 'M\tmetrix/e2b/audit/e2b_protocol_apply.py', 'M\tmetrix/e2b/reports/E2B_CHANGES.md']  == R1_HANDLING 已修 (generator rewrites the files)
+  review_input_e2_to_e2b.diff (index lines) against the blobs of the E2 freeze commit and of the round-2 tree:
+    METRIX_E2_PROTOCOL.md -> METRIX_E2B_PROTOCOL.md: left 7c322e9 (E2 blob 7c322e9aea58), right bf6dedf (round-2 blob bf6dedfe01c9): True
+    ARM_SPACE.json -> ARM_SPACE.json: left f11b8f8 (E2 blob f11b8f837299), right 14454d0 (round-2 blob 14454d0ad149): True
+    DATA_MANIFEST.json -> DATA_MANIFEST.json: left 428ac92 (E2 blob 428ac9214e6c), right d717dbf (round-2 blob d717dbfd3b37): True
+    SPLIT_MANIFEST.json -> SPLIT_MANIFEST.json: left a3919d5 (E2 blob a3919d555b23), right f39bb38 (round-2 blob f39bb383ecb9): True
+    DAMAGE_MANIFEST.json -> DAMAGE_MANIFEST.json: left e65da77 (E2 blob e65da77fa196), right 8f7832b (round-2 blob 8f7832be6da2): True
+  e2_to_e2b diff covers the 5 files at the round-2 blobs                         (5, True)  == review_input_e2_to_e2b.diff
+  metrix/e2b/audit/e2b_protocol_apply_stdout.txt: identical in both trees: True
+  metrix/e2b/audit/e2b_protocol_apply_stdout.txt unchanged                       True  == R1_HANDLING (stdout 与第 1 轮相同)
+  metrix/e2b/audit/e2b_ruling_numbers.py: identical in both trees: True
+  metrix/e2b/audit/e2b_ruling_numbers.py unchanged                               True  == R1_HANDLING (stdout 与第 1 轮相同)
+  metrix/e2b/audit/e2b_ruling_numbers_stdout.txt: identical in both trees: True
+  metrix/e2b/audit/e2b_ruling_numbers_stdout.txt unchanged                       True  == R1_HANDLING (stdout 与第 1 轮相同)
+
+== b. classification of every changed line against R1_HANDLING.md 已修 ==
+  R1_HANDLING.md 已修 rows: ['data-auditor BLOCK 1', 'data-auditor BLOCK 2', 'code-reviewer MAJOR-1', 'code-reviewer MAJOR-2']
+  已修 rows                                                                        ['data-auditor BLOCK 1', 'data-auditor BLOCK 2', 'code-reviewer MAJOR-1', 'code-reviewer MAJOR-2']  == R1_HANDLING.md
+  metrix/e2b/METRIX_E2B_PROTOCOL.md:
+      2 x BLOCK 2 (margin text)
+      1 x MAJOR-2 (ST24 cell)
+  metrix/e2b/ARM_SPACE.json:
+      1 x BLOCK 1 (constant t_A)
+      1 x BLOCK 1 (constant t_F)
+      1 x BLOCK 1 (constant t_coarse)
+      1 x BLOCK 1 (constant t_fine)
+      1 x BLOCK 2 (margin JSON)
+  metrix/e2b/reports/E2B_CHANGES.md:
+      1 x BLOCK 1 (constant t_A)
+      1 x BLOCK 1 (constant t_F)
+      1 x BLOCK 1 (constant t_coarse)
+      1 x BLOCK 1 (constant t_fine)
+      1 x BLOCK 2 (margin JSON)
+      2 x BLOCK 2 (margin text)
+      1 x MAJOR-1 (4.1 intro count 10 -> 14)
+      1 x MAJOR-1 (4.1 row 242)
+      1 x MAJOR-1 (4.1 row 316)
+      1 x MAJOR-1 (4.1 row 380)
+      1 x MAJOR-1 (4.1 row 381)
+      2 x MAJOR-1 (4.2 intro sentence)
+      1 x MAJOR-1 (4.2 row compute.disk.checkpoints)
+      1 x MAJOR-1 (4.2 row compute.disk.gb_each)
+      1 x MAJOR-1 (4.2 row compute.disk.suggestion_gb)
+      1 x MAJOR-1 (4.2 row compute.disk.total_gb)
+      1 x MAJOR-1 (4.2 row compute.kappa_rag)
+      1 x MAJOR-1 (4.2 row compute.rag_test_ratio)
+      1 x MAJOR-1 (4.2 row compute.test_ratio)
+      1 x MAJOR-1 (4.2 row evaluation.when)
+      1 x MAJOR-1 (4.2 row stop_codes.ST20)
+      1 x MAJOR-2 (ST24 cell)
+  metrix/e2b/audit/e2b_protocol_apply.py (read only; not imported, called or copied):
+    replace r1 246-246 r2 246-246: MAJOR-2 (ST24 cell in P_TABLE)
+    replace r1 293-293 r2 293-293: BLOCK 2 (margin in S13 / S15 / arm_space)
+    replace r1 309-309 r2 309-309: BLOCK 2 (margin in S13 / S15 / arm_space)
+    replace r1 593-593 r2 593-593: BLOCK 1 (constants in arm_space)
+    replace r1 619-619 r2 619-619: BLOCK 2 (margin in S13 / S15 / arm_space)
+    insert  r1 724-723 r2 724-728: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+    insert  r1 792-791 r2 797-813: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+    replace r1 793-793 r2 815-816: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+    insert  r1 812-811 r2 835-837: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+    insert  r1 823-822 r2 849-850: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+    replace r1 912-912 r2 940-942: MAJOR-1 (part-4 list: EXTRA_LINES / EXTRA_FIELDS / 4.2 intro)
+  changes outside 已修: none
+  every change belongs to an item of 已修                                          []  == R1_HANDLING.md 已修
+
+== c. E2B_CHANGES.md parts 1-3: round 1 vs round 2; rebuild from the E2 frozen protocol ==
+  part 1 item count r1, r2                                                       (48, 48)  == E2B_CHANGES.md part 1 heading (48 处)
+  part-1 items whose text changed r1 -> r2: ['1.40', '1.44', '1.46']; headings and originals unchanged: True
+  part-1 items changed                                                           (['1.40', '1.44', '1.46'], True)  == R1_HANDLING (ST24 in 11.4; 13 margin; 15 margin)
+    1.40 第 11.3 节 NOT_REACHED 的含义(OVERSHOOT → COA: changed lines 1: ['MAJOR-2 (ST24 cell)']
+    1.44 第 13 节(整节替换)(原 7;裁决 1–4;E2 协议第 354 行起): changed lines 1: ['BLOCK 2 (margin text)']
+    1.46 第 15 节(整节替换)(原 10;裁决 4;E2 协议第 387 行起): changed lines 1: ['BLOCK 2 (margin text)']
+  part 2 identical r1 -> r2                                                      True  == round 1
+  part-3 items r1 69, r2 69; changed: [('ARM_SPACE.json', 'compute')]
+  part 3: 69 items, only ARM_SPACE compute changed                               (69, 69, [('ARM_SPACE.json', 'compute')])  == R1_HANDLING (BLOCK 1, 2)
+  E2 frozen protocol + part 1 (48 items) + part 2 (22 rows) == E2B protocol: True
+  rebuild == E2B protocol                                                        True  == E2B protocol
+  part 3: items whose 原值 / 新值 differ from E2 frozen / E2B: none; differing fields not listed: none
+  part 3 exact and complete                                                      ([], [])  == E2B_CHANGES.md part 3
+
+== d. part 4: rows added in round 2 ==
+  4.1 rows r1 72 -> r2 76; round-1 rows missing or altered in r2: 0; added: [242, 316, 380, 381]
+  4.2 rows r1 170 -> r2 179; round-1 rows missing or altered in r2: 0; added: ['evaluation.when', 'stop_codes.ST20', 'compute.kappa_rag', 'compute.test_ratio', 'compute.rag_test_ratio', 'compute.disk.checkpoints', 'compute.disk.gb_each', 'compute.disk.total_gb', 'compute.disk.suggestion_gb']
+  4.1: r1 rows kept, rows added                                                  (0, [242, 316, 380, 381])  == R1_HANDLING MAJOR-1
+  4.2: r1 rows kept, rows added                                                  (0, ['evaluation.when', 'stop_codes.ST20', 'compute.kappa_rag', 'compute.test_ratio', 'compute.rag_test_ratio', 'compute.disk.checkpoints', 'compute.disk.gb_each', 'compute.disk.total_gb', 'compute.disk.suggestion_gb'])  == R1_HANDLING MAJOR-1
+  4.1 row 242: section 9 (E2 heading above: 9); category 检查(其它); decision 改(第 9 节 完整评测的时机(COARSE_JUMP 的完整评测))
+      E2 line 242: «- **时机**:N(段 1);每个种子 F 的阶段 1 终点与 A 的阶段 1 终点(各一次,第 6.3 节第 1 条当场);每个终点(F-seq、F-rep4、F-rep1 的阶段 2,F-cons 的阶段 3,A-»; excerpt is its start: True
+      part-1 items covering line 242: ['第 9 节 完整评测的时机(COARSE_JUMP 的完整评测)(原 2;裁决 5 b;E2 协议第 242 行起)']
+  4.1 row 242: excerpt, section, category                                        (True, '9', '检查(其它)')  == E2 frozen protocol
+  4.1 row 242: 改, named part-1 item covers the line                              (True, True)  == E2B_CHANGES.md part 1
+  [found x1] E2B protocol 9: 4.1 row 242 reason: E2B 时机 adds 第 6.3 节第 3 条: «(各一次,第 6.3 节第 1 条或第 3 条当场)»
+  [found x1] E2B protocol 6.3: 4.1 row 242 reason: 6.3 item 3 evaluates COARSE_JUMP: «checkpoint 照常保存、照常做完整 DEV 评测并记录,不参与比较»
+  4.1 row 316: section 11.2 (E2 heading above: 11.2); category 检查(其它); decision 不改
+      E2 line 316: «- ST20:第 12 节段 T 的判定不通过(沿用 v1b ST20,另加:E1 不相等)。»; excerpt is its start: True
+      part-1 items covering line 316: []
+  4.1 row 316: excerpt, section, category                                        (True, '11.2', '检查(其它)')  == E2 frozen protocol
+  4.1 row 316: 不改, line not in part 1 and kept verbatim in E2B                   (False, True)  == E2B protocol
+      reason '第 7 节已改': part-1 items of section 7: ['第 7 节 E1(原 6;裁决 5 d;E2 协议第 222 行起)']
+  4.1 row 316 reason: section 7 E1 changed in part 1                             ['第 7 节 E1(原 6;裁决 5 d;E2 协议第 222 行起)']  == E2B_CHANGES.md part 1
+  [found x1] E2B protocol: 4.1 row 316 reason: E1 covers per-step checks: «第 7–11 步强制做目标批的逐步检查(不论 a;不参与任何判定),使 E1 覆盖逐步检查»
+  4.1 row 380: section 13 (E2 heading above: 13); category 检查(其它); decision 改(第 13 节(整节替换))
+      E2 line 380: «- **GPU 试跑(段 T)**:估计 0.380 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径»; excerpt is its start: True
+      part-1 items covering line 380: ['第 13 节(整节替换)(原 7;裁决 1–4;E2 协议第 354 行起)']
+  4.1 row 380: excerpt, section, category                                        (True, '13', '检查(其它)')  == E2 frozen protocol
+  4.1 row 380: 改, named part-1 item covers the line                              (True, True)  == E2B_CHANGES.md part 1
+  4.1 row 380: inside the section-13 replacement                                 True  == E2B_CHANGES.md 1.44
+  4.1 row 381: section 13 (E2 heading above: 13); category 检查(其它); decision 改(第 13 节(整节替换))
+      E2 line 381: «- **磁盘**:完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A»; excerpt is its start: True
+      part-1 items covering line 381: ['第 13 节(整节替换)(原 7;裁决 1–4;E2 协议第 354 行起)']
+  4.1 row 381: excerpt, section, category                                        (True, '13', '检查(其它)')  == E2 frozen protocol
+  4.1 row 381: 改, named part-1 item covers the line                              (True, True)  == E2B_CHANGES.md part 1
+  4.1 row 381: inside the section-13 replacement                                 True  == E2B_CHANGES.md 1.44
+  4.1 rows with category 检查(其它): 14; intro says 14
+  4.1 intro count                                                                14  == 4.1 rows
+  all 4.1 改 rows: named part-1 items that do not cover their line: none
+  4.1 改 rows: named items cover the lines                                        []  == E2B_CHANGES.md part 1
+  4.2 row evaluation.when: 检查(其它), 不改; E2 "N (segment 1); every F-stage1 and A-stage1 stop with a >= 0.80; every arm end point with  | E2B equal: True
+  4.2 row evaluation.when: decision vs files                                     ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row stop_codes.ST20: 检查(其它), 不改; E2 "segment T not passed (v1b ST20), also: E1 unequal" | E2B equal: True
+  4.2 row stop_codes.ST20: decision vs files                                     ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.kappa_rag: 检查(其它), 不改; E2 2.759685 | E2B equal: True
+  4.2 row compute.kappa_rag: decision vs files                                   ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.test_ratio: 检查(其它), 不改; E2 1.26 | E2B equal: True
+  4.2 row compute.test_ratio: decision vs files                                  ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.rag_test_ratio: 检查(其它), 不改; E2 "1.5 x kappa" | E2B equal: True
+  4.2 row compute.rag_test_ratio: decision vs files                              ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.disk.checkpoints: 检查(其它), 不改; E2 25 | E2B equal: True
+  4.2 row compute.disk.checkpoints: decision vs files                            ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.disk.gb_each: 检查(其它), 不改; E2 6.88 | E2B equal: True
+  4.2 row compute.disk.gb_each: decision vs files                                ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.disk.total_gb: 检查(其它), 不改; E2 172.0 | E2B equal: True
+  4.2 row compute.disk.total_gb: decision vs files                               ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  4.2 row compute.disk.suggestion_gb: 检查(其它), 不改; E2 250 | E2B equal: True
+  4.2 row compute.disk.suggestion_gb: decision vs files                          ('检查(其它)', '不改')  == E2 frozen vs E2B ARM_SPACE
+  compute.disk keys (E2, E2B) == the 4 listed                                    (['checkpoints', 'gb_each', 'suggestion_gb', 'total_gb'], ['checkpoints', 'gb_each', 'suggestion_gb', 'total_gb'])  == 4.2 rows
+  [found x1] ARM_SPACE evaluation.when: 4.2 evaluation.when reason: text covers every stop with a >= 0.80: «every F-stage1 and A-stage1 stop with a >= 0.80; every arm end point with a >= 0.80»
+  4.2 ST20 reason 'sharing.E1 已改': E1 changed True, listed in part 3 True; E2B E1 mentions per-step checks: True
+  4.2 ST20 reason: sharing.equality_checks.E1 changed and listed                 (True, True, True)  == ARM_SPACE / part 3
+  4.2 intro: 6 fields; distinct fields of the 检查(其它) rows: ['compute.disk', 'compute.kappa_rag', 'compute.rag_test_ratio', 'compute.test_ratio', 'evaluation.when', 'stop_codes.ST20']
+  4.2 intro count                                                                6  == 4.2 rows
+
+== e. completeness of part 4 (original message B item 1: 第 8 项的清单有无遗漏; A item 8: 全部...出现的位置) ==
+  e1. E2 frozen protocol lines containing a literal category word (间隔|转逐步|转入|超调|上限|耗时|估算|预期), not in 4.1:
+      line 96 (section 2.2) ['上限']: not a check category (leakage-check limit, section 2.2); covered by part-1 item(s) []; «可执行检查 **L7**(第 3 节):对 Pilot 与 V1 各算一次 v1 第 2.7 节的 (a)(b)(c)(小写相同的字符串数;与同 stratum 字符串触发 rej»
+      line 113 (section 3) ['上限']: not a check category (leakage-check limit, section 3); covered by part-1 item(s) []; «TRAIN / DEV / TEST 的划分沿用 v1b 第 3 节(即 v1 第 3 节:learned fact 1 条 TRAIN 陈述句、2 条 DEV QA、3 条 TE»
+      line 115 (section 3) ['上限']: not a check category (leakage-check limit, section 3); covered by part-1 item(s) []; «| 编号 | E2 的规则(与 v1 不同之处) | 上限 | 撰写时(DEV 部分) |»
+      line 193 (section 6.2) ['间隔']: OMITTED; covered by part-1 item(s) ['第 6.2 节(标题与检查步;替换)(原 1;裁决 2;E2 协议第 193 行起)']; «### 6.2 检查间隔»
+      line 365 (section 13) ['上限', '预期']: OMITTED; covered by part-1 item(s) ['第 13 节(整节替换)(原 7;裁决 1–4;E2 协议第 354 行起)']; «  | 段 | 上限(小时) | 预期(小时) |»
+  e2. E2 section-13 estimate table: header line 365, 合计 line 376 (listed: True); segment rows 367-375 listed: []
+  e3. E2 section-S table rows reading the other batch's check value (阶段 1 终点的 Acq2 / 阶段 2 首次到达时 Acq1): [24, 25]; listed: []
+      line 24: «| 遗忘的量级 | F-seq 阶段 2 首次到达时 Acq1 由 0.8208 降到 0.6042(−0.217);A-seq 由 0.8417 降到 0.5958(−0.246);复习(4 + 4)不降(0.825)»
+      line 25: «| 阶段 1 之后的批 2 | 阶段 1 终点的 Acq2:F 0.025、A 0.0167;N 0.2125 | 第 10.6 节“干扰”一项;第 2.3 节关于跨批干扰项的说明 |»
+  e4. JSON fields that are a leaf in the E2 frozen file and a container in E2B:
+      acquisition_check.fine_threshold: E2 "1/2 (stage 1 only)" -> E2B {"stage1": "2/5", "stage2": "1/5", "stage3": "1/5"}; own 4.2 row: False; child rows ['acquisition_check.fine_threshold.stage1', 'acquisition_check.fine_threshold.stage2', 'acquisition_check.fine_threshold.stage3'] marked ['新加']
+  omissions found:
+      4.1 missing E2 line 193 (section 6.2; ['间隔']); part 1 changes it: True -> it would be 改(第 6.2 节(标题与检查步;替换))
+      4.1 missing E2 line 365 (section 13; ['上限', '预期']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 367 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 368 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 369 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 370 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 371 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 372 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 373 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 374 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 375 (section 13; ['上限/预期 (segment row)']); part 1 changes it: True -> it would be 改(第 13 节(整节替换))
+      4.1 missing E2 line 24 (section S; ['读另一批的检查值']); part 1 changes it: True -> it would be 改(第 S 节(整节替换))
+      4.1 missing E2 line 25 (section S; ['读另一批的检查值']); part 1 changes it: True -> it would be 改(第 S 节(整节替换))
+      4.2 missing ARM_SPACE.json `acquisition_check.fine_threshold` (the E2 value is replaced; part 3 lists it) -> it would be 改
+  4.1 has every E2 line of the categories                                        [193, 365, 367, 368, 369, 370, 371, 372, 373, 374, 375, 24, 25]  MISMATCH; E2B_CHANGES.md 4.1 (清单缺项): []
+  4.2 has every E2 field of the categories                                       ['acquisition_check.fine_threshold']  MISMATCH; E2B_CHANGES.md 4.2 (清单缺项): []
+
+NOTES (not mismatches):
+  - information: ARM_SPACE.json fields new in E2B under a listed parent but without a 4.2 row: ['stop_codes.trigger_estimates.rules_unchanged'] (a sentence that the rules are unchanged; not one of the categories). The changed path fields compute.script, compute.stdout and reported_values.0-11.file (14 fields; my round-1 report said 13, its stdout lists 14) are in part 3 but not in 4.2; they are file paths, not checks.
+  - R5 section e (the round-1 check) treats a changed field as named in 4.2 when a child path is listed; that is why acquisition_check.fine_threshold passed there in round 1 and round 2; e4 above checks the E2 field itself.
+MISMATCHES: 2
+  - 4.1 has every E2 line of the categories: mine [193, 365, 367, 368, 369, 370, 371, 372, 373, 374, 375, 24, 25] vs E2B_CHANGES.md 4.1 (清单缺项) []
+  - 4.2 has every E2 field of the categories: mine ['acquisition_check.fine_threshold'] vs E2B_CHANGES.md 4.2 (清单缺项) []
+RESULT: FAIL

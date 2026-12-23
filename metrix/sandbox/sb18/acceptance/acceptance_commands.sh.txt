@@ -1,0 +1,38 @@
+SANDBOX：不是证据
+# SB18 acceptance on the final files, on a CPU container (Claude Code remote cloud container, host vm, no GPU), run
+# from the repository root on 2026-12-13 (bash $S/acc18_run.sh; this text). Raw outputs to $A, then copied into
+# metrix/sandbox/sb18/acceptance/ with the label line first; the strace logs stay in $A (not committed). The smoke
+# outputs are written by run_sb18.py into metrix/sandbox/sb18/smoke/ and smoke_timelimit/{hard,soft}/; they read the
+# committed SB16 / SB17 smoke results (metrix/sandbox/sb16/smoke/sb16_result.json, metrix/sandbox/sb17/smoke/
+# sb17_result.json; unchanged). The work directories ($S/a18_*) are made new by this run.
+#
+# The venv: metrix/e1-v1b/requirements.lock and metrix/sandbox/sb4/requirements_ifeval.lock, plus pyflakes and pytest
+# (checks only). $S/inputs: sb3_data.py fetch, the E2B fetch-config (config.json only; no weight file), sb4_data.py
+# fetch, sb6_data.py fetch (Dolly; required by the shared setup of run_sb6.common_setup, not used by SB18).
+S=/tmp/claude-0/s/527299629950/scratchpad; PY=$S/venv/bin/python; A=$S/acc18; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+rm -rf $A; mkdir -p $A
+# the environment
+{ date -u; hostname; nproc; free -g | head -2; $PY --version; $PY -m pip check; $PY -m pip freeze --all | grep -E '^(torch|transformers|tokenizers|huggingface.hub|pyarrow|pyflakes|pytest)=='; command -v strace; strace -V | head -1; git log --oneline -1; git status --short; echo "exit=$?"; date -u; } > $A/env_stdout.txt 2>&1
+# the GPU-time and memory estimate of SB18 and the SB18G decision (metrix/CLAUDE.md section 12 items 1, 3, 6), under strace, and its trace check
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/estimate.strace.txt $PY metrix/sandbox/sb18/sb18_estimate.py; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb6/sb6_check_trace.py $A/estimate.strace.txt --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_trace_estimate_stdout.txt 2>&1
+# the three SB18 smokes at the same time (1 CPU thread each), each under strace, each in a new work directory
+rm -rf $S/a18_smoke $S/a18_hard $S/a18_soft metrix/sandbox/sb18/smoke metrix/sandbox/sb18/smoke_timelimit
+mkdir -p metrix/sandbox/sb18/smoke metrix/sandbox/sb18/smoke_timelimit/hard metrix/sandbox/sb18/smoke_timelimit/soft
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb18_smoke.strace.txt $PY metrix/sandbox/sb18/run_sb18.py --inputs $S/inputs --work $S/a18_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb18/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb18_sim_hard.strace.txt $PY metrix/sandbox/sb18/run_sb18.py --inputs $S/inputs --work $S/a18_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb18/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sb18_sim_soft.strace.txt $PY metrix/sandbox/sb18/run_sb18.py --inputs $S/inputs --work $S/a18_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb18/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+unset OMP_NUM_THREADS
+# the trace checks of the three smokes (sb6_check_trace.py: sb4_check_trace.py with the Dolly file added to the inputs; --work: the materials file)
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY metrix/sandbox/sb6/sb6_check_trace.py $A/sb18_$t.strace.txt --inputs $S/inputs --work $S/a18_$w; echo "exit=$?"; date -u; } > $A/check_trace_sb18_${t}_stdout.txt 2>&1; done
+# the analysis recomputed from the three smoke outputs (recomputed = stored; both verdicts and the first two lines)
+{ for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY metrix/sandbox/sb18/sb18_analysis.py metrix/sandbox/sb18/$d/sb18_result.json; echo "exit=$?"; done; date -u; } > $A/sb18_analysis_recompute_stdout.txt 2>&1
+# the tests (SB16_INPUTS set: the small-model training tests run too)
+{ date -u; SB16_INPUTS=$S/inputs OMP_NUM_THREADS=1 $PY -m pytest -v -p no:cacheprovider metrix/sandbox/sb18/test_sb18.py; echo "exit=$?"; date -u; } > $A/sb18_test_stdout.txt 2>&1
+{ date -u; $PY -m pyflakes metrix/sandbox/sb18/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1
+# nothing outside sb18/ changed (task constraints): the working tree, and every other directory against bb0269e8
+{ date -u; git status --short; git status --short | grep -v -E '^(\?\?| M|A ) metrix/sandbox/sb18/'; echo "outside=$?"; git diff --stat bb0269e8 -- . ':!metrix/sandbox/sb18'; echo "exit=$?"; git diff --stat -- metrix/sandbox/sb16 metrix/sandbox/sb17; echo "exit=$?"; date -u; } > $A/scope_stdout.txt 2>&1
+echo ACCEPTANCE_DONE

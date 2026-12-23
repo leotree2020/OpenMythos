@@ -1,0 +1,29 @@
+# E1-V1B implementation ruling patch: the whole test suite on the staged tree (interpretations.py status fields + the test syncs). Host vm (Claude Code cloud container, CPU only; random-initialisation smoke models only, no weights, no TEST). 2026-12-05T11:19:00Z
+# METRIX_INPUTS_DIR=$S/inputs ($S = /tmp/claude-0/s/962649542496/scratchpad). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. git diff --stat (working tree vs index) for the code and test paths is empty: the tests ran on the staged content.
+$ git rev-parse HEAD
+f05fe702f028b6362b83f1eff9d18e091aae0f9d
+exit=0
+$ git write-tree
+7820a79ba74e1c49a54ab544a1c6d1e0360ad849
+exit=0
+$ git status --short
+M  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+M  metrix/e1-v1b/tests/test_damage_data.py
+M  metrix/e1-v1b/tests/test_run_v1b.py
+M  metrix/e1-v1b/tests/test_testgate.py
+?? metrix/e1-v1b/reports/impl_ruling/
+exit=0
+$ git diff --stat -- metrix/e1-v1b/src metrix/e1-v1b/tests metrix/e1-v1b/run_v1b.py
+exit=0
+$ /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python --version
+Python 3.13.18
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/s/962649542496/scratchpad/inputs /tmp/claude-0/s/962649542496/scratchpad/venv/bin/python -m pytest . -q -p no:cacheprovider
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+........................................................................ [ 68%]
+........................................................................ [ 85%]
+..............................................................           [100%]
+422 passed in 3156.14s (0:52:36)
+exit=0

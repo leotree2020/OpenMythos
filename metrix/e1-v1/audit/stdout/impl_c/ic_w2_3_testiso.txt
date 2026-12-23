@@ -1,0 +1,67 @@
+$ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic_w2_3_testiso.py /home/user/OpenMythos /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence
+(a) static check of synthetic.py and the functions its TEST stage calls
+  synthetic.py: 232 calls; forbidden or file-opening calls: none
+  synthetic.test_stage calls: ?.mkdir, FZ.file_sha256, FZ.jsonl_bytes, FZ.sha256_hex, P.test_result_content, P.write_test_detail, R.pushed_record, TG.auditor_counts_record, TG.check_checkout, TG.test_models, ValueError, _test_questions, aud_path.write_text, dict, evals.items, json.dumps, len, models.items, paths.append, range, rng, run.commit, run.rel, run.write, rw.randrange, sum, synthetic_evaluation, test_per_fact, unit_bytes.items
+    string constants naming TEST files or sources: ['test_qa.jsonl', 'general_test.jsonl', 'd2_test.jsonl', 'general_test.jsonl', 'd2_test.jsonl']
+  synthetic.designed_run calls: ?.append, ?.items, DESIGN.items, G.final_status, G.gate_m, G.test_match, GD.noise_baseline, ISO.freeze_content, ISO.iso_points, T.RunSpec, T.dose_point_handler, ValueError, _Stand, _damage_levels, _n_units, _units, by.items, by_seed.items, enumerate, handler, iter, match.items, next, noise.items, set, str, test_acc.items, v.get, v.items, words.setdefault
+    string constants naming TEST files or sources: none
+  synthetic.synthetic_evaluation calls: ?.append, ?.index, _judged, dict, list, r.gauss, r.random, range, rng
+    string constants naming TEST files or sources: none
+  synthetic._test_questions calls: ?.append, ValueError, len, tpl.setdefault
+    string constants naming TEST files or sources: none
+    | unit_bytes = {"test_qa.jsonl": FZ.jsonl_bytes(questions), "general_test.jsonl": FZ.jsonl_bytes(windows),
+    | "d2_test.jsonl": FZ.jsonl_bytes([{"item": it["item"]} for it in items])}
+    | aud = TG.auditor_counts_record(fz, files["general_test.jsonl"], files["d2_test.jsonl"], zero["L6"], zero["L8"])
+  synthetic.py from-imports: ['.:evaluate', '.:frozen', '.:gate', '.:gate_d', '.:iso', '.:mode', '.:record', '.:stats', '.:testgate', '.:train', '.test_data:test_per_fact', 'fractions:Fraction']
+  test_stage lazy imports: ['.test_data:test_per_fact']
+  testgate.py.check_checkout: forbidden calls none; file-ish calls none; TEST-source strings none
+  testgate.py.test_models: forbidden calls none; file-ish calls none; TEST-source strings none
+  testgate.py.auditor_counts_record: forbidden calls none; file-ish calls none; TEST-source strings none
+  record.py.pushed_record: forbidden calls none; file-ish calls none; TEST-source strings none
+  test_data.py.test_per_fact: forbidden calls none; file-ish calls none; TEST-source strings none
+  pipeline.py.write_test_detail: forbidden calls none; file-ish calls none; TEST-source strings none
+  pipeline.py.test_result_content: forbidden calls none; file-ish calls none; TEST-source strings none
+
+(b) refusals recorded by the smoke run
+  authorization: refused=True returncode=None out_exists=None results_status_before=None after=None
+     reason/stdout: IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32
+  evaluate_test: refused=True returncode=None out_exists=None results_status_before=None after=None
+     reason/stdout: IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)
+  test_evaluate_command: refused=True returncode=1 out_exists=None results_status_before='' after=''
+     reason/stdout: [2026-11-29T10:31:22Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e1-v1/src, metrix/e1-v1/run_v1.py):
+  test_files_under_work: []
+  test_generator: refused=True returncode=1 out_exists=False results_status_before=None after=None
+     reason/stdout: RESULT: FAIL
+     stderr: metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e1-v1/src, metrix/e1-v1/run_v1.py):
+  smoke log lines naming test_qa.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  smoke log lines naming general_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  smoke log lines naming d2_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+  smoke log: find over --work for the 3 TEST file names -> 0
+  smoke log: git status of metrix/e1-v1/results before / after the smoke: ['', '']
+  smoke log: lines mentioning 'TEST' with 'generat': none
+
+(c) --work (names only): /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence
+  files under --work: 684; named like a TEST file: none
+  --work/data file names: ['LABEL.txt', 'anchor_text.jsonl', 'candidates.json', 'd2_dev.jsonl', 'dev_qa.jsonl', 'facts.jsonl', 'general_dev.jsonl', 'pilot_facts.jsonl', 'train_F.jsonl', 'train_S.jsonl', 'train_Y.jsonl']
+  files named like a TEST file in the drill clone: none
+
+(d) the repository's results/ (names only)
+  $ git status --porcelain --untracked-files=all --ignored -- metrix/e1-v1/results -> ''
+  $ git ls-files -- metrix/e1-v1/results -> ''
+  $ git log --oneline -3 -- metrix/e1-v1/results -> ''
+  metrix/e1-v1/results exists: False
+
+(e) committed TEST-stage files of the clone carry no text / ids (V1-I30)
+  cb row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  d1 row keys: ['doc_id', 'domain', 'n_w', 'nll']
+  d2 row keys: ['correct', 'item', 'prediction', 'scores', 'top2_gap']
+  em row keys: ['em', 'fact_id', 'template_id']
+  qa row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  text / id / answer-letter fields present: none
+  st10_record synthetic note: SYNTHETIC — made-up per-unit values of the smoke test (Implementation Task Order section 7); no TEST data exists or was read; not a result | synthetic_units: sha256 of the synthetic unit lists, not of TEST files
+
+RESULT TEST isolation: PASS
+exit=0

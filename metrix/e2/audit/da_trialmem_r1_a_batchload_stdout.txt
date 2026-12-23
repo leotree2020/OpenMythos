@@ -1,0 +1,359 @@
+data-auditor trial memory patch r1, item A; host vm (Claude Code cloud container, CPU only); python 3.13.18 ; tokenizer only, no model weights, no TEST data
+HEAD 8455baea39ad25fd18aa6694de034770941da672
+tokenizer files (sha256 vs v1b DATA_MANIFEST model.tokenizer.files_sha256 at the v1b freeze):
+    merges.txt                                                                   8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  == expected
+    tokenizer.json                                                               aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  == expected
+    tokenizer_config.json                                                        d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101  == expected
+    vocab.json                                                                   ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  == expected
+E2 non-TEST data in /tmp/claude-0/s/604568106465/scratchpad/smoke_patch/data (canonical sha256 vs E2 DATA_MANIFEST reference_canonical_sha256):
+    facts.jsonl (rows 320)                                                       87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84  == expected
+    train_F.jsonl (rows 240)                                                     374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096  == expected
+    dev_qa.jsonl (rows 640)                                                      d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa  == expected
+    candidates.json (rows 320)                                                   9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d  == expected
+    general_dev.jsonl (rows 400)                                                 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == expected
+    d2_dev.jsonl (rows 700)                                                      977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a  == expected
+v1b non-TEST data (canonical sha256 vs v1b DATA_MANIFEST files.*.reference_canonical_sha256 at cad9de8e):
+    v1_facts.jsonl (rows 320) = v1b facts.jsonl                                  4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9  == expected
+    dev_qa rebuilt here (rows 640) = v1b dev_qa.jsonl                            39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce  == expected
+    candidates rebuilt here (keys 320) = v1b candidates.json                     79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3  == expected
+    v1_d2_dev.jsonl (rows 800) = v1b d2_dev.jsonl                                f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  == expected
+    E2 general_dev.jsonl canonical = v1b general_dev.jsonl reference (v1b D1 DEV) e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  == expected
+
+=== E2: facts 320, DEV-QA rows 640
+--- E2 full DEV evaluation / qa: batch size 64, 2560 sequences, 40 batches; max load 2368 (batch 16); new maxima at [0, 5, 7, 16]; monotone non-decreasing False; total tokens 77648
+    loads   [1920, 1856, 1920, 1920, 1920, 2240, 2240, 2304, 2240, 2176, 2048, 2112, 2048, 2112, 2048, 2304, 2368, 2304, 2304, 2368, 1856, 1920, 1856, 1920, 1920, 2112, 2112, 2112, 2112, 2112, 1984, 1984, 1984, 1920, 1920, 2304, 2240, 2240, 2304, 2240]
+    longest [30, 29, 30, 30, 30, 35, 35, 36, 35, 34, 32, 33, 32, 33, 32, 36, 37, 36, 36, 37, 29, 30, 29, 30, 30, 33, 33, 33, 33, 33, 31, 31, 31, 30, 30, 36, 35, 35, 36, 35]
+    full DEV evaluation / qa: batch_size                                         64  == expected
+    full DEV evaluation / qa: sequences                                          2560  == expected
+    full DEV evaluation / qa: per-batch loads (40 batches, element by element)   [1920, 1856, 1920, 1920, 1920, 2240, 2240, 2304, 2240, 2176, 2048, 2112, 2048, 2112, 2048,...  == expected
+    full DEV evaluation / qa: per-batch longest                                  [30, 29, 30, 30, 30, 35, 35, 36, 35, 34, 32, 33, 32, 33, 32, 36, 37, 36, 36, 37, 29, 30, 2...  == expected
+    full DEV evaluation / qa: shape.batches                                      40  == expected
+    full DEV evaluation / qa: shape.max                                          2368  == expected
+    full DEV evaluation / qa: shape.argmax                                       16  == expected
+    full DEV evaluation / qa: shape.first                                        1920  == expected
+    full DEV evaluation / qa: shape.last                                         2240  == expected
+    full DEV evaluation / qa: shape.min                                          1856  == expected
+    full DEV evaluation / qa: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / qa: shape.strict_increases                             13  == expected
+    full DEV evaluation / qa: shape.new_maxima                                   4  == expected
+    full DEV evaluation / qa: shape.new_maxima_at                                [0, 5, 7, 16]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- E2 full DEV evaluation / d1: batch size 16, 400 sequences, 25 batches; max load 4096 (batch 0); new maxima at [0]; monotone non-decreasing False; total tokens 99557
+    loads   [4096, 4016, 4032, 4064, 4064, 4048, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096]
+    longest [256, 251, 252, 254, 254, 253, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256]
+    full DEV evaluation / d1: batch_size                                         16  == expected
+    full DEV evaluation / d1: sequences                                          400  == expected
+    full DEV evaluation / d1: per-batch loads (25 batches, element by element)   [4096, 4016, 4032, 4064, 4064, 4048, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096,...  == expected
+    full DEV evaluation / d1: per-batch longest                                  [256, 251, 252, 254, 254, 253, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256,...  == expected
+    full DEV evaluation / d1: shape.batches                                      25  == expected
+    full DEV evaluation / d1: shape.max                                          4096  == expected
+    full DEV evaluation / d1: shape.argmax                                       0  == expected
+    full DEV evaluation / d1: shape.first                                        4096  == expected
+    full DEV evaluation / d1: shape.last                                         4096  == expected
+    full DEV evaluation / d1: shape.min                                          4016  == expected
+    full DEV evaluation / d1: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / d1: shape.strict_increases                             3  == expected
+    full DEV evaluation / d1: shape.new_maxima                                   1  == expected
+    full DEV evaluation / d1: shape.new_maxima_at                                [0]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- E2 full DEV evaluation / d2: batch size 32, 700 sequences, 22 batches; max load 24768 (batch 18); new maxima at [0, 1, 3, 18]; monotone non-decreasing False; total tokens 93230
+    loads   [17120, 17632, 13504, 19552, 11328, 10944, 14560, 12704, 12704, 9920, 12576, 15328, 16928, 11808, 11392, 9568, 14656, 9920, 24768, 9664, 14528, 12012]
+    longest [535, 551, 422, 611, 354, 342, 455, 397, 397, 310, 393, 479, 529, 369, 356, 299, 458, 310, 774, 302, 454, 429]
+    full DEV evaluation / d2: batch_size                                         32  == expected
+    full DEV evaluation / d2: sequences                                          700  == expected
+    full DEV evaluation / d2: per-batch loads (22 batches, element by element)   [17120, 17632, 13504, 19552, 11328, 10944, 14560, 12704, 12704, 9920, 12576, 15328, 16928,...  == expected
+    full DEV evaluation / d2: per-batch longest                                  [535, 551, 422, 611, 354, 342, 455, 397, 397, 310, 393, 479, 529, 369, 356, 299, 458, 310,...  == expected
+    full DEV evaluation / d2: shape.batches                                      22  == expected
+    full DEV evaluation / d2: shape.max                                          24768  == expected
+    full DEV evaluation / d2: shape.argmax                                       18  == expected
+    full DEV evaluation / d2: shape.first                                        17120  == expected
+    full DEV evaluation / d2: shape.last                                         12012  == expected
+    full DEV evaluation / d2: shape.min                                          9568  == expected
+    full DEV evaluation / d2: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / d2: shape.strict_increases                             9  == expected
+    full DEV evaluation / d2: shape.new_maxima                                   4  == expected
+    full DEV evaluation / d2: shape.new_maxima_at                                [0, 1, 3, 18]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- E2 N only (step 2 t_ev, step 3) / cb: batch size 64, 960 sequences, 15 batches; max load 1280 (batch 13); new maxima at [0, 1, 2, 6, 13]; monotone non-decreasing False; total tokens 13164
+    loads   [704, 960, 1088, 1088, 896, 1088, 1152, 1088, 704, 896, 896, 896, 960, 1280, 1280]
+    longest [11, 15, 17, 17, 14, 17, 18, 17, 11, 14, 14, 14, 15, 20, 20]
+    N only (step 2 t_ev, step 3) / cb: batch_size                                64  == expected
+    N only (step 2 t_ev, step 3) / cb: sequences                                 960  == expected
+    N only (step 2 t_ev, step 3) / cb: per-batch loads (15 batches, element by element) [704, 960, 1088, 1088, 896, 1088, 1152, 1088, 704, 896, 896, 896, 960, 1280, 1280]  == expected
+    N only (step 2 t_ev, step 3) / cb: per-batch longest                         [11, 15, 17, 17, 14, 17, 18, 17, 11, 14, 14, 14, 15, 20, 20]  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.batches                             15  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.max                                 1280  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.argmax                              13  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.first                               704  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.last                                1280  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.min                                 704  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.monotone_non_decreasing             False  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.strict_increases                    7  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.new_maxima                          5  == expected
+    N only (step 2 t_ev, step 3) / cb: shape.new_maxima_at                       [0, 1, 2, 6, 13]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- E2 check / qa (learned): batch size 64, 1920 sequences, 30 batches; max load 2368 (batch 12); new maxima at [0, 3, 4, 5, 12]; monotone non-decreasing False; total tokens 58272
+    loads   [1920, 1856, 1920, 2112, 2240, 2304, 2176, 2240, 2048, 2112, 2048, 2304, 2368, 2304, 2304, 1856, 1920, 1856, 2048, 2112, 2112, 2112, 2048, 1984, 1984, 1920, 2304, 2240, 2240, 2304]
+    longest [30, 29, 30, 33, 35, 36, 34, 35, 32, 33, 32, 36, 37, 36, 36, 29, 30, 29, 32, 33, 33, 33, 32, 31, 31, 30, 36, 35, 35, 36]
+    check / qa (learned): batch_size                                             64  == expected
+    check / qa (learned): sequences                                              1920  == expected
+    check / qa (learned): per-batch loads (30 batches, element by element)       [1920, 1856, 1920, 2112, 2240, 2304, 2176, 2240, 2048, 2112, 2048, 2304, 2368, 2304, 2304,...  == expected
+    check / qa (learned): per-batch longest                                      [30, 29, 30, 33, 35, 36, 34, 35, 32, 33, 32, 36, 37, 36, 36, 29, 30, 29, 32, 33, 33, 33, 3...  == expected
+    check / qa (learned): shape.batches                                          30  == expected
+    check / qa (learned): shape.max                                              2368  == expected
+    check / qa (learned): shape.argmax                                           12  == expected
+    check / qa (learned): shape.first                                            1920  == expected
+    check / qa (learned): shape.last                                             2304  == expected
+    check / qa (learned): shape.min                                              1856  == expected
+    check / qa (learned): shape.monotone_non_decreasing                          False  == expected
+    check / qa (learned): shape.strict_increases                                 13  == expected
+    check / qa (learned): shape.new_maxima                                       5  == expected
+    check / qa (learned): shape.new_maxima_at                                    [0, 3, 4, 5, 12]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- E2 RAG DEV evaluation / qa: batch size 64, 2560 sequences, 40 batches; max load 7296 (batch 36); new maxima at [0, 3, 5, 6, 7, 8, 15, 16, 27, 35, 36]; monotone non-decreasing False; total tokens 214284
+    loads   [4800, 4736, 4800, 4864, 4736, 5824, 5888, 5952, 6016, 5952, 5376, 5504, 5376, 5504, 5312, 6336, 6464, 6464, 6464, 6208, 4672, 4800, 4672, 4800, 4736, 6336, 6272, 6656, 6592, 6656, 5504, 5504, 5632, 5504, 5376, 6784, 7296, 7040, 7232, 7296]
+    longest [75, 74, 75, 76, 74, 91, 92, 93, 94, 93, 84, 86, 84, 86, 83, 99, 101, 101, 101, 97, 73, 75, 73, 75, 74, 99, 98, 104, 103, 104, 86, 86, 88, 86, 84, 106, 114, 110, 113, 114]
+    RAG DEV evaluation / qa: batch_size                                          64  == expected
+    RAG DEV evaluation / qa: sequences                                           2560  == expected
+    RAG DEV evaluation / qa: per-batch loads (40 batches, element by element)    [4800, 4736, 4800, 4864, 4736, 5824, 5888, 5952, 6016, 5952, 5376, 5504, 5376, 5504, 5312,...  == expected
+    RAG DEV evaluation / qa: per-batch longest                                   [75, 74, 75, 76, 74, 91, 92, 93, 94, 93, 84, 86, 84, 86, 83, 99, 101, 101, 101, 97, 73, 75...  == expected
+    RAG DEV evaluation / qa: shape.batches                                       40  == expected
+    RAG DEV evaluation / qa: shape.max                                           7296  == expected
+    RAG DEV evaluation / qa: shape.argmax                                        36  == expected
+    RAG DEV evaluation / qa: shape.first                                         4800  == expected
+    RAG DEV evaluation / qa: shape.last                                          7296  == expected
+    RAG DEV evaluation / qa: shape.min                                           4672  == expected
+    RAG DEV evaluation / qa: shape.monotone_non_decreasing                       False  == expected
+    RAG DEV evaluation / qa: shape.strict_increases                              20  == expected
+    RAG DEV evaluation / qa: shape.new_maxima                                    11  == expected
+    RAG DEV evaluation / qa: shape.new_maxima_at                                 [0, 3, 5, 6, 7, 8, 15, 16, 27, 35, 36]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+    (cross-check with the frozen authoring values, ARM_SPACE.json references.RAG.authoring_retrieval_dev: sum of the input lengths of the 2560 candidate sequences)
+    plain QA input tokens over DEV (ARM_SPACE plain_input_tokens_dev)            77648  == expected
+    RAG input tokens over DEV (ARM_SPACE rag_input_tokens_dev)                   214284  == expected
+
+=== v1b: facts 320, DEV-QA rows 640
+--- v1b full DEV evaluation / qa: batch size 64, 2560 sequences, 40 batches; max load 2432 (batch 15); new maxima at [0, 1, 4, 5, 6, 15]; monotone non-decreasing False; total tokens 78032
+    loads   [1856, 1920, 1920, 1920, 1984, 2176, 2240, 2176, 2176, 2240, 2112, 2048, 2112, 2048, 2112, 2432, 2432, 2368, 2432, 2432, 1920, 1856, 1920, 1856, 1920, 2176, 2112, 2176, 2112, 2112, 2048, 1920, 1984, 1984, 1984, 2240, 2240, 2304, 2304, 2240]
+    longest [29, 30, 30, 30, 31, 34, 35, 34, 34, 35, 33, 32, 33, 32, 33, 38, 38, 37, 38, 38, 30, 29, 30, 29, 30, 34, 33, 34, 33, 33, 32, 30, 31, 31, 31, 35, 35, 36, 36, 35]
+    full DEV evaluation / qa: batch_size                                         64  == expected
+    full DEV evaluation / qa: sequences                                          2560  == expected
+    full DEV evaluation / qa: per-batch loads (40 batches, element by element)   [1856, 1920, 1920, 1920, 1984, 2176, 2240, 2176, 2176, 2240, 2112, 2048, 2112, 2048, 2112,...  == expected
+    full DEV evaluation / qa: per-batch longest                                  [29, 30, 30, 30, 31, 34, 35, 34, 34, 35, 33, 32, 33, 32, 33, 38, 38, 37, 38, 38, 30, 29, 3...  == expected
+    full DEV evaluation / qa: shape.batches                                      40  == expected
+    full DEV evaluation / qa: shape.max                                          2432  == expected
+    full DEV evaluation / qa: shape.argmax                                       15  == expected
+    full DEV evaluation / qa: shape.first                                        1856  == expected
+    full DEV evaluation / qa: shape.last                                         2240  == expected
+    full DEV evaluation / qa: shape.min                                          1856  == expected
+    full DEV evaluation / qa: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / qa: shape.strict_increases                             16  == expected
+    full DEV evaluation / qa: shape.new_maxima                                   6  == expected
+    full DEV evaluation / qa: shape.new_maxima_at                                [0, 1, 4, 5, 6, 15]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- v1b full DEV evaluation / d1: batch size 16, 400 sequences, 25 batches; max load 4096 (batch 0); new maxima at [0]; monotone non-decreasing False; total tokens 99557
+    loads   [4096, 4016, 4032, 4064, 4064, 4048, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096]
+    longest [256, 251, 252, 254, 254, 253, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256]
+    full DEV evaluation / d1: batch_size                                         16  == expected
+    full DEV evaluation / d1: sequences                                          400  == expected
+    full DEV evaluation / d1: per-batch loads (25 batches, element by element)   [4096, 4016, 4032, 4064, 4064, 4048, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096,...  == expected
+    full DEV evaluation / d1: per-batch longest                                  [256, 251, 252, 254, 254, 253, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256,...  == expected
+    full DEV evaluation / d1: shape.batches                                      25  == expected
+    full DEV evaluation / d1: shape.max                                          4096  == expected
+    full DEV evaluation / d1: shape.argmax                                       0  == expected
+    full DEV evaluation / d1: shape.first                                        4096  == expected
+    full DEV evaluation / d1: shape.last                                         4096  == expected
+    full DEV evaluation / d1: shape.min                                          4016  == expected
+    full DEV evaluation / d1: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / d1: shape.strict_increases                             3  == expected
+    full DEV evaluation / d1: shape.new_maxima                                   1  == expected
+    full DEV evaluation / d1: shape.new_maxima_at                                [0]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- v1b full DEV evaluation / d2: batch size 32, 800 sequences, 25 batches; max load 24992 (batch 1); new maxima at [0, 1]; monotone non-decreasing False; total tokens 107377
+    loads   [13152, 24992, 14944, 8864, 19328, 8928, 14240, 13568, 16128, 15488, 15296, 11744, 8896, 8704, 7776, 6880, 10880, 9376, 16768, 13312, 11552, 18208, 10272, 12928, 24480]
+    longest [411, 781, 467, 277, 604, 279, 445, 424, 504, 484, 478, 367, 278, 272, 243, 215, 340, 293, 524, 416, 361, 569, 321, 404, 765]
+    full DEV evaluation / d2: batch_size                                         32  == expected
+    full DEV evaluation / d2: sequences                                          800  == expected
+    full DEV evaluation / d2: per-batch loads (25 batches, element by element)   [13152, 24992, 14944, 8864, 19328, 8928, 14240, 13568, 16128, 15488, 15296, 11744, 8896, 8...  == expected
+    full DEV evaluation / d2: per-batch longest                                  [411, 781, 467, 277, 604, 279, 445, 424, 504, 484, 478, 367, 278, 272, 243, 215, 340, 293,...  == expected
+    full DEV evaluation / d2: shape.batches                                      25  == expected
+    full DEV evaluation / d2: shape.max                                          24992  == expected
+    full DEV evaluation / d2: shape.argmax                                       1  == expected
+    full DEV evaluation / d2: shape.first                                        13152  == expected
+    full DEV evaluation / d2: shape.last                                         24480  == expected
+    full DEV evaluation / d2: shape.min                                          6880  == expected
+    full DEV evaluation / d2: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / d2: shape.strict_increases                             9  == expected
+    full DEV evaluation / d2: shape.new_maxima                                   2  == expected
+    full DEV evaluation / d2: shape.new_maxima_at                                [0, 1]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- v1b full DEV evaluation / cb: batch size 64, 960 sequences, 15 batches; max load 1280 (batch 14); new maxima at [0, 1, 5, 6, 14]; monotone non-decreasing False; total tokens 13288
+    loads   [768, 1024, 1024, 1024, 832, 1152, 1216, 1152, 704, 960, 960, 1024, 960, 1216, 1280]
+    longest [12, 16, 16, 16, 13, 18, 19, 18, 11, 15, 15, 16, 15, 19, 20]
+    full DEV evaluation / cb: batch_size                                         64  == expected
+    full DEV evaluation / cb: sequences                                          960  == expected
+    full DEV evaluation / cb: per-batch loads (15 batches, element by element)   [768, 1024, 1024, 1024, 832, 1152, 1216, 1152, 704, 960, 960, 1024, 960, 1216, 1280]  == expected
+    full DEV evaluation / cb: per-batch longest                                  [12, 16, 16, 16, 13, 18, 19, 18, 11, 15, 15, 16, 15, 19, 20]  == expected
+    full DEV evaluation / cb: shape.batches                                      15  == expected
+    full DEV evaluation / cb: shape.max                                          1280  == expected
+    full DEV evaluation / cb: shape.argmax                                       14  == expected
+    full DEV evaluation / cb: shape.first                                        768  == expected
+    full DEV evaluation / cb: shape.last                                         1280  == expected
+    full DEV evaluation / cb: shape.min                                          704  == expected
+    full DEV evaluation / cb: shape.monotone_non_decreasing                      False  == expected
+    full DEV evaluation / cb: shape.strict_increases                             7  == expected
+    full DEV evaluation / cb: shape.new_maxima                                   5  == expected
+    full DEV evaluation / cb: shape.new_maxima_at                                [0, 1, 5, 6, 14]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+--- v1b check / qa (learned): batch size 64, 1920 sequences, 30 batches; max load 2432 (batch 12); new maxima at [0, 1, 3, 4, 5, 11, 12]; monotone non-decreasing False; total tokens 58500
+    loads   [1856, 1920, 1920, 2112, 2176, 2240, 2176, 2176, 2048, 2048, 2112, 2368, 2432, 2368, 2368, 1920, 1856, 1920, 2176, 2112, 2112, 2176, 2112, 1920, 1984, 1920, 2240, 2240, 2240, 2304]
+    longest [29, 30, 30, 33, 34, 35, 34, 34, 32, 32, 33, 37, 38, 37, 37, 30, 29, 30, 34, 33, 33, 34, 33, 30, 31, 30, 35, 35, 35, 36]
+    check / qa (learned): batch_size                                             64  == expected
+    check / qa (learned): sequences                                              1920  == expected
+    check / qa (learned): per-batch loads (30 batches, element by element)       [1856, 1920, 1920, 2112, 2176, 2240, 2176, 2176, 2048, 2048, 2112, 2368, 2432, 2368, 2368,...  == expected
+    check / qa (learned): per-batch longest                                      [29, 30, 30, 33, 34, 35, 34, 34, 32, 32, 33, 37, 38, 37, 37, 30, 29, 30, 34, 33, 33, 34, 3...  == expected
+    check / qa (learned): shape.batches                                          30  == expected
+    check / qa (learned): shape.max                                              2432  == expected
+    check / qa (learned): shape.argmax                                           12  == expected
+    check / qa (learned): shape.first                                            1856  == expected
+    check / qa (learned): shape.last                                             2304  == expected
+    check / qa (learned): shape.min                                              1856  == expected
+    check / qa (learned): shape.monotone_non_decreasing                          False  == expected
+    check / qa (learned): shape.strict_increases                                 13  == expected
+    check / qa (learned): shape.new_maxima                                       7  == expected
+    check / qa (learned): shape.new_maxima_at                                    [0, 1, 3, 4, 5, 11, 12]  == expected
+    (informational: diag max_logits_bytes / max load = 607744.0 bytes per position)
+
+=== sequence counts vs the protocol (E2 2.3 / 3 / 4.2 / 6.1 / 8; v1b = v1 3 / 7.2)
+    E2 qa: sequences                                                             2560  == expected
+    E2 d1: sequences                                                             400  == expected
+    E2 d2: sequences                                                             700  == expected
+    E2 cb: sequences                                                             960  == expected
+    E2 check: sequences                                                          1920  == expected
+    E2 rag: sequences                                                            2560  == expected
+    v1b qa: sequences                                                            2560  == expected
+    v1b d1: sequences                                                            400  == expected
+    v1b d2: sequences                                                            800  == expected
+    v1b cb: sequences                                                            960  == expected
+    v1b check: sequences                                                         1920  == expected
+
+=== largest load per part (E2 vs v1b)
+   qa     E2 max   2368 at  16 (new maxima 4) | v1b max   2432 at  15 (new maxima 6)
+   d1     E2 max   4096 at   0 (new maxima 1) | v1b max   4096 at   0 (new maxima 1)
+   d2     E2 max  24768 at  18 (new maxima 4) | v1b max  24992 at   1 (new maxima 2)
+   cb     E2 max   1280 at  13 (new maxima 5) | v1b max   1280 at  14 (new maxima 5)
+   check  E2 max   2368 at  12 (new maxima 5) | v1b max   2432 at  12 (new maxima 7)
+   rag    E2 max   7296 at  36 (new maxima 11) | v1b max      - at   - (new maxima -)
+
+=== A (trial records): max_memory_allocated / max_memory_reserved of every non-training part (GB = 1e9 B)
+E2: /home/user/OpenMythos/metrix/e2/gpu_trial/trial_record.json: device {'hostname': '24561603b642', 'name': 'NVIDIA A100 80GB PCIe', 'total_memory': 85094825984}; decision BLOCKED ST20; problems ["max_memory_reserved above 4/5 x total memory in ['RAG DEV evaluation', 'full DEV evaluation']"]; code_commit a102bd4282886a900bbc1d0a0fc9f6ee170c576e
+v1b: /home/user/OpenMythos/metrix/e1-v1b/gpu_trial/trial_record.json: device {'hostname': '03c8e42e1167', 'name': 'NVIDIA A100 80GB PCIe', 'total_memory': 85094825984}; decision PASS None; problems []; code_commit c971ab14f3c17c0fc257c11c290695d1806df8a3
+  E2 and v1b trial devices have the same total memory                            85094825984  == expected
+bound 0.80 x total = 68.0759 GB
+-- E2: part / arm / step / allocated / reserved / reserved-allocated / over the bound
+   base load                   None                        None     6.88    7.00    0.12  
+   base load                   trial-F-stage1              None     6.88    7.00    0.12  
+   check                       trial-F-stage1              6       23.60   35.01   11.42  
+   check                       trial-F-stage1              12      23.60   35.01   11.42  
+   forced save                 trial-F-stage1              12      20.72   21.10    0.38  
+   full DEV evaluation         trial-F-stage1              12      41.65   76.17   34.51  OVER
+   base load                   trial-F-stage1-E1           None     6.95   21.10   14.15  
+   reload                      trial-F-stage1              None     6.95   36.65   29.70  
+   check                       trial-F-seq                 6       23.60   35.21   11.62  
+   check                       trial-F-seq                 12      23.60   35.22   11.62  
+   forced save                 trial-F-seq                 12      20.72   21.28    0.57  
+   full DEV evaluation         trial-F-seq                 12      41.65   76.35   34.70  OVER
+   reload                      trial-F-stage1              None     6.95   21.28   14.33  
+   check                       trial-F-rep4                6       23.60   35.16   11.56  
+   check                       trial-F-rep4                12      23.60   35.16   11.56  
+   reload                      trial-F-stage1              None     6.95   21.13   14.18  
+   check                       trial-F-rep1                6       23.60   35.14   11.54  
+   check                       trial-F-rep1                12      23.60   35.14   11.55  
+   reload                      trial-F-stage1              None     6.95   21.11   14.16  
+   check                       trial-Z                     6       23.60   35.06   11.47  
+   check                       trial-Z                     12      23.60   35.06   11.47  
+   reload                      trial-F-stage1              None    13.83   21.08    7.25  
+   reload                      trial-F-seq                 None     6.95   21.08   14.13  
+   check                       trial-F-cons                6       23.60   35.10   11.50  
+   check                       trial-F-cons                12      23.60   35.10   11.50  
+   base load                   trial-A-stage1              None     6.95   21.12   14.17  
+   base load                   trial-A-stage1 (base copy)  None    13.83   21.12    7.28  
+   check                       trial-A-stage1              6       30.48   42.73   12.25  
+   check                       trial-A-stage1              12      30.48   42.73   12.25  
+   forced save                 trial-A-stage1              12      27.60   29.41    1.81  
+   full DEV evaluation         trial-A-stage1              12      48.54   83.43   34.89  OVER
+   reload                      trial-A-stage1              None     6.95   29.41   22.46  
+   base load                   trial-A-seq (base copy)     None    13.83   29.41   15.58  
+   check                       trial-A-seq                 6       30.48   42.28   11.80  
+   check                       trial-A-seq                 12      30.48   42.28   11.80  
+   base load                   RAG                         None     6.95    7.09    0.14  
+   RAG DEV evaluation          RAG                         None    15.82   81.41   65.59  OVER
+   reload                      trial-F-seq                 None     6.95    7.09    0.14  
+   TEST-code-path evaluation   trial-F-seq                 None    27.89   62.20   34.31  
+   training steps: 108; allocated max 46.28; reserved max 47.74; any reserved over the bound: False
+-- v1b: part / arm / step / allocated / reserved / reserved-allocated / over the bound
+   base load                   None                        None     6.88    7.00    0.12  
+   base load                   trial_F-seed909             None     6.88    7.00    0.12  
+   learning-quantity check     trial_F-seed909             3       23.67   40.01   16.34  
+   learning-quantity check     trial_F-seed909             6       23.67   40.01   16.34  
+   forced save                 trial_F-seed909             6       20.72   21.10    0.38  
+   full DEV evaluation         trial_F-seed909             6       41.84   49.37    7.52  
+   learning-quantity check     trial_F-seed909             9       23.67   40.02   16.34  
+   learning-quantity check     trial_F-seed909             12      23.67   40.02   16.34  
+   base load                   trial_L-lr0.0001-seed909    None     6.95    7.08    0.13  
+   learning-quantity check     trial_L-lr0.0001-seed909    3       10.33   26.65   16.33  
+   learning-quantity check     trial_L-lr0.0001-seed909    6       10.33   26.65   16.32  
+   forced save                 trial_L-lr0.0001-seed909    6        7.37    7.52    0.16  
+   full DEV evaluation         trial_L-lr0.0001-seed909    6       28.50   36.20    7.70  
+   learning-quantity check     trial_L-lr0.0001-seed909    9       10.33   26.65   16.33  
+   learning-quantity check     trial_L-lr0.0001-seed909    12      10.33   26.65   16.33  
+   base load                   trial_L-lr0.0003-seed909    None     6.95    7.08    0.13  
+   learning-quantity check     trial_L-lr0.0003-seed909    3       10.33   26.65   16.33  
+   learning-quantity check     trial_L-lr0.0003-seed909    6       10.33   26.65   16.32  
+   forced save                 trial_L-lr0.0003-seed909    6        7.37    7.52    0.16  
+   full DEV evaluation         trial_L-lr0.0003-seed909    6       28.50   36.20    7.70  
+   learning-quantity check     trial_L-lr0.0003-seed909    9       10.33   26.65   16.33  
+   learning-quantity check     trial_L-lr0.0003-seed909    12      10.33   26.65   16.33  
+   base load                   trial_A-seed909             None     6.95    7.08    0.13  
+   learning-quantity check     trial_A-seed909             3       30.56   47.32   16.76  
+   learning-quantity check     trial_A-seed909             6       30.56   47.33   16.77  
+   forced save                 trial_A-seed909             6       27.60   28.63    1.03  
+   full DEV evaluation         trial_A-seed909             6       48.73   56.95    8.22  
+   learning-quantity check     trial_A-seed909             9       30.56   47.32   16.76  
+   learning-quantity check     trial_A-seed909             12      30.56   47.32   16.76  
+   reload                      trial_F-seed909             None     6.95    7.08    0.13  
+   TEST-code-path evaluation   trial_F-seed909             None    28.08   35.48    7.40  
+   training steps: 48; allocated max 46.23; reserved max 47.65; any reserved over the bound: False
+parts over the bound: {'E2': [('full DEV evaluation', 'trial-F-stage1', 12), ('full DEV evaluation', 'trial-F-seq', 12), ('full DEV evaluation', 'trial-A-stage1', 12), ('RAG DEV evaluation', 'RAG', None)]}
+-- the Owner message's numbers (reserved / allocated, GB, 2 decimals) read here:
+    E2 F stage 1 full DEV evaluation                                             (76.17, 41.65)  == expected
+    E2 F-seq full DEV evaluation                                                 (76.35, 41.65)  == expected
+    E2 A stage 1 full DEV evaluation                                             (83.43, 48.54)  == expected
+    E2 RAG DEV evaluation                                                        (81.41, 15.82)  == expected
+    E2 TEST-code-path                                                            (62.2, 27.89)  == expected
+    v1b F full DEV evaluation                                                    (49.37, 41.84)  == expected
+    v1b A full DEV evaluation                                                    (56.95, 48.73)  == expected
+    v1b TEST-code-path                                                           (35.48, 28.08)  == expected
+    E2 checks: reserved min..max (Owner: 35.0 .. 42.7)                           (35.0, 42.7)  == expected
+    E2 training steps: reserved max <= 47.7 GB (Owner: <= 47.7)                  True  == expected
+    E2 training steps: reserved max 47.740 GB
+-- pairs E2 vs v1b (same kind of part): allocated difference and reserved difference
+   full DEV evaluation, F                             E2 allocated [41.654997504] v1b [41.844530688]; E2 - v1b = -0.1895 GB (-0.453 %)
+                                                      E2 reserved 76.17..76.35 v1b 49.37..49.37; E2 - v1b (max) = +26.98 GB
+   full DEV evaluation, A                             E2 allocated [48.5383552] v1b [48.727888384]; E2 - v1b = -0.1895 GB (-0.389 %)
+                                                      E2 reserved 83.43..83.43 v1b 56.95..56.95; E2 - v1b (max) = +26.48 GB
+   check, F (E2: every F-type run)                    E2 allocated [23.595472384, 23.595473408] v1b [23.674182144, 23.674183168]; E2 - v1b = -0.0787 GB (-0.332 %)
+                                                      E2 reserved 35.01..35.22 v1b 40.01..40.02; E2 - v1b (max) = -4.80 GB
+   check, A                                           E2 allocated [30.47883008, 30.478831104] v1b [30.55753984, 30.557540864]; E2 - v1b = -0.0787 GB (-0.258 %)
+                                                      E2 reserved 42.28..42.73 v1b 47.32..47.33; E2 - v1b (max) = -4.59 GB
+   TEST-code-path (E2 qa,d1,d2; v1b qa,em,cb,d1,d2)   E2 allocated [27.88829696] v1b [28.077831168]; E2 - v1b = -0.1895 GB (-0.675 %)
+                                                      E2 reserved 62.20..62.20 v1b 35.48..35.48; E2 - v1b (max) = +26.71 GB
+    allocated: E2 <= v1b and within 1 % in every pair ("allocated the same as v1b") True  == expected
+    reserved: E2 - v1b for F and A full DEV evaluation both in [25, 29] GB ("about 27 GB more") (True, True)  == expected
+    F: 26.80 GB, A: 26.48 GB
+    RAG: allocated below the bound and reserved over it                          (True, True)  == expected
+(informational) full DEV evaluation F: v1b - E2 allocated = 189533184 B; v1b - E2 largest D2 load = 224 positions; 846130 B per position (fp32 logits of a 151,936-row vocabulary = 607,744 B)
+(informational) check F: v1b - E2 allocated = 78710784 B; v1b - E2 largest check load = 64 positions; 1229856 B per position
+
+comparisons 196; mismatches 0: []
+RESULT: CONSISTENT

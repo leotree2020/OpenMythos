@@ -1,0 +1,24 @@
+# Work commit 1 (E2B implementation), round 2 (after the round-1 fixes; reviews/tree-8e2790a14e1d/r1_evidence/ keeps the round-1 files): the GPU-trial command on the CPU (gpu-trial --smoke; protocol 12 segment T in the smoke reduction: the smoke repository, the smoke model, coarse checks at 6 and 12 and forced per-step checks at 7-11). Host vm (Claude Code cloud container, CPU only; random-initialisation small models only, no weights, no TEST); the random small model of models.smoke_config, no weight file. 2026-12-07T14:43:27Z to 2026-12-07T14:44:54Z
+# --work $S/gt_smoke_wc1r2, --inputs $S/inputs ($S = /tmp/claude-0/s/448800666423/scratchpad; outside the repository). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. This run followed the smoke test (wc1_smoke.txt); nothing else ran on the host meanwhile.
+$ git rev-parse HEAD
+8537c59df6a79dcbc889a03f4b74dfb32c43d9ba
+exit=0
+$ git write-tree
+01b0853c3cc0c1403cdc9ce22cd1e53876b1b5e3
+exit=0
+$ git diff --stat -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore metrix/e2b/reports/impl/drills/make_drill_inputs.py
+exit=0
+$ find metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore metrix/e2b/reports/impl/drills/make_drill_inputs.py -type f -not -path '*__pycache__*' -newermt '2026-12-07 14:43:27 UTC'   (code files changed after the run began: none expected)
+exit=0
+$ /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python metrix/e2b/run_e2b.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/448800666423/scratchpad/inputs --work /tmp/claude-0/s/448800666423/scratchpad/gt_smoke_wc1r2 --skip-input d2_test_source
+[2026-12-07T14:44:50Z] the GPU trial record: committed and pushed 2954eca2992ab8b1d2e49b0c9b86c608b37196aa
+[2026-12-07T14:44:50Z] GPU trial: PASS
+gpu-trial (smoke): PASS
+RESULT: PASS
+exit=0
+# The same command again in the used --work (a redo on the same work directory must be refused):
+$ /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python metrix/e2b/run_e2b.py gpu-trial --smoke --eval-units 2 --inputs /tmp/claude-0/s/448800666423/scratchpad/inputs --work /tmp/claude-0/s/448800666423/scratchpad/gt_smoke_wc1r2 --skip-input d2_test_source
+[2026-12-07T14:44:53Z] GPU trial: IMPLEMENTATION_FAIL: the smoke --work /tmp/claude-0/s/448800666423/scratchpad/gt_smoke_wc1r2 already holds a smoke repository: use a fresh --work
+gpu-trial (smoke): IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1

@@ -1,0 +1,1444 @@
+diff --git a/metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md b/metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+index 4f3cd4d..4bfb635 100644
+--- a/metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
++++ b/metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+@@ -1,14 +1,14 @@
+-# METRIX · E1-V1B · PROTOCOL v1b(草案)
++# METRIX · E1-V1B · PROTOCOL v1b
+ 
+ | 字段 | 值 |
+ |---|---|
+ | Task ID | METRIX-E1-V1B 协议撰写 Task Order V1.0(`tasks/E1V1B_PROTOCOL_TASK_ORDER_V1.md`;Owner 2026-12-04 批准) |
+-| 状态 | **AWAITING_REVIEW_GATE**(草案,未冻结;不写 PROTOCOL_FROZEN,不打标签) |
++| 状态 | **PROTOCOL_FROZEN**(Owner 批准,2026-12-05 JST;收到批准的时间 2026-12-04 15:26:53 UTC(2026-12-05 00:26:53 JST);原文 `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`。条件:修订 2 完成,且其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 写在同目录的 `PROTOCOL_FROZEN` 文件;标签 `metrix-e1-v1b-frozen` 指向冻结提交,由 Owner 推送) |
+ | 本文件的性质 | **对 v1 协议的修订**。v1 协议 = `metrix/e1-v1/METRIX_E1V1_PROTOCOL.md`,冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c`,文件字节 SHA-256 `df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e`(`metrix/e1-v1/PROTOCOL_FROZEN`;该文件在 `a8de7a43` 与冻结提交之间没有改动,`reports/authoring/copied_json_sha256.txt`)。本文件按 v1 的节号逐节写明「沿用 v1 第 X 节,不变」,或给出替换后的完整条文,或引出被替换的 v1 原句(「v1 原句:「…」」)并给出替换后的句子(「替换为:「…」」)。本文件没有写到的 v1 文字一律不变 |
+ | 执行所需 | 本文件;v1 协议(冻结提交下的字节);同目录四个 JSON:`DATA_MANIFEST.json`、`SPLIT_MANIFEST.json`、`DAMAGE_MANIFEST.json`(从 v1 原样复制,第 0 节“三个复制的 JSON 与 TARGET_SPACE.json”)与 `TARGET_SPACE.json`(取代 v1 的 `DOSE_SPACE.json`);第 0 节固定的外部来源 |
+ | 本文件不包含 | 任何训练、评测结果或结论;任何 TEST 数据。v1 的 DEV 结果只用于设计,用在哪里见第 V 节 |
+ | 记号 | “v1 第 x 节” = v1 协议第 x 节;v1 条文中的“沿用 Pilot 第 x 节”“解释 Bn”照 v1 的记号读。本文件的节号、步号与 v1 相同;新增的内容编为第 R 节、第 V 节、第 6.9 节、第 10 节第 T 步与第 7a 步、ST20(修订 1 另增第 10 节“分段执行与提前停止”与 ST21、ST22)。沿用的 v1 条文中的节号与步号指本文件的同号节与步,只有一个例外:沿用的 v1 条文中引用 v1 第 15、17 节的(例如 v1 第 7.2 节 D2 一段的“第 15 节第 2 项”,即 D2 数据集为 MMLU 的冻结决定),指 v1 的第 15、17 节(本版这两节的内容不同)。沿用的 v1 条文中“本次 E1-V1”(第 13 节 ST9、ST15)指本次实验 METRIX-E1-V1B;其余“E1-V1”“V1”指 v1 定义、本版原样沿用的数据、种子与设计(例如 fact_id 前缀 `E1V1-`、`DATA_SEED`),不变。沿用的 v1 条文中作为**理由**引用 v1 第 6.3 节的换算或估计、或使用“夹逼”“剂量点”等 v1 术语的句子(v1 第 7.5 节“阈值的理由”中“第 6.3 节的换算”、第 9.4 节主比较族理由中“按第 6.3 节的估计三种方法都最可能被夹逼”)指 v1 第 6.3、6.4 节的原文,作为理由的记录保留,不是本版的规则 |
+-| 待决字段 | 两项,见第 15 节:GPU 累计时间上限 H;学习量检查耗时 t_chk 的规划值。草案给出估算值与建议值;其余数值都已给出 |
++| 待决字段 | 无。撰写时的两项待决(第 15 节)都已定:GPU 累计时间上限 H = 12 小时(ST7 = 12 小时,ST11 界限 = 0.875 × 12 = 10.5 小时);学习量检查耗时 t_chk 的规划值 25 秒(只用于确定 H;正式运行以预检实测值代入 ST11)。Owner 决定,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项;第 12、15、17 节);撰写时的估算值、建议值与理由保留在第 12、15 节。其余数值撰写时都已给出 |
+ 
+ **路径约定**(替换 v1 文件头之后的一句;第 1 项)。v1 原句:「路径约定:本文件中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…` 均相对于 `metrix/e1-v1/`。」替换为:「路径约定:本文件新写的条文中的 `results/…`、`approvals/…`、`audit/…`、`reviews/…`、`gpu_trial/…`、`reports/…`、`tasks/…` 均相对于 `metrix/e1-v1b/`。沿用的 v1 条文中的相对路径:指本版执行时产生的记录的(`results/…`、`approvals/…`、`reviews/…`、`audit/termination_check.*`)相对于 `metrix/e1-v1b/`;指 v1 冻结提交 `9a19e70e` 中已存在的文件的(例如 `reports/authoring/v1_data_check.py`、`reports/authoring/d2_dataset_metadata.txt`、`tasks/E1V1_FREEZE_OWNER_MESSAGE.md`、`audit/stdout/a5_damage.txt`)相对于 `metrix/e1-v1/`。写明 `metrix/e1-v1/` 或 `metrix/e1-pilot/` 的路径指 v1 或 Pilot 的文件。」
+ 
+@@ -82,7 +82,7 @@
+ |---|---|---|
+ | 1. 相邻剂量点之间 Acq 的最大上升量、步数间隔、折合每 3 步的平均上升量 | F:0.3167(19/60),30 步,0.0317;L:0.5229(251/480),210 步,0.0075(L 每 3 步平均上升量的最大值 0.0093,在 60 步的区间上);A:0.2771(133/480),30 步,0.0277。三种方法每 3 步平均上升量的最大值 0.0317(F),超调容差 0.05 的余量 0.0183(1.58 倍)。局限:v1 剂量点最少相隔 30 步,没有 3 步间隔的数据,局部最大上升量无法由 v1 数据确定;曲线不单调(下降区间 F 9/27、L 8/27、A 5/27) | 输出第 B 部分;90 个 Acq 与 `summary.acq`、learned Score 的均值逐一相符(第 A 部分,不一致 0) |
+ | 2. A 三个种子第一次 Acq ≥ 0.90 的遍数 | 种子 101:32;种子 202:6;种子 303:16。种子 101 在 16 遍(480 步)内没有达到,A 在 t = 0.90 可能为 NOT_REACHED;不为此调整 S_max(修订 1 第 1、3 项之后 0.90 不再是比较点,S_max 为 240 步;本行保留为撰写时 Task Order 第四部分第 2 项的自查记录) | 输出第 C 部分 |
+-| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛 | 第 12、15 节;`reports/authoring/compute_estimate_v1b.txt` |
++| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛(修订 2 第 2 项之后两项都已定:H = 12 小时,t_chk 的规划值 25 秒;本行保留为撰写时 Task Order 第四部分第 3 项的自查记录) | 第 12、15 节;`reports/authoring/compute_estimate_v1b.txt` |
+ 
+ **v1 的结果不用于**:任何门槛、容差、margin 公式与 Gate D、Gate 0 的数值(全部沿用 v1 的冻结值);本版的 Gate D、margin 与 Gate 0 在本版的正式运行中重新测量,不沿用 v1 的测量值。第 12 节的耗时常数取自 v1 重跑的计时记录(不是 DEV 结果),只用于规划;正式运行的 ST11 用本版预检的实测值。F 与 A 的配置仍是 Pilot 选出的配置(第 4 节),与 v1 的结果无关。
+ 
+@@ -95,7 +95,7 @@
+ | 实验名 | METRIX-E1-V1B;目录 `metrix/e1-v1b/` |
+ | 起点 | `leotree2020/OpenMythos` 分支 `metrix-e1-v1-protocol-v1` 的提交 `a8de7a438cdf2cbb0b205ee0fd64071091967ed2`(v1 重跑的最后一个证据提交) |
+ | 撰写分支 | `metrix-e1-v1b-protocol-v1` |
+-| 冻结标签名 | `metrix-e1-v1b-frozen`(冻结时由 Owner 推送;Executor 不推送标签) |
++| 冻结标签名 | `metrix-e1-v1b-frozen`,指向冻结提交(由 Owner 推送;Executor 不推送标签)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 见同目录 `PROTOCOL_FROZEN`(状态见文件头) |
+ | 改动范围 | 只在 `metrix/e1-v1b/` 下新建文件;`metrix/e1-pilot/`、`metrix/e1-v1/` 与 `metrix/` 以外不改动。检查:`git diff --name-only a8de7a438cdf2cbb0b205ee0fd64071091967ed2 HEAD -- . ':(exclude)metrix/e1-v1b'` 的输出为空 |
+ 
+ **模型与输入约定**:沿用 v1 第 0 节,不变(含“D2 打分输入(新)”与“库版本”两行)。
+@@ -119,7 +119,7 @@
+   执行中不改写(ST12)。
+ - 三个 JSON 中描述模型、分词器、种子、事实、名字生成、模板、候选、split、泄漏检查、锚文本、损伤评测集、哈希、统计、Gate D、margin 公式与比较词汇的字段,在本版中原样适用。
+ - 以下字段是 v1 的记录,在本版中不适用,以本文件与 `TARGET_SPACE.json` 为准:三个 JSON 的 `protocol`、`version`、`status`、`frozen`、`origin`;`DATA_MANIFEST.json: reported_values`(本版的报告清单为 `TARGET_SPACE.json: reported_values`,第 14 节);三个 JSON 中写为 `metrix/e1-v1/results/…`、`metrix/e1-v1/tasks/…` 等的记录路径(本版的记录在 `metrix/e1-v1b/` 下);`DAMAGE_MANIFEST.json: gate_d.G-D5.rule` 中 G-D5 的模型集合(本版第 7.5 节);`DATA_MANIFEST.json: seeds.purposes.order` 与 `anchor_text.schedule` 中 k、s 的范围(本版第 11 节表后的说明)。
+-- `DOSE_SPACE.json` 不复制,由 `TARGET_SPACE.json` 取代:方法与对照的配置、L 的配置选择、学习量检查、iso 规则、checkpoint 保存、训练契约、算力、GPU 试跑、D2c、最终状态、报告清单与待决字段。本文件与 `TARGET_SPACE.json` 不一致时以本文件为准。
++- `DOSE_SPACE.json` 不复制,由 `TARGET_SPACE.json` 取代:方法与对照的配置、L 的配置选择、学习量检查、iso 规则、checkpoint 保存、训练契约、算力、GPU 试跑、D2c、最终状态、报告清单与原待决字段的已定值(`owner_decisions`;`pending` 为空)。本文件与 `TARGET_SPACE.json` 不一致时以本文件为准。
+ 
+ ## 1. 科学问题、Scope 与 Non-claims
+ 
+@@ -198,7 +198,7 @@ v1 第 6.2 节替换(修订 1 第 1 项;Owner 决定,2026-12-04)。v1 原句:「
+ 2. **NEVER**:训练到 S_max(第 240 步的检查)仍没有 a_q ≥ t → 该种子在 t 为 NOT_REACHED,原因 NEVER。
+ 3. **超调容差**:τ_OS = 0.05。若 a_{s_t} − t > 0.05 → 该种子在 t 为 NOT_REACHED,原因 OVERSHOOT。s_t 的 checkpoint 照常保存、照常做完整 DEV 评测,数值照常记录与报告,不参与比较,不改用其它 checkpoint。理由与局限:第 V 节第 1 项。
+ 4. **合格**:其余情形该种子在 t 为 REACHED,所用模型为 s_t 的 checkpoint(记为 X_s@s_t)。
+-5. **方法层面**:3 个种子在 t 都是 REACHED,方法 X 在 t 才可比较;否则 X 在 t 记为 NOT_REACHED,不参与 t 的任何比较,不得外推,不得用其余种子代替(沿用 v1 第 6.4 节第 4 条)。L 为 EXCLUDED(第 6.9 节)时,L 在每个 t 都记为 NOT_REACHED。主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 与 t = 0.70 都记为 NOT_REACHED(修订 1 第 11c 项)。
++5. **方法层面**:3 个种子在 t 都是 REACHED,方法 X 在 t 才可比较;否则 X 在 t 记为 NOT_REACHED,不参与 t 的任何比较,不得外推,不得用其余种子代替(沿用 v1 第 6.4 节第 4 条)。L 为 EXCLUDED(第 6.9 节)时,L 在每个 t 都记为 NOT_REACHED。主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 记为 NOT_REACHED(修订 1 第 11c 项)。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条(本条)判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。
+ 6. **损伤值(没有插值)**:种子 s 在 t 处的任何逐单位的量 v(一个 D1 窗口的 d,一道 D2 题的 e,一条 fact 的 Score)取 X_s@s_t 上的值:v_t = v(X_s@s_t)。方法 X 在 t 的损伤 = 3 个种子在各自 s_t 的 checkpoint 上的损伤的平均(逐单位先对 3 个种子取平均,再 bootstrap;第 8 节)。没有插值权重 w;v1 中 “(1 − w) · lo + w · hi” 的各处由本条、第 6.5 节与第 8 节的完整条文取代。
+ 7. **只用 DEV**:s_t、NEVER 与 OVERSHOOT 只由学习量检查的 DEV-QA learned 学习量决定;损伤的数值不参与。
+ 8. **检查值与完整评测值**:第 1–4 条只用检查的值 a_q。s_t 处完整 DEV 评测重新算出的 `Acc(DEV-QA, learned)` 与 a_{s_t} 并列记录;两者之差只报告,不用于任何判定(两次打分的批次组成可能不同)。
+@@ -221,7 +221,7 @@ v1 第 6.2 节替换(修订 1 第 1 项;Owner 决定,2026-12-04)。v1 原句:「
+ 第 10 节第 9 步提交 `results/selection_freeze_record.json`,内容:
+ 
+ 1. L 的配置选择结果(第 6.9 节):两个候选各自在 t = 0.80 的状态(REACHED 时 s_0.80 与 a_{s_0.80};NOT_REACHED 时原因 NEVER 或 OVERSHOOT,OVERSHOOT 时另记 s_0.80 与 a_{s_0.80}),选出的学习率或 EXCLUDED。
+-2. 每个 (方法, 种子, t):状态 REACHED 时,s_t、a_{s_t}(检查值,精确分数)、s_t 处完整 DEV 评测的 `Acc(DEV-QA, learned)`、checkpoint 的 `state_sha256`;状态 NOT_REACHED 时,原因(NEVER、OVERSHOOT、EXCLUDED),原因为 OVERSHOOT 时另记 s_t、a_{s_t} 与 `state_sha256`;状态 NOT_RUN(第 10 节“分段执行与提前停止”第 c 款)时,原因(触发的方法、种子与该种子在 t = 0.80 的原因)。
++2. 每个 (方法, 种子, t):状态 REACHED 时,s_t、a_{s_t}(检查值,精确分数)、s_t 处完整 DEV 评测的 `Acc(DEV-QA, learned)`、checkpoint 的 `state_sha256`;状态 NOT_REACHED 时,原因(NEVER、OVERSHOOT、EXCLUDED),原因为 OVERSHOOT 时另记 s_t、a_{s_t} 与 `state_sha256`;状态 NOT_RUN 时,原因(触发的方法、种子与该种子在 t = 0.80 的原因;ST21 时另记停止码 ST21)。记为 NOT_RUN 的种子是:第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子;ST21(第 13 节)时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的三个种子,L 的种子仍按第 6.9 节记为 NOT_REACHED,原因 EXCLUDED)(修订 2 第 4c 项)。
+ 3. 每个 (方法, t) 的可比较状态。
+ 4. TEST 要评测的 checkpoint 清单:每个可比较的 (方法, t) 的 3 个种子的 s_t checkpoint,去重;每项写明运行名、方法、种子、s_t、对应的 t 与 `state_sha256`。不可比较的 (方法, t) 的 checkpoint 不列入(与 v1 实现阶段经 Review Gate 接受的解释 V1-I17 相同:该方法在 t 不参与任何比较,TEST 只评一次)。
+ 5. DEV 上第 9.3 节的全部比较(含每个方法在 t 处的损伤)、G-D5 与 D2c(第 7.1、9.3 节)。
+@@ -292,7 +292,7 @@ v1 第 6.2 节替换(修订 1 第 1 项;Owner 决定,2026-12-04)。v1 原句:「
+ 沿用 v1 第 9.6 节,改三处:
+ 
+ - v1 原句:「BLOCKED 另包括 ST10 的 D1 / D2 部分与 ST18。」替换为:「BLOCKED 另包括 ST10 的 D1 / D2 部分、ST18 与 ST20。」(第 7 项)
+-- v1 原句:「本协议新增三个词:」替换为:「本协议新增四个词:」;v1 原句:「- **NOT_REACHED**:某方法在某比较点上没有合格的夹逼区间(第 6.4 节第 1、2 条,任一种子即算);该方法在该点不参与任何比较,不外推。」替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT),或该方法为 EXCLUDED(第 6.9 节),或该方法在主实验中方法内提前结束(第 6.4 节第 5 条、第 10 节“分段执行与提前停止”第 c 款;尚未运行的种子记为 NOT_RUN);该方法在该点不参与任何比较,不外推。」(第 2 项)
++- v1 原句:「本协议新增三个词:」替换为:「本协议新增四个词:」;v1 原句:「- **NOT_REACHED**:某方法在某比较点上没有合格的夹逼区间(第 6.4 节第 1、2 条,任一种子即算);该方法在该点不参与任何比较,不外推。」替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT)或 NOT_RUN(记为 NOT_RUN 的种子在每个比较点都算作不是 REACHED,第 6.4 节第 5 条;NOT_RUN 的种子是第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子,以及 ST21 时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的),第 6.8 节第 2 条),或该方法为 EXCLUDED(第 6.9 节);该方法在该点不参与任何比较,不外推。方法内提前结束之后,该方法在 t = 0.70 是否可比较按第 6.4 节第 5 条判定(触发的是最后一个种子 303 且三个种子在 0.70 都是 REACHED 时可比较)。」(第 2 项;修订 2 第 1、4c 项)
+ - 在 `D2_NOT_QUALIFIED` 一条之后追加(第 3 项):「- **EXCLUDED**:第 6.9 节的两个 L 候选在 t = 0.80 都不是 REACHED(到第 240 步的检查为止没有出现 Acq ≥ 0.80,或第一次出现时超调大于 0.05;修订 1 第 5 项);不运行 L 的主实验,L 在每个比较点记为 NOT_REACHED,全部 L−F 比较记为 NOT_REACHED。它不是最终状态。」
+ 
+ ### 9.7 最终状态
+@@ -305,9 +305,9 @@ v1 第 6.2 节替换(修订 1 第 1 项;Owner 决定,2026-12-04)。v1 原句:「
+ 
+ **分段执行与提前停止**(新增;修订 1 第 11 项,Owner 2026-12-04):
+ 
+-a. 正式运行按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步);段 1(第 1–5 步,至 Gate D 与 MARGIN_RECORD);段 2(第 6、7 步:F@d0、S、Y 与 Gate 0);段 3(第 7a 步:L 的配置选择);段 4(第 8 步中主实验的 F,种子 101、202、303);段 5(第 8 步中主实验的 A,三个种子);段 6(第 8 步中主实验的 L,三个种子;L 为 EXCLUDED 时跳过);段 7(第 9 步:选择冻结记录)。主实验的顺序由此定为 F、A、L;每种方法内按种子 101、202、303 的顺序。
++a. 按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步;在正式运行之前,不属于正式运行);段 1(第 1–5 步,至 Gate D 与 MARGIN_RECORD);段 2(第 6、7 步:F@d0、S、Y 与 Gate 0);段 3(第 7a 步:L 的配置选择);段 4(第 8 步中主实验的 F,种子 101、202、303);段 5(第 8 步中主实验的 A,三个种子);段 6(第 8 步中主实验的 L,三个种子;L 为 EXCLUDED 时跳过);段 7(第 9 步:选择冻结记录)。段 1 至段 7 属于正式运行(修订 2 第 4d 项)。主实验的顺序由此定为 F、A、L;每种方法内按种子 101、202、303 的顺序。
+ b. 本节的提前停止条件(第 c 款与第 13 节的 ST21、ST22)全部是事先写定的数值判定,由程序执行,只用 DEV(学习量检查的 a_q),不看任何损伤数值;Review Gate 在各段之间查看已推送的记录只是第二道核对,不构成门槛,程序不等待。
+-c. 方法内提前结束:主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED(NEVER 或 OVERSHOOT)→ 该方法在 0.80 不可比较,该方法尚未运行的种子不再运行(记为 NOT_RUN,原因写明),直接进入下一段。该方法在 t = 0.70 也记为 NOT_REACHED。
++c. 方法内提前结束:主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED(NEVER 或 OVERSHOOT)→ 该方法在 0.80 不可比较,该方法尚未运行的种子不再运行(记为 NOT_RUN,原因写明),直接进入下一段。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。
+ d. 段 4 结束时 F 在 t = 0.80 不可比较 → ST21(第 13 节)。
+ e. 段 5、段 6 结束后,A 与 L 在 t = 0.80 都不可比较(含 L 为 EXCLUDED)→ ST22(第 13 节)。
+ f. L 为 EXCLUDED 不触发停止(A−F 仍可比较)。ST3、ST19、ST20 与 Gate D 的既有停止条件不变。
+@@ -337,7 +337,7 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H 
+ 12. 写两份实验记录(第 14 节);把全部记录推送。
+ 13. **终止前核对**(第 14 节):data-auditor 核对“协议要求报告的每个数值都能只从仓库得到”,通过之后才可终止机器(ST17)。
+ 
+-**算力边界**:第 2–11 步全部在设备全名与首次记录逐字相同的一张 A100 80GB 上执行,累计 GPU 时间 ≤ H(第 12 节;Owner 待决);第 T 步的 GPU 时间不计入 H,每次试跑以 0.5 小时为上限(ST20;试跑的次数见第 T 步)。任何一步若会使累计时间超过 H,按 ST7 停下,不得为节省时间删减本节的任何一步。
++**算力边界**:第 2–11 步全部在设备全名与首次记录逐字相同的一张 A100 80GB 上执行,累计 GPU 时间 ≤ H = 12 小时(第 12 节;Owner 决定,修订 2 第 2 项);第 T 步的 GPU 时间不计入 H,每次试跑以 0.5 小时为上限(ST20;试跑的次数见第 T 步)。任何一步若会使累计时间超过 H,按 ST7 停下,不得为节省时间删减本节的任何一步。
+ 
+ ## 11. 训练契约(替换 v1 第 11 节;第 2、3 项;`TARGET_SPACE.json: training_contract`)
+ 
+@@ -369,9 +369,9 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H 
+ ## 12. 算力与硬件(替换 v1 第 12 节;第 6、7 项)
+ 
+ - **硬件**:单张 NVIDIA A100 80GB,**PCIe 或 SXM4**;设备全名在一次运行内不得改变(ST9);GPU 试跑与正式运行在同一台机器上(第 10 节第 T 步与第 1 步、ST9)。下面的耗时常数取自 v1 重跑(设备 `NVIDIA A100-SXM4-80GB`,`metrix/e1-v1/results/command_output/device_ledger.json`);PCIe 版的显存带宽与功耗上限较低,耗时可能更长,正式运行一律用本版预检的实测值代入 ST11。显存:v1 预检中当场 DEV 评测时最大的 `max_memory_reserved` 为 A 的 56,939,773,952 字节,为总显存 85,094,825,984 字节的 0.67(`metrix/e1-v1/results/preflight_record.json: preflight.memory_check`);学习量检查的打分是完整 DEV 评测中 DEV-QA 部分的子集。
+-- **GPU 累计时间上限 H**:**Owner 待决**(第 15 节第 1 项)。ST7 = H;ST11 的界限 = 0.875 × H。不沿用 v1 的 9 小时。
++- **GPU 累计时间上限 H = 12 小时**(Owner 决定,2026-12-05;`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项;第 15 节第 1 项):ST7 = 12 小时;ST11 的界限 = 0.875 × 12 = 10.5 小时。不沿用 v1 的 9 小时。理由:t_chk 的规划值 25 秒没有实测依据(下一条);按修订 1 第 7 项的规则得到的 H = 10.5 小时下,t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内(“H 的确定”一条)。
+ - **估算**(`reports/authoring/compute_estimate_v1b.py` 及其完整输出 `reports/authoring/compute_estimate_v1b.txt`)。耗时常数(秒;v1 重跑的实测值,`metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds`;与 `metrix/e1-v1/results/runs/*.json` 的每步 wall-clock、102 次当场 DEV 评测(平均 122.3 秒)、37 次保存(平均 16.5 秒)一致):t_F 0.2609、t_L 0.2423、t_A 0.4596、t_ev 113.69、t_load 6.33、t_save 21.04、t_reload 23.46、G 630.28。v1 撰写时估计每次 DEV 评测约 101 秒(v1 第 7.2、12 节),v1 重跑实测 t_ev = 113.69 秒。
+-- **学习量检查的耗时 t_chk 没有实测值**。估算依据:检查的打分是 v1 DEV 评测工作量中的 DEV-QA learned 部分。按 v1 撰写时的 token 模型(`metrix/e1-v1/reports/authoring/compute_estimate.txt`:DEV-QA 78,032、TRAIN 闭卷 13,288、D1 99,557、D2 107,377 × 补齐系数 1.3 个 token),learned 部分约 78,032 × 480/640 = 58,524 个 token,占 0.1771,t_chk ≈ 0.1771 × 113.69 = **20.13 秒**;不计 D2 补齐系数时占 0.1962,**22.31 秒**;按 Pilot 的 DEV 评测(21.47 秒、70,549 token 中 QA 39,016 token)换算为 **17.81 秒**。三者都没有计入每次检查的固定开销(模式切换、同步、短批次),所以草案建议的规划值为 **25 秒**(第 15 节第 2 项)。正式运行的 t_chk 由预检实测(第 10 节第 2 步),代入 ST11。
++- **学习量检查的耗时 t_chk 没有实测值**。估算依据:检查的打分是 v1 DEV 评测工作量中的 DEV-QA learned 部分。按 v1 撰写时的 token 模型(`metrix/e1-v1/reports/authoring/compute_estimate.txt`:DEV-QA 78,032、TRAIN 闭卷 13,288、D1 99,557、D2 107,377 × 补齐系数 1.3 个 token),learned 部分约 78,032 × 480/640 = 58,524 个 token,占 0.1771,t_chk ≈ 0.1771 × 113.69 = **20.13 秒**;不计 D2 补齐系数时占 0.1962,**22.31 秒**;按 Pilot 的 DEV 评测(21.47 秒、70,549 token 中 QA 39,016 token)换算为 **17.81 秒**。三者都没有计入每次检查的固定开销(模式切换、同步、短批次),所以规划值为 **25 秒**(已定:修订 2 第 2 项;第 15 节第 2 项)。正式运行的 t_chk 由预检实测(第 10 节第 2 步),代入 ST11。
+ - **ST11 的预检估算 E(小时)**(替换 v1 第 12 节的 ST11 公式;常数按修订 1 第 7 项重写):
+ 
+   E = [ G + 31·t_load + 4860·t_F + 1200·t_L + 720·t_A + 836·t_chk + 38·t_ev + 33·t_save + 34·t_reload + 19 × 1.26·t_ev + 9 × 0.53·t_ev ] / 3600
+@@ -410,7 +410,7 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H 
+   | TEST(第 10、11 步,Owner 批准之后;ST21、ST22 时不执行) | 1.084 | 1.084 | 1.084 |
+   | 合计 | 9.102 | 7.253 | 5.169 |
+ 
+-- **H 的建议**(替换草案的“1.3 倍”规则;修订 1 第 7 项):H 的建议值 = 使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时:E = 9.102 小时,E / 0.875 = 10.40 小时 → **10.5 小时**(ST11 界限 9.1875 小时;第 15 节第 1 项)。在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1);t_chk 的规划值 25 秒没有实测依据(见上),余量 0.37 秒。
++- **H 的确定**(修订 1 第 7 项的规则;修订 2 第 2 项的 Owner 决定):修订 1 第 7 项的规则(使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时)给出 10.5 小时(E = 9.102 小时,E / 0.875 = 10.40 小时;ST11 界限 9.1875 小时);在该 H 下,其它常数如 v1 时使 E 等于界限的 t_chk 为 25.3667 秒(向下舍入到 0.01 秒为 25.36 秒),只比规划值 25 秒多约 0.37 秒。Owner 定 **H = 12 小时**(ST11 界限 10.5 小时;第 15 节第 1 项)。在 H = 12 小时下,其它常数如 v1 时:t_chk = 25 秒的 E 为 9.102 小时,t_chk = 30 秒的 E 为 10.267 小时,都在界限之内;使 E 等于界限的 t_chk 的精确值为 41612264124221673 / 1342400000000000 秒 = 30.998408912…秒,向下舍入到 0.01 秒为 **30.99 秒**(E(30.99 秒) = 10.49804… 小时 ≤ 10.5 小时;E(31.00 秒) = 10.50037… 小时 > 10.5 小时;`reports/authoring/compute_estimate_v1b.txt` 的 OWNER H 部分)。这些数值只用于规划:正式运行的 ST11 以本版预检实测的 t_chk 与其它常数代入上面的公式。
+ - **GPU 试跑**(第 10 节第 T 步):估计 0.32 小时(5 次 base 加载、4 × 12 个训练步、16 次检查按 25 秒、4 次保存与完整 DEV 评测、1 次重载与 1 次按 1.26 × t_ev 计的 TEST 代码路径评测),不计入 H,每次上限 0.5 小时(ST20);同一台机器上只做一次,换机器后的重做须有 Owner 的批准入库(第 10 节第 T 步,修订 1 第 9 项)。
+ - **磁盘**(修订 1 第 7 项重算):完整 FP32 checkpoint 最多 30 个(总是保存的 15 个、F 与 A 的 s_t 12 个(6 次训练 × 2)、预检 1 个、试跑 2 个(F、A),每个 6.88 GB,共 206.4 GB),L 的适配器最多 8 个(主实验 L 的 s_t 6 个、试跑 2 个,每个约 0.14 GB,共 1.1 GB),合计约 207.5 GB;建议租用 ≥ 250 GB 磁盘(合计 × 1.2,向上取到 50 GB)。ST18 不变。
+ 
+@@ -419,8 +419,8 @@ T. **GPU 试跑**(第 7 项;不属于正式运行)。在 Owner 对租卡与 H 
+ 沿用 v1 第 13 节,按本版改写如下;未列出的原样适用(ST3 的对象“F 的种子 101 在 d0(第 10 节第 6 步)”在本版即 F@d0 的种子 101)。
+ 
+ - ST9(第 7 项)。v1 原句:「- ST9:某次运行开始时读到的设备全名与首次记录不同 → 整批作废(本次 E1-V1 的全部结果不得用于任何判断);BLOCKED;在设备全名一致的机器上从第 10 节第 2 步重新开始。」替换为:「- ST9:某次运行开始时读到的设备全名与首次记录(第 10 节第 1 步写入 `results/step1_record.json` 的设备全名)不同 → 整批作废(本次 E1-V1 的全部结果不得用于任何判断);BLOCKED;在设备全名一致的机器上重新开始:该机器的主机名与最近一次通过的 GPU 试跑记录相同时从第 10 节第 2 步重新开始,不同时先在该机器上重做第 T 步(须有 Owner 的批准入库,事件名 `gpu_trial_redo`,第 10 节第 T 步),再从第 1 步开始。」
+-- ST7(第 6 项)。v1 原句:「- ST7:上限改为 H = 9 小时(C1)。」替换为:「- ST7:上限为 H(第 12 节;Owner 待决,第 15 节第 1 项)。」
+-- ST11(第 6 项)。v1 原句:「- ST11:界限改为 0.875 × H = 7.875 小时(C1),估算按第 12 节的公式。」替换为:「- ST11:界限为 0.875 × H,估算按本版第 12 节的公式(含 t_chk)。」
++- ST7(第 6 项)。v1 原句:「- ST7:上限改为 H = 9 小时(C1)。」替换为:「- ST7:上限为 H = 12 小时(第 12 节;Owner 决定,第 15 节第 1 项)。」
++- ST11(第 6 项)。v1 原句:「- ST11:界限改为 0.875 × H = 7.875 小时(C1),估算按第 12 节的公式。」替换为:「- ST11:界限为 0.875 × H = 0.875 × 12 = 10.5 小时,估算按本版第 12 节的公式(含 t_chk;正式运行以预检实测值代入)。」
+ - ST12 (2)(第 1 项)。v1 原句:「(2)冻结提交下本协议文件与四个 JSON 的原始字节哈希,用 `git cat-file` 从冻结提交读取,与执行时工作区中的文件逐字节比对。」替换为:「(2)本版冻结提交下本协议文件与同目录四个 JSON(三个复制的 JSON 与 `TARGET_SPACE.json`)的原始字节哈希,以及 v1 冻结提交 `9a19e70e1bc16130368caa00bd1bf6fbc126bc8c` 下 v1 协议文件(本版沿用其条文)的原始字节哈希,用 `git cat-file` 从各自的冻结提交读取,与执行时工作区中的文件逐字节比对。」
+ - ST17(第 8 项)。v1 原句:「| ST17 | 第 10 节第 13 步的终止前核对不通过 | 不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件,重新核对 |」替换为:「| ST17 | 第 10 节第 13 步的终止前核对的结论不是 PASS,也不是第 14 节允许的 PASS_EARLY_STOP | 不得终止机器;把缺失的数值从 `<work>` 写入入库的结果文件,重新核对 |」
+ - ST19(第 3 项)。v1 原句:「| ST19 | 第 10 节第 7 步 Gate 0 的任一条件不满足 | 停;不运行第 8 步(L、A 的曲线)与之后的任何步骤;PIPELINE_NOT_QUALIFIED(原因按解释 B14);TEST 不生成、不评测 |」替换为:「| ST19 | 第 10 节第 7 步 Gate 0 的任一条件不满足 | 停;不运行第 7a 步(L 的配置选择)、第 8 步(主实验)与之后的任何步骤;PIPELINE_NOT_QUALIFIED(原因按解释 B14);TEST 不生成、不评测 |」
+@@ -445,14 +445,16 @@ ST21、ST22 与第 10 节第 c 款(方法内提前结束)的判定只用学习
+ - **入库要求**:本协议要求报告的每一个数值——包括只报告、不进门槛的指标(EM、AllCorrect、Spill、FPR、S 的置换映射正确率、G-D5、D2c、学习量曲线上的每个值、每个方法自身的损伤、次要比较),以及 TEST 上的全部损伤指标——的**汇总值**都写入第 10 节列出的入库结果文件;计算这些汇总值所用的**逐单位值**(每个模型的每条 fact 的 Score、CB、EM、AllCorrect,每次学习量检查的 240 条 learned fact 的 Score,每个 D1 窗口的 NLL,每道 D2 题的 4 个字母分数)也写入入库的结果文件(`results/runs/`、`results/l_selection_record.json`、`results/details/`、`results/test_details/`)。累计 GPU 时间与设备全名的记录(`<work>` 中的 `gpu_clock.json` 与 `device_ledger.json`)复制为 `results/gpu_clock.json` 与 `results/device_ledger.json` 入库(最后一次使用 GPU 之后、终止前核对之前)。只有 checkpoint、生成的数据文件(含 TEST 文件)与命令的大体积输出可以留在 `<work>`;TEST 文件只入库 sha256。
+ - **报告清单**:`TARGET_SPACE.json: reported_values` 逐项列出每个数值、所在的结果文件与字段(取代 `DATA_MANIFEST.json: reported_values`,第 0 节);实现不得省略其中任何一项。
+ - **终止前核对**(第 10 节第 13 步):全部记录推送之后,data-auditor 在一个新的克隆(只含已推送的分支,不访问 `<work>`)中,用自写脚本:(1)确认报告清单中的每个文件与字段都存在;(2)从入库的逐单位值独立重算报告清单中的全部汇总值、CI、学习量检查的 a_q 与 s_t、iso 状态、匹配状态、结论词与最终状态,与记录逐项比对(浮点值绝对差 ≤ 1e-12,分数按精确值,整数、字符串、布尔值精确相等);脚本、完整 stdout 与结论入库(`audit/termination_check.*`)。第 1–12 步全部执行、且没有方法内提前结束时结论为 PASS;下一条的三种情形下结论可为 PASS_EARLY_STOP。结论为 PASS 或 PASS_EARLY_STOP 之后,Owner 才可终止机器(ST17)。
+-- **提前结束**(第 8 项;与 v1 实现阶段经 Review Gate 接受的解释 V1-I33 的条件相同):(a)带停止码的停止(第 13 节)使运行在第 12 步之前结束;(b)选择冻结记录提交并推送之后,Owner 不批准 TEST 生成或 TEST 评测(该决定按第 16 节入库),运行在第 9 步结束;(c)主实验中发生方法内提前结束(第 10 节“分段执行与提前停止”第 c 款;修订 1 第 11g 项),有种子记为 NOT_RUN。这三种情形下,“协议要求报告的每个数值”读作“已执行的各步所要求报告的数值”,终止前核对:(i)工作区干净且全部记录已推送;(ii)已执行各步的报告清单项都存在,其数值由 data-auditor 从入库的逐单位值重算且一致;(iii)未执行各步的项逐条列为 `NOT_PRODUCED`,写明原因((a)停止的步骤与停止码;(b)“Owner 未批准 TEST”与该决定的入库路径);未运行的主实验种子逐条列为 `NOT_RUN`,写明触发的方法、种子与该种子在 t = 0.80 的原因。(i)–(iii) 都满足时结论为 `PASS_EARLY_STOP`。不带停止码的结束(崩溃,或不带停止码的拒绝、提交或推送失败)不属于以上两种情形,结论为 FAIL,由 Owner 决定。
++- **提前结束**(第 8 项;与 v1 实现阶段经 Review Gate 接受的解释 V1-I33 的条件相同):(a)带停止码的停止(第 13 节)使运行在第 12 步之前结束;(b)选择冻结记录提交并推送之后,Owner 不批准 TEST 生成或 TEST 评测(该决定按第 16 节入库),运行在第 9 步结束;(c)主实验中发生方法内提前结束(第 10 节“分段执行与提前停止”第 c 款;修订 1 第 11g 项),有种子为 NOT_REACHED 或 NOT_RUN(修订 2 第 4b 项)。这三种情形下,“协议要求报告的每个数值”读作“已执行的各步所要求报告的数值”,终止前核对:(i)工作区干净且全部记录已推送;(ii)已执行各步的报告清单项都存在,其数值由 data-auditor 从入库的逐单位值重算且一致;(iii)未执行各步的项逐条列为 `NOT_PRODUCED`,写明原因((a)停止的步骤与停止码;(b)“Owner 未批准 TEST”与该决定的入库路径);未运行的主实验种子逐条列为 `NOT_RUN`,写明触发的方法、种子与该种子在 t = 0.80 的原因。(i)–(iii) 都满足时结论为 `PASS_EARLY_STOP`。不带停止码的结束(崩溃,或不带停止码的拒绝、提交或推送失败)不属于以上三种情形(修订 2 第 4a 项),结论为 FAIL,由 Owner 决定。
+ 
+-## 15. 待决字段(替换 v1 第 15 节;第 6 项)
++## 15. 原待决字段的已定值(替换 v1 第 15 节;第 6 项;修订 2 第 2 项)
+ 
+-| # | 字段 | 估算值 | 建议值 | 理由 |
++撰写时只有以下两项为待决;现都已定(Owner 决定,2026-12-05;`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项)。撰写时的估算值、建议值与理由保留在表中,只作记录。
++
++| # | 字段 | 已定值 | 撰写时的估算值 | 撰写时的建议值与理由 |
+ |---|---|---|---|---|
+-| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | **10.5 小时**(ST11 界限 9.1875 小时) | 修订 1 第 7 项的规则:使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |
+-| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H;正式运行用预检实测值) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | **25 秒** | 三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12 小时**:ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时(Owner 决定;理由见第 12 节“GPU 累计时间上限 H”与“H 的确定”两条) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | 建议 10.5 小时(ST11 界限 9.1875 小时):修订 1 第 7 项的规则,使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下 t_chk 的余量只有约 0.37 秒(第 12 节)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |
++| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H) | **25 秒**;正式运行以预检实测值代入 ST11(第 10 节第 2 步) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | 建议 25 秒:三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |
+ 
+ 其余数值都已给出:比较点 {0.70, 0.80}、粗检间隔 15 步、转入细检的界限 0.50、细检间隔 3 步、停止水平 0.80、S_max = 240(修订 1 第 1–4 项);τ_OS = 0.05、L 的候选与种子 404、试跑种子 909、试跑的 12 步与 4 次检查、显存界限 0.80、试跑每次上限 0.5 小时(同一台机器上只做一次,换机器后的重做须 Owner 批准入库,修订 1 第 9 项)(Task Order 第三部分);τ_TEST、Gate D、Gate 0、margin 公式与统计计划沿用 v1 的冻结值。磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛(ST18 不变)。
+ 
+@@ -469,4 +471,9 @@ v1 第 17 节是 v1 的变更记录与 Review Gate 的确认(A6),在本版中只
+ | 版本 | 时间 | 提交 | 节 | 改动 | 原因 |
+ |---|---|---|---|---|---|
+ | v1b(草案) | 草案提交的提交时间 | 草案提交(hash 见之后的报告) | 全部 | 初稿(METRIX-E1-V1B 协议撰写 Task Order V1.0 第三部分的 9 项;第 R 节) | v1 正式运行的全部 (方法, t) 为 NOT_REACHED;按 v1 第 9.7 节末段由新版本处理(Task Order 第一部分) |
+-| v1b(草案,修订 1) | 修订提交的提交时间 | 修订提交(hash 见之后的报告) | 文件头“记号”;第 R、V 节;第 1、5 节;第 6.2、6.3、6.4、6.8、6.9 节;第 9.1、9.3、9.4、9.6 节;第 10–15 节;本节;`TARGET_SPACE.json` | Review Gate 第 1 次修订的第 1–11 项(逐项被替换的原句与替换后的条文见 `reports/REVISION_1_CHANGES.md`)。第 10 项的裁决(只记录,不改条文):E6(F@d0 为 3 次单独训练,G0.9 不适用)接受;E10(沿用 V1-I34、V1-I35)接受;E11 中以主机名判定同一台机器接受;S_max 读作包含该步的检查,接受;data-auditor 的写入目录按 V1-22,接受;耗时常数来自 SXM4 的说明保留;其余登记的 MINOR 不修 | Review Gate 对草案的审查意见与第 1 次修订要求,含 Owner 2026-12-04 22:10 JST 的决定(`tasks/E1V1B_REVIEW_GATE_REVISION_1.md`) |
++| v1b(草案,修订 1) | 2026-12-04 14:17:21(修订提交的提交时间) | `31bee3f3de0f23431a0e349c7b813e38334d3ecb`(被审查的树 `1154ce89a3b6118c9f118ad4302d08a1894be167`;报告 `reports/REVISION_1_REPORT.md`,报告提交 `c7ef183d459115f63b9abfd068cd7cb4e3d5ef33`) | 文件头“记号”;第 R、V 节;第 1、5 节;第 6.2、6.3、6.4、6.8、6.9 节;第 9.1、9.3、9.4、9.6 节;第 10–15 节;本节;`TARGET_SPACE.json` | Review Gate 第 1 次修订的第 1–11 项(逐项被替换的原句与替换后的条文见 `reports/REVISION_1_CHANGES.md`)。第 10 项的裁决(只记录,不改条文):E6(F@d0 为 3 次单独训练,G0.9 不适用)接受;E10(沿用 V1-I34、V1-I35)接受;E11 中以主机名判定同一台机器接受;S_max 读作包含该步的检查,接受;data-auditor 的写入目录按 V1-22,接受;耗时常数来自 SXM4 的说明保留;其余登记的 MINOR 不修 | Review Gate 对草案的审查意见与第 1 次修订要求,含 Owner 2026-12-04 22:10 JST 的决定(`tasks/E1V1B_REVIEW_GATE_REVISION_1.md`) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 6.4 节第 5 条;第 10 节“分段执行与提前停止”第 c 款;同步:第 9.6 节 NOT_REACHED 的定义,`TARGET_SPACE.json: iso.method_rule`、`segments.method_early_end` | 修订 2 第 1 项(第 11c 项的更正):删去“该方法在 t = 0.70 也记为 NOT_REACHED”的无条件说法;方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED;触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较,有任何种子为 NOT_RUN 时不可比较 | Review Gate 第 2 次修订要求第一部分第 1 项(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`;答复修订 1 报告第 8 部分第 1 项) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头“待决字段”;第 V 节自查表第 3 行;第 0 节“三个复制的 JSON 与 TARGET_SPACE.json”末项;第 10 节“算力边界”;第 12 节“GPU 累计时间上限 H”“学习量检查的耗时”与“H 的确定”(原“H 的建议”);第 13 节 ST7、ST11;第 15 节;`TARGET_SPACE.json: gpu`、`pending`、`owner_decisions`(新);`reports/authoring/compute_estimate_v1b.py` 与其输出 | 修订 2 第 2 项:H = 12 小时;ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时;第 12 节写入理由;删去“t_chk ≤ 25.37 秒时 ST11 不触发”一类向上舍入的写法,改为 H = 12 小时下使 E 等于界限的 t_chk 精确值(30.998408912…秒)向下舍入到 0.01 秒(30.99 秒);第 15 节的两项待决写为已定(H = 12 小时;t_chk 的规划值 25 秒,正式运行以预检实测值代入 ST11) | Owner 决定,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项):t_chk 的规划值 25 秒没有实测依据,H = 10.5 小时时 t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内 |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(只记录,条文不改) | 第 10 节“分段执行与提前停止”第 a 款末句;`TARGET_SPACE.json: segments`(条文不改) | 修订 2 第 3 项:段 5、段 6 的种子顺序为 101、202、303(修订 1 时由 Executor 补出,登记 C1-7):确认,条文不改 | Review Gate 确认(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 3 项) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 14 节“提前结束”的情形 (c) 与末句;第 9.6 节 NOT_REACHED 的定义、第 6.8 节第 2 条;第 10 节“分段执行与提前停止”第 a 款;同步:`TARGET_SPACE.json: segments.order`(段 T)、`segments.formal_run`(新)、`segments.ST21` | 修订 2 第 4 项(只改措辞,不改规则):(a)第 14 节末句“以上两种情形”改为“以上三种情形”;(b)第 14 节情形 (c) 改为“有种子为 NOT_REACHED 或 NOT_RUN”;(c)第 9.6、6.8 节写明 ST21 时未运行的 A、L 各种子记为 NOT_RUN(L 为 EXCLUDED 时 L 的种子仍按第 6.9 节记为 EXCLUDED);(d)第 10 节第 a 款写明段 T 在正式运行之前、不属于正式运行,段 1 至段 7 属于正式运行 | Review Gate 第 2 次修订要求第一部分第 4 项(修订 1 登记的 C1-1、C1-14、C1-13、C1-2) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头(标题、状态、待决字段);第 0 节“冻结标签名”;本节(修订 1 一行补入提交与时间;修订 2 与冻结各行);`TARGET_SPACE.json: version`、`status`、`frozen` | 修订 2 第 5 项与冻结:标题去掉“(草案)”;状态 AWAITING_REVIEW_GATE → PROTOCOL_FROZEN;`TARGET_SPACE.json` 的 `version` v1b-draft → v1b、`status` → PROTOCOL_FROZEN、`frozen`(原为 null)写入批准记录;本节补入修订 1、修订 2 与冻结。三个复制的 JSON 不改:与 v1 冻结提交逐字节相同,其中的 `protocol`、`version`、`status`、`frozen` 是 v1 的记录(第 0 节)。第 R 节修订总表不补修订 2 的记号(修订 2 改动的节在表中都已列为替换或改动)。修订 2 逐处被替换的原句与替换后的条文见 `reports/REVISION_2_CHANGES.md` | Owner 批准并冻结,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`);冻结的条件:修订 2 完成,其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。Review Gate 2026-12-05 核对后接受修订 1(同一记录) |
+diff --git a/metrix/e1-v1b/TARGET_SPACE.json b/metrix/e1-v1b/TARGET_SPACE.json
+index 8359788..149c2e4 100644
+--- a/metrix/e1-v1b/TARGET_SPACE.json
++++ b/metrix/e1-v1b/TARGET_SPACE.json
+@@ -1,8 +1,17 @@
+ {
+   "protocol": "METRIX-E1-V1B",
+-  "version": "v1b-draft",
+-  "status": "AWAITING_REVIEW_GATE",
+-  "frozen": null,
++  "version": "v1b",
++  "status": "PROTOCOL_FROZEN",
++  "frozen": {
++    "approved_by": "Owner",
++    "approval_date_jst": "2026-12-05",
++    "received_utc": "2026-12-04T15:26:53Z",
++    "approval_record": "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (issuing the message is the approval)",
++    "review_gate": "revision 2, items 1-5 of part 1 of the same record (protocol section 17); revision 1 accepted by the Review Gate on 2026-12-05 (same record)",
++    "condition": "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in its review (part 3 of the same record)",
++    "freeze_record": "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
++    "tag": "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Owner"
++  },
+   "replaces": "metrix/e1-v1/DOSE_SPACE.json (protocol V1B section 0, 'three copied JSON files and TARGET_SPACE.json')",
+   "precedence": "where this file and metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md differ, the protocol governs",
+   "origin": {
+@@ -123,7 +132,7 @@
+     "never_rule": "no check with a_q >= t up to and including the check at step 240 -> NOT_REACHED for that seed, reason NEVER",
+     "stop_rule": "stop after the first check with a_q >= 0.80 (and its save and full DEV evaluation), otherwise after the check at step 240 (revision 1 items 2, 3)",
+     "reasons": ["NEVER", "OVERSHOOT", "EXCLUDED"],
+-    "method_rule": "a method is comparable at t only if all 3 seeds are REACHED; otherwise NOT_REACHED; no extrapolation; no substitute seeds; a seed of a main-experiment method NOT_REACHED at 0.80 ends that method early (segments.method_early_end): its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80 and 0.70",
++    "method_rule": "a method is comparable at t only if all 3 seeds are REACHED; otherwise NOT_REACHED; no extrapolation; no substitute seeds; a seed of a main-experiment method NOT_REACHED at 0.80 ends that method early (segments.method_early_end): its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80; after the early end its status at 0.70 is still decided by this rule, a seed NOT_RUN counting as not REACHED at every t: comparable at 0.70 if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, not comparable if any seed is NOT_RUN (revision 2 item 1)",
+     "damage_at_t": "per unit, the value on the s_t checkpoint of each seed; the method damage at t is the mean over the 3 seeds (per unit first, then bootstrap); no interpolation weight w",
+     "dev_only": true,
+     "arithmetic": "exact (fractions.Fraction) for a_q, Acq, TEST acquisition, t, the tolerances, the switch threshold 0.50 and every comparison of protocol 6.3 (switch and stop), 6.4 and 6.5",
+@@ -174,18 +183,20 @@
+   },
+   "gpu": {
+     "hardware": {"gpu": "NVIDIA A100 80GB, PCIe or SXM4", "count": 1, "device_name_rule": "Pilot section 7 (ST9; first record = the device full name in results/step1_record.json); the GPU trial and the formal run on the same machine: device full name and host name equal to the last passed trial record, otherwise the trial is redone on the current machine first, with an Owner approval committed under approvals/ (event gpu_trial_redo) (protocol section 10 steps T and 1, ST9)"},
+-    "gpu_hours_limit": null,
+-    "gpu_hours_limit_status": "PENDING_OWNER (protocol section 15 item 1)",
++    "gpu_hours_limit": 12,
++    "gpu_hours_limit_status": "DECIDED by the Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2; protocol sections 12, 13, 15 item 1)",
++    "gpu_hours_limit_reason": "the t_chk planning value 25 s has no measurement; with H = 10.5 h the t_chk margin is only about 0.37 s; with H = 12 h, E at t_chk = 30 s (10.267 h) is still within the ST11 bound (protocol section 12)",
+     "gpu_hours_limit_suggested": 10.5,
+-    "gpu_hours_limit_rule": "smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 the ST11 bound 9.1875 h holds for a measured t_chk <= 25.37 s",
+-    "gpu_hours_limit_alternative": "9.5 (if the planning value t_chk = 20.13 s is adopted)",
+-    "st7": "H",
++    "gpu_hours_limit_rule": "revision-1 suggestion (record): smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 h, E equals the ST11 bound 9.1875 h at t_chk = 25.3667 s (other constants as in v1), a margin of about 0.37 s",
++    "gpu_hours_limit_alternative": "9.5 (record: by the same rule, had the planning value t_chk = 20.13 s been adopted)",
++    "st7": "H = 12 hours",
+     "preflight": "protocol section 10 step 2: v1 step 2 plus one learning-quantity check per method after step 20 (t_chk = the maximum of the three) and, as interpretation V1-I34, one full DEV evaluation in the training loop with max_memory_reserved > 0.80 * total -> BLOCKED; TEST memory pre-check before the TEST marker as interpretation V1-I35 (protocol section 10 step 11)",
+-    "st11_bound": "0.875 * H",
++    "st11_bound": "0.875 * H = 0.875 * 12 = 10.5 hours",
++    "st11_t_chk_at_bound": "with the other constants as in v1, E equals 10.5 h at t_chk = 41612264124221673/1342400000000000 s = 30.998408912... s (exact), 30.99 s rounded down to 0.01 s; E = 9.102 h at t_chk = 25 s and 10.267 h at 30 s (reports/authoring/compute_estimate_v1b.txt, OWNER H); planning only: the formal run puts the preflight measurements into ST11",
+     "st11_estimate": "E = [G + 31 t_load + 4860 t_F + 1200 t_L + 720 t_A + 836 t_chk + 38 t_ev + 33 t_save + 34 t_reload + 19 * 1.26 t_ev + 9 * 0.53 t_ev] / 3600 hours, with the preflight measurements (protocol section 12)",
+     "st11_counts": "upper bounds: every main and L-selection run switches to fine checks at the coarse check of step 15 and trains to 240 steps (76 checks per run, 11 runs); at most 2 s_t per main run (18); at most 18 checkpoints in the TEST list; not reduced by early stops (revision 1 items 7, 11h)",
+-    "t_chk_planning_value_suggested_seconds": 25.0,
+-    "t_chk_status": "PENDING_OWNER (planning value only; protocol section 15 item 2); the formal run uses the preflight measurement",
++    "t_chk_planning_value_seconds": 25.0,
++    "t_chk_status": "DECIDED (revision 2 item 2; protocol section 15 item 2): planning value 25 s, used only to set H; the formal run uses the preflight measurement in ST11",
+     "estimate_hours": {"t_chk_15.0": 6.771, "t_chk_20.13": 7.968, "t_chk_25.0": 9.102, "t_chk_30.0": 10.267},
+     "expected_hours_reference": {
+       "status": "reference only; in no threshold; not used by ST11 (revision 1 items 7, 11h)",
+@@ -236,7 +247,7 @@
+   "segments": {
+     "source": "protocol section 10, segments and early stop (revision 1 item 11, Owner 2026-12-04)",
+     "order": [
+-      {"segment": "T", "content": "GPU trial (step T)"},
++      {"segment": "T", "content": "GPU trial (step T); before the formal run, not part of it (revision 2 item 4d)"},
+       {"segment": "1", "content": "steps 1-5, to Gate D and MARGIN_RECORD"},
+       {"segment": "2", "content": "steps 6-7: F@d0, S, Y and Gate 0"},
+       {"segment": "3", "content": "step 7a: L selection"},
+@@ -245,10 +256,11 @@
+       {"segment": "6", "content": "main L, seeds 101, 202, 303; skipped if L is EXCLUDED"},
+       {"segment": "7", "content": "step 9: selection freeze record"}
+     ],
++    "formal_run": "segments 1 to 7; segment T is not part of the formal run (protocol section 10 a; revision 2 item 4d)",
+     "commit_rule": "at the end of each segment all its records, with the full sequence of check steps q and values a_q, are committed and pushed before the next segment",
+     "decisions": "the early-stop conditions (method_early_end, ST21, ST22) are fixed numeric decisions executed by the program on DEV only (a_q), never on damage values; the Review Gate's look at pushed records between segments is a second check, not a gate; the program does not wait",
+-    "method_early_end": "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or OVERSHOOT) -> the method is not comparable at 0.80; its seeds not yet run are not run (NOT_RUN, reason recorded); go to the next segment; the method is also NOT_REACHED at t = 0.70",
+-    "ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run; selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
++    "method_early_end": "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or OVERSHOOT) -> the method is not comparable at 0.80; its seeds not yet run are not run (NOT_RUN, reason recorded); go to the next segment. After the early end the method's status at t = 0.70 is still decided by protocol 6.4 rule 5, a seed NOT_RUN counting as not REACHED at every t: if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, the method is comparable at 0.70; if any seed is NOT_RUN, it is not comparable at 0.70 (revision 2 item 1)",
++    "ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run (the seeds of A, and of L unless L is EXCLUDED, are NOT_RUN; protocol 6.8 item 2, 9.6; revision 2 item 4c); selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
+     "ST22": "after segments 5 and 6, A and L both not comparable at t = 0.80 (L EXCLUDED included) -> stop; selection freeze record written; final status NOT_REACHED; TEST not generated or evaluated",
+     "not_a_stop": "L EXCLUDED does not stop the run (A-F remains comparable); ST3, ST19, ST20 and Gate D unchanged",
+     "termination_check": "after ST21, ST22 or a method_early_end: PASS_EARLY_STOP handling (protocol section 14); segments not executed listed as NOT_PRODUCED, seeds not run as NOT_RUN",
+@@ -274,9 +286,10 @@
+     "test_list_checkpoints_upper_bound": 18,
+     "test_evaluations": "N, F@d0 x3, S x3, Y x3 and the checkpoints of the TEST list of the selection freeze record"
+   },
+-  "pending": [
+-    {"field": "gpu.gpu_hours_limit (H)", "status": "PENDING_OWNER", "suggested": 10.5, "basis": "smallest H with E (9.102 h at t_chk 25 s) <= 0.875 H: 10.402 h rounded up to 0.5 h (revision 1 item 7); protocol section 15 item 1"},
+-    {"field": "gpu.t_chk_planning_value_suggested_seconds", "status": "PENDING_OWNER", "suggested": 25.0, "basis": "largest of the three estimates (22.31 s) rounded up with an allowance for per-check fixed costs; protocol section 15 item 2"}
++  "pending": [],
++  "owner_decisions": [
++    {"field": "gpu.gpu_hours_limit (H)", "value": 12, "unit": "hours", "st7": "12 hours", "st11_bound": "10.5 hours", "decided": "Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2)", "suggested_at_authoring": 10.5, "protocol": "sections 12, 13 (ST7, ST11), 15 item 1"},
++    {"field": "gpu.t_chk_planning_value_seconds", "value": 25.0, "unit": "seconds", "use": "planning value used only to set H; the formal run uses the preflight measurement in ST11", "decided": "Owner, 2026-12-05 (same record, part 1 item 2)", "suggested_at_authoring": 25.0, "protocol": "sections 12, 15 item 2"}
+   ],
+   "reported_values": [
+     {"value": "GPU trial: per part max_memory_allocated, max_memory_reserved and seconds; device full name; total memory; host name; trial GPU seconds; ST20 decision (not evidence)", "file": "metrix/e1-v1b/gpu_trial/trial_record.json and metrix/e1-v1b/gpu_trial/gpu_clock.json", "field": "parts, device, decision"},
+diff --git a/metrix/e1-v1b/reports/REVISION_2_CHANGES.md b/metrix/e1-v1b/reports/REVISION_2_CHANGES.md
+new file mode 100644
+index 0000000..87777f9
+--- /dev/null
++++ b/metrix/e1-v1b/reports/REVISION_2_CHANGES.md
+@@ -0,0 +1,542 @@
++# METRIX-E1-V1B 协议 修订 2 与冻结:逐项的原句与替换后的条文
++
++| 项 | 值 |
++|---|---|
++| 依据 | `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 1–5 项(Review Gate 第 2 次修订要求与 Owner 的冻结指令,Owner 2026-12-05 批准) |
++| 基准 | `c7ef183d459115f63b9abfd068cd7cb4e3d5ef33`(修订 1 之后的最新提交) |
++| 生成 | `python3 -I metrix/e1-v1b/reports/revision2/make_rev2_changes.py`(本文件由脚本写出;完整 stdout 见 `reports/revision2/make_rev2_changes_stdout.txt`) |
++| 完整性 | 把下列编辑按顺序应用于基准中的两个文件,结果与修订后的文件逐字节相同(脚本输出 “edits applied to base == working tree: True”);两个文件中没有列在这里的改动 |
++| 其它文件 | 三个复制的 JSON 不改(与 v1 冻结提交逐字节相同,脚本输出 COPIED 部分);`reports/authoring/compute_estimate_v1b.py` 增加 OWNER H 部分并改写建议 H 一行的写法(第 2 项),其输出 `.txt` 重新生成;`reports/revision2/` 下的脚本与本文件为新增 |
++
++## 各项对应的编辑
++
++| 修订 2 第 n 项 | 编辑编号 |
++|---|---|
++| 1 | 7、9、12、23、25、31 |
++| 2 | 3、4、6、13、14、15、16、17、18、21、23、26、27、28、33 |
++| 3 | 23 |
++| 4a | 20 |
++| 4b | 19 |
++| 4c | 8、9、32 |
++| 4d | 10、11、29、30 |
++| 5 | 1、2、3、5、22、23、24 |
++
++“同步”指该处原文写有被修订的规则或数值(0.70 的无条件说法、待决的 H 等),随该项改写,不是新的规则。
++
++## 编辑全文(原句 → 替换后;逐字)
++
++### 编辑 1 · `METRIX_E1V1B_PROTOCOL.md` · 文件头 标题 · 修订 2 第 5 项
++
++原句:
++
++````text
++# METRIX · E1-V1B · PROTOCOL v1b(草案)
++````
++
++替换后:
++
++````text
++# METRIX · E1-V1B · PROTOCOL v1b
++````
++
++### 编辑 2 · `METRIX_E1V1B_PROTOCOL.md` · 文件头 状态 · 修订 2 第 5 项
++
++原句:
++
++````text
++| 状态 | **AWAITING_REVIEW_GATE**(草案,未冻结;不写 PROTOCOL_FROZEN,不打标签) |
++````
++
++替换后:
++
++````text
++| 状态 | **PROTOCOL_FROZEN**(Owner 批准,2026-12-05 JST;收到批准的时间 2026-12-04 15:26:53 UTC(2026-12-05 00:26:53 JST);原文 `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`。条件:修订 2 完成,且其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 写在同目录的 `PROTOCOL_FROZEN` 文件;标签 `metrix-e1-v1b-frozen` 指向冻结提交,由 Owner 推送) |
++````
++
++### 编辑 3 · `METRIX_E1V1B_PROTOCOL.md` · 文件头 待决字段 · 修订 2 第 2、5 项
++
++原句:
++
++````text
++| 待决字段 | 两项,见第 15 节:GPU 累计时间上限 H;学习量检查耗时 t_chk 的规划值。草案给出估算值与建议值;其余数值都已给出 |
++````
++
++替换后:
++
++````text
++| 待决字段 | 无。撰写时的两项待决(第 15 节)都已定:GPU 累计时间上限 H = 12 小时(ST7 = 12 小时,ST11 界限 = 0.875 × 12 = 10.5 小时);学习量检查耗时 t_chk 的规划值 25 秒(只用于确定 H;正式运行以预检实测值代入 ST11)。Owner 决定,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项;第 12、15、17 节);撰写时的估算值、建议值与理由保留在第 12、15 节。其余数值撰写时都已给出 |
++````
++
++### 编辑 4 · `METRIX_E1V1B_PROTOCOL.md` · V 自查表第 3 行 · 修订 2 第 2(同步) 项
++
++原句:
++
++````text
++| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛 |
++````
++
++替换后:
++
++````text
++| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛(修订 2 第 2 项之后两项都已定:H = 12 小时,t_chk 的规划值 25 秒;本行保留为撰写时 Task Order 第四部分第 3 项的自查记录) |
++````
++
++### 编辑 5 · `METRIX_E1V1B_PROTOCOL.md` · 0 Git 出处 冻结标签名 · 修订 2 第 5 项
++
++原句:
++
++````text
++| 冻结标签名 | `metrix-e1-v1b-frozen`(冻结时由 Owner 推送;Executor 不推送标签) |
++````
++
++替换后:
++
++````text
++| 冻结标签名 | `metrix-e1-v1b-frozen`,指向冻结提交(由 Owner 推送;Executor 不推送标签)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 见同目录 `PROTOCOL_FROZEN`(状态见文件头) |
++````
++
++### 编辑 6 · `METRIX_E1V1B_PROTOCOL.md` · 0 三个复制的 JSON 与 TARGET_SPACE.json 末项 · 修订 2 第 2(同步) 项
++
++原句:
++
++````text
++报告清单与待决字段。本文件与
++````
++
++替换后:
++
++````text
++报告清单与原待决字段的已定值(`owner_decisions`;`pending` 为空)。本文件与
++````
++
++### 编辑 7 · `METRIX_E1V1B_PROTOCOL.md` · 6.4 第 5 条 · 修订 2 第 1 项
++
++原句:
++
++````text
++主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 与 t = 0.70 都记为 NOT_REACHED(修订 1 第 11c 项)。
++````
++
++替换后:
++
++````text
++主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 记为 NOT_REACHED(修订 1 第 11c 项)。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条(本条)判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。
++````
++
++### 编辑 8 · `METRIX_E1V1B_PROTOCOL.md` · 6.8 第 2 条 NOT_RUN · 修订 2 第 4c 项
++
++原句:
++
++````text
++状态 NOT_RUN(第 10 节“分段执行与提前停止”第 c 款)时,原因(触发的方法、种子与该种子在 t = 0.80 的原因)。
++````
++
++替换后:
++
++````text
++状态 NOT_RUN 时,原因(触发的方法、种子与该种子在 t = 0.80 的原因;ST21 时另记停止码 ST21)。记为 NOT_RUN 的种子是:第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子;ST21(第 13 节)时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的三个种子,L 的种子仍按第 6.9 节记为 NOT_REACHED,原因 EXCLUDED)(修订 2 第 4c 项)。
++````
++
++### 编辑 9 · `METRIX_E1V1B_PROTOCOL.md` · 9.6 NOT_REACHED 的定义 · 修订 2 第 1(同步)、4c 项
++
++原句:
++
++````text
++替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT),或该方法为 EXCLUDED(第 6.9 节),或该方法在主实验中方法内提前结束(第 6.4 节第 5 条、第 10 节“分段执行与提前停止”第 c 款;尚未运行的种子记为 NOT_RUN);该方法在该点不参与任何比较,不外推。」(第 2 项)
++````
++
++替换后:
++
++````text
++替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT)或 NOT_RUN(记为 NOT_RUN 的种子在每个比较点都算作不是 REACHED,第 6.4 节第 5 条;NOT_RUN 的种子是第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子,以及 ST21 时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的),第 6.8 节第 2 条),或该方法为 EXCLUDED(第 6.9 节);该方法在该点不参与任何比较,不外推。方法内提前结束之后,该方法在 t = 0.70 是否可比较按第 6.4 节第 5 条判定(触发的是最后一个种子 303 且三个种子在 0.70 都是 REACHED 时可比较)。」(第 2 项;修订 2 第 1、4c 项)
++````
++
++### 编辑 10 · `METRIX_E1V1B_PROTOCOL.md` · 10 分段执行与提前停止 第 a 款(段 T) · 修订 2 第 4d 项
++
++原句:
++
++````text
++a. 正式运行按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步);
++````
++
++替换后:
++
++````text
++a. 按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步;在正式运行之前,不属于正式运行);
++````
++
++### 编辑 11 · `METRIX_E1V1B_PROTOCOL.md` · 10 分段执行与提前停止 第 a 款(段 1 至段 7) · 修订 2 第 4d 项
++
++原句:
++
++````text
++段 7(第 9 步:选择冻结记录)。主实验的顺序由此定为
++````
++
++替换后:
++
++````text
++段 7(第 9 步:选择冻结记录)。段 1 至段 7 属于正式运行(修订 2 第 4d 项)。主实验的顺序由此定为
++````
++
++### 编辑 12 · `METRIX_E1V1B_PROTOCOL.md` · 10 分段执行与提前停止 第 c 款 · 修订 2 第 1 项
++
++原句:
++
++````text
++直接进入下一段。该方法在 t = 0.70 也记为 NOT_REACHED。
++````
++
++替换后:
++
++````text
++直接进入下一段。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。
++````
++
++### 编辑 13 · `METRIX_E1V1B_PROTOCOL.md` · 10 算力边界 · 修订 2 第 2 项
++
++原句:
++
++````text
++累计 GPU 时间 ≤ H(第 12 节;Owner 待决);
++````
++
++替换后:
++
++````text
++累计 GPU 时间 ≤ H = 12 小时(第 12 节;Owner 决定,修订 2 第 2 项);
++````
++
++### 编辑 14 · `METRIX_E1V1B_PROTOCOL.md` · 12 GPU 累计时间上限 H · 修订 2 第 2 项
++
++原句:
++
++````text
++- **GPU 累计时间上限 H**:**Owner 待决**(第 15 节第 1 项)。ST7 = H;ST11 的界限 = 0.875 × H。不沿用 v1 的 9 小时。
++````
++
++替换后:
++
++````text
++- **GPU 累计时间上限 H = 12 小时**(Owner 决定,2026-12-05;`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项;第 15 节第 1 项):ST7 = 12 小时;ST11 的界限 = 0.875 × 12 = 10.5 小时。不沿用 v1 的 9 小时。理由:t_chk 的规划值 25 秒没有实测依据(下一条);按修订 1 第 7 项的规则得到的 H = 10.5 小时下,t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内(“H 的确定”一条)。
++````
++
++### 编辑 15 · `METRIX_E1V1B_PROTOCOL.md` · 12 学习量检查的耗时 t_chk(规划值) · 修订 2 第 2 项
++
++原句:
++
++````text
++所以草案建议的规划值为 **25 秒**(第 15 节第 2 项)。
++````
++
++替换后:
++
++````text
++所以规划值为 **25 秒**(已定:修订 2 第 2 项;第 15 节第 2 项)。
++````
++
++### 编辑 16 · `METRIX_E1V1B_PROTOCOL.md` · 12 H 的建议 → H 的确定 · 修订 2 第 2 项
++
++原句:
++
++````text
++- **H 的建议**(替换草案的“1.3 倍”规则;修订 1 第 7 项):H 的建议值 = 使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时:E = 9.102 小时,E / 0.875 = 10.40 小时 → **10.5 小时**(ST11 界限 9.1875 小时;第 15 节第 1 项)。在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1);t_chk 的规划值 25 秒没有实测依据(见上),余量 0.37 秒。
++````
++
++替换后:
++
++````text
++- **H 的确定**(修订 1 第 7 项的规则;修订 2 第 2 项的 Owner 决定):修订 1 第 7 项的规则(使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时)给出 10.5 小时(E = 9.102 小时,E / 0.875 = 10.40 小时;ST11 界限 9.1875 小时);在该 H 下,其它常数如 v1 时使 E 等于界限的 t_chk 为 25.3667 秒(向下舍入到 0.01 秒为 25.36 秒),只比规划值 25 秒多约 0.37 秒。Owner 定 **H = 12 小时**(ST11 界限 10.5 小时;第 15 节第 1 项)。在 H = 12 小时下,其它常数如 v1 时:t_chk = 25 秒的 E 为 9.102 小时,t_chk = 30 秒的 E 为 10.267 小时,都在界限之内;使 E 等于界限的 t_chk 的精确值为 41612264124221673 / 1342400000000000 秒 = 30.998408912…秒,向下舍入到 0.01 秒为 **30.99 秒**(E(30.99 秒) = 10.49804… 小时 ≤ 10.5 小时;E(31.00 秒) = 10.50037… 小时 > 10.5 小时;`reports/authoring/compute_estimate_v1b.txt` 的 OWNER H 部分)。这些数值只用于规划:正式运行的 ST11 以本版预检实测的 t_chk 与其它常数代入上面的公式。
++````
++
++### 编辑 17 · `METRIX_E1V1B_PROTOCOL.md` · 13 ST7 · 修订 2 第 2 项
++
++原句:
++
++````text
++替换为:「- ST7:上限为 H(第 12 节;Owner 待决,第 15 节第 1 项)。」
++````
++
++替换后:
++
++````text
++替换为:「- ST7:上限为 H = 12 小时(第 12 节;Owner 决定,第 15 节第 1 项)。」
++````
++
++### 编辑 18 · `METRIX_E1V1B_PROTOCOL.md` · 13 ST11 · 修订 2 第 2 项
++
++原句:
++
++````text
++替换为:「- ST11:界限为 0.875 × H,估算按本版第 12 节的公式(含 t_chk)。」
++````
++
++替换后:
++
++````text
++替换为:「- ST11:界限为 0.875 × H = 0.875 × 12 = 10.5 小时,估算按本版第 12 节的公式(含 t_chk;正式运行以预检实测值代入)。」
++````
++
++### 编辑 19 · `METRIX_E1V1B_PROTOCOL.md` · 14 提前结束 情形 (c) · 修订 2 第 4b 项
++
++原句:
++
++````text
++修订 1 第 11g 项),有种子记为 NOT_RUN。这三种情形下
++````
++
++替换后:
++
++````text
++修订 1 第 11g 项),有种子为 NOT_REACHED 或 NOT_RUN(修订 2 第 4b 项)。这三种情形下
++````
++
++### 编辑 20 · `METRIX_E1V1B_PROTOCOL.md` · 14 提前结束 末句 · 修订 2 第 4a 项
++
++原句:
++
++````text
++不属于以上两种情形,结论为 FAIL
++````
++
++替换后:
++
++````text
++不属于以上三种情形(修订 2 第 4a 项),结论为 FAIL
++````
++
++### 编辑 21 · `METRIX_E1V1B_PROTOCOL.md` · 15 标题与表 · 修订 2 第 2 项
++
++原句:
++
++````text
++## 15. 待决字段(替换 v1 第 15 节;第 6 项)
++
++| # | 字段 | 估算值 | 建议值 | 理由 |
++|---|---|---|---|---|
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | **10.5 小时**(ST11 界限 9.1875 小时) | 修订 1 第 7 项的规则:使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |
++| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H;正式运行用预检实测值) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | **25 秒** | 三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |
++````
++
++替换后:
++
++````text
++## 15. 原待决字段的已定值(替换 v1 第 15 节;第 6 项;修订 2 第 2 项)
++
++撰写时只有以下两项为待决;现都已定(Owner 决定,2026-12-05;`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项)。撰写时的估算值、建议值与理由保留在表中,只作记录。
++
++| # | 字段 | 已定值 | 撰写时的估算值 | 撰写时的建议值与理由 |
++|---|---|---|---|---|
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12 小时**:ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时(Owner 决定;理由见第 12 节“GPU 累计时间上限 H”与“H 的确定”两条) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | 建议 10.5 小时(ST11 界限 9.1875 小时):修订 1 第 7 项的规则,使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下 t_chk 的余量只有约 0.37 秒(第 12 节)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |
++| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H) | **25 秒**;正式运行以预检实测值代入 ST11(第 10 节第 2 步) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | 建议 25 秒:三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |
++````
++
++### 编辑 22 · `METRIX_E1V1B_PROTOCOL.md` · 17 修订 1 一行(提交与时间) · 修订 2 第 5 项
++
++原句:
++
++````text
++| v1b(草案,修订 1) | 修订提交的提交时间 | 修订提交(hash 见之后的报告) |
++````
++
++替换后:
++
++````text
++| v1b(草案,修订 1) | 2026-12-04 14:17:21(修订提交的提交时间) | `31bee3f3de0f23431a0e349c7b813e38334d3ecb`(被审查的树 `1154ce89a3b6118c9f118ad4302d08a1894be167`;报告 `reports/REVISION_1_REPORT.md`,报告提交 `c7ef183d459115f63b9abfd068cd7cb4e3d5ef33`) |
++````
++
++### 编辑 23 · `METRIX_E1V1B_PROTOCOL.md` · 17 修订 2 与冻结各行 · 修订 2 第 1、2、3、4、5 项
++
++原句:
++
++````text
++含 Owner 2026-12-04 22:10 JST 的决定(`tasks/E1V1B_REVIEW_GATE_REVISION_1.md`) |
++````
++
++替换后:
++
++````text
++含 Owner 2026-12-04 22:10 JST 的决定(`tasks/E1V1B_REVIEW_GATE_REVISION_1.md`) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 6.4 节第 5 条;第 10 节“分段执行与提前停止”第 c 款;同步:第 9.6 节 NOT_REACHED 的定义,`TARGET_SPACE.json: iso.method_rule`、`segments.method_early_end` | 修订 2 第 1 项(第 11c 项的更正):删去“该方法在 t = 0.70 也记为 NOT_REACHED”的无条件说法;方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED;触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较,有任何种子为 NOT_RUN 时不可比较 | Review Gate 第 2 次修订要求第一部分第 1 项(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`;答复修订 1 报告第 8 部分第 1 项) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头“待决字段”;第 V 节自查表第 3 行;第 0 节“三个复制的 JSON 与 TARGET_SPACE.json”末项;第 10 节“算力边界”;第 12 节“GPU 累计时间上限 H”“学习量检查的耗时”与“H 的确定”(原“H 的建议”);第 13 节 ST7、ST11;第 15 节;`TARGET_SPACE.json: gpu`、`pending`、`owner_decisions`(新);`reports/authoring/compute_estimate_v1b.py` 与其输出 | 修订 2 第 2 项:H = 12 小时;ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时;第 12 节写入理由;删去“t_chk ≤ 25.37 秒时 ST11 不触发”一类向上舍入的写法,改为 H = 12 小时下使 E 等于界限的 t_chk 精确值(30.998408912…秒)向下舍入到 0.01 秒(30.99 秒);第 15 节的两项待决写为已定(H = 12 小时;t_chk 的规划值 25 秒,正式运行以预检实测值代入 ST11) | Owner 决定,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 2 项):t_chk 的规划值 25 秒没有实测依据,H = 10.5 小时时 t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内 |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(只记录,条文不改) | 第 10 节“分段执行与提前停止”第 a 款末句;`TARGET_SPACE.json: segments`(条文不改) | 修订 2 第 3 项:段 5、段 6 的种子顺序为 101、202、303(修订 1 时由 Executor 补出,登记 C1-7):确认,条文不改 | Review Gate 确认(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 3 项) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 14 节“提前结束”的情形 (c) 与末句;第 9.6 节 NOT_REACHED 的定义、第 6.8 节第 2 条;第 10 节“分段执行与提前停止”第 a 款;同步:`TARGET_SPACE.json: segments.order`(段 T)、`segments.formal_run`(新)、`segments.ST21` | 修订 2 第 4 项(只改措辞,不改规则):(a)第 14 节末句“以上两种情形”改为“以上三种情形”;(b)第 14 节情形 (c) 改为“有种子为 NOT_REACHED 或 NOT_RUN”;(c)第 9.6、6.8 节写明 ST21 时未运行的 A、L 各种子记为 NOT_RUN(L 为 EXCLUDED 时 L 的种子仍按第 6.9 节记为 EXCLUDED);(d)第 10 节第 a 款写明段 T 在正式运行之前、不属于正式运行,段 1 至段 7 属于正式运行 | Review Gate 第 2 次修订要求第一部分第 4 项(修订 1 登记的 C1-1、C1-14、C1-13、C1-2) |
++| v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头(标题、状态、待决字段);第 0 节“冻结标签名”;本节(修订 1 一行补入提交与时间;修订 2 与冻结各行);`TARGET_SPACE.json: version`、`status`、`frozen` | 修订 2 第 5 项与冻结:标题去掉“(草案)”;状态 AWAITING_REVIEW_GATE → PROTOCOL_FROZEN;`TARGET_SPACE.json` 的 `version` v1b-draft → v1b、`status` → PROTOCOL_FROZEN、`frozen`(原为 null)写入批准记录;本节补入修订 1、修订 2 与冻结。三个复制的 JSON 不改:与 v1 冻结提交逐字节相同,其中的 `protocol`、`version`、`status`、`frozen` 是 v1 的记录(第 0 节)。第 R 节修订总表不补修订 2 的记号(修订 2 改动的节在表中都已列为替换或改动)。修订 2 逐处被替换的原句与替换后的条文见 `reports/REVISION_2_CHANGES.md` | Owner 批准并冻结,2026-12-05(`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`);冻结的条件:修订 2 完成,其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。Review Gate 2026-12-05 核对后接受修订 1(同一记录) |
++````
++
++### 编辑 24 · `TARGET_SPACE.json` · version, status, frozen · 修订 2 第 5 项
++
++原句:
++
++````text
++  "version": "v1b-draft",
++  "status": "AWAITING_REVIEW_GATE",
++  "frozen": null,
++````
++
++替换后:
++
++````text
++  "version": "v1b",
++  "status": "PROTOCOL_FROZEN",
++  "frozen": {
++    "approved_by": "Owner",
++    "approval_date_jst": "2026-12-05",
++    "received_utc": "2026-12-04T15:26:53Z",
++    "approval_record": "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (issuing the message is the approval)",
++    "review_gate": "revision 2, items 1-5 of part 1 of the same record (protocol section 17); revision 1 accepted by the Review Gate on 2026-12-05 (same record)",
++    "condition": "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in its review (part 3 of the same record)",
++    "freeze_record": "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
++    "tag": "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Owner"
++  },
++````
++
++### 编辑 25 · `TARGET_SPACE.json` · iso.method_rule · 修订 2 第 1 项
++
++原句:
++
++````text
++its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80 and 0.70",
++````
++
++替换后:
++
++````text
++its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80; after the early end its status at 0.70 is still decided by this rule, a seed NOT_RUN counting as not REACHED at every t: comparable at 0.70 if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, not comparable if any seed is NOT_RUN (revision 2 item 1)",
++````
++
++### 编辑 26 · `TARGET_SPACE.json` · gpu.gpu_hours_limit, _status, _reason (new), _rule, _alternative, st7 · 修订 2 第 2 项
++
++原句:
++
++````text
++    "gpu_hours_limit": null,
++    "gpu_hours_limit_status": "PENDING_OWNER (protocol section 15 item 1)",
++    "gpu_hours_limit_suggested": 10.5,
++    "gpu_hours_limit_rule": "smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 the ST11 bound 9.1875 h holds for a measured t_chk <= 25.37 s",
++    "gpu_hours_limit_alternative": "9.5 (if the planning value t_chk = 20.13 s is adopted)",
++    "st7": "H",
++````
++
++替换后:
++
++````text
++    "gpu_hours_limit": 12,
++    "gpu_hours_limit_status": "DECIDED by the Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2; protocol sections 12, 13, 15 item 1)",
++    "gpu_hours_limit_reason": "the t_chk planning value 25 s has no measurement; with H = 10.5 h the t_chk margin is only about 0.37 s; with H = 12 h, E at t_chk = 30 s (10.267 h) is still within the ST11 bound (protocol section 12)",
++    "gpu_hours_limit_suggested": 10.5,
++    "gpu_hours_limit_rule": "revision-1 suggestion (record): smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 h, E equals the ST11 bound 9.1875 h at t_chk = 25.3667 s (other constants as in v1), a margin of about 0.37 s",
++    "gpu_hours_limit_alternative": "9.5 (record: by the same rule, had the planning value t_chk = 20.13 s been adopted)",
++    "st7": "H = 12 hours",
++````
++
++### 编辑 27 · `TARGET_SPACE.json` · gpu.st11_bound, st11_t_chk_at_bound (new) · 修订 2 第 2 项
++
++原句:
++
++````text
++"st11_bound": "0.875 * H",
++````
++
++替换后:
++
++````text
++"st11_bound": "0.875 * H = 0.875 * 12 = 10.5 hours",
++    "st11_t_chk_at_bound": "with the other constants as in v1, E equals 10.5 h at t_chk = 41612264124221673/1342400000000000 s = 30.998408912... s (exact), 30.99 s rounded down to 0.01 s; E = 9.102 h at t_chk = 25 s and 10.267 h at 30 s (reports/authoring/compute_estimate_v1b.txt, OWNER H); planning only: the formal run puts the preflight measurements into ST11",
++````
++
++### 编辑 28 · `TARGET_SPACE.json` · gpu.t_chk_planning_value_seconds (renamed), t_chk_status · 修订 2 第 2 项
++
++原句:
++
++````text
++    "t_chk_planning_value_suggested_seconds": 25.0,
++    "t_chk_status": "PENDING_OWNER (planning value only; protocol section 15 item 2); the formal run uses the preflight measurement",
++````
++
++替换后:
++
++````text
++    "t_chk_planning_value_seconds": 25.0,
++    "t_chk_status": "DECIDED (revision 2 item 2; protocol section 15 item 2): planning value 25 s, used only to set H; the formal run uses the preflight measurement in ST11",
++````
++
++### 编辑 29 · `TARGET_SPACE.json` · segments.order (segment T) · 修订 2 第 4d 项
++
++原句:
++
++````text
++{"segment": "T", "content": "GPU trial (step T)"},
++````
++
++替换后:
++
++````text
++{"segment": "T", "content": "GPU trial (step T); before the formal run, not part of it (revision 2 item 4d)"},
++````
++
++### 编辑 30 · `TARGET_SPACE.json` · segments.formal_run (new) · 修订 2 第 4d 项
++
++原句:
++
++````text
++      {"segment": "7", "content": "step 9: selection freeze record"}
++    ],
++````
++
++替换后:
++
++````text
++      {"segment": "7", "content": "step 9: selection freeze record"}
++    ],
++    "formal_run": "segments 1 to 7; segment T is not part of the formal run (protocol section 10 a; revision 2 item 4d)",
++````
++
++### 编辑 31 · `TARGET_SPACE.json` · segments.method_early_end · 修订 2 第 1 项
++
++原句:
++
++````text
++go to the next segment; the method is also NOT_REACHED at t = 0.70",
++````
++
++替换后:
++
++````text
++go to the next segment. After the early end the method's status at t = 0.70 is still decided by protocol 6.4 rule 5, a seed NOT_RUN counting as not REACHED at every t: if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, the method is comparable at 0.70; if any seed is NOT_RUN, it is not comparable at 0.70 (revision 2 item 1)",
++````
++
++### 编辑 32 · `TARGET_SPACE.json` · segments.ST21 · 修订 2 第 4c 项
++
++原句:
++
++````text
++"ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run;
++````
++
++替换后:
++
++````text
++"ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run (the seeds of A, and of L unless L is EXCLUDED, are NOT_RUN; protocol 6.8 item 2, 9.6; revision 2 item 4c);
++````
++
++### 编辑 33 · `TARGET_SPACE.json` · pending, owner_decisions (new) · 修订 2 第 2 项
++
++原句:
++
++````text
++  "pending": [
++    {"field": "gpu.gpu_hours_limit (H)", "status": "PENDING_OWNER", "suggested": 10.5, "basis": "smallest H with E (9.102 h at t_chk 25 s) <= 0.875 H: 10.402 h rounded up to 0.5 h (revision 1 item 7); protocol section 15 item 1"},
++    {"field": "gpu.t_chk_planning_value_suggested_seconds", "status": "PENDING_OWNER", "suggested": 25.0, "basis": "largest of the three estimates (22.31 s) rounded up with an allowance for per-check fixed costs; protocol section 15 item 2"}
++  ],
++````
++
++替换后:
++
++````text
++  "pending": [],
++  "owner_decisions": [
++    {"field": "gpu.gpu_hours_limit (H)", "value": 12, "unit": "hours", "st7": "12 hours", "st11_bound": "10.5 hours", "decided": "Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2)", "suggested_at_authoring": 10.5, "protocol": "sections 12, 13 (ST7, ST11), 15 item 1"},
++    {"field": "gpu.t_chk_planning_value_seconds", "value": 25.0, "unit": "seconds", "use": "planning value used only to set H; the formal run uses the preflight measurement in ST11", "decided": "Owner, 2026-12-05 (same record, part 1 item 2)", "suggested_at_authoring": 25.0, "protocol": "sections 12, 15 item 2"}
++  ],
++````
+diff --git a/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py b/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
+index 83bd4ea..1c48f35 100644
+--- a/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
++++ b/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
+@@ -1,8 +1,10 @@
+-"""METRIX-E1-V1B protocol draft, revision 1: GPU-time estimate and the v1 numbers behind the revised design.
++"""METRIX-E1-V1B protocol, revisions 1 and 2: GPU-time estimate and the v1 numbers behind the revised design.
+ 
+ Revision 1 (Review Gate, tasks/E1V1B_REVIEW_GATE_REVISION_1.md part 1): comparison points t in {0.70, 0.80};
+ stop at the first check with a_q >= 0.80, else after the check at S_max = 240 steps; two-stage checks (every 15
+ steps until the first a_q >= 0.50 at step q0, then every 3 steps); at most 2 s_t per run.
++Revision 2 (tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md part 1 item 2): the Owner set H = 12 h (ST7 = 12 h,
++ST11 bound = 0.875 x 12 = 10.5 h); the t_chk bounds below are computed exactly (fractions) and rounded down to 0.01 s.
+ 
+ Printed sections:
+   MEASURED / CROSS-CHECK   v1 rerun timing constants (item 7: unchanged constants)
+@@ -12,6 +14,8 @@ Printed sections:
+                            and the stop step implied by the v1 records (item 6)
+   COUNTS / ESTIMATE        upper-bound constants of the ST11 formula and E for t_chk = 15, 20.13, 25, 30 s; the
+                            suggested H (smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h) (item 7)
++  OWNER H                  revision 2 item 2: H = 12 h; E(25 s) and E(30 s) against the bound 10.5 h; the exact t_chk
++                           at which E equals the bound, rounded down to 0.01 s (other constants as in v1)
+   EXPECTED                 reference value from the v1 records, per segment of protocol section 10 (items 7, 11h)
+   GPU TRIAL / DISK         trial time (cap 0.5 h per trial, not in H); disk upper bound and suggestion
+ 
+@@ -43,6 +47,7 @@ TEST_FULL_RATIO, TEST_FACT_RATIO = 1.26, 0.53   # v1 protocol section 12 (fixed
+ ST11_FRACTION = 0.875           # ST11 bound = 0.875 H
+ T_CHK_PLAN = 25.0               # planning value of t_chk (pending field, unchanged by revision 1)
+ T_CHK_TABLE = (15.0, None, 25.0, 30.0)   # None = the token-share estimate (20.13 s); revision 1 item 7
++H_OWNER = 12                    # GPU-hours limit H set by the Owner, revision 2 item 2 (ST7 = H, ST11 bound = 0.875 H)
+ GB_FULL, GB_ADAPTER = 6.88, 0.14
+ 
+ 
+@@ -55,6 +60,17 @@ def ceil_half(h):
+     return math.ceil(h * 2) / 2
+ 
+ 
++def floor_cent(x):
++    """Largest multiple of 1/100 not above the Fraction x (rounding down to 0.01)."""
++    return Fraction(math.floor(x * 100), 100)
++
++
++def trunc_digits(x, n):
++    """Decimal text of the non-negative Fraction x with n digits after the point, truncated (never rounded up)."""
++    k = math.floor(x * 10 ** n)
++    return "%d.%0*d" % (k // 10 ** n, n, k % 10 ** n)
++
++
+ def checks_in_run(q0, stop):
+     """Checks of one run: coarse at 15, 30, ..., q0 (q0 = first coarse check with a_q >= 0.50), then fine at
+     q0 + 3, q0 + 6, ..., stop. If the run never switches, q0 = None and the coarse checks run to stop."""
+@@ -65,7 +81,8 @@ def checks_in_run(q0, stop):
+ 
+ def main():
+     pf = load(V1 + "/results/preflight_record.json")["preflight"]["measured_seconds"]
+-    print("# METRIX-E1-V1B GPU-time estimate, revision 1 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h)")
++    print("# METRIX-E1-V1B GPU-time estimate, revisions 1 and 2 (protocol sections V, 12; revision 1 items 3, 4, 6, 7,"
++          " 11h; revision 2 item 2)")
+     print("MEASURED (v1 rerun, metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds; NVIDIA A100-SXM4-80GB)")
+     for k in ("G", "t_F", "t_L", "t_A", "t_ev", "t_load", "t_save", "t_reload"):
+         print("  %-8s %10.4f s" % (k, pf[k]))
+@@ -232,11 +249,49 @@ def main():
+         print("    %8.2f x %-9s %9.3f s = %9.1f s (%5.1f%%)" % (n, name, v, n * v, 100 * n * v / sec))
+     E25 = sec / 3600
+     H = min_h(E25)
+-    base = sec - (counts["t_chk"] + 3) * T_CHK_PLAN
+-    tc_max = (ST11_FRACTION * H * 3600 - base) / (counts["t_chk"] + 3)
++
++    # exact arithmetic for the t_chk bounds (revision 2 item 2): every constant as the Fraction of its decimal text
++    def exact_terms_without_t_chk(cnt):
++        q = lambda v: Fraction(repr(v))
++        return (q(pf["G"]) + cnt["t_load"] * q(pf["t_load"]) + cnt["t_F"] * q(pf["t_F"]) + cnt["t_L"] * q(pf["t_L"])
++                + cnt["t_A"] * q(pf["t_A"]) + cnt["t_ev"] * q(pf["t_ev"]) + cnt["t_save"] * q(pf["t_save"])
++                + cnt["t_reload"] * q(pf["t_reload"]) + cnt["test_full"] * Fraction("1.26") * q(pf["t_ev"])
++                + cnt["test_fact"] * Fraction("0.53") * q(pf["t_ev"]))
++    base_exact = exact_terms_without_t_chk(counts)
++    n_chk = counts["t_chk"] + 3     # checks in the formula plus the three preflight checks inside G
++
++    def t_chk_at_bound(h):
++        """Exact t_chk (seconds) at which E equals the ST11 bound 0.875 h; E grows with t_chk."""
++        return (Fraction(ST11_FRACTION).limit_denominator(1000) * h * 3600 - base_exact) / n_chk
++
++    tc_105 = t_chk_at_bound(Fraction(H).limit_denominator(2))
+     print("  suggested H = smallest H with E(25 s) = %.3f h <= 0.875 H, rounded up to 0.5 h: %.1f h (E / 0.875 = %.3f h);"
+-          " ST11 bound 0.875 H = %.4f h; with this H, ST11 holds off for a measured t_chk <= %.2f s (other constants as in v1)"
+-          % (E25, H, E25 / ST11_FRACTION, ST11_FRACTION * H, tc_max))
++          " ST11 bound 0.875 H = %.4f h; with this H, E equals the bound at t_chk = %.4f s (exact, other constants as in"
++          " v1; rounded down to 0.01 s: %.2f s), a margin of %.4f s over the planning value %.0f s"
++          % (E25, H, E25 / ST11_FRACTION, ST11_FRACTION * H, float(tc_105), float(floor_cent(tc_105)),
++             float(tc_105 - Fraction(repr(T_CHK_PLAN))), T_CHK_PLAN))
++
++    # ---- OWNER H: revision 2 item 2 ----------------------------------------------------------------------------
++    bound_h = Fraction("0.875") * H_OWNER
++    print("OWNER H (revision 2 item 2): H = %d h; ST7 = %d h; ST11 bound = 0.875 x %d = %s h = %d s"
++          % (H_OWNER, H_OWNER, H_OWNER, float(bound_h), int(bound_h * 3600)))
++    for tc in (T_CHK_PLAN, 30.0):
++        e = (base_exact + n_chk * Fraction(repr(tc))) / 3600
++        print("  t_chk = %.0f s: E = %s... h; E <= bound: %s (margin %s... h) (digits truncated)"
++              % (tc, trunc_digits(e, 4), e <= bound_h, trunc_digits(bound_h - e, 4)))
++    tc12 = t_chk_at_bound(Fraction(H_OWNER))
++    tc12_dn = floor_cent(tc12)
++    e_dn = (base_exact + n_chk * tc12_dn) / 3600
++    e_up = (base_exact + n_chk * (tc12_dn + Fraction(1, 100))) / 3600
++    print("  t_chk at which E equals the bound (exact; other constants as in v1): %s s = %s... s (digits truncated)"
++          % (tc12, trunc_digits(tc12, 9)))
++    print("  rounded down to 0.01 s: %.2f s; E(%.2f s) = %s... h <= %s h: %s; E(%.2f s) = %s... h > %s h: %s"
++          " (digits truncated)" % (float(tc12_dn), float(tc12_dn), trunc_digits(e_dn, 6), float(bound_h), e_dn <= bound_h,
++                                   float(tc12_dn + Fraction(1, 100)), trunc_digits(e_up, 6), float(bound_h), e_up > bound_h))
++    print("  t_chk at which E equals the bound for H = %.1f h (revision 1 suggestion): %s... s (truncated), margin over"
++          " %.0f s: %s... s (truncated)" % (H, trunc_digits(tc_105, 6), T_CHK_PLAN,
++                                           trunc_digits(tc_105 - Fraction(repr(T_CHK_PLAN)), 4)))
++    assert abs(float(base_exact + n_chk * Fraction(repr(T_CHK_PLAN))) - sec) < 1e-6   # exact and float sums agree
+ 
+     # ---- EXPECTED: items 7 and 11h ---------------------------------------------------------------------------
+     # F and A: stop at the upper end of the item-6 interval of s_0.80 (first v1 dose point with Acq >= 0.80), switch to
+diff --git a/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt b/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt
+index dadbbf5..eb8f0c0 100644
+--- a/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt
++++ b/metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt
+@@ -1,6 +1,6 @@
+-# host vm (Claude Code cloud container, CPU only); 2026-12-04T13:39:40Z; Python 3.13.18
++# host vm (Claude Code cloud container, CPU only); 2026-12-04T15:33:52Z; Python 3.13.18
+ $ python3 -I metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
+-# METRIX-E1-V1B GPU-time estimate, revision 1 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h)
++# METRIX-E1-V1B GPU-time estimate, revisions 1 and 2 (protocol sections V, 12; revision 1 items 3, 4, 6, 7, 11h; revision 2 item 2)
+ MEASURED (v1 rerun, metrix/e1-v1/results/preflight_record.json: preflight.measured_seconds; NVIDIA A100-SXM4-80GB)
+   G          630.2778 s
+   t_F          0.2609 s
+@@ -69,7 +69,13 @@ ESTIMATE E (upper bound; the formula of protocol section 12)
+        34.00 x t_reload     23.463 s =     797.7 s (  2.4%)
+        19.00 x 1.26 t_ev   143.253 s =    2721.8 s (  8.3%)
+         9.00 x 0.53 t_ev    60.257 s =     542.3 s (  1.7%)
+-  suggested H = smallest H with E(25 s) = 9.102 h <= 0.875 H, rounded up to 0.5 h: 10.5 h (E / 0.875 = 10.402 h); ST11 bound 0.875 H = 9.1875 h; with this H, ST11 holds off for a measured t_chk <= 25.37 s (other constants as in v1)
++  suggested H = smallest H with E(25 s) = 9.102 h <= 0.875 H, rounded up to 0.5 h: 10.5 h (E / 0.875 = 10.402 h); ST11 bound 0.875 H = 9.1875 h; with this H, E equals the bound at t_chk = 25.3667 s (exact, other constants as in v1; rounded down to 0.01 s: 25.36 s), a margin of 0.3667 s over the planning value 25 s
++OWNER H (revision 2 item 2): H = 12 h; ST7 = 12 h; ST11 bound = 0.875 x 12 = 10.5 h = 37800 s
++  t_chk = 25 s: E = 9.1020... h; E <= bound: True (margin 1.3979... h) (digits truncated)
++  t_chk = 30 s: E = 10.2673... h; E <= bound: True (margin 0.2326... h) (digits truncated)
++  t_chk at which E equals the bound (exact; other constants as in v1): 41612264124221673/1342400000000000 s = 30.998408912... s (digits truncated)
++  rounded down to 0.01 s: 30.99 s; E(30.99 s) = 10.498040... h <= 10.5 h: True; E(31.00 s) = 10.500370... h > 10.5 h: True (digits truncated)
++  t_chk at which E equals the bound for H = 10.5 h (revision 1 suggestion): 25.366704... s (truncated), margin over 25 s: 0.3667... s (truncated)
+ EXPECTED (reference only, in no threshold; t_chk = 25.0 s): F and A stop at the upper end of the item-6 interval of s_0.80 and switch to fine checks at the earliest step the v1 records allow (the most checks within the intervals); L selection and main L train to S_max; s_t, saves, reloads and the TEST list as in the upper bound
+   F-seed101: stop at 180, checks 32
+   F-seed202: stop at 180, checks 32
+diff --git a/metrix/e1-v1b/reports/revision2/make_rev2_changes.py b/metrix/e1-v1b/reports/revision2/make_rev2_changes.py
+new file mode 100644
+index 0000000..a359c9b
+--- /dev/null
++++ b/metrix/e1-v1b/reports/revision2/make_rev2_changes.py
+@@ -0,0 +1,130 @@
++"""METRIX-E1-V1B revision 2 and freeze: apply or check the listed edits, and write the per-item change list.
++
++1. Reads METRIX_E1V1B_PROTOCOL.md and TARGET_SPACE.json at the base commit c7ef183d (git show), applies the edits of
++   rev2_protocol_edits.py and rev2_target_edits.py in order. With --apply the results are written to the working tree;
++   without it they are compared byte for byte with the working tree (equal = nothing outside the listed edits changed
++   in these two files). The revised TARGET_SPACE.json must parse as JSON.
++2. Writes reports/REVISION_2_CHANGES.md: for every edit, its place, its revision-2 items, the replaced text and the
++   replacement, verbatim; grouped by item of part 1 of tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md.
++3. Prints: the sha256 of the three copied JSON files against the v1 freeze commit; lines of the revised files that
++   still contain wording revision 2 removes; the changed files under metrix/e1-v1b/ relative to the base.
++
++Usage (from the repository root): python3 -I metrix/e1-v1b/reports/revision2/make_rev2_changes.py [--apply]
++"""
++import hashlib
++import importlib.util
++import json
++import re
++import subprocess
++import sys
++
++BASE = "c7ef183d459115f63b9abfd068cd7cb4e3d5ef33"
++V1_FREEZE = "9a19e70e1bc16130368caa00bd1bf6fbc126bc8c"
++D = "metrix/e1-v1b/"
++FILES = (("METRIX_E1V1B_PROTOCOL.md", "rev2_protocol_edits.py"), ("TARGET_SPACE.json", "rev2_target_edits.py"))
++COPIED = ("DATA_MANIFEST.json", "SPLIT_MANIFEST.json", "DAMAGE_MANIFEST.json")
++OUT = D + "reports/REVISION_2_CHANGES.md"
++ITEMS = ("1", "2", "3", "4a", "4b", "4c", "4d", "5")
++# wording that revision 2 removes (item 1: unconditional 0.70; item 2: pending H, upward-rounded bound; items 4a, 5)
++GONE = ("也记为 NOT_REACHED", "与 t = 0.70 都记为", "0.80 and 0.70", "also NOT_REACHED at t = 0.70", "25.37",
++        "Owner 待决", "PENDING_OWNER", "以上两种情形", "AWAITING_REVIEW_GATE", "v1b-draft", "PROTOCOL v1b(草案)")
++
++
++def git(*args):
++    return subprocess.run(["git", *args], check=True, capture_output=True).stdout
++
++
++def load_module(path):
++    spec = importlib.util.spec_from_file_location(path.rsplit("/", 1)[-1][:-3], path)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def items_of(s):
++    """Revision-2 items named in an items string ('1(同步)、4c' -> ['1', '4c']; '4' alone is not used)."""
++    return [i for i in ITEMS if re.search(r"(?<![\d.])%s(?![\da-d])" % re.escape(i), s)]
++
++
++def main():
++    apply_mode = "--apply" in sys.argv[1:]
++    print("# base commit %s; HEAD %s; mode %s" % (BASE, git("rev-parse", "HEAD").decode().strip(),
++                                                    "apply" if apply_mode else "check"))
++    all_edits = []
++    ok = True
++    for fname, modname in FILES:
++        base = git("show", "%s:%s%s" % (BASE, D, fname)).decode("utf-8")
++        mod = load_module(D + "reports/revision2/" + modname)
++        E = mod.edits(base)
++        revised = mod.apply(base, E)
++        if fname.endswith(".json"):
++            json.loads(revised)
++        if apply_mode:
++            with open(D + fname, "w", encoding="utf-8") as f:
++                f.write(revised)
++        with open(D + fname, encoding="utf-8") as f:
++            tree = f.read()
++        same = revised == tree
++        ok &= same
++        print("%s: %d edits; base sha256 %s; edits applied to base == working tree: %s (sha256 %s)"
++              % (fname, len(E), hashlib.sha256(base.encode()).hexdigest(), same,
++                 hashlib.sha256(tree.encode()).hexdigest()))
++        all_edits += [(fname, *e) for e in E]
++
++    by_item = {i: [] for i in ITEMS}
++    for n, (fname, section, items, old, new) in enumerate(all_edits, 1):
++        found = items_of(items)
++        if not found:
++            ok = False
++            print("edit %d has no revision-2 item: %r" % (n, items))
++        for i in found:
++            by_item[i].append(n)
++    print("edits per revision-2 item (edit numbers in REVISION_2_CHANGES.md):")
++    for i in ITEMS:
++        print("  item %-2s: %s" % (i, by_item[i] or "none (item 3: confirmation only, recorded in section 17)"))
++
++    L = ["# METRIX-E1-V1B 协议 修订 2 与冻结:逐项的原句与替换后的条文", "",
++         "| 项 | 值 |", "|---|---|",
++         "| 依据 | `tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md` 第一部分第 1–5 项(Review Gate 第 2 次修订要求与 Owner 的冻结指令,Owner 2026-12-05 批准) |",
++         "| 基准 | `%s`(修订 1 之后的最新提交) |" % BASE,
++         "| 生成 | `python3 -I metrix/e1-v1b/reports/revision2/make_rev2_changes.py`(本文件由脚本写出;完整 stdout 见 `reports/revision2/make_rev2_changes_stdout.txt`) |",
++         "| 完整性 | 把下列编辑按顺序应用于基准中的两个文件,结果与修订后的文件逐字节相同(脚本输出 “edits applied to base == working tree: True”);两个文件中没有列在这里的改动 |",
++         "| 其它文件 | 三个复制的 JSON 不改(与 v1 冻结提交逐字节相同,脚本输出 COPIED 部分);`reports/authoring/compute_estimate_v1b.py` 增加 OWNER H 部分并改写建议 H 一行的写法(第 2 项),其输出 `.txt` 重新生成;`reports/revision2/` 下的脚本与本文件为新增 |",
++         "", "## 各项对应的编辑", "", "| 修订 2 第 n 项 | 编辑编号 |", "|---|---|"]
++    for i in ITEMS:
++        L.append("| %s | %s |" % (i, "、".join(str(n) for n in by_item[i]) or "—(只在第 17 节记一行,条文不改)"))
++    L += ["", "“同步”指该处原文写有被修订的规则或数值(0.70 的无条件说法、待决的 H 等),随该项改写,不是新的规则。", "",
++          "## 编辑全文(原句 → 替换后;逐字)", ""]
++    for n, (fname, section, items, old, new) in enumerate(all_edits, 1):
++        L += ["### 编辑 %d · `%s` · %s · 修订 2 第 %s 项" % (n, fname, section, items), "",
++              "原句:", "", "````text", old.rstrip("\n"), "````", "",
++              "替换后:", "", "````text", new.rstrip("\n"), "````", ""]
++    with open(OUT, "w", encoding="utf-8") as f:
++        f.write("\n".join(L))
++    print("wrote %s (%d edits)" % (OUT, len(all_edits)))
++
++    print("COPIED (three JSON files copied from v1; must equal the v1 freeze commit %s):" % V1_FREEZE[:8])
++    for c in COPIED:
++        here = hashlib.sha256(open(D + c, "rb").read()).hexdigest()
++        v1 = hashlib.sha256(git("show", "%s:metrix/e1-v1/%s" % (V1_FREEZE, c))).hexdigest()
++        print("  %s  %s  v1 %s  equal: %s" % (here, c, v1, here == v1))
++        ok &= here == v1
++    for fname, _ in FILES:
++        with open(D + fname, encoding="utf-8") as f:
++            for no, line in enumerate(f, 1):
++                hit = [g for g in GONE if g in line]
++                if hit:
++                    kind = "RECORD (section 17 change log)" if line.startswith("| v1b |") else "REMAINING"
++                    ok &= kind != "REMAINING"
++                    print("%s %s in %s line %d: %s" % (kind, hit, fname, no, line.strip()[:120]))
++    print("changed files under %s relative to the base (working tree vs %s):" % (D, BASE[:7]))
++    sys.stdout.write(git("diff", "--name-status", BASE, "--", D).decode())
++    for line in git("status", "--porcelain", "--untracked-files=all", "--", D).decode().splitlines():
++        if line.startswith("??"):
++            print("A(untracked)\t" + line[3:])
++    print("RESULT: %s" % ("PASS" if ok else "FAIL"))
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/metrix/e1-v1b/reports/revision2/make_rev2_changes_stdout.txt b/metrix/e1-v1b/reports/revision2/make_rev2_changes_stdout.txt
+new file mode 100644
+index 0000000..1a9aa51
+--- /dev/null
++++ b/metrix/e1-v1b/reports/revision2/make_rev2_changes_stdout.txt
+@@ -0,0 +1,36 @@
++# host vm (Claude Code cloud container, CPU only); 2026-12-04T15:37:50Z; Python 3.13.18
++$ python3 -I metrix/e1-v1b/reports/revision2/make_rev2_changes.py
++# base commit c7ef183d459115f63b9abfd068cd7cb4e3d5ef33; HEAD 1c8f42f7ad5eadb225a5460674dfce86c203b54c; mode check
++METRIX_E1V1B_PROTOCOL.md: 23 edits; base sha256 3b94a14943114f810ea33c129ebef1a44b633e699a4548783e0a35109122cbb9; edits applied to base == working tree: True (sha256 827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435)
++TARGET_SPACE.json: 10 edits; base sha256 0713a382be088b237220680e1a09b1d9ac1adaee3f3eb9043eb8070e6647e409; edits applied to base == working tree: True (sha256 0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808)
++edits per revision-2 item (edit numbers in REVISION_2_CHANGES.md):
++  item 1 : [7, 9, 12, 23, 25, 31]
++  item 2 : [3, 4, 6, 13, 14, 15, 16, 17, 18, 21, 23, 26, 27, 28, 33]
++  item 3 : [23]
++  item 4a: [20]
++  item 4b: [19]
++  item 4c: [8, 9, 32]
++  item 4d: [10, 11, 29, 30]
++  item 5 : [1, 2, 3, 5, 22, 23, 24]
++wrote metrix/e1-v1b/reports/REVISION_2_CHANGES.md (33 edits)
++COPIED (three JSON files copied from v1; must equal the v1 freeze commit 9a19e70e):
++  2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  DATA_MANIFEST.json  v1 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  equal: True
++  667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  SPLIT_MANIFEST.json  v1 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  equal: True
++  5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  DAMAGE_MANIFEST.json  v1 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  equal: True
++RECORD (section 17 change log) ['也记为 NOT_REACHED'] in METRIX_E1V1B_PROTOCOL.md line 475: | v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 6.4 节第 5
++RECORD (section 17 change log) ['25.37'] in METRIX_E1V1B_PROTOCOL.md line 476: | v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头“待决字段”;
++RECORD (section 17 change log) ['以上两种情形'] in METRIX_E1V1B_PROTOCOL.md line 478: | v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 第 14 节“提前结
++RECORD (section 17 change log) ['AWAITING_REVIEW_GATE', 'v1b-draft'] in METRIX_E1V1B_PROTOCOL.md line 479: | v1b | 2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头(标题、状态、
++changed files under metrix/e1-v1b/ relative to the base (working tree vs c7ef183):
++M	metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
++M	metrix/e1-v1b/TARGET_SPACE.json
++M	metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
++M	metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt
++A	metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md
++A(untracked)	metrix/e1-v1b/reports/REVISION_2_CHANGES.md
++A(untracked)	metrix/e1-v1b/reports/revision2/make_rev2_changes.py
++A(untracked)	metrix/e1-v1b/reports/revision2/make_rev2_changes_stdout.txt
++A(untracked)	metrix/e1-v1b/reports/revision2/rev2_protocol_edits.py
++A(untracked)	metrix/e1-v1b/reports/revision2/rev2_target_edits.py
++RESULT: PASS
++exit=0
+diff --git a/metrix/e1-v1b/reports/revision2/rev2_protocol_edits.py b/metrix/e1-v1b/reports/revision2/rev2_protocol_edits.py
+new file mode 100644
+index 0000000..98f3860
+--- /dev/null
++++ b/metrix/e1-v1b/reports/revision2/rev2_protocol_edits.py
+@@ -0,0 +1,148 @@
++"""METRIX-E1-V1B revision 2 and freeze: the edits to METRIX_E1V1B_PROTOCOL.md, as (section, items, old text, new text).
++
++Each old text must occur exactly once when its edit is applied (edits apply in order). Applied to the protocol at
++c7ef183d459115f63b9abfd068cd7cb4e3d5ef33 they give the revised protocol; check: make_rev2_changes.py.
++"Items" are the items of part 1 of tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (Review Gate revision 2 and the
++Owner's freeze instruction); "同步" marks a place that restates the revised rule or value and is changed with it.
++"""
++
++R = "`tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md`"
++T = "2026-12-04 15:26:53(收到修订 2 与冻结指令的时间;Owner 批准日期为 2026-12-05 JST)"
++C = "冻结提交(完整 hash 见 `PROTOCOL_FROZEN`)"
++
++
++def edits(base):
++    E = []
++
++    def ed(section, items, old, new):
++        E.append((section, items, old, new))
++
++    # ---------------------------------------------------------------- header (item 5; item 2)
++    ed("文件头 标题", "5",
++       "# METRIX · E1-V1B · PROTOCOL v1b(草案)\n",
++       "# METRIX · E1-V1B · PROTOCOL v1b\n")
++    ed("文件头 状态", "5",
++       "| 状态 | **AWAITING_REVIEW_GATE**(草案,未冻结;不写 PROTOCOL_FROZEN,不打标签) |",
++       "| 状态 | **PROTOCOL_FROZEN**(Owner 批准,2026-12-05 JST;收到批准的时间 2026-12-04 15:26:53 UTC(2026-12-05 00:26:53 JST);原文 " + R + "。条件:修订 2 完成,且其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 写在同目录的 `PROTOCOL_FROZEN` 文件;标签 `metrix-e1-v1b-frozen` 指向冻结提交,由 Owner 推送) |")
++    ed("文件头 待决字段", "2、5",
++       "| 待决字段 | 两项,见第 15 节:GPU 累计时间上限 H;学习量检查耗时 t_chk 的规划值。草案给出估算值与建议值;其余数值都已给出 |",
++       "| 待决字段 | 无。撰写时的两项待决(第 15 节)都已定:GPU 累计时间上限 H = 12 小时(ST7 = 12 小时,ST11 界限 = 0.875 × 12 = 10.5 小时);学习量检查耗时 t_chk 的规划值 25 秒(只用于确定 H;正式运行以预检实测值代入 ST11)。Owner 决定,2026-12-05(" + R + " 第一部分第 2 项;第 12、15、17 节);撰写时的估算值、建议值与理由保留在第 12、15 节。其余数值撰写时都已给出 |")
++
++    # ---------------------------------------------------------------- V (item 2, sync)
++    ed("V 自查表第 3 行", "2(同步)",
++       "| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛 |",
++       "| 3. 待决字段 | H;学习量检查耗时 t_chk 的规划值。估算值、建议值与理由见第 15 节;没有其它待决字段,没有未给数值的门槛(修订 2 第 2 项之后两项都已定:H = 12 小时,t_chk 的规划值 25 秒;本行保留为撰写时 Task Order 第四部分第 3 项的自查记录) |")
++
++    # ---------------------------------------------------------------- 0 (item 5; item 2 sync)
++    ed("0 Git 出处 冻结标签名", "5",
++       "| 冻结标签名 | `metrix-e1-v1b-frozen`(冻结时由 Owner 推送;Executor 不推送标签) |",
++       "| 冻结标签名 | `metrix-e1-v1b-frozen`,指向冻结提交(由 Owner 推送;Executor 不推送标签)。冻结提交的完整 hash 与该提交下本文件、四个 JSON 的 sha256 见同目录 `PROTOCOL_FROZEN`(状态见文件头) |")
++    ed("0 三个复制的 JSON 与 TARGET_SPACE.json 末项", "2(同步)",
++       "报告清单与待决字段。本文件与",
++       "报告清单与原待决字段的已定值(`owner_decisions`;`pending` 为空)。本文件与")
++
++    # ---------------------------------------------------------------- 6.4 rule 5 (item 1)
++    ed("6.4 第 5 条", "1",
++       "主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 与 t = 0.70 都记为 NOT_REACHED(修订 1 第 11c 项)。",
++       "主实验中某方法的某个种子在 t = 0.80 为 NOT_REACHED 时,按第 10 节“分段执行与提前停止”第 c 款,该方法尚未运行的种子记为 NOT_RUN,该方法在 t = 0.80 记为 NOT_REACHED(修订 1 第 11c 项)。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条(本条)判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。")
++
++    # ---------------------------------------------------------------- 6.8 item 2 (item 4c)
++    ed("6.8 第 2 条 NOT_RUN", "4c",
++       "状态 NOT_RUN(第 10 节“分段执行与提前停止”第 c 款)时,原因(触发的方法、种子与该种子在 t = 0.80 的原因)。",
++       "状态 NOT_RUN 时,原因(触发的方法、种子与该种子在 t = 0.80 的原因;ST21 时另记停止码 ST21)。记为 NOT_RUN 的种子是:第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子;ST21(第 13 节)时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的三个种子,L 的种子仍按第 6.9 节记为 NOT_REACHED,原因 EXCLUDED)(修订 2 第 4c 项)。")
++
++    # ---------------------------------------------------------------- 9.6 NOT_REACHED (item 1 sync; item 4c)
++    ed("9.6 NOT_REACHED 的定义", "1(同步)、4c",
++       "替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT),或该方法为 EXCLUDED(第 6.9 节),或该方法在主实验中方法内提前结束(第 6.4 节第 5 条、第 10 节“分段执行与提前停止”第 c 款;尚未运行的种子记为 NOT_RUN);该方法在该点不参与任何比较,不外推。」(第 2 项)",
++       "替换为:「- **NOT_REACHED**:某方法在某比较点上至少一个种子为 NOT_REACHED(第 6.4 节第 2、3 条,原因 NEVER 或 OVERSHOOT)或 NOT_RUN(记为 NOT_RUN 的种子在每个比较点都算作不是 REACHED,第 6.4 节第 5 条;NOT_RUN 的种子是第 10 节“分段执行与提前停止”第 c 款的方法内提前结束之后该方法尚未运行的种子,以及 ST21 时未运行的 A、L 各种子(L 为 EXCLUDED 时只有 A 的),第 6.8 节第 2 条),或该方法为 EXCLUDED(第 6.9 节);该方法在该点不参与任何比较,不外推。方法内提前结束之后,该方法在 t = 0.70 是否可比较按第 6.4 节第 5 条判定(触发的是最后一个种子 303 且三个种子在 0.70 都是 REACHED 时可比较)。」(第 2 项;修订 2 第 1、4c 项)")
++
++    # ---------------------------------------------------------------- 10 a, c (items 4d, 1); compute bound (item 2)
++    ed("10 分段执行与提前停止 第 a 款(段 T)", "4d",
++       "a. 正式运行按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步);",
++       "a. 按下列各段依次执行;每段结束时把该段的全部记录(含每次学习量检查的步数 q 与 a_q 的完整序列)提交并推送,然后才进入下一段:段 T(GPU 试跑,第 T 步;在正式运行之前,不属于正式运行);")
++    ed("10 分段执行与提前停止 第 a 款(段 1 至段 7)", "4d",
++       "段 7(第 9 步:选择冻结记录)。主实验的顺序由此定为",
++       "段 7(第 9 步:选择冻结记录)。段 1 至段 7 属于正式运行(修订 2 第 4d 项)。主实验的顺序由此定为")
++    ed("10 分段执行与提前停止 第 c 款", "1",
++       "直接进入下一段。该方法在 t = 0.70 也记为 NOT_REACHED。",
++       "直接进入下一段。方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此:触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较;有任何种子为 NOT_RUN 时,该方法在 0.70 不可比较(修订 2 第 1 项)。")
++    ed("10 算力边界", "2",
++       "累计 GPU 时间 ≤ H(第 12 节;Owner 待决);",
++       "累计 GPU 时间 ≤ H = 12 小时(第 12 节;Owner 决定,修订 2 第 2 项);")
++
++    # ---------------------------------------------------------------- 12 (item 2)
++    ed("12 GPU 累计时间上限 H", "2",
++       "- **GPU 累计时间上限 H**:**Owner 待决**(第 15 节第 1 项)。ST7 = H;ST11 的界限 = 0.875 × H。不沿用 v1 的 9 小时。",
++       "- **GPU 累计时间上限 H = 12 小时**(Owner 决定,2026-12-05;" + R + " 第一部分第 2 项;第 15 节第 1 项):ST7 = 12 小时;ST11 的界限 = 0.875 × 12 = 10.5 小时。不沿用 v1 的 9 小时。理由:t_chk 的规划值 25 秒没有实测依据(下一条);按修订 1 第 7 项的规则得到的 H = 10.5 小时下,t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内(“H 的确定”一条)。")
++    ed("12 学习量检查的耗时 t_chk(规划值)", "2",
++       "所以草案建议的规划值为 **25 秒**(第 15 节第 2 项)。",
++       "所以规划值为 **25 秒**(已定:修订 2 第 2 项;第 15 节第 2 项)。")
++    ed("12 H 的建议 → H 的确定", "2",
++       "- **H 的建议**(替换草案的“1.3 倍”规则;修订 1 第 7 项):H 的建议值 = 使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时:E = 9.102 小时,E / 0.875 = 10.40 小时 → **10.5 小时**(ST11 界限 9.1875 小时;第 15 节第 1 项)。在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1);t_chk 的规划值 25 秒没有实测依据(见上),余量 0.37 秒。",
++       "- **H 的确定**(修订 1 第 7 项的规则;修订 2 第 2 项的 Owner 决定):修订 1 第 7 项的规则(使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值,向上取到 0.5 小时)给出 10.5 小时(E = 9.102 小时,E / 0.875 = 10.40 小时;ST11 界限 9.1875 小时);在该 H 下,其它常数如 v1 时使 E 等于界限的 t_chk 为 25.3667 秒(向下舍入到 0.01 秒为 25.36 秒),只比规划值 25 秒多约 0.37 秒。Owner 定 **H = 12 小时**(ST11 界限 10.5 小时;第 15 节第 1 项)。在 H = 12 小时下,其它常数如 v1 时:t_chk = 25 秒的 E 为 9.102 小时,t_chk = 30 秒的 E 为 10.267 小时,都在界限之内;使 E 等于界限的 t_chk 的精确值为 41612264124221673 / 1342400000000000 秒 = 30.998408912…秒,向下舍入到 0.01 秒为 **30.99 秒**(E(30.99 秒) = 10.49804… 小时 ≤ 10.5 小时;E(31.00 秒) = 10.50037… 小时 > 10.5 小时;`reports/authoring/compute_estimate_v1b.txt` 的 OWNER H 部分)。这些数值只用于规划:正式运行的 ST11 以本版预检实测的 t_chk 与其它常数代入上面的公式。")
++
++    # ---------------------------------------------------------------- 13 (item 2)
++    ed("13 ST7", "2",
++       "替换为:「- ST7:上限为 H(第 12 节;Owner 待决,第 15 节第 1 项)。」",
++       "替换为:「- ST7:上限为 H = 12 小时(第 12 节;Owner 决定,第 15 节第 1 项)。」")
++    ed("13 ST11", "2",
++       "替换为:「- ST11:界限为 0.875 × H,估算按本版第 12 节的公式(含 t_chk)。」",
++       "替换为:「- ST11:界限为 0.875 × H = 0.875 × 12 = 10.5 小时,估算按本版第 12 节的公式(含 t_chk;正式运行以预检实测值代入)。」")
++
++    # ---------------------------------------------------------------- 14 (items 4a, 4b)
++    ed("14 提前结束 情形 (c)", "4b",
++       "修订 1 第 11g 项),有种子记为 NOT_RUN。这三种情形下",
++       "修订 1 第 11g 项),有种子为 NOT_REACHED 或 NOT_RUN(修订 2 第 4b 项)。这三种情形下")
++    ed("14 提前结束 末句", "4a",
++       "不属于以上两种情形,结论为 FAIL",
++       "不属于以上三种情形(修订 2 第 4a 项),结论为 FAIL")
++
++    # ---------------------------------------------------------------- 15 (item 2)
++    ed("15 标题与表", "2",
++       "## 15. 待决字段(替换 v1 第 15 节;第 6 项)\n\n"
++       "| # | 字段 | 估算值 | 建议值 | 理由 |\n"
++       "|---|---|---|---|---|\n"
++       "| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | **10.5 小时**(ST11 界限 9.1875 小时) | 修订 1 第 7 项的规则:使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下,预检实测的 t_chk ≤ 25.37 秒时 ST11 不触发(其它常数如 v1)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |\n"
++       "| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H;正式运行用预检实测值) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | **25 秒** | 三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |\n",
++       "## 15. 原待决字段的已定值(替换 v1 第 15 节;第 6 项;修订 2 第 2 项)\n\n"
++       "撰写时只有以下两项为待决;现都已定(Owner 决定,2026-12-05;" + R + " 第一部分第 2 项)。撰写时的估算值、建议值与理由保留在表中,只作记录。\n\n"
++       "| # | 字段 | 已定值 | 撰写时的估算值 | 撰写时的建议值与理由 |\n"
++       "|---|---|---|---|---|\n"
++       "| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12 小时**:ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时(Owner 决定;理由见第 12 节“GPU 累计时间上限 H”与“H 的确定”两条) | E = 9.10 小时(上限,t_chk 取规划值 25 秒);7.97 小时(上限,t_chk 20.13 秒);按 v1 记录推知的预期值 5.17–7.25 小时(只供参考,第 12 节) | 建议 10.5 小时(ST11 界限 9.1875 小时):修订 1 第 7 项的规则,使 t_chk = 25 秒时 E ≤ 0.875 × H 的最小值(9.102 / 0.875 = 10.40 小时),向上取到 0.5 小时;在 H = 10.5 小时下 t_chk 的余量只有约 0.37 秒(第 12 节)。若采用 t_chk = 20.13 秒,按同一规则 H 为 9.5 小时(第 12 节) |\n"
++       "| 2 | 学习量检查耗时 t_chk 的规划值(只用于确定 H) | **25 秒**;正式运行以预检实测值代入 ST11(第 10 节第 2 步) | 20.13 秒(token 模型);22.31 秒(不计 D2 补齐);17.81 秒(Pilot 换算) | 建议 25 秒:三个估算中最大的 22.31 秒向上取整,并为每次检查不随 token 数变化的固定开销留出余量;v1 没有实测值(第 12 节) |\n")
++
++    # ---------------------------------------------------------------- 17 (item 5: revision 1, revision 2, freeze; item 3)
++    ed("17 修订 1 一行(提交与时间)", "5",
++       "| v1b(草案,修订 1) | 修订提交的提交时间 | 修订提交(hash 见之后的报告) |",
++       "| v1b(草案,修订 1) | 2026-12-04 14:17:21(修订提交的提交时间) | `31bee3f3de0f23431a0e349c7b813e38334d3ecb`(被审查的树 `1154ce89a3b6118c9f118ad4302d08a1894be167`;报告 `reports/REVISION_1_REPORT.md`,报告提交 `c7ef183d459115f63b9abfd068cd7cb4e3d5ef33`) |")
++    rows = [
++        ("第 6.4 节第 5 条;第 10 节“分段执行与提前停止”第 c 款;同步:第 9.6 节 NOT_REACHED 的定义,`TARGET_SPACE.json: iso.method_rule`、`segments.method_early_end`",
++         "修订 2 第 1 项(第 11c 项的更正):删去“该方法在 t = 0.70 也记为 NOT_REACHED”的无条件说法;方法内提前结束之后,该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定,记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED;触发提前结束的是最后一个种子(303)且三个种子在 0.70 都是 REACHED 时,该方法在 0.70 可比较,有任何种子为 NOT_RUN 时不可比较",
++         "Review Gate 第 2 次修订要求第一部分第 1 项(" + R + ";答复修订 1 报告第 8 部分第 1 项)"),
++        ("文件头“待决字段”;第 V 节自查表第 3 行;第 0 节“三个复制的 JSON 与 TARGET_SPACE.json”末项;第 10 节“算力边界”;第 12 节“GPU 累计时间上限 H”“学习量检查的耗时”与“H 的确定”(原“H 的建议”);第 13 节 ST7、ST11;第 15 节;`TARGET_SPACE.json: gpu`、`pending`、`owner_decisions`(新);`reports/authoring/compute_estimate_v1b.py` 与其输出",
++         "修订 2 第 2 项:H = 12 小时;ST7 = 12 小时;ST11 界限 = 0.875 × 12 = 10.5 小时;第 12 节写入理由;删去“t_chk ≤ 25.37 秒时 ST11 不触发”一类向上舍入的写法,改为 H = 12 小时下使 E 等于界限的 t_chk 精确值(30.998408912…秒)向下舍入到 0.01 秒(30.99 秒);第 15 节的两项待决写为已定(H = 12 小时;t_chk 的规划值 25 秒,正式运行以预检实测值代入 ST11)",
++         "Owner 决定,2026-12-05(" + R + " 第一部分第 2 项):t_chk 的规划值 25 秒没有实测依据,H = 10.5 小时时 t_chk 的余量只有约 0.37 秒;H = 12 小时时 t_chk = 30 秒的 E(10.267 小时)仍在界限之内"),
++        ("第 10 节“分段执行与提前停止”第 a 款末句;`TARGET_SPACE.json: segments`(条文不改)",
++         "修订 2 第 3 项:段 5、段 6 的种子顺序为 101、202、303(修订 1 时由 Executor 补出,登记 C1-7):确认,条文不改",
++         "Review Gate 确认(" + R + " 第一部分第 3 项)"),
++        ("第 14 节“提前结束”的情形 (c) 与末句;第 9.6 节 NOT_REACHED 的定义、第 6.8 节第 2 条;第 10 节“分段执行与提前停止”第 a 款;同步:`TARGET_SPACE.json: segments.order`(段 T)、`segments.formal_run`(新)、`segments.ST21`",
++         "修订 2 第 4 项(只改措辞,不改规则):(a)第 14 节末句“以上两种情形”改为“以上三种情形”;(b)第 14 节情形 (c) 改为“有种子为 NOT_REACHED 或 NOT_RUN”;(c)第 9.6、6.8 节写明 ST21 时未运行的 A、L 各种子记为 NOT_RUN(L 为 EXCLUDED 时 L 的种子仍按第 6.9 节记为 EXCLUDED);(d)第 10 节第 a 款写明段 T 在正式运行之前、不属于正式运行,段 1 至段 7 属于正式运行",
++         "Review Gate 第 2 次修订要求第一部分第 4 项(修订 1 登记的 C1-1、C1-14、C1-13、C1-2)"),
++        ("文件头(标题、状态、待决字段);第 0 节“冻结标签名”;本节(修订 1 一行补入提交与时间;修订 2 与冻结各行);`TARGET_SPACE.json: version`、`status`、`frozen`",
++         "修订 2 第 5 项与冻结:标题去掉“(草案)”;状态 AWAITING_REVIEW_GATE → PROTOCOL_FROZEN;`TARGET_SPACE.json` 的 `version` v1b-draft → v1b、`status` → PROTOCOL_FROZEN、`frozen`(原为 null)写入批准记录;本节补入修订 1、修订 2 与冻结。三个复制的 JSON 不改:与 v1 冻结提交逐字节相同,其中的 `protocol`、`version`、`status`、`frozen` 是 v1 的记录(第 0 节)。第 R 节修订总表不补修订 2 的记号(修订 2 改动的节在表中都已列为替换或改动)。修订 2 逐处被替换的原句与替换后的条文见 `reports/REVISION_2_CHANGES.md`",
++         "Owner 批准并冻结,2026-12-05(" + R + ");冻结的条件:修订 2 完成,其审查没有 BLOCKER、没有未修的实质性 MAJOR(同一记录第三部分)。Review Gate 2026-12-05 核对后接受修订 1(同一记录)"),
++    ]
++    old_end = "含 Owner 2026-12-04 22:10 JST 的决定(`tasks/E1V1B_REVIEW_GATE_REVISION_1.md`) |\n"
++    new_end = old_end + "".join("| v1b | %s | %s | %s | %s | %s |\n" % (T, C if i != 2 else "冻结提交(只记录,条文不改)", s, c, r)
++                                for i, (s, c, r) in enumerate(rows))
++    ed("17 修订 2 与冻结各行", "1、2、3、4、5", old_end, new_end)
++    return E
++
++
++def apply(doc, E):
++    for section, items, old, new in E:
++        n = doc.count(old)
++        if n != 1:
++            raise ValueError("edit %s (%s): old text occurs %d times" % (section, items, n))
++        doc = doc.replace(old, new)
++    return doc
+diff --git a/metrix/e1-v1b/reports/revision2/rev2_target_edits.py b/metrix/e1-v1b/reports/revision2/rev2_target_edits.py
+new file mode 100644
+index 0000000..0d1402f
+--- /dev/null
++++ b/metrix/e1-v1b/reports/revision2/rev2_target_edits.py
+@@ -0,0 +1,91 @@
++"""METRIX-E1-V1B revision 2 and freeze: the edits to TARGET_SPACE.json, as (JSON location, items, old text, new text).
++
++Text replacements on the file bytes (the hand formatting of the file is kept). Each old text must occur exactly once
++when its edit is applied. Applied to TARGET_SPACE.json at c7ef183d459115f63b9abfd068cd7cb4e3d5ef33 they give the
++revised file, which must parse as JSON; check: make_rev2_changes.py. Items: part 1 of
++tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md.
++"""
++
++REC = "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md"
++
++
++def edits(base):
++    E = []
++
++    def ed(section, items, old, new):
++        E.append((section, items, old, new))
++
++    # item 5: status fields
++    ed("version, status, frozen", "5", '''  "version": "v1b-draft",
++  "status": "AWAITING_REVIEW_GATE",
++  "frozen": null,''', '''  "version": "v1b",
++  "status": "PROTOCOL_FROZEN",
++  "frozen": {
++    "approved_by": "Owner",
++    "approval_date_jst": "2026-12-05",
++    "received_utc": "2026-12-04T15:26:53Z",
++    "approval_record": "%s (issuing the message is the approval)",
++    "review_gate": "revision 2, items 1-5 of part 1 of the same record (protocol section 17); revision 1 accepted by the Review Gate on 2026-12-05 (same record)",
++    "condition": "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in its review (part 3 of the same record)",
++    "freeze_record": "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
++    "tag": "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Owner"
++  },''' % REC)
++    # item 1: method_rule
++    ed("iso.method_rule", "1",
++       'its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80 and 0.70",',
++       'its remaining seeds are NOT_RUN and the method is NOT_REACHED at 0.80; after the early end its status at 0.70 is still decided by this rule, a seed NOT_RUN counting as not REACHED at every t: comparable at 0.70 if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, not comparable if any seed is NOT_RUN (revision 2 item 1)",')
++    # item 2: gpu
++    ed("gpu.gpu_hours_limit, _status, _reason (new), _rule, _alternative, st7", "2", '''    "gpu_hours_limit": null,
++    "gpu_hours_limit_status": "PENDING_OWNER (protocol section 15 item 1)",
++    "gpu_hours_limit_suggested": 10.5,
++    "gpu_hours_limit_rule": "smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 the ST11 bound 9.1875 h holds for a measured t_chk <= 25.37 s",
++    "gpu_hours_limit_alternative": "9.5 (if the planning value t_chk = 20.13 s is adopted)",
++    "st7": "H",''', '''    "gpu_hours_limit": 12,
++    "gpu_hours_limit_status": "DECIDED by the Owner, 2026-12-05 (%s part 1 item 2; protocol sections 12, 13, 15 item 1)",
++    "gpu_hours_limit_reason": "the t_chk planning value 25 s has no measurement; with H = 10.5 h the t_chk margin is only about 0.37 s; with H = 12 h, E at t_chk = 30 s (10.267 h) is still within the ST11 bound (protocol section 12)",
++    "gpu_hours_limit_suggested": 10.5,
++    "gpu_hours_limit_rule": "revision-1 suggestion (record): smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (revision 1 item 7): 9.102 / 0.875 = 10.402 -> 10.5; with H = 10.5 h, E equals the ST11 bound 9.1875 h at t_chk = 25.3667 s (other constants as in v1), a margin of about 0.37 s",
++    "gpu_hours_limit_alternative": "9.5 (record: by the same rule, had the planning value t_chk = 20.13 s been adopted)",
++    "st7": "H = 12 hours",''' % REC)
++    ed("gpu.st11_bound, st11_t_chk_at_bound (new)", "2",
++       '"st11_bound": "0.875 * H",',
++       '"st11_bound": "0.875 * H = 0.875 * 12 = 10.5 hours",\n'
++       '    "st11_t_chk_at_bound": "with the other constants as in v1, E equals 10.5 h at t_chk = 41612264124221673/1342400000000000 s = 30.998408912... s (exact), 30.99 s rounded down to 0.01 s; E = 9.102 h at t_chk = 25 s and 10.267 h at 30 s (reports/authoring/compute_estimate_v1b.txt, OWNER H); planning only: the formal run puts the preflight measurements into ST11",')
++    ed("gpu.t_chk_planning_value_seconds (renamed), t_chk_status", "2", '''    "t_chk_planning_value_suggested_seconds": 25.0,
++    "t_chk_status": "PENDING_OWNER (planning value only; protocol section 15 item 2); the formal run uses the preflight measurement",''',
++       '''    "t_chk_planning_value_seconds": 25.0,
++    "t_chk_status": "DECIDED (revision 2 item 2; protocol section 15 item 2): planning value 25 s, used only to set H; the formal run uses the preflight measurement in ST11",''')
++    # items 4d, 1, 4c: segments
++    ed("segments.order (segment T)", "4d",
++       '{"segment": "T", "content": "GPU trial (step T)"},',
++       '{"segment": "T", "content": "GPU trial (step T); before the formal run, not part of it (revision 2 item 4d)"},')
++    ed("segments.formal_run (new)", "4d",
++       '''      {"segment": "7", "content": "step 9: selection freeze record"}
++    ],''', '''      {"segment": "7", "content": "step 9: selection freeze record"}
++    ],
++    "formal_run": "segments 1 to 7; segment T is not part of the formal run (protocol section 10 a; revision 2 item 4d)",''')
++    ed("segments.method_early_end", "1",
++       'go to the next segment; the method is also NOT_REACHED at t = 0.70",',
++       'go to the next segment. After the early end the method\'s status at t = 0.70 is still decided by protocol 6.4 rule 5, a seed NOT_RUN counting as not REACHED at every t: if the last seed (303) triggered the early end and all three seeds are REACHED at 0.70, the method is comparable at 0.70; if any seed is NOT_RUN, it is not comparable at 0.70 (revision 2 item 1)",')
++    ed("segments.ST21", "4c",
++       '"ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run;',
++       '"ST21": "at the end of segment 4, F not comparable at t = 0.80 -> stop; segments 5 and 6 not run (the seeds of A, and of L unless L is EXCLUDED, are NOT_RUN; protocol 6.8 item 2, 9.6; revision 2 item 4c);')
++    # item 2: pending -> owner_decisions
++    ed("pending, owner_decisions (new)", "2", '''  "pending": [
++    {"field": "gpu.gpu_hours_limit (H)", "status": "PENDING_OWNER", "suggested": 10.5, "basis": "smallest H with E (9.102 h at t_chk 25 s) <= 0.875 H: 10.402 h rounded up to 0.5 h (revision 1 item 7); protocol section 15 item 1"},
++    {"field": "gpu.t_chk_planning_value_suggested_seconds", "status": "PENDING_OWNER", "suggested": 25.0, "basis": "largest of the three estimates (22.31 s) rounded up with an allowance for per-check fixed costs; protocol section 15 item 2"}
++  ],''', '''  "pending": [],
++  "owner_decisions": [
++    {"field": "gpu.gpu_hours_limit (H)", "value": 12, "unit": "hours", "st7": "12 hours", "st11_bound": "10.5 hours", "decided": "Owner, 2026-12-05 (%s part 1 item 2)", "suggested_at_authoring": 10.5, "protocol": "sections 12, 13 (ST7, ST11), 15 item 1"},
++    {"field": "gpu.t_chk_planning_value_seconds", "value": 25.0, "unit": "seconds", "use": "planning value used only to set H; the formal run uses the preflight measurement in ST11", "decided": "Owner, 2026-12-05 (same record, part 1 item 2)", "suggested_at_authoring": 25.0, "protocol": "sections 12, 15 item 2"}
++  ],''' % REC)
++    return E
++
++
++def apply(doc, E):
++    for section, items, old, new in E:
++        n = doc.count(old)
++        if n != 1:
++            raise ValueError("edit %s (%s): old text occurs %d times" % (section, items, n))
++        doc = doc.replace(old, new)
++    return doc
+diff --git a/metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md b/metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md
+new file mode 100644
+index 0000000..8e3a8e7
+--- /dev/null
++++ b/metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md
+@@ -0,0 +1,56 @@
++# E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE
++
++| 项 | 值 |
++|---|---|
++| 内容 | METRIX-E1-V1B 协议的第 2 次修订要求(最后一次)与冻结指令;Owner 于 2026-12-05 批准并冻结 E1-V1B 协议(发出本消息即批准) |
++| 收到时间(UTC) | 2026-12-04 15:26:53 UTC |
++| 收到时间(JST) | 2026-12-05 00:26:53 JST |
++| 时间来源 | 收到本消息后,本会话执行的第一条命令 `date -u '+%Y-%m-%d %H:%M:%S UTC'; TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S JST'; hostname; ls -la /home/user; ...` 的输出(原样见下);消息本身不带时间戳。另:本会话转录文件 `~/.claude/projects/-home-user/05fc2c6b-2070-53cd-b5cc-2658523f0a11.jsonl` 第一行 `queue-operation` 的 `timestamp` 为 `2026-12-04T15:26:50.072Z`(消息进入会话队列的时间),只作参考 |
++| 运行环境 | Claude Code 云端容器(主机名 `vm`,CPU only,没有 GPU),工作目录 /home/user/OpenMythos |
++| 分支核对 | 收到后 `git fetch origin metrix-e1-v1b-protocol-v1`,`FETCH_HEAD` = `c7ef183d459115f63b9abfd068cd7cb4e3d5ef33`,与消息给出的最新提交一致;本地分支 `metrix-e1-v1b-protocol-v1` 跟踪该远端分支 |
++| 原文来源 | 下方原文由脚本从上述转录文件第一行的 `content` 字段原样写出(5202 字节,UTF-8 SHA-256 `5aea43b7cf9bc6c095f50385cbb9fc5431a06352833581d56dc901762a1c8632`),不是手工转抄 |
++| 记录依据 | 消息「第一步」:本文件作为证据提交先提交并推送,之后才做修订、审查与冻结 |
++
++第一条命令的输出(原样,`ls` 部分省略):
++
++```
++2026-12-04 15:26:53 UTC
++2026-12-05 00:26:53 JST
++vm
++```
++
++以下两条分隔线之间为消息原文,未改动。
++
++=====
++
++读 CLAUDE.md、metrix/CLAUDE.md、metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（全文）、metrix/e1-v1b/TARGET_SPACE.json、metrix/e1-v1b/reports/REVISION_1_REPORT.md、metrix/e1-v1b/reports/DEFERRED_MINORS.md、metrix/e1-v1/tasks/E1V1_FREEZE_OWNER_MESSAGE.md（v1 的冻结步骤，本次照同样的步骤办理）。
++
++这是 METRIX-E1-V1B 协议的第 2 次修订要求（最后一次）与冻结指令。Owner 于 2026-12-05 批准并冻结 E1-V1B 协议（发出本消息即批准）。分支 metrix-e1-v1b-protocol-v1，最新提交应为 c7ef183d459115f63b9abfd068cd7cb4e3d5ef33，不符就停下报告。只改 metrix/e1-v1b/ 下的文件；不写实现代码，不训练，不评测，不加载权重，不生成或读取 TEST，全程 CPU。只做普通推送，不得 force push，不推送标签（标签由 Owner 推送），不经 PR。
++
++第一步：把本消息原文与收到它的时间（JST 与 UTC）存为 metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md，作为证据提交先提交并推送。
++
++Review Gate 对修订 1 的核对（2026-12-05）：三个提交在分支上；metrix/e1-v1b/ 以外无改动；三个复制的 JSON 与 v1 逐字节相同；两份审查原文结论为 PASS；TARGET_SPACE.json 的 iso、l_selection、segments、final_status 与修订要求一致。修订 1 接受。
++
++一、第 2 次修订（只有这 5 项；逐项写出被替换的原句与替换后的完整条文）
++1. 第 11c 项的更正（第 10 节「分段执行与提前停止」c 款、第 6.4 节第 5 条与 TARGET_SPACE.json 的 method_early_end）：删去「该方法在 t = 0.70 也记为 NOT_REACHED」的无条件说法，替换为：方法内提前结束之后，该方法在 t = 0.70 的状态仍按第 6.4 节第 5 条判定，其中记为 NOT_RUN 的种子在每个 t 都算作不是 REACHED。因此：触发提前结束的是最后一个种子（303）且三个种子在 0.70 都是 REACHED 时，该方法在 0.70 可比较；有任何种子为 NOT_RUN 时，该方法在 0.70 不可比较。
++2. GPU 上限（Owner 决定）：H = 12 小时。ST7 = 12 小时；ST11 的界限 = 0.875 × 12 = 10.5 小时。理由写入第 12 节：t_chk 的规划值 25 秒没有实测依据，H = 10.5 小时时 t_chk 的余量只有约 0.37 秒；H = 12 小时时 t_chk = 30 秒的 E（10.267 小时）仍在界限之内。第 12 节中「≤ 25.37 秒」一类向上舍入的写法删去，改为给出 H = 12 小时下使 E 等于界限的 t_chk 精确值，并向下舍入到 0.01 秒。第 15 节的待决字段全部写为已定：H = 12 小时；t_chk 的规划值 25 秒（正式运行以预检实测值代入 ST11）。TARGET_SPACE.json 的 gpu、pending 同步。
++3. 段 5、段 6 的种子顺序为 101、202、303：确认，条文不改，在第 17 节记一行。
++4. 修订 1 报告第 7 部分第 4 条的四处措辞（只改措辞，不改规则）：(a) 第 14 节末句「以上两种情形」改为三种；(b) 第 14 节情形 (c) 改为「有种子为 NOT_REACHED 或 NOT_RUN」；(c) 第 9.6、6.8 节写明 ST21 时未运行的 A、L 各种子记为 NOT_RUN；(d) 第 10 节 a 款写明段 T 在正式运行之前、不属于正式运行，段 1 至段 7 属于正式运行。
++5. 协议文件头、第 0 节与 TARGET_SPACE.json 的状态字段改为冻结状态所需的写法（照 v1 冻结时的做法）；第 17 节变更记录补入修订 1、修订 2 与本次冻结。
++
++二、审查
++修订送 code-reviewer 与 data-auditor 各最多 2 轮（调用的第一句照 metrix/CLAUDE.md）。只修 BLOCKER 与实质性 MAJOR，其余登记。data-auditor 重算第 2 项的数字，并用它在修订 1 中写的判定程序核对第 1 项更正后的规则（含「最后一个种子触发」的场景）。第 2 轮之后仍有 BLOCKER：不冻结，原样报告，停下。
++
++三、冻结（只在审查无 BLOCKER、无未修的实质性 MAJOR 时执行；步骤照 metrix/e1-v1/tasks/E1V1_FREEZE_OWNER_MESSAGE.md，名称换成本版）
++1. 冻结提交：协议文件与四个 JSON（DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json、TARGET_SPACE.json）的最终内容，连同审查记录；记录五个文件的 sha256。
++2. 之后单独提交 metrix/e1-v1b/PROTOCOL_FROZEN，写明冻结提交的完整 hash、五个文件的 sha256、Owner 批准的时间与原文所在文件、H = 12 小时、比较点 {0.70, 0.80}、v1 的 TEST 从未生成。
++3. 冻结之后协议文件与四个 JSON 不得再改；任何改动须开新版本并记录原因与时间。
++4. 报告提交：metrix/e1-v1b/reports/FREEZE_REPORT.md。
++
++四、提交数上限
++本轮以 5 个为上限：证据提交 1 个；修订提交 1 个（可与冻结提交合并为同一个，此时冻结提交即审查过的树）；PROTOCOL_FROZEN 提交 1 个；报告提交 1 个。
++
++五、完成后
++状态为 PROTOCOL_FROZEN，停下，不开始实现。最终回复写明：提交列表与冻结提交的完整 hash；五个文件的 sha256；审查结论与轮数；H 与 ST11 界限；第 1 项更正后条文所在的节号；Owner 推送标签所需的命令原文（标签名 metrix-e1-v1b-frozen，指向冻结提交）；登记未修的条目数。
++
++=====

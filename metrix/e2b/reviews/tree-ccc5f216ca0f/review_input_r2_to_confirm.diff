@@ -1,0 +1,133 @@
+diff --git a/metrix/e2b/audit/e2b_protocol_apply.py b/metrix/e2b/audit/e2b_protocol_apply.py
+index 7dbf669..aa031c6 100644
+--- a/metrix/e2b/audit/e2b_protocol_apply.py
++++ b/metrix/e2b/audit/e2b_protocol_apply.py
+@@ -729,6 +729,14 @@ EXTRA_LINES = {  # lines about checks in general that no keyword above catches:
+ }
+ 
+ 
++EXTRA_LINES_CAT = {  # lines of the categories above that no keyword catches, with their category (data-auditor round 2)
++    24: "另一批",  # 第 S 节:F-seq 阶段 2 首次到达时的 Acq1(读另一批的检查值)
++    25: "另一批",  # 第 S 节:阶段 1 终点的 Acq2(读另一批的检查值)
++    193: "间隔",  # 第 6.2 节标题「检查间隔」
++    **{n: "计数" for n in (365, 367, 368, 369, 370, 371, 372, 373, 374, 375)},  # 第 13 节估算表的表头与分段行
++}
++
++
+ def section_of(lines, n):
+     sec = "head"
+     for i in range(n):
+@@ -753,6 +761,8 @@ def inventory(spans):
+         cats = [c for c, pat in CATS.items() if re.search(pat, line)]
+         if not cats and n in EXTRA_LINES:
+             cats = ["检查(其它)"]
++        if not cats and n in EXTRA_LINES_CAT:
++            cats = [EXTRA_LINES_CAT[n]]
+         if not cats:
+             continue
+         start = sum(len(x) + 1 for x in LINES[:n - 1])
+@@ -821,6 +831,8 @@ def json_inventory(old, new):
+ 
+     def walk(o, n, path):
+         if isinstance(o, dict) or isinstance(n, dict):
++            if (not isinstance(o, dict) and o != "<absent>") or (not isinstance(n, dict) and n != "<removed>"):
++                row(o, n, path)  # a single value becomes an object (or back): the field itself (data-auditor round 2)
+             od = o if isinstance(o, dict) else {}
+             nd = n if isinstance(n, dict) else {}
+             for k in list(od) + [k for k in nd if k not in od]:
+@@ -830,6 +842,9 @@ def json_inventory(old, new):
+             for i in range(max(len(o), len(n))):
+                 walk(o[i] if i < len(o) else "<absent>", n[i] if i < len(n) else "<removed>", path + [str(i)])
+             return
++        row(o, n, path)
++
++    def row(o, n, path):
+         text = ".".join(path) + " " + leaf(o) + " " + leaf(n)
+         cats = [c for c, pat in CATS_JSON.items() if re.search(pat, text)]
+         xf = extra_field(".".join(path))
+@@ -930,15 +945,18 @@ def write_changes(spans, recs, kept, olds, news):
+     out += ["## 4. `metrix/CLAUDE.md` 第 12 节第 4 条的清单(原消息 A 第 8 项)", "",
+             "列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值」"
+             "出现的全部位置(按关键词匹配,偏多:含不相关的同形字符串;另加关键词没有匹配、但关于检查的执行、保存与记录的 %d 行,"
+-            "类别记为「检查(其它)」),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的"
+-            "改动;理由按所在的节。" % len(EXTRA_LINES), "", "### 4.1 协议(E2 冻结协议的行号)", "",
++            "类别记为「检查(其它)」;以及关键词没有匹配、但属于上述类别的 %d 行(data-auditor 第 2 轮:E2 协议第 24、25 行读另一批的"
++            "检查值,第 193 行第 6.2 节标题「检查间隔」,第 365、367–375 行第 13 节估算表的表头与分段行),类别按所属类别),"
++            "逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的"
++            "改动;理由按所在的节。" % (len(EXTRA_LINES), len(EXTRA_LINES_CAT)), "", "### 4.1 协议(E2 冻结协议的行号)", "",
+             "| 行 | 节 | 类别 | 改或不改 | 理由 | 原文(前 90 字) |", "|---|---|---|---|---|---|"]
+     for n, sec, cats, changed, reason, text in inventory(spans):
+         out.append("| %d | %s | %s | %s | %s | %s |" % (n, sec, cats, changed, reason, text))
+     out += ["", "说明:段 T 的试跑、预检、停止码表、终止前核对的清单分别在第 12 节(段 T、段 1 第 2 步)、第 11.2 节与第 14 节"
+             "(沿用 v1b 第 14 节的终止前核对;报告清单为 `ARM_SPACE.json: reported_values`),逐处见上表与第 1 部分。", "",
+             "### 4.2 四个 JSON(字段)", "", "按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 %d 个字段"
+-            "(及其子字段;类别记为「检查(其它)」)。" % len(EXTRA_FIELDS), "",
++            "(及其子字段;类别记为「检查(其它)」)。字段的值由单个值改为对象时(`acquisition_check.fine_threshold`),该字段本身"
++            "另列一行(标「改」),其子字段列为「新加」(data-auditor 第 2 轮)。" % len(EXTRA_FIELDS), "",
+             "| 文件 | 字段 | 类别 | 改或不改 | 理由 |", "|---|---|---|---|---|"]
+     for src in olds:
+         for field, cats, ch, reason in json_inventory(olds[src], news[src]):
+diff --git a/metrix/e2b/reports/E2B_CHANGES.md b/metrix/e2b/reports/E2B_CHANGES.md
+index c46efa0..6bce6d6 100644
+--- a/metrix/e2b/reports/E2B_CHANGES.md
++++ b/metrix/e2b/reports/E2B_CHANGES.md
+@@ -2212,7 +2212,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ 
+ ## 4. `metrix/CLAUDE.md` 第 12 节第 4 条的清单(原消息 A 第 8 项)
+ 
+-列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值」出现的全部位置(按关键词匹配,偏多:含不相关的同形字符串;另加关键词没有匹配、但关于检查的执行、保存与记录的 14 行,类别记为「检查(其它)」),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的改动;理由按所在的节。
++列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值」出现的全部位置(按关键词匹配,偏多:含不相关的同形字符串;另加关键词没有匹配、但关于检查的执行、保存与记录的 14 行,类别记为「检查(其它)」;以及关键词没有匹配、但属于上述类别的 13 行(data-auditor 第 2 轮:E2 协议第 24、25 行读另一批的检查值,第 193 行第 6.2 节标题「检查间隔」,第 365、367–375 行第 13 节估算表的表头与分段行),类别按所属类别),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的改动;理由按所在的节。
+ 
+ ### 4.1 协议(E2 冻结协议的行号)
+ 
+@@ -2222,6 +2222,8 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | 21 | S | 上限、计数 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 阶段 1 到达 Acq1 ≥ 0.80 的步数 \| F 78 步(0.8208);A 60 步(0.8417) \| 阶段 1 的 S_max = 180(第 5.2 节;F 为 |
+ | 22 | S | 上限、计数 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 阶段 2 到达 Acq2 ≥ 0.80 的步数 \| F-seq 54 步;A-seq 42 步;每批 4 + 4 的复习 126 步 \| 阶段 2 的 S_max:F-seq  |
+ | 23 | S | 间隔、门槛、超调 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 检查间隔 \| SB1:a < 0.50 时每 12 步,之后每 6 步;a 在 12 步之内可从 0.22 升到 0.73(A-seq 阶段 2 第 24 → 36 步) \|  |
++| 24 | S | 另一批 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 遗忘的量级 \| F-seq 阶段 2 首次到达时 Acq1 由 0.8208 降到 0.6042(−0.217);A-seq 由 0.8417 降到 0.5958(−0.246 |
++| 25 | S | 另一批 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 阶段 1 之后的批 2 \| 阶段 1 终点的 Acq2:F 0.025、A 0.0167;N 0.2125 \| 第 10.6 节“干扰”一项;第 2.3 节关于跨批干扰项的说明 |
+ | 26 | S | 耗时 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | \| 每臂 GPU 秒与显存 \| F-seq 739 秒、F-replay 925 秒、A-seq 679 秒;`max_memory_reserved` 最大 57,023,660 |
+ | 30 | S | 间隔、门槛、超调 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | **检查间隔与超调的余量**(SB1 的读法,不是证据;`results/sb1_result.json` 各臂的 checks):两次粗检(12 步)之间的上升在阶段 2 很大: |
+ | 32 | S | 间隔、门槛、超调、上限 | 改(第 S 节(整节替换)) | 改:第 S 节整节替换为实测依据(原消息 A 第 4 项;裁决 A 第 2、3 项) | **修订(Review Gate 2026-12-06,修订第 1、2 项)**:阶段 1 不变(a < 0.50 时每 12 步,之后每 3 步;τ_OS = 0.05)。阶段  |
+@@ -2243,6 +2245,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | 187 | 6 | 检查(其它) | 不改 | 不改:节标题 | ## 6. 学习量检查、到达与停止 |
+ | 189 | 6.1 | 另一批 | 不改 | 不改:节标题(本节条文在下一行替换) | ### 6.1 Acq1 与 Acq2 |
+ | 191 | 6.1 | 另一批 | 改(第 6.1 节(检查的内容;P1)) | 改:三种打分(P1;裁决 A 第 1 项) | `Acq1(m) = Acc(m, DEV-QA, 批 1 的 120 条 fact)`(240 问 × 4 候选),`Acq2(m)` 同样对批 2;打分方式与 `Acc` 的定 |
++| 193 | 6.2 | 间隔 | 改(第 6.2 节(标题与检查步;替换)) | 改:整节替换(原消息 A 第 1 项;T 按裁决 A 第 2 项);a_0 的来源不变 | ### 6.2 检查间隔 |
+ | 195 | 6.2 | 间隔 | 改(第 6.2 节(标题与检查步;替换)) | 改:整节替换(原消息 A 第 1 项;T 按裁决 A 第 2 项);a_0 的来源不变 | 每个阶段的**目标批**:阶段 1、3 为批 1(a = Acq1),阶段 2 为批 2(a = Acq2)。检查步 q(阶段内步号): |
+ | 197 | 6.2 | 间隔、门槛 | 改(第 6.2 节(标题与检查步;替换)) | 改:整节替换(原消息 A 第 1 项;T 按裁决 A 第 2 项);a_0 的来源不变 | - **阶段 1**(F 与 A)分两段:q ∈ {12, 24, 36, …},直到某次检查第一次出现 a ≥ 0.50(该步记为 q0);之后每 3 步一次(q0 + 3, q |
+ | 198 | 6.2 | 间隔 | 改(第 6.2 节(标题与检查步;替换)) | 改:整节替换(原消息 A 第 1 项;T 按裁决 A 第 2 项);a_0 的来源不变 | - **阶段 2 与阶段 3**:从第 3 步起每 3 步检查一次(q ∈ {3, 6, 9, …}),直到停止;不设粗检(Review Gate 2026-12-06,修订第 1 |
+@@ -2280,6 +2283,16 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | 360 | 13 | 耗时、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   E = [ G + n_load·t_load + n_reload·t_reload + n_save·t_save + n_F·t_F + n_A·t_A + n_chk· |
+ | 362 | 13 | 间隔、门槛、上限、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **上限**(修订后):每次训练都训练到 S_max,并按最坏情形从第 3 步起每 3 步检查(阶段 2、3 按第 6.2 节如此;阶段 1 为 a_0 ≥ 0.50 的情形, |
+ | 363 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **预期值**(按 SB1 的步数,只供参考,不进任何门槛,不用于 ST11):每次训练的步数取第 S 节的 SB1 值,检查次数按修订后的第 6.2 节(F 阶段 1 78  |
++| 365 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 \| 上限(小时) \| 预期(小时) \| |
++| 367 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 1(预检 G、N、RAG) \| 0.321 \| 0.321 \| |
++| 368 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 2(F 阶段 1 × 3 + Z × 3) \| 1.012 \| 0.424 \| |
++| 369 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 3(F-seq) \| 0.825 \| 0.383 \| |
++| 370 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 4(F-rep4) \| 1.514 \| 0.714 \| |
++| 371 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 5(F-rep1) \| 0.963 \| 0.425 \| |
++| 372 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 6(F-cons) \| 0.825 \| 0.494 \| |
++| 373 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 7(A-seq) \| 1.823 \| 0.628 \| |
++| 374 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 段 8(选择冻结记录) \| 0 \| 0 \| |
++| 375 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| TEST(Owner 批准之后) \| 1.204 \| 1.204 \| |
+ | 376 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 合计(计入 H) \| **8.487** \| **4.592** \| |
+ | 378 | 13 | 间隔、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   上限中学习量检查占 67.7%。预期值 4.59 小时(撰写时 4.07 小时;阶段 2 改为从第 3 步起每 3 步检查,检查次数增加)。 |
+ | 379 | 13 | 间隔、耗时、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **H**(Review Gate 2026-12-06,修订第 5 项;Owner 批准的 H 不超过 12 小时):取使上限估算 ≤ 0.875 × H、且把 t_chk  |
+@@ -2299,7 +2312,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ 
+ ### 4.2 四个 JSON(字段)
+ 
+-按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 6 个字段(及其子字段;类别记为「检查(其它)」)。
++按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 6 个字段(及其子字段;类别记为「检查(其它)」)。字段的值由单个值改为对象时(`acquisition_check.fine_threshold`),该字段本身另列一行(标「改」),其子字段列为「新加」(data-auditor 第 2 轮)。
+ 
+ | 文件 | 字段 | 类别 | 改或不改 | 理由 |
+ |---|---|---|---|---|
+@@ -2337,6 +2350,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | ARM_SPACE.json | `acquisition_check.coarse_interval_steps.stage1` | 间隔 | 改 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
+ | ARM_SPACE.json | `acquisition_check.coarse_interval_steps.stage2` | 间隔 | 改 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
+ | ARM_SPACE.json | `acquisition_check.coarse_interval_steps.stage3` | 间隔 | 改 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
++| ARM_SPACE.json | `acquisition_check.fine_threshold` | 门槛 | 改 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
+ | ARM_SPACE.json | `acquisition_check.fine_threshold.stage1` | 门槛 | 新加 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
+ | ARM_SPACE.json | `acquisition_check.fine_threshold.stage2` | 门槛 | 新加 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |
+ | ARM_SPACE.json | `acquisition_check.fine_threshold.stage3` | 门槛 | 新加 | 改:内容、间隔、门槛、规则、a0(原消息 A 第 1、2 项;裁决 A 第 1、2、5 项);overshoot_tolerance 删除;target、stop_level、decisions_use 不改 |

@@ -1,0 +1,44 @@
+$ cd /home/user/OpenMythos && python3 -I metrix/e1-v1b/audit/da_rev1_r1_d_files.py   (host vm, Claude Code cloud container, CPU only, no model weights, no TEST)
+# data-auditor da_rev1_r1_d_files.py; host vm; 2026-12-04T14:12:39Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU); audited tree 1154ce89a3b6118c9f118ad4302d08a1894be167
+$ git write-tree  ->  1154ce89a3b6118c9f118ad4302d08a1894be167
+
+=== D1. three copied JSON files: staged tree vs v1 frozen commit 9a19e70e ===
+  DATA_MANIFEST.json    tree 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  v1-frozen 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  bytes-equal True  working-tree equal True  15577d8 equal True  sha256 in protocol section 0 True
+  SPLIT_MANIFEST.json   tree 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  v1-frozen 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  bytes-equal True  working-tree equal True  15577d8 equal True  sha256 in protocol section 0 True
+  DAMAGE_MANIFEST.json  tree 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  v1-frozen 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  bytes-equal True  working-tree equal True  15577d8 equal True  sha256 in protocol section 0 True
+
+=== D2. scope of the staged changes ===
+$ git diff --cached --name-status 15577d89cfddba7d8522829a4cbc2c651fac2d3f
+  M	metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+  M	metrix/e1-v1b/TARGET_SPACE.json
+  A	metrix/e1-v1b/reports/REVISION_1_CHANGES.md
+  M	metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py
+  M	metrix/e1-v1b/reports/authoring/compute_estimate_v1b.txt
+  A	metrix/e1-v1b/reports/revision1/make_rev1_changes.py
+  A	metrix/e1-v1b/reports/revision1/make_rev1_changes_stdout.txt
+  A	metrix/e1-v1b/reports/revision1/rev1_protocol_edits.py
+  A	metrix/e1-v1b/reports/revision1/rev1_target_edits.py
+  A	metrix/e1-v1b/tasks/E1V1B_REVIEW_GATE_REVISION_1.md
+  paths outside metrix/e1-v1b/: []
+$ git diff-tree -r --name-status 15577d8 1154ce89  (identical list: True)
+$ git diff --name-only (unstaged changes to tracked files): ''
+$ git diff --name-only a8de7a43 1154ce89 -- . ':(exclude)metrix/e1-v1b'  -> '' (protocol section 0 change-scope check)
+
+=== D3. revision-1 item 8: compute accounting at the end of F@d0, S, Y, Z0, P+ in the report list ===
+  15577d8 reported_values[runs].value: every training run: configuration and seed; per check a_q and the 240 learned-fact Scores (main runs); per s_t and at the end of F@d0, S, Y, Z0, P+ the full DEV evaluation (Acq learned and per stratum, Acc unread, Spill, FPR, Acc_CB, D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%, Acc_D2, D2, Acc_c, D2c; per-unit Score, CB, window NLL, D2 letter scores); compute accounting at every check and s_t; checkpoint state_sha256; finite flags
+  tree    reported_values[runs].value: every training run: configuration and seed; per check the step q, a_q and the 240 learned-fact Scores, and q0 (main runs); per s_t and at the end of F@d0, S, Y, Z0, P+ the full DEV evaluation (Acq learned and per stratum, Acc unread, Spill, FPR, Acc_CB, D1-all / D1-diff / D1-same / per-domain dNLL and PPL_degradation%, Acc_D2, D2, Acc_c, D2c; per-unit Score, CB, window NLL, D2 letter scores); compute accounting at every check, every s_t and at the end of F@d0, S, Y, Z0, P+; checkpoint state_sha256; finite flags
+  tree    reported_values[runs].field: checks, evaluations, accounting, checkpoints
+  tree    compute_matching.recorded:   cumulative fact tokens, anchor tokens, steps, FLOPs and wall-clock at every check, every s_t and at the end of F@d0, S, Y, Z0, P+ (Pilot section 10, interpretation B18; protocol section 11)
+  protocol section 11 (after the table): 算力记录的算法沿用 Pilot 第 10 节与解释 B18(训练 FLOPs ≈ 6·P·T,前向 ≈ 2·P·T;A 的锚文本算力 = 2·P·T_anchor + 6·P·T_anchor 单列);每次学习量检查、每个 s_t,以及 F@d0、S、Y、Z0、P+ 的训练结束时,记录累计的事实 token、锚文本 token、步数、FLOPs 与 wall-clock。
+  section 11 requires accounting at every check, every s_t and at the end of F@d0, S, Y, Z0, P+        True
+  reported_values[runs] lists that accounting (every check, every s_t, end of F@d0, S, Y, Z0, P+)      True
+  reported_values[runs] field list contains 'accounting'                                               True
+  compute_matching.recorded names the five quantities and the end of F@d0, S, Y, Z0, P+                True
+  the 15577d8 list lacked it (the B2-1 finding)                                                        True
+  L selection record lists compute accounting (protocol 6.9 '算力记录')                                    True
+  'every training run' covers F@d0, S, Y, Z0, P+ (all write results/runs/<run>.json; runs entry 'every training run') True
+
+problems: []
+RESULT: PASS
+# exit code: 0

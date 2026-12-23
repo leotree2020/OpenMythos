@@ -1,0 +1,64 @@
+# Implementation-ruling patch (Owner message metrix/e2/tasks/E2_IMPL_RULING_OWNER_MESSAGE.md, part C item 3): pending() and the two TEST commands (step 10 the TEST generator, step 11 run_e2.py test-evaluate; RUNBOOK_A100_E2.md) run in the real repository on the committed code, after the work commit was pushed. Host vm (Claude Code cloud container, CPU only; no weights, no TEST). 2026-12-06T12:51:42Z
+# Required: pending() is []; both commands refuse (exit != 0) and write nothing: no --out directory, no --stop-record file, no file in the --work directory of test-evaluate, nothing changed in the repository (git status). The refusal reasons are reported as printed (not presupposed). $S = /tmp/claude-0/s/777108280449/scratchpad (outside the repository). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD origin/metrix-e2
+a35dff127e331082aecaf957008715ab0a61f3e9
+a35dff127e331082aecaf957008715ab0a61f3e9
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/results
+exit=0
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/777108280449/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2/src\'\)\;\ from\ metrix_e2\ import\ interpretations\ as\ I\;\ print\(\'pending\(\):\'\,\ I.pending\(\)\)\;\ print\(\'pending_problem\(\):\'\,\ I.pending_problem\(\)\)
+pending(): []
+pending_problem(): None
+exit=0
+$ env PYTHONPATH=metrix/e2/src /tmp/claude-0/s/777108280449/scratchpad/venv/bin/python -m metrix_e2.test_data --inputs /tmp/claude-0/s/777108280449/scratchpad/inputs --data /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling/data --out /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling/test_out --stop-record /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling/stop.json
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/testgate.py", line 227, in _pushed
+    return R.pushed_record(root, rel, kind, fz.record.commit, tip, mode_name)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/record.py", line 302, in pushed_record
+    rec, sha = committed_json(repo_root, rel, "HEAD")
+               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/record.py", line 286, in committed_json
+    raise NotCommitted("%s is not committed at %s" % (rel, ref))
+metrix_e2.record.NotCommitted: metrix/e2/results/selection_freeze_record.json is not committed at HEAD
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/test_data.py", line 127, in main
+    generate_test(a)
+    ~~~~~~~~~~~~~^^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/test_data.py", line 168, in generate_test
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/testgate.py", line 259, in authorize
+    recs = _records(fz, root, tip)
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/testgate.py", line 236, in _records
+    sel, sel_sha = _pushed(fz, root, SELECTION_REL, "selection_freeze", tip)
+                   ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e2/src/metrix_e2/testgate.py", line 229, in _pushed
+    raise _refuse("%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)" % e) from e
+metrix_e2.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: metrix/e2/results/selection_freeze_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+RESULT: FAIL
+exit=1
+$ env PYTHONPATH= /tmp/claude-0/s/777108280449/scratchpad/venv/bin/python metrix/e2/run_e2.py test-evaluate --inputs /tmp/claude-0/s/777108280449/scratchpad/inputs --work /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling/work
+[2026-12-06T12:51:48Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: metrix/e2/results/selection_freeze_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ ls -A /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling   (only the empty work directory of test-evaluate is expected, if the command created it)
+exit=0
+$ find /tmp/claude-0/s/777108280449/scratchpad/refusal_ruling -mindepth 1   (files and directories written by the two commands)
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/results
+exit=0
+$ git rev-parse HEAD origin/metrix-e2
+a35dff127e331082aecaf957008715ab0a61f3e9
+a35dff127e331082aecaf957008715ab0a61f3e9
+exit=0

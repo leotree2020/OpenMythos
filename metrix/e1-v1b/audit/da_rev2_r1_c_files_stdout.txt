@@ -1,0 +1,105 @@
+$ cd /home/user/OpenMythos && python3 -I metrix/e1-v1b/audit/da_rev2_r1_c_files.py   (host vm, Claude Code cloud container, CPU only, no model weights, no TEST)
+# data-auditor da_rev2_r1_c_files.py; host vm; 2026-12-04T15:55:37Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU); audited tree 939580450907214d3410f4102ea0b4aedae53ab2; base c7ef183d459115f63b9abfd068cd7cb4e3d5ef33; v1 freeze 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c
+$ git cat-file -t 939580450907214d3410f4102ea0b4aedae53ab2  ->  tree
+$ git diff --cached --name-only 939580450907214d3410f4102ea0b4aedae53ab2  ->  '' (index equals the audited tree when empty)
+
+=== C1. sha256 of the five files in the audited tree ===
+  827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435  METRIX_E1V1B_PROTOCOL.md   bytes  89611  blob 4bfb6351a9422c153ec63c6eef229fa671565c56  working tree equal True
+  2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  DATA_MANIFEST.json         bytes  25790  blob 6276314ec1993f15e9bcbad7c71f1002585ada23  working tree equal True
+  667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  SPLIT_MANIFEST.json        bytes  19607  blob 158145cc3b61dc9b51bd6aa766a32cfb3f1dc412  working tree equal True
+  5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  DAMAGE_MANIFEST.json       bytes  12665  blob 624d4f63e798986c7958326c4545e5d3dc1e647e  working tree equal True
+  0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808  TARGET_SPACE.json          bytes  31401  blob 149c2e4fc472251c7919669053d99bba65f6e343  working tree equal True
+  Executor make_rev2_changes_stdout: protocol sha256 equals the tree                                             OK  827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435
+  Executor make_rev2_changes_stdout: TARGET_SPACE sha256 equals the tree                                         OK  0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808
+  Executor stated base (c7ef183) sha256 of the protocol / TARGET_SPACE                                           OK
+
+=== C2. the three copied JSON files ===
+  DATA_MANIFEST.json    tree 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  v1-freeze 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  byte-identical True  c7ef183 identical True  sha256 in protocol section 0 True  Executor line ('2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767', '2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767', 'True')
+  SPLIT_MANIFEST.json   tree 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  v1-freeze 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  byte-identical True  c7ef183 identical True  sha256 in protocol section 0 True  Executor line ('667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b', '667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b', 'True')
+  DAMAGE_MANIFEST.json  tree 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  v1-freeze 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  byte-identical True  c7ef183 identical True  sha256 in protocol section 0 True  Executor line ('5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd', '5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd', 'True')
+
+=== C3. TARGET_SPACE.json: parse and status fields ===
+  parses (strict, duplicate keys rejected): True; top-level keys 28; trailing newline True
+  protocol title without '(草案)'                                                                                  OK  # METRIX · E1-V1B · PROTOCOL v1b
+  protocol header status PROTOCOL_FROZEN                                                                         OK
+  TARGET_SPACE protocol / version / status                                                                       OK  ('METRIX-E1-V1B', 'v1b', 'PROTOCOL_FROZEN')
+  frozen = {"approved_by": "Owner", "approval_date_jst": "2026-12-05", "received_utc": "2026-12-04T15:26:53Z", "approval_record": "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (issuing the message is the approval)", "review_gate": "revision 2, items 1-5 of part 1 of the same record (protocol section 17); revision 1 accepted by the Review Gate on 2026-12-05 (same record)", "condition": "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in its review (part 3 of the same record)", "freeze_record": "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)", "tag": "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Owner"}
+  frozen.approved_by Owner; approval_date_jst 2026-12-05 = order ('Owner 于 2026-12-05 批准并冻结')                    OK
+  frozen.received_utc = order record receipt time = protocol header                                              OK
+  frozen.approval_record exists in the tree                                                                      OK
+  frozen.condition = protocol header condition (no BLOCKER, no unfixed substantive MAJOR)                        OK
+  frozen.freeze_record / tag = protocol header and section 0 ('PROTOCOL_FROZEN' file; tag metrix-e1-v1b-frozen by the Owner) OK
+  v1 freeze pattern (DOSE_SPACE.json at 9a19e70e): version 'v1', status 'PROTOCOL_FROZEN', frozen keys ['approval_record', 'approval_utc', 'approved_by', 'condition', 'freeze_record', 'review_gate_ruling']
+  v1b TARGET_SPACE.json:                       version 'v1b', status 'PROTOCOL_FROZEN', frozen keys ['approval_date_jst', 'approval_record', 'approved_by', 'condition', 'freeze_record', 'received_utc', 'review_gate', 'tag']
+  same pattern as v1 (status PROTOCOL_FROZEN; frozen record with approver, record, review, condition, freeze_record) OK
+  header '待决字段' none; TARGET_SPACE pending []                                                                    OK
+  gpu.gpu_hours_limit 12 = section 12 'H = 12 小时' = section 15 row 1 = ST7                                       OK
+  gpu.st11_bound '0.875 * H = 0.875 * 12 = 10.5 hours' = ST11 replacement                                        OK
+  gpu.t_chk_planning_value_seconds 25.0 = section 15 row 2 '**25 秒**'                                            OK
+  owner_decisions = the two former pending fields, decided (values 12 h and 25 s)                                OK  [('gpu.gpu_hours_limit (H)', 12), ('gpu.t_chk_planning_value_seconds', 25.0)] vs former pending ['gpu.gpu_hours_limit (H)', 'gpu.t_chk_planning_value_suggested_seconds']
+  section 0 last item names owner_decisions and empty pending                                                    OK
+  the three copied JSON keep v1's own status/version (section 0 says they are v1 records)                        OK
+
+=== C4. changed leaf paths of TARGET_SPACE.json, c7ef183 -> tree, mapped to items 1-5 of part 1 of the order ===
+  frozen                                           removed item 5        null -> "<absent>"
+  frozen.approval_date_jst                         added   item 5        "<absent>" -> "2026-12-05"
+  frozen.approval_record                           added   item 5        "<absent>" -> "metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OWNER_MESSAGE.md (iss...
+  frozen.approved_by                               added   item 5        "<absent>" -> "Owner"
+  frozen.condition                                 added   item 5        "<absent>" -> "revision 2 done and no BLOCKER and no unfixed substantive MAJOR in it...
+  frozen.freeze_record                             added   item 5        "<absent>" -> "metrix/e1-v1b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256...
+  frozen.received_utc                              added   item 5        "<absent>" -> "2026-12-04T15:26:53Z"
+  frozen.review_gate                               added   item 5        "<absent>" -> "revision 2, items 1-5 of part 1 of the same record (protocol section ...
+  frozen.tag                                       added   item 5        "<absent>" -> "metrix-e1-v1b-frozen, pointing to the freeze commit, pushed by the Ow...
+  gpu.gpu_hours_limit                              changed item 2        null -> 12
+  gpu.gpu_hours_limit_alternative                  changed item 2        "9.5 (if the planning value t_chk = 20.13 s is adopted)" -> "9.5 (record: by the same rule, had the planning value t_chk = 20.13 s...
+  gpu.gpu_hours_limit_reason                       added   item 2        "<absent>" -> "the t_chk planning value 25 s has no measurement; with H = 10.5 h the...
+  gpu.gpu_hours_limit_rule                         changed item 2        "smallest H with E <= 0.875 H at t_chk = 25 s, rounded up to 0.5 h (re... -> "revision-1 suggestion (record): smallest H with E <= 0.875 H at t_chk...
+  gpu.gpu_hours_limit_status                       changed item 2        "PENDING_OWNER (protocol section 15 item 1)" -> "DECIDED by the Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_...
+  gpu.st11_bound                                   changed item 2        "0.875 * H" -> "0.875 * H = 0.875 * 12 = 10.5 hours"
+  gpu.st11_t_chk_at_bound                          added   item 2        "<absent>" -> "with the other constants as in v1, E equals 10.5 h at t_chk = 4161226...
+  gpu.st7                                          changed item 2        "H" -> "H = 12 hours"
+  gpu.t_chk_planning_value_seconds                 added   item 2        "<absent>" -> 25.0
+  gpu.t_chk_planning_value_suggested_seconds       removed item 2        25.0 -> "<absent>"
+  gpu.t_chk_status                                 changed item 2        "PENDING_OWNER (planning value only; protocol section 15 item 2); the ... -> "DECIDED (revision 2 item 2; protocol section 15 item 2): planning val...
+  iso.method_rule                                  changed item 1        "a method is comparable at t only if all 3 seeds are REACHED; otherwis... -> "a method is comparable at t only if all 3 seeds are REACHED; otherwis...
+  owner_decisions[0].decided                       added   item 2        "<absent>" -> "Owner, 2026-12-05 (metrix/e1-v1b/tasks/E1V1B_REVISION_2_AND_FREEZE_OW...
+  owner_decisions[0].field                         added   item 2        "<absent>" -> "gpu.gpu_hours_limit (H)"
+  owner_decisions[0].protocol                      added   item 2        "<absent>" -> "sections 12, 13 (ST7, ST11), 15 item 1"
+  owner_decisions[0].st11_bound                    added   item 2        "<absent>" -> "10.5 hours"
+  owner_decisions[0].st7                           added   item 2        "<absent>" -> "12 hours"
+  owner_decisions[0].suggested_at_authoring        added   item 2        "<absent>" -> 10.5
+  owner_decisions[0].unit                          added   item 2        "<absent>" -> "hours"
+  owner_decisions[0].value                         added   item 2        "<absent>" -> 12
+  owner_decisions[1].decided                       added   item 2        "<absent>" -> "Owner, 2026-12-05 (same record, part 1 item 2)"
+  owner_decisions[1].field                         added   item 2        "<absent>" -> "gpu.t_chk_planning_value_seconds"
+  owner_decisions[1].protocol                      added   item 2        "<absent>" -> "sections 12, 15 item 2"
+  owner_decisions[1].suggested_at_authoring        added   item 2        "<absent>" -> 25.0
+  owner_decisions[1].unit                          added   item 2        "<absent>" -> "seconds"
+  owner_decisions[1].use                           added   item 2        "<absent>" -> "planning value used only to set H; the formal run uses the preflight ...
+  owner_decisions[1].value                         added   item 2        "<absent>" -> 25.0
+  pending[0].basis                                 removed item 2        "smallest H with E (9.102 h at t_chk 25 s) <= 0.875 H: 10.402 h rounde... -> "<absent>"
+  pending[0].field                                 removed item 2        "gpu.gpu_hours_limit (H)" -> "<absent>"
+  pending[0].status                                removed item 2        "PENDING_OWNER" -> "<absent>"
+  pending[0].suggested                             removed item 2        10.5 -> "<absent>"
+  pending[1].basis                                 removed item 2        "largest of the three estimates (22.31 s) rounded up with an allowance... -> "<absent>"
+  pending[1].field                                 removed item 2        "gpu.t_chk_planning_value_suggested_seconds" -> "<absent>"
+  pending[1].status                                removed item 2        "PENDING_OWNER" -> "<absent>"
+  pending[1].suggested                             removed item 2        25.0 -> "<absent>"
+  pending[]                                        added   item 2        "<absent>" -> []
+  segments.ST21                                    changed item 4c       "at the end of segment 4, F not comparable at t = 0.80 -> stop; segmen... -> "at the end of segment 4, F not comparable at t = 0.80 -> stop; segmen...
+  segments.formal_run                              added   item 4d       "<absent>" -> "segments 1 to 7; segment T is not part of the formal run (protocol se...
+  segments.method_early_end                        changed item 1        "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or ... -> "a seed of a main-experiment method NOT_REACHED at t = 0.80 (NEVER or ...
+  segments.order[0].content                        changed item 4d       "GPU trial (step T)" -> "GPU trial (step T); before the formal run, not part of it (revision 2...
+  status                                           changed item 5        "AWAITING_REVIEW_GATE" -> "PROTOCOL_FROZEN"
+  version                                          changed item 5        "v1b-draft" -> "v1b"
+  changed leaf paths: 51; per item: {'1': 2, '2': 35, '4c': 1, '4d': 2, '5': 11}; unmapped: []
+  segments.order for segments 4-6 unchanged (item 3: confirmed, no text change)                                  OK
+  Executor's TARGET_SPACE edits (REVISION_2_CHANGES.md): [('24', 'version, status, frozen', '5'), ('25', 'iso.method_rule', '1'), ('26', 'gpu.gpu_hours_limit, _status, _reason (new), _rule, _alternative, st7', '2'), ('27', 'gpu.st11_bound, st11_t_chk_at_bound (new)', '2'), ('28', 'gpu.t_chk_planning_value_seconds (renamed), t_chk_status', '2'), ('29', 'segments.order (segment T)', '4d'), ('30', 'segments.formal_run (new)', '4d'), ('31', 'segments.method_early_end', '1'), ('32', 'segments.ST21', '4c'), ('33', 'pending, owner_decisions (new)', '2')]
+  Executor edit list covers the same items as the leaf diff (1, 2, 4c, 4d, 5)                                    OK  ['1', '2', '4c', '4d', '5']
+
+notes:
+  - frozen has approval_date_jst + received_utc instead of v1's approval_utc: the order gives the approval date (2026-12-05) but no approval time; the receipt time is the recorded time (order record table). Not a mismatch.
+problems: 0 []
+RESULT: PASS
+exit=0

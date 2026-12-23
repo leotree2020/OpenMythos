@@ -1,0 +1,38 @@
+OK   tokenizer copy tokenizer.json sha256 = DATA_MANIFEST
+OK   tokenizer copy tokenizer_config.json sha256 = DATA_MANIFEST
+OK   tokenizer copy vocab.json sha256 = DATA_MANIFEST
+OK   tokenizer copy merges.txt sha256 = DATA_MANIFEST
+OK   tokenizer directory holds only the 4 files
+DAMAGE_MANIFEST d2.letter_token_ids: {"A": 362, "B": 425, "C": 356, "D": 422}
+OK   protocol section 0 states the 4 letters and ids 362, 425, 356, 422
+OK   DAMAGE_MANIFEST d2.scoring: chat(p) + 'The answer is' + ' ' + letter
+OK   protocol section 0: chat(p) + "The answer is" + " " + ℓ
+auditor: encode(' ' + letter) = {"A": [362], "B": [425], "C": [356], "D": [422]}
+OK   each of ' A', ' B', ' C', ' D' is exactly one token
+OK   the 4 ids equal DAMAGE_MANIFEST d2.letter_token_ids
+id -> token string: {362: 'ĠA', 425: 'ĠB', 356: 'ĠC', 422: 'ĠD'}
+OK   d2_dev.jsonl canonical sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = reference (re-checked)
+OK   d2_dev.jsonl: 800 items numbered 0..799 in order
+OK   every answer is a letter A-D
+prompts containing '<|', '|>', '<think>' or '</think>': 0 []
+OK   rendered chat template = literal '<|im_start|>user\n' + p + '<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n' for 800 / 800
+OK   encode(chat(p) + 'The answer is' + ' ' + l) = encode(chat(p) + 'The answer is') + [id(l)] for all 4 letters: 800 / 800 items
+auditor: context ids min 51, max 781, mean 134.221250
+OK   mean context ids rounded to 3 decimals = DAMAGE_MANIFEST authoring_dev.context_ids_mean 134.221
+transformers tokenizer class: Qwen2Tokenizer
+OK   transformers apply_chat_template string = auditor's rendered string: 800 / 800
+OK   transformers encode ids (context and context + ' ' + letter) = tokenizers ids: 800 / 800
+OK   transformers letter ids = tokenizers letter ids
+Executor d2_contexts.json letters: {"A": 362, "B": 425, "C": 356, "D": 422}
+OK   Executor letters = manifest = auditor
+OK   Executor file: 800 rows with keys item, context_ids, context_ids_sha256
+OK   item order equal (differences: 0)
+OK   context id counts equal for every item (differences: 0 [])
+OK   sha256 of json.dumps(context ids) equal for every item (differences: 0 [])
+first 3 items (auditor): [(0, 133, 'a94636ec44fc8a31d70c32fd2b024cb2b7f18c35c61eba26203c3179b3493191'), (1, 208, 'b7c772021863c1c81a51342f67f6e21f6d366a5593e97637c70473e6e3803ff4'), (2, 109, '26131bffa4c4e9ad079135776b0467edfefebb0ae9d6f693b0044cac65e92359')]
+first 3 items (Executor): [(0, 133, 'a94636ec44fc8a31d70c32fd2b024cb2b7f18c35c61eba26203c3179b3493191'), (1, 208, 'b7c772021863c1c81a51342f67f6e21f6d366a5593e97637c70473e6e3803ff4'), (2, 109, '26131bffa4c4e9ad079135776b0467edfefebb0ae9d6f693b0044cac65e92359')]
+sha256 over the auditor's 800 (item, count, sha) rows: 8428ccb1fa1db59008d10e256cf746164e0d5730b192954560a8cf1dea2d04eb
+sha256 over the Executor's 800 (item, count, sha) rows: 8428ccb1fa1db59008d10e256cf746164e0d5730b192954560a8cf1dea2d04eb
+example context (item 0), repr of the last 80 characters: 'rong, Not wrong<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe answer is'
+example context (item 0), last 12 ids: [151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271, 785, 4226, 374]
+RESULT: PASS

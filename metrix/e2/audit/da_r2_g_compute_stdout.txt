@@ -1,0 +1,150 @@
+== G'0. constants: v1b preflight_record.json preflight.measured_seconds vs ARM_SPACE compute.constants_seconds
+  t_F                                                                0.20750262836870542  == Executor/protocol
+  t_A                                                                0.34897299721150804  == Executor/protocol
+  t_chk                                                              15.932718477997696  == Executor/protocol
+  t_ev                                                               122.33378365897806  == Executor/protocol
+  t_load                                                             5.523346700996626  == Executor/protocol
+  t_save                                                             18.908478028984973  == Executor/protocol
+  t_reload                                                           20.585728928010212  == Executor/protocol
+  G                                                                  689.5617873668671  == Executor/protocol
+  kappa (my round-1 RAG recomputation, 6 d.p.) vs ARM_SPACE kappa_rag 2.759685  == Executor/protocol
+
+== G'1. checks per run under the revised rule (protocol 6.2 incl. a_0; 6.3 item 5)
+  S_max 240: maximum over all cases 80 (attained e.g. at a0 1/2, first a >= 1/2 at None, first a >= 4/5 at None)
+    maximum == S_max / 3 for S_max 240                               80  == Executor/protocol
+    a0 >= 1/2 to S_max: 80; a0 < 1/2 and a >= 1/2 at q = 12 (round-1 worst case): 77 (= 1 + (S_max - 12)/3 = 77); a never >= 1/2: 20; a0 >= 4/5: 0
+  S_max 360: maximum over all cases 120 (attained e.g. at a0 1/2, first a >= 1/2 at None, first a >= 4/5 at None)
+    maximum == S_max / 3 for S_max 360                               120  == Executor/protocol
+    a0 >= 1/2 to S_max: 120; a0 < 1/2 and a >= 1/2 at q = 12 (round-1 worst case): 117 (= 1 + (S_max - 12)/3 = 117); a never >= 1/2: 30; a0 >= 4/5: 0
+  S_max values are multiples of 12 and of 3                          True  == Executor/protocol
+  Z check steps (ARM_SPACE references.Z.checks)                      [12, 24, 30]  == Executor/protocol
+  protocol 8 Z text: checks at 12, 24 and 30                         True  == Executor/protocol
+  Z (lr 0, a stays a0 = Acq2 of the stage-1 end check): explicit list -> 3 checks; the 6.2 steps within 30 would be 12, 24 (+ the step-30 check = 3) when a0 < 1/2, but 3, 6, ..., 30 (10) when a0 >= 1/2 (see G'7)
+
+== G'2. upper-bound counts (own derivation from protocol 12/13) vs ARM_SPACE compute.upper_counts
+  n_G                                                                1  == Executor/protocol
+  n_load                                                             14  == Executor/protocol
+  n_reload                                                           39  == Executor/protocol
+  n_save                                                             21  == Executor/protocol
+  n_F                                                                4050  == Executor/protocol
+  n_A                                                                1440  == Executor/protocol
+  n_chk                                                              1809  == Executor/protocol
+  n_ev                                                               22  == Executor/protocol
+  n_rag_dev                                                          1  == Executor/protocol
+  n_test                                                             22  == Executor/protocol
+  n_rag_test                                                         1  == Executor/protocol
+  chk by segment: {'1': 0, '2': 249, '3': 240, '4': 360, '5': 240, '6': 240, '7': 480, '8': 0, 'TEST': 0}
+
+== G'3. expected counts: SB1 records read with the revised rule (a_0 from the records named in 6.2)
+  F-stage1  a0 = 1/4 (0.2500; N's Acq1) < 1/2; s* 78 (a = 197/240), checks 17 (REACHED); first checks [12, 24, 36, 39, 42]
+  F-seq     a0 = 1/40 (0.0250; Acq2 of the F stage-1 end check (step 78)) < 1/2; s* 54 (a = 67/80), checks 9 (REACHED); first checks [12, 24, 36, 39, 42]
+  F-rep4    a0 = 1/40 (0.0250; Acq2 of the F stage-1 end check (step 78)) < 1/2; s* 126 (a = 49/60), checks 30 (REACHED); first checks [12, 24, 36, 48, 51]
+  A-stage1  a0 = 1/4 (0.2500; N's Acq1) < 1/2; s* 60 (a = 101/120), checks 11 (REACHED); first checks [12, 24, 36, 39, 42]
+  A-seq     a0 = 1/60 (0.0167; Acq2 of the A stage-1 end check (step 60)) < 1/2; s* 42 (a = 97/120), checks 5 (REACHED); first checks [12, 24, 36, 39, 42]
+  F-stage1 (steps, checks)                                           (78, 17)  == Executor/protocol
+  F-seq (steps, checks)                                              (54, 9)  == Executor/protocol
+  F-rep4 (steps, checks)                                             (126, 30)  == Executor/protocol
+  A-stage1 (steps, checks)                                           (60, 11)  == Executor/protocol
+  A-seq (steps, checks)                                              (42, 5)  == Executor/protocol
+  F-rep1    assumption: 54 x 8 / 7 = 61.71 -> next check step after q0 36: 63; a0 < 1/2 (as F-seq)
+  F-rep1 assumed (steps, checks)                                     (63, 12)  == Executor/protocol
+  F-cons    a0 = Acq1 of the SB1 F-seq end-point check (stage 2, step 54) = 29/48 = 145/240 = 0.6042; >= 1/2 True; >= 4/5 False
+  SB1 F-seq end-point Acq1 (protocol 6.2 / 13: 29/48)                29/48  == Executor/protocol
+  F-cons assumed (steps = F stage 1's 78, checks under the rule)     (78, 26)  == Executor/protocol
+  only F-cons has a0 >= 1/2 in SB1 (protocol 6.2): other a0 all < 1/2 True  == Executor/protocol
+    other a0 in SB1: {'N Acq1': '1/4', 'F stage-1 end Acq2': '1/40', 'A stage-1 end Acq2': '1/60'}
+
+== G'4. hours per segment (own evaluation of the protocol 13 formula) vs ARM_SPACE compute
+  segment 1     upper  0.3208 h (ARM_SPACE 0.321) ok | expected  0.3208 h (ARM_SPACE 0.321) ok
+  segment 2     upper  1.2882 h (ARM_SPACE 1.288) ok | expected  0.4237 h (ARM_SPACE 0.424) ok
+  segment 3     upper  1.2385 h (ARM_SPACE 1.239) ok | expected  0.2637 h (ARM_SPACE 0.264) ok
+  segment 4     upper  1.7904 h (ARM_SPACE 1.79) ok | expected  0.5550 h (ARM_SPACE 0.555) ok
+  segment 5     upper  1.2385 h (ARM_SPACE 1.239) ok | expected  0.3051 h (ARM_SPACE 0.305) ok
+  segment 6     upper  1.2385 h (ARM_SPACE 1.239) ok | expected  0.4936 h (ARM_SPACE 0.494) ok
+  segment 7     upper  2.5303 h (ARM_SPACE 2.53) ok | expected  0.5085 h (ARM_SPACE 0.508) ok
+  segment 8     upper  0.0000 h (ARM_SPACE 0.0) ok | expected  0.0000 h (ARM_SPACE 0.0) ok
+  segment TEST  upper  1.2043 h (ARM_SPACE 1.204) ok | expected  1.2043 h (ARM_SPACE 1.204) ok
+  upper total (3 d.p.)                                               10.85  == Executor/protocol
+  expected total (3 d.p.)                                            4.075  == Executor/protocol
+    upper total 10.849569 h; expected total 4.074524 h
+    checks share 73.793%; upper / 0.875 = 12.3995 h -> H 12.5; ST11 bound 10.9375; margin 0.0879 h; t_chk at the bound 16.1077 s (1.098% above v1b)
+  H suggestion vs ARM_SPACE gpu.H_suggestion_hours                   12.5  == Executor/protocol
+  ST11 margin (3 d.p.) vs ARM_SPACE ST11_margin_hours_at_H_12_5      0.088  == Executor/protocol
+  t_chk at the ST11 bound (3 d.p.) vs ARM_SPACE                      16.108  == Executor/protocol
+  ARM_SPACE H_rule text                                              smallest multiple of 0.5 h with upper <= 0.875 x H: 10.850 / 0.875 = 12.400 -> 12.5 h  == Executor/protocol
+  ARM_SPACE upper_rule numbers (S_max/3: 80, 120; Z 30 steps 3 checks) ['0', '0', '50', '3', '3', '3', '80', '240', '120', '360', '30', '3']  == Executor/protocol
+  ARM_SPACE expected_basis numbers (F-rep1 63/12, F-cons 78/26, 0.50) ['1', '13', '1', '63', '12', '78', '26', '0', '0.50', '1']  == Executor/protocol
+  GPU trial hours (3 d.p.; segment T explicit checks at 6, 12)       0.38  == Executor/protocol
+  disk (checkpoints, GB each, total GB, suggestion GB)               (25, 6.88, 172.0, 250)  == Executor/protocol
+    v1b checkpoint bytes 6882431195 = 6.882 GB
+
+== G'5. audit/e2_compute_estimate_stdout.txt (staged tree) vs my values
+  run line F-stage1 (upper steps, checks | expected steps, checks)   (240, 80, 78, 17)  == Executor/protocol
+  run line F-seq (upper steps, checks | expected steps, checks)      (240, 80, 54, 9)  == Executor/protocol
+  run line F-rep4 (upper steps, checks | expected steps, checks)     (360, 120, 126, 30)  == Executor/protocol
+  run line F-rep1 (upper steps, checks | expected steps, checks)     (240, 80, 63, 12)  == Executor/protocol
+  run line F-cons (upper steps, checks | expected steps, checks)     (240, 80, 78, 26)  == Executor/protocol
+  run line A-stage1 (upper steps, checks | expected steps, checks)   (240, 80, 60, 11)  == Executor/protocol
+  run line A-seq (upper steps, checks | expected steps, checks)      (240, 80, 42, 5)  == Executor/protocol
+  upper-bound counts JSON                                            {'A': 1440, 'F': 4050, 'G': 1, 'chk': 1809, 'ev': 22, 'load': 14, 'rag_dev': 1, 'rag_test': 1, 'reload': 39, 'save': 21, 'test': 22}  == Executor/protocol
+  segment line 1 (upper, expected)                                   (0.321, 0.321)  == Executor/protocol
+  segment line 1 upper terms                                         {'G': 1, 'ev': 1, 'load': 1, 'rag_dev': 1}  == Executor/protocol
+  segment line 2 (upper, expected)                                   (1.288, 0.424)  == Executor/protocol
+  segment line 2 upper terms                                         {'F': 810, 'chk': 249, 'ev': 3, 'load': 3, 'reload': 3, 'save': 3}  == Executor/protocol
+  segment line 3 (upper, expected)                                   (1.239, 0.264)  == Executor/protocol
+  segment line 3 upper terms                                         {'F': 720, 'chk': 240, 'ev': 3, 'reload': 3, 'save': 3}  == Executor/protocol
+  segment line 4 (upper, expected)                                   (1.79, 0.555)  == Executor/protocol
+  segment line 4 upper terms                                         {'F': 1080, 'chk': 360, 'ev': 3, 'reload': 3, 'save': 3}  == Executor/protocol
+  segment line 5 (upper, expected)                                   (1.239, 0.305)  == Executor/protocol
+  segment line 5 upper terms                                         {'F': 720, 'chk': 240, 'ev': 3, 'reload': 3, 'save': 3}  == Executor/protocol
+  segment line 6 (upper, expected)                                   (1.239, 0.494)  == Executor/protocol
+  segment line 6 upper terms                                         {'F': 720, 'chk': 240, 'ev': 3, 'reload': 3, 'save': 3}  == Executor/protocol
+  segment line 7 (upper, expected)                                   (2.53, 0.508)  == Executor/protocol
+  segment line 7 upper terms                                         {'A': 1440, 'chk': 480, 'ev': 6, 'load': 9, 'reload': 3, 'save': 6}  == Executor/protocol
+  segment line 8 (upper, expected)                                   (0.0, 0.0)  == Executor/protocol
+  segment line 8 upper terms                                         {}  == Executor/protocol
+  segment line TEST (upper, expected)                                (1.204, 1.204)  == Executor/protocol
+  segment line TEST upper terms                                      {'load': 1, 'rag_test': 1, 'reload': 21, 'test': 22}  == Executor/protocol
+  segment line total (upper, expected)                               (10.85, 4.075)  == Executor/protocol
+  share of the checks line (1 d.p.)                                  73.8  == Executor/protocol
+  H line (upper 4 d.p., /0.875 4 d.p., H)                            ('10.8496', '12.3995', '12.5')  == Executor/protocol
+  ST11 line (bound, margin 4 d.p.)                                   ('10.9375', '0.0879')  == Executor/protocol
+  t_chk line (4 d.p.)                                                ('16.1077', '15.9327')  == Executor/protocol
+  expected (2 d.p.) line                                             4.07  == Executor/protocol
+  trial line (terms, hours)                                          ({'A': 24, 'F': 84, 'chk': 16, 'ev': 3, 'load': 5, 'rag_dev': 1, 'reload': 7, 'save': 3, 'test': 1}, '0.380')  == Executor/protocol
+  disk line                                                          ('25', '6.88', '172.0', '250')  == Executor/protocol
+
+== G'6. numbers written in protocol 6.2, 13 and 15 (staged tree) vs my values
+  [13 upper: S_max/3, 80 / 120]            True  == Executor/protocol
+  [13 upper counts]                        True  == Executor/protocol
+  [13 expected runs]                       True  == Executor/protocol
+  [13 F-rep1 / F-cons]                     True  == Executor/protocol
+  [13 share]                               True  == Executor/protocol
+  [13 expected 2 d.p.]                     True  == Executor/protocol
+  [13 H]                                   True  == Executor/protocol
+  [13 t_chk]                               True  == Executor/protocol
+  [13 trial]                               True  == Executor/protocol
+  [13 disk]                                True  == Executor/protocol
+  [13 constants]                           True  == Executor/protocol
+  [13 kappa]                               True  == Executor/protocol
+  [15 row 1]                               True  == Executor/protocol
+  [15 item 5]                              True  == Executor/protocol
+  [6.2 a_0 rule]                           True  == Executor/protocol
+  [6.2 SB1 29/48]                          True  == Executor/protocol
+  section 13 table rows: [('1', '0.321', '0.321'), ('2', '1.288', '0.424'), ('3', '1.239', '0.264'), ('4', '1.790', '0.555'), ('5', '1.239', '0.305'), ('6', '1.239', '0.494'), ('7', '2.530', '0.508'), ('8', '0', '0')]
+  section 13 table, segment 1              ('0.321', '0.321')  == Executor/protocol
+  section 13 table, segment 2              ('1.288', '0.424')  == Executor/protocol
+  section 13 table, segment 3              ('1.239', '0.264')  == Executor/protocol
+  section 13 table, segment 4              ('1.790', '0.555')  == Executor/protocol
+  section 13 table, segment 5              ('1.239', '0.305')  == Executor/protocol
+  section 13 table, segment 6              ('1.239', '0.494')  == Executor/protocol
+  section 13 table, segment 7              ('2.530', '0.508')  == Executor/protocol
+  section 13 table, segment 8              ('0', '0')  == Executor/protocol
+  section 13 table, TEST                   ('1.204', '1.204')  == Executor/protocol
+  section 13 table, total                  ('10.850', '4.075')  == Executor/protocol
+
+== G'7. report only (no Executor value): the Z checks if protocol 6.2's a_0 rule were applied to Z
+  Z with a0 >= 1/2 under 6.2: 10 checks per seed -> n_chk 1830, upper 10.9425 h, 0.875 x 12.5 = 10.9375 exceeded: True; H rule -> 13.0 h
+  (the protocol and ARM_SPACE fix Z's checks at 12, 24, 30 and the condition (ii) speaks of three checks; the numbers above use 3, as the Executor does)
+
+ITEM G' RESULT: ALL EQUAL

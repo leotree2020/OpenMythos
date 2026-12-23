@@ -1,0 +1,115 @@
+# host vm (Claude Code cloud container, CPU only); 2026-12-04T11:26:32Z; Python 3.13.18
+$ python3 -I metrix/e1-v1b/audit/da_r2_a_hashes.py
+# data-auditor round 2, item A: copied JSON bytes, v1 files unchanged, staged changes only under metrix/e1-v1b/
+$ git rev-parse HEAD -> ef10465b9631c6b650c88dd80c8bf96828373578
+$ git write-tree -> 2ceb37be1ae0b31dcc114ec708ecc6c6bc551956
+
+## A1. commits and trees
+   OK    HEAD == ef10465b9631c6b650c88dd80c8bf96828373578 (draft commit named in the call)
+   OK    index tree == 2ceb37be1ae0b31dcc114ec708ecc6c6bc551956 (tree named in the call)
+   ef10465 tree: ea65c1e1e1a7106234b5155fb50d17b2f279bbe2
+   $ git diff-tree -r --name-status 15a3ed20a498 ea65c1e1e1a7  (round-1 tree -> ef10465 tree): 19 lines
+     A	metrix/e1-v1b/audit/da_r1_compare_executor.py
+     A	metrix/e1-v1b/audit/da_r1_compare_executor_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_curves.py
+     A	metrix/e1-v1b/audit/da_r1_curves_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_draft_numbers.py
+     A	metrix/e1-v1b/audit/da_r1_draft_numbers_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_estimate.py
+     A	metrix/e1-v1b/audit/da_r1_estimate_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_manifest_partial.py
+     A	metrix/e1-v1b/audit/da_r1_manifest_partial_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_quotes.py
+     A	metrix/e1-v1b/audit/da_r1_quotes_stdout.txt
+     A	metrix/e1-v1b/audit/da_r1_sha256.py
+     A	metrix/e1-v1b/audit/da_r1_sha256_stdout.txt
+     A	metrix/e1-v1b/reviews/tree-15a3ed20a498/code-reviewer_r1.md
+     A	metrix/e1-v1b/reviews/tree-15a3ed20a498/code-reviewer_r1_invocation.txt
+     A	metrix/e1-v1b/reviews/tree-15a3ed20a498/data-auditor_r1.md
+     A	metrix/e1-v1b/reviews/tree-15a3ed20a498/data-auditor_r1_invocation.txt
+     A	metrix/e1-v1b/reviews/tree-15a3ed20a498/step0_tools.txt
+   OK    ef10465 = round-1 tree 15a3ed20 plus added review records only (audit/da_r1_*, reviews/tree-15a3ed20a498/*)
+   OK    freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c is an ancestor of HEAD
+
+## A2. scope of the staged changes
+   $ git diff --cached --name-status HEAD
+     M	metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md
+     M	metrix/e1-v1b/TARGET_SPACE.json
+     A	metrix/e1-v1b/reports/DEFERRED_MINORS.md
+     M	metrix/e1-v1b/reports/authoring/v1_quote_check.txt
+   OK    every staged change (4) is under metrix/e1-v1b/
+   $ git diff --cached --name-only a8de7a43 -- . ':(exclude)metrix/e1-v1b' -> 0 lines []
+   OK    index vs start commit a8de7a43: no difference outside metrix/e1-v1b/
+   $ git diff --name-only a8de7a43 HEAD -- . ':(exclude)metrix/e1-v1b' -> 0 lines []
+   OK    HEAD vs start commit a8de7a43: no difference outside metrix/e1-v1b/
+   OK    metrix/e1-v1/PROTOCOL_FROZEN: working tree bytes == HEAD blob
+   PROTOCOL_FROZEN sha256 lines parsed: 5
+     5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  metrix/e1-v1/DAMAGE_MANIFEST.json
+     2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  metrix/e1-v1/DATA_MANIFEST.json
+     44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2  metrix/e1-v1/DOSE_SPACE.json
+     df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  metrix/e1-v1/METRIX_E1V1_PROTOCOL.md
+     667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  metrix/e1-v1/SPLIT_MANIFEST.json
+
+## A3. the three copied JSON
+   DATA_MANIFEST.json: e1-v1b worktree 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | index 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | e1-v1b HEAD 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | v1 freeze blob 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | v1 HEAD 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | PROTOCOL_FROZEN 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | draft table 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 | bytes 25790
+   OK    DATA_MANIFEST.json: worktree bytes == index bytes == e1-v1b HEAD == v1 freeze blob == v1 HEAD blob
+   OK    DATA_MANIFEST.json: sha256 == PROTOCOL_FROZEN value == draft section 0 table value
+   OK    DATA_MANIFEST.json: git blob id index 6276314ec199 == freeze 6276314ec199
+   SPLIT_MANIFEST.json: e1-v1b worktree 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | index 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | e1-v1b HEAD 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | v1 freeze blob 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | v1 HEAD 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | PROTOCOL_FROZEN 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | draft table 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b | bytes 19607
+   OK    SPLIT_MANIFEST.json: worktree bytes == index bytes == e1-v1b HEAD == v1 freeze blob == v1 HEAD blob
+   OK    SPLIT_MANIFEST.json: sha256 == PROTOCOL_FROZEN value == draft section 0 table value
+   OK    SPLIT_MANIFEST.json: git blob id index 158145cc3b61 == freeze 158145cc3b61
+   DAMAGE_MANIFEST.json: e1-v1b worktree 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | index 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | e1-v1b HEAD 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | v1 freeze blob 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | v1 HEAD 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | PROTOCOL_FROZEN 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | draft table 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd | bytes 12665
+   OK    DAMAGE_MANIFEST.json: worktree bytes == index bytes == e1-v1b HEAD == v1 freeze blob == v1 HEAD blob
+   OK    DAMAGE_MANIFEST.json: sha256 == PROTOCOL_FROZEN value == draft section 0 table value
+   OK    DAMAGE_MANIFEST.json: git blob id index 624d4f63e798 == freeze 624d4f63e798
+
+## A4. v1 protocol and the four v1 JSON between the freeze commit and HEAD (and index, working tree)
+   metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: freeze df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e HEAD df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e index df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e worktree df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e PROTOCOL_FROZEN df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e
+     git log --oneline 9a19e70e..HEAD -- metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: ''
+     git diff --stat 9a19e70e HEAD -- metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: ''
+     git diff --cached --stat 9a19e70e -- metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: ''
+   OK    metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: no commit after the freeze touches it; freeze vs HEAD and freeze vs index: no diff
+   OK    metrix/e1-v1/METRIX_E1V1_PROTOCOL.md: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   metrix/e1-v1/DATA_MANIFEST.json: freeze 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 HEAD 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 index 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 worktree 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767 PROTOCOL_FROZEN 2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767
+     git log --oneline 9a19e70e..HEAD -- metrix/e1-v1/DATA_MANIFEST.json: ''
+     git diff --stat 9a19e70e HEAD -- metrix/e1-v1/DATA_MANIFEST.json: ''
+     git diff --cached --stat 9a19e70e -- metrix/e1-v1/DATA_MANIFEST.json: ''
+   OK    metrix/e1-v1/DATA_MANIFEST.json: no commit after the freeze touches it; freeze vs HEAD and freeze vs index: no diff
+   OK    metrix/e1-v1/DATA_MANIFEST.json: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   metrix/e1-v1/SPLIT_MANIFEST.json: freeze 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b HEAD 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b index 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b worktree 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b PROTOCOL_FROZEN 667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b
+     git log --oneline 9a19e70e..HEAD -- metrix/e1-v1/SPLIT_MANIFEST.json: ''
+     git diff --stat 9a19e70e HEAD -- metrix/e1-v1/SPLIT_MANIFEST.json: ''
+     git diff --cached --stat 9a19e70e -- metrix/e1-v1/SPLIT_MANIFEST.json: ''
+   OK    metrix/e1-v1/SPLIT_MANIFEST.json: no commit after the freeze touches it; freeze vs HEAD and freeze vs index: no diff
+   OK    metrix/e1-v1/SPLIT_MANIFEST.json: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   metrix/e1-v1/DOSE_SPACE.json: freeze 44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2 HEAD 44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2 index 44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2 worktree 44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2 PROTOCOL_FROZEN 44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2
+     git log --oneline 9a19e70e..HEAD -- metrix/e1-v1/DOSE_SPACE.json: ''
+     git diff --stat 9a19e70e HEAD -- metrix/e1-v1/DOSE_SPACE.json: ''
+     git diff --cached --stat 9a19e70e -- metrix/e1-v1/DOSE_SPACE.json: ''
+   OK    metrix/e1-v1/DOSE_SPACE.json: no commit after the freeze touches it; freeze vs HEAD and freeze vs index: no diff
+   OK    metrix/e1-v1/DOSE_SPACE.json: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   metrix/e1-v1/DAMAGE_MANIFEST.json: freeze 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd HEAD 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd index 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd worktree 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd PROTOCOL_FROZEN 5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd
+     git log --oneline 9a19e70e..HEAD -- metrix/e1-v1/DAMAGE_MANIFEST.json: ''
+     git diff --stat 9a19e70e HEAD -- metrix/e1-v1/DAMAGE_MANIFEST.json: ''
+     git diff --cached --stat 9a19e70e -- metrix/e1-v1/DAMAGE_MANIFEST.json: ''
+   OK    metrix/e1-v1/DAMAGE_MANIFEST.json: no commit after the freeze touches it; freeze vs HEAD and freeze vs index: no diff
+   OK    metrix/e1-v1/DAMAGE_MANIFEST.json: freeze == HEAD == index == worktree bytes; sha256 == PROTOCOL_FROZEN
+   OK    draft header's v1 protocol sha256 df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e == PROTOCOL_FROZEN value
+   OK    metrix/e1-v1b/ in the index does not contain DOSE_SPACE.json
+
+## A5. metrix/e1-v1/ as a whole
+   $ git status --porcelain --untracked-files=all -- metrix/e1-v1/ -> ''
+   OK    metrix/e1-v1/: no staged, unstaged or untracked change
+   OK    index vs freeze commit for the five frozen v1 files: no difference ('')
+
+## A6. the review input patch
+   metrix/e1-v1b/reviews/tree-2ceb37be1ae0/input_diff_ef10465_to_tree-2ceb37be.patch: 45404 bytes sha256 83ef97676c66ce9fa59e8e1dfe4ffbd4b4194010d7274475e4834391c21e4ae2
+   git diff --cached ef10465: 45404 bytes sha256 83ef97676c66ce9fa59e8e1dfe4ffbd4b4194010d7274475e4834391c21e4ae2
+   OK    input patch == `git diff --cached ef10465` byte for byte
+   files in the patch: ['metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md', 'metrix/e1-v1b/TARGET_SPACE.json', 'metrix/e1-v1b/reports/DEFERRED_MINORS.md', 'metrix/e1-v1b/reports/authoring/v1_quote_check.txt']
+   OK    files in the patch == staged changes
+
+PROBLEMS: 0
+RESULT: OK
+exit=0

@@ -1,0 +1,57 @@
+# Stage C patch raw output (after the work commit was pushed): the two TEST commands on the committed tree, each with a new --work outside the repository (as stage C c/t10). Since the ruling on stage C nothing is PENDING, so they now refuse at the TEST authorization because no Gate 0 / Gate D / selection freeze record and no approval is pushed. Nothing may be written: no TEST file, no stop file, no results/ change. Host vm (CPU only). Sun Nov 29 15:46:41 UTC 2026
+# Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. The generator subprocess runs 'git fetch' and 'git push --dry-run' against the real remote (no write; registered IB-45).
+$ git rev-parse HEAD
+f71ebb01f95cf43a4cb0ee7da2be79099471e25b
+exit=0
+$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results metrix/e1-v1/src metrix/e1-v1/run_v1.py
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python metrix/e1-v1/run_v1.py test-generate --inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs --work /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work
+[2026-11-29T15:46:49Z] running /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python -m metrix_e1v1.test_data --inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs --data /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work/data --out /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work/test --stop-record /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work/test_generate_stop_20261129T154649Z.json
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 234, in _pushed
+    return R.pushed_record(root, rel, kind, fz.record.commit, tip, mode_name)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/record.py", line 201, in pushed_record
+    rec, sha = committed_json(repo_root, rel, "HEAD")
+               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/record.py", line 185, in committed_json
+    raise NotCommitted("%s is not committed at %s" % (rel, ref))
+metrix_e1v1.record.NotCommitted: metrix/e1-v1/results/gate0_record.json is not committed at HEAD
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/test_data.py", line 96, in main
+    generate_test(a)
+    ~~~~~~~~~~~~~^^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/test_data.py", line 116, in generate_test
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 262, in authorize
+    recs = _records(fz, root, tip)
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 241, in _records
+    g0, g0_sha = _pushed(fz, root, GATE0_REL, "gate0", tip)
+                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 236, in _pushed
+    raise _refuse("%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)" % e) from e
+metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+RESULT: FAIL
+RESULT: FAIL
+exit=1
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python metrix/e1-v1/run_v1.py test-evaluate --inputs /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/inputs --work /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_eval_work
+[2026-11-29T15:46:56Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ sh -c ls\ -la\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_eval_work\ 2\>\&1\;\ find\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work\ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_eval_work\ -name\ \'test_generate_stop_\*\'\ -o\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ 2\>/dev/null\ \|\ wc\ -l
+ls: cannot access '/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_gen_work': No such file or directory
+ls: cannot access '/tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/t6_eval_work': No such file or directory
+0
+exit=0
+$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results
+exit=0
+$ git rev-parse HEAD
+f71ebb01f95cf43a4cb0ee7da2be79099471e25b
+exit=0

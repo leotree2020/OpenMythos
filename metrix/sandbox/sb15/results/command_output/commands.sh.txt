@@ -1,0 +1,15 @@
+SANDBOX：不是证据
+# the commands of the SB15 run, from the repository root (Claude Code remote cloud container, Linux, CPU only; no model weight is downloaded or loaded)
+S=/tmp/claude-0/s/667661294581/scratchpad; PY=$S/venv/bin/python; export PYTHONDONTWRITEBYTECODE=1; SB=metrix/sandbox; C=$SB/sb15/results/command_output
+# before: venv from metrix/e1-v1b/requirements.lock (pip install --require-hashes --no-deps); the non-TEST inputs by `$PY $SB/sb3/sb3_data.py fetch --inputs $S/inputs` (stdout: fetch_stdout.txt)
+{ date -u; hostname; nproc; $PY --version; $PY -m pip check; $PY -m pip freeze --all | grep -E '^(torch|transformers|tokenizers|huggingface.hub|pyarrow|pytest)=='; strace -V | head -1; git log --oneline -2; git status --short; find $S/inputs -type f -not -path '*/.cache/*' | sort; date -u; } > $C/env_stdout.txt 2>&1
+# the analysis under strace, in a new work directory
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $S/out/sb15.strace.txt $PY $SB/sb15/sb15_analysis.py --inputs $S/inputs --work $S/work_sb15; echo "exit=$?"; date -u; } > $C/sb15_run_stdout.txt 2>&1
+# the trace check (sb9_check_trace.py, read only: every open of every process; FAIL on any open of a path the TEST guard refuses)
+{ date -u; $PY $SB/sb9/sb9_check_trace.py $S/out/sb15.strace.txt --inputs $S/inputs --work $S/work_sb15; echo "exit=$?"; grep -c -i test $S/out/sb15.strace.txt; grep -i -E '"[^"]*(test_qa|general_test|d2_test|test_details|test_evaluation|/test-)[^"]*"' $S/out/sb15.strace.txt | head; echo "grep of TEST file names in the trace: done"; date -u; } > $C/check_trace_stdout.txt 2>&1
+# the tables and the conclusion recomputed from the stored per-question rows
+{ date -u; $PY $SB/sb15/sb15_analysis.py --recompute $SB/sb15/results/sb15_result.json; echo "exit=$?"; date -u; } > $C/recompute_stdout.txt 2>&1
+# the tests (with the inputs; the work directory of the run)
+{ date -u; SB15_INPUTS=$S/inputs SB15_WORK=$S/work_sb15 $PY -m pytest -v -p no:cacheprovider $SB/sb15/test_sb15.py; echo "exit=$?"; date -u; } > $C/test_stdout.txt 2>&1
+# every distinct path in the trace whose name contains "test" (any case), and the count of weight-like files (.safetensors, .bin, model-0*)
+{ date -u; grep -i test $S/out/sb15.strace.txt | grep -o '"[^"]*"' | sort | uniq -c; echo "weight-like files opened or tried: $(grep -c -i -E '\.safetensors|\.bin"|model-0' $S/out/sb15.strace.txt)"; date -u; } > $C/trace_test_named_paths_stdout.txt 2>&1

@@ -1,0 +1,243 @@
+# R1 -- changed paths. Host vm (Claude Code cloud container, CPU only). Reviewed tree 604bb9a33a2531252cae117a5b95e19c8bc15d90
+
+## 0. the state under review
+$ git rev-parse HEAD
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+exit=0
+$ git write-tree
+604bb9a33a2531252cae117a5b95e19c8bc15d90
+exit=0
+$ git ls-remote origin refs/heads/metrix-e2
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35	refs/heads/metrix-e2
+exit=0
+[一致] HEAD = dd23a4e (invocation) -- dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+[一致] git write-tree = the reviewed tree 604bb9a -- 604bb9a33a2531252cae117a5b95e19c8bc15d90
+[一致] origin/metrix-e2 on the remote (ls-remote) = HEAD -- dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+$ git rev-list --parents 45b50f6a73ce397ba0dcb554d62f0936b8359e79..dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 7c697d660dba0c1f9b090220a77802ec235f2cde
+7c697d660dba0c1f9b090220a77802ec235f2cde 48776e1011c72f51b084b3d34db8a03429959ad4
+48776e1011c72f51b084b3d34db8a03429959ad4 45b50f6a73ce397ba0dcb554d62f0936b8359e79
+exit=0
+[一致] commits after 45b50f6 up to HEAD are exactly 48776e1, 7c697d6, dd23a4e (in this order) -- 48776e1 7c697d6 dd23a4e
+
+## 1. staged tree vs 45b50f6 (whole repository)
+$ git diff --no-renames --name-status 45b50f6a73ce397ba0dcb554d62f0936b8359e79 604bb9a33a2531252cae117a5b95e19c8bc15d90
+A	metrix/e2b/RUNBOOK_A100_E2B.md
+M	metrix/e2b/SUBMISSION_NOTE.md
+A	metrix/e2b/reports/IMPL_REPORT.md
+A	metrix/e2b/reports/impl/docs_submission_note.txt
+M	metrix/e2b/reports/impl/make_submission_note.py
+A	metrix/e2b/reports/impl/runbook_checks.py
+A	metrix/e2b/reports/impl/runbook_checks.txt
+A	metrix/e2b/reports/impl/runbook_checks_report_commit.txt
+A	metrix/e2b/reports/impl/runbook_diff_vs_e2.txt
+A	metrix/e2b/reports/impl/step0_r2_diffstat_full.txt
+A	metrix/e2b/reports/impl/wc1_test_refusal.txt
+A	metrix/e2b/reports/pushes/impl_docs_push.txt
+A	metrix/e2b/reports/pushes/impl_final_checks.txt
+A	metrix/e2b/reports/pushes/impl_wc1_push.txt
+A	metrix/e2b/reports/ruling/entry_fields.py
+A	metrix/e2b/reports/ruling/entry_fields.txt
+A	metrix/e2b/reports/ruling/func_identity_stdout.txt
+A	metrix/e2b/reports/ruling/ruling_pytest.txt
+A	metrix/e2b/reports/ruling/ruling_smoke.txt
+A	metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+A	metrix/e2b/reports/ruling/smoke/smoke_report.json
+M	metrix/e2b/src/metrix_e2b/interpretations.py
+A	metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md
+M	metrix/e2b/tests/test_testgate.py
+exit=0
+
+## 2. staged tree vs HEAD (whole repository)
+$ git diff --no-renames --name-status dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 604bb9a33a2531252cae117a5b95e19c8bc15d90
+M	metrix/e2b/SUBMISSION_NOTE.md
+M	metrix/e2b/reports/impl/make_submission_note.py
+A	metrix/e2b/reports/ruling/entry_fields.py
+A	metrix/e2b/reports/ruling/entry_fields.txt
+A	metrix/e2b/reports/ruling/func_identity_stdout.txt
+A	metrix/e2b/reports/ruling/ruling_pytest.txt
+A	metrix/e2b/reports/ruling/ruling_smoke.txt
+A	metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+A	metrix/e2b/reports/ruling/smoke/smoke_report.json
+M	metrix/e2b/src/metrix_e2b/interpretations.py
+M	metrix/e2b/tests/test_testgate.py
+exit=0
+
+[一致] no changed path outside metrix/e2b/ (vs 45b50f6 and vs HEAD) -- []
+code paths changed vs 45b50f6: ['metrix/e2b/src/metrix_e2b/interpretations.py', 'metrix/e2b/tests/test_testgate.py']
+code paths changed vs HEAD:    ['metrix/e2b/src/metrix_e2b/interpretations.py', 'metrix/e2b/tests/test_testgate.py']
+[一致] src, run_e2b.py, tests: only interpretations.py and test_testgate.py changed vs 45b50f6
+[一致] src, run_e2b.py, tests: only interpretations.py and test_testgate.py changed vs HEAD
+[一致] both code files modified (M), none added or deleted -- {'metrix/e2b/src/metrix_e2b/interpretations.py': 'M', 'metrix/e2b/tests/test_testgate.py': 'M'}
+
+## 3. files of the three commits after 45b50f6
+$ git diff-tree --no-commit-id --no-renames --name-status -r 48776e1011c72f51b084b3d34db8a03429959ad4
+A	metrix/e2b/RUNBOOK_A100_E2B.md
+M	metrix/e2b/SUBMISSION_NOTE.md
+A	metrix/e2b/reports/impl/docs_submission_note.txt
+A	metrix/e2b/reports/impl/runbook_checks.py
+A	metrix/e2b/reports/impl/runbook_checks.txt
+A	metrix/e2b/reports/impl/runbook_diff_vs_e2.txt
+A	metrix/e2b/reports/impl/wc1_test_refusal.txt
+A	metrix/e2b/reports/pushes/impl_wc1_push.txt
+exit=0
+$ git diff-tree --no-commit-id --no-renames --name-status -r 7c697d660dba0c1f9b090220a77802ec235f2cde
+M	metrix/e2b/RUNBOOK_A100_E2B.md
+M	metrix/e2b/SUBMISSION_NOTE.md
+A	metrix/e2b/reports/IMPL_REPORT.md
+A	metrix/e2b/reports/impl/runbook_checks_report_commit.txt
+A	metrix/e2b/reports/impl/step0_r2_diffstat_full.txt
+A	metrix/e2b/reports/pushes/impl_docs_push.txt
+A	metrix/e2b/reports/pushes/impl_final_checks.txt
+exit=0
+$ git diff-tree --no-commit-id --no-renames --name-status -r dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+A	metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md
+exit=0
+[一致] commit 48776e1 touches only RUNBOOK_A100_E2B.md, reports/IMPL_REPORT.md, reports/impl/, reports/pushes/, SUBMISSION_NOTE.md -- []
+[一致] commit 7c697d6 touches only RUNBOOK_A100_E2B.md, reports/IMPL_REPORT.md, reports/impl/, reports/pushes/, SUBMISSION_NOTE.md -- []
+[一致] evidence commit dd23a4e adds only tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md -- [['A', 'metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md']]
+
+## 4. the staged changes vs HEAD, path by path
+  M  metrix/e2b/SUBMISSION_NOTE.md                                          regenerated note / its generator
+  M  metrix/e2b/reports/impl/make_submission_note.py                        regenerated note / its generator
+  A  metrix/e2b/reports/ruling/entry_fields.py                              new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/entry_fields.txt                             new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/func_identity_stdout.txt                     new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/ruling_pytest.txt                            new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/ruling_smoke.txt                             new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/smoke/smoke_repo.bundle                      new evidence under reports/ruling/
+  A  metrix/e2b/reports/ruling/smoke/smoke_report.json                      new evidence under reports/ruling/
+  M  metrix/e2b/src/metrix_e2b/interpretations.py                           code (part A)
+  M  metrix/e2b/tests/test_testgate.py                                      code (part A)
+[一致] every staged change vs HEAD is one of: SUBMISSION_NOTE.md, reports/impl/make_submission_note.py, the two code files, a new file under reports/ruling/ -- []
+new files under reports/ruling/ (7):
+    metrix/e2b/reports/ruling/entry_fields.py
+    metrix/e2b/reports/ruling/entry_fields.txt
+    metrix/e2b/reports/ruling/func_identity_stdout.txt
+    metrix/e2b/reports/ruling/ruling_pytest.txt
+    metrix/e2b/reports/ruling/ruling_smoke.txt
+    metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+    metrix/e2b/reports/ruling/smoke/smoke_report.json
+[一致] reports/ruling/ did not exist at HEAD (all its files are new)
+
+## 5. every change vs 45b50f6 is explained by the three commits or the staged changes
+  A  metrix/e2b/RUNBOOK_A100_E2B.md                                              commit 48776e1+7c697d6           staged blob = HEAD's
+  M  metrix/e2b/SUBMISSION_NOTE.md                                               commit 48776e1+7c697d6, staged   staged blob != HEAD's
+  A  metrix/e2b/reports/IMPL_REPORT.md                                           commit 7c697d6                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/docs_submission_note.txt                            commit 48776e1                   staged blob = HEAD's
+  M  metrix/e2b/reports/impl/make_submission_note.py                             staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/impl/runbook_checks.py                                   commit 48776e1                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/runbook_checks.txt                                  commit 48776e1                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/runbook_checks_report_commit.txt                    commit 7c697d6                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/runbook_diff_vs_e2.txt                              commit 48776e1                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/step0_r2_diffstat_full.txt                          commit 7c697d6                   staged blob = HEAD's
+  A  metrix/e2b/reports/impl/wc1_test_refusal.txt                                commit 48776e1                   staged blob = HEAD's
+  A  metrix/e2b/reports/pushes/impl_docs_push.txt                                commit 7c697d6                   staged blob = HEAD's
+  A  metrix/e2b/reports/pushes/impl_final_checks.txt                             commit 7c697d6                   staged blob = HEAD's
+  A  metrix/e2b/reports/pushes/impl_wc1_push.txt                                 commit 48776e1                   staged blob = HEAD's
+  A  metrix/e2b/reports/ruling/entry_fields.py                                   staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/entry_fields.txt                                  staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/func_identity_stdout.txt                          staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/ruling_pytest.txt                                 staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/ruling_smoke.txt                                  staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/smoke/smoke_repo.bundle                           staged                           staged blob != HEAD's
+  A  metrix/e2b/reports/ruling/smoke/smoke_report.json                           staged                           staged blob != HEAD's
+  M  metrix/e2b/src/metrix_e2b/interpretations.py                                staged                           staged blob != HEAD's
+  A  metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md                           commit dd23a4e                   staged blob = HEAD's
+  M  metrix/e2b/tests/test_testgate.py                                           staged                           staged blob != HEAD's
+[一致] no change vs 45b50f6 outside the three commits and the staged changes -- []
+[一致] the set of changes vs 45b50f6 = (files of 48776e1, 7c697d6, dd23a4e) U (staged changes vs HEAD) -- 24 paths
+[一致] every path of the three commits that is not staged again has HEAD's blob in the staged tree
+
+## 6. reports/impl/make_submission_note.py: only the NOTES texts of the two changed files (ast)
+$ git diff --stat dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 604bb9a33a2531252cae117a5b95e19c8bc15d90 -- metrix/e2b/reports/impl/make_submission_note.py
+ metrix/e2b/reports/impl/make_submission_note.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+exit=0
+[一致] NOTES has the same keys in the same order -- 28 keys
+NOTES values changed: ['src/metrix_e2b/interpretations.py', 'tests/test_testgate.py']
+[一致] NOTES values changed only for src/metrix_e2b/interpretations.py and tests/test_testgate.py
+  src/metrix_e2b/interpretations.py
+    old: E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(PENDING;原消息 C 部分第 3 项);E2 部分不变
+    new: E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(原消息 C 部分第 3 项;解释裁决补丁:Review Gate 2026-12-08 裁决为 ACCEPTED,文字不改,每条带裁决记录 ruling,E2B-I2 的 ruling 记 IM-4 的裁决说明;tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分);E2 部分不变
+  tests/test_testgate.py
+    old: PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项;说明文字同此)
+    new: 当前状态的两个测试:原为 PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项);解释裁决补丁(tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分第 4 项)之后期望值改为 pending() 为空、拒绝原因不预设(说明文字同此)
+[一致] make_submission_note.py: with those two NOTES values neutralised the two ASTs are identical
+[一致] make_submission_note.py: comments unchanged
+
+## 7. SUBMISSION_NOTE.md: changed lines, and the rows' sha256 / reasons against the staged files
+$ git diff --stat dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35 604bb9a33a2531252cae117a5b95e19c8bc15d90 -- metrix/e2b/SUBMISSION_NOTE.md
+ metrix/e2b/SUBMISSION_NOTE.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+exit=0
+[一致] SUBMISSION_NOTE.md has the same number of lines -- 63 / 63
+changed line numbers: [11, 31, 56]
+  - 合计:原样复制 15、改写 27、新写 1,共 43 个文件。.py 单元:与 E2 相同 804、改 117、新 33、删 3。
+  + 合计:原样复制 15、改写 27、新写 1,共 43 个文件。.py 单元:与 E2 相同 804、改 117、新 34、删 3。
+  - | `src/metrix_e2b/interpretations.py` | 改写 | `metrix/e2/src/metrix_e2/interpretations.py` | `51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f` | `2fb8773f9763ea98b752caa6c491cb9bcddac88000b5fd3e6c600a26478a2e31` | E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(PENDING;原消息 C 部分第 3 项);E2 部分不变 | 行数 +125 −6;相同 4;改:`_check`、`applies`、`<module>` |
+  + | `src/metrix_e2b/interpretations.py` | 改写 | `metrix/e2/src/metrix_e2/interpretations.py` | `51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f` | `cb810497ce34ced32b42e069d788c3295c2f50211040eced8c366972930e5569` | E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(原消息 C 部分第 3 项;解释裁决补丁:Review Gate 2026-12-08 裁决为 ACCEPTED,文字不改,每条带裁决记录 ruling,E2B-I2 的 ruling 记 IM-4 的裁决说明;tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分);E2 部分不变 | 行数 +152 −6;相同 4;改:`_check`、`applies`、`<module>`; 新:`_ruling_e2b` |
+  - | `tests/test_testgate.py` | 改写 | `metrix/e2/tests/test_testgate.py` | `55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318` | `ab2c5a7df76789bc4ac9ba8b381ad888aeb8c81325b4fa4c020cbce048990e7a` | PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项;说明文字同此) | 行数 +33 −28;相同 31;改:`test_current_state_refuses_every_test_path`、`test_current_state_commands_refuse_and_write_nothing`、`<module>` |
+  + | `tests/test_testgate.py` | 改写 | `metrix/e2/tests/test_testgate.py` | `55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318` | `56c73368be1b93b50cb31d869e82c5c9de50d05aba6194dcdcc1ff15b37caf6a` | 当前状态的两个测试:原为 PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项);解释裁决补丁(tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分第 4 项)之后期望值改为 pending() 为空、拒绝原因不预设(说明文字同此) | 行数 +34 −30;相同 31;改:`test_current_state_refuses_every_test_path`、`test_current_state_commands_refuse_and_write_nothing`、`<module>` |
+[一致] SUBMISSION_NOTE.md: changed lines are only the unit total and the rows of interpretations.py and test_testgate.py -- ['total', 'interp', 'testgate']
+total line numbers old ['15', '27', '1', '43', '2', '804', '117', '33', '3'] new ['15', '27', '1', '43', '2', '804', '117', '34', '3'] delta [0, 0, 0, 0, 0, 0, 0, 1, 0]
+[一致] unit total: only 'new' +1 (33 -> 34), every other number unchanged
+row src/metrix_e2b/interpretations.py: source metrix/e2/src/metrix_e2/interpretations.py, source sha 51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f, file sha cb810497ce34ced32b42e069d788c3295c2f50211040eced8c366972930e5569
+  extent: 行数 +152 −6;相同 4;改:`_check`、`applies`、`<module>`; 新:`_ruling_e2b`
+[一致] src/metrix_e2b/interpretations.py: the row's file sha256 = sha256 of the staged blob -- cb810497ce34ced32b42e069d788c3295c2f50211040eced8c366972930e5569
+[一致] src/metrix_e2b/interpretations.py: the row's source sha256 = sha256 of metrix/e2/src/metrix_e2/interpretations.py at HEAD -- 51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f
+[一致] src/metrix_e2b/interpretations.py: the row's reason = NOTES value in the staged make_submission_note.py
+$ git diff --numstat 4074706e0360b8b3642d3b03359ea11e7ac69ff7 8677beb630549d48291e885ee82b191448355c27
+152	6	4074706e0360b8b3642d3b03359ea11e7ac69ff7 => 8677beb630549d48291e885ee82b191448355c27
+exit=0
+[一致] src/metrix_e2b/interpretations.py: the row's line counts (+152 -6) = git diff --numstat of the E2 source blob and the staged blob -- ['152', '6']
+  auditor's units vs the E2 source: same 4 ['_ruling', 'as_records', 'pending', 'pending_problem']; changed ['_check', 'applies']; new ['_ruling_e2b']; removed []
+[一致] src/metrix_e2b/interpretations.py: the row's unit lists (same 4, changed ['_check', 'applies'], new ['_ruling_e2b']) = the auditor's (every function, nested ones by qualified name; '<module>' not counted here)
+row tests/test_testgate.py: source metrix/e2/tests/test_testgate.py, source sha 55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318, file sha 56c73368be1b93b50cb31d869e82c5c9de50d05aba6194dcdcc1ff15b37caf6a
+  extent: 行数 +34 −30;相同 31;改:`test_current_state_refuses_every_test_path`、`test_current_state_commands_refuse_and_write_nothing`、`<module>`
+[一致] tests/test_testgate.py: the row's file sha256 = sha256 of the staged blob -- 56c73368be1b93b50cb31d869e82c5c9de50d05aba6194dcdcc1ff15b37caf6a
+[一致] tests/test_testgate.py: the row's source sha256 = sha256 of metrix/e2/tests/test_testgate.py at HEAD -- 55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318
+[一致] tests/test_testgate.py: the row's reason = NOTES value in the staged make_submission_note.py
+$ git diff --numstat faa4d596fe06673c4666b7e2fb13d60be2f3eea4 6ce68062196fccd52e77162bb96e6ff0f5cc6a7e
+34	30	faa4d596fe06673c4666b7e2fb13d60be2f3eea4 => 6ce68062196fccd52e77162bb96e6ff0f5cc6a7e
+exit=0
+[一致] tests/test_testgate.py: the row's line counts (+34 -30) = git diff --numstat of the E2 source blob and the staged blob -- ['34', '30']
+  auditor's units vs the E2 source: same 31 ; changed ['test_current_state_commands_refuse_and_write_nothing', 'test_current_state_refuses_every_test_path']; new []; removed []
+[一致] tests/test_testgate.py: the row's unit lists (same 31, changed ['test_current_state_refuses_every_test_path', 'test_current_state_commands_refuse_and_write_nothing'], new []) = the auditor's (every function, nested ones by qualified name; '<module>' not counted here)
+
+
+==== R1: summary ====
+  一致    HEAD = dd23a4e (invocation)
+  一致    git write-tree = the reviewed tree 604bb9a
+  一致    origin/metrix-e2 on the remote (ls-remote) = HEAD
+  一致    commits after 45b50f6 up to HEAD are exactly 48776e1, 7c697d6, dd23a4e (in this order)
+  一致    no changed path outside metrix/e2b/ (vs 45b50f6 and vs HEAD)
+  一致    src, run_e2b.py, tests: only interpretations.py and test_testgate.py changed vs 45b50f6
+  一致    src, run_e2b.py, tests: only interpretations.py and test_testgate.py changed vs HEAD
+  一致    both code files modified (M), none added or deleted
+  一致    commit 48776e1 touches only RUNBOOK_A100_E2B.md, reports/IMPL_REPORT.md, reports/impl/, reports/pushes/, SUBMISSION_NOTE.md
+  一致    commit 7c697d6 touches only RUNBOOK_A100_E2B.md, reports/IMPL_REPORT.md, reports/impl/, reports/pushes/, SUBMISSION_NOTE.md
+  一致    evidence commit dd23a4e adds only tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md
+  一致    every staged change vs HEAD is one of: SUBMISSION_NOTE.md, reports/impl/make_submission_note.py, the two code files, a new file under reports/ruling/
+  一致    reports/ruling/ did not exist at HEAD (all its files are new)
+  一致    no change vs 45b50f6 outside the three commits and the staged changes
+  一致    the set of changes vs 45b50f6 = (files of 48776e1, 7c697d6, dd23a4e) U (staged changes vs HEAD)
+  一致    every path of the three commits that is not staged again has HEAD's blob in the staged tree
+  一致    NOTES has the same keys in the same order
+  一致    NOTES values changed only for src/metrix_e2b/interpretations.py and tests/test_testgate.py
+  一致    make_submission_note.py: with those two NOTES values neutralised the two ASTs are identical
+  一致    make_submission_note.py: comments unchanged
+  一致    SUBMISSION_NOTE.md has the same number of lines
+  一致    SUBMISSION_NOTE.md: changed lines are only the unit total and the rows of interpretations.py and test_testgate.py
+  一致    unit total: only 'new' +1 (33 -> 34), every other number unchanged
+  一致    src/metrix_e2b/interpretations.py: the row's file sha256 = sha256 of the staged blob
+  一致    src/metrix_e2b/interpretations.py: the row's source sha256 = sha256 of metrix/e2/src/metrix_e2/interpretations.py at HEAD
+  一致    src/metrix_e2b/interpretations.py: the row's reason = NOTES value in the staged make_submission_note.py
+  一致    src/metrix_e2b/interpretations.py: the row's line counts (+152 -6) = git diff --numstat of the E2 source blob and the staged blob
+  一致    src/metrix_e2b/interpretations.py: the row's unit lists (same 4, changed ['_check', 'applies'], new ['_ruling_e2b']) = the auditor's (every function, nested ones by qualified name; '<module>' not counted here)
+  一致    tests/test_testgate.py: the row's file sha256 = sha256 of the staged blob
+  一致    tests/test_testgate.py: the row's source sha256 = sha256 of metrix/e2/tests/test_testgate.py at HEAD
+  一致    tests/test_testgate.py: the row's reason = NOTES value in the staged make_submission_note.py
+  一致    tests/test_testgate.py: the row's line counts (+34 -30) = git diff --numstat of the E2 source blob and the staged blob
+  一致    tests/test_testgate.py: the row's unit lists (same 31, changed ['test_current_state_refuses_every_test_path', 'test_current_state_commands_refuse_and_write_nothing'], new []) = the auditor's (every function, nested ones by qualified name; '<module>' not counted here)
+R1: 一致 (33 checks, 0 inconsistent)

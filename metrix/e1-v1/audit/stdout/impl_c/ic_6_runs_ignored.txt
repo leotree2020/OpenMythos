@@ -1,0 +1,19 @@
+frozen DATA_MANIFEST.json reported_values run-record path: ['metrix/e1-v1/results/runs/<run>.json']
+OK   review tree testgate._run_checkpoint reads results/runs/<run>.json
+real repository: git check-ignore -v --no-index on the 21 run-record paths -> 21 ignored; first: ['.gitignore:25:runs\tmetrix/e1-v1/results/runs/Z0-seed101.json']
+real repository: .gitignore line 25 = 'runs'
+OK   every ignored path is ignored by the line `runs`
+FAIL expected: no run-record path is ignored -- actual: 21 of 21 ignored (FINDING F-1)
+OK   the other records TEST needs are not ignored (17 paths)
+throw-away checkout of the review tree: testgate.commit_paths([metrix/e1-v1/results/runs/F-seed101.json]) -> ProtocolStop: BLOCKED: staging the run record F-seed101 failed (The following paths are ignored by one of your .gitignore files:
+metrix/e1-v1/results/runs
+hint: Use -f if you really want to add them.
+hint: Turn this message off by running
+hint: "git config advice.addIgnoredFile false"; staged []); r
+FAIL expected: the package's commit helper commits a run record at the prescribed path -- actual: BLOCKED, the path is ignored (FINDING F-1)
+git add -A metrix/e1-v1/results stages: ''
+FAIL expected: `git add -A` of the results directory stages the run record -- actual: '', silently left out (FINDING F-1)
+OK   the Executor's testgate tests use a fresh `git init` repository without the root .gitignore (cannot see this)
+OK   the Pilot knew the rule: its run records were under training_runs/ (pilot.py comment)
+checks: 5 OK, 3 FAIL
+RESULT: FAIL

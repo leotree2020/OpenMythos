@@ -1,0 +1,17 @@
+# Trial memory patch, part C item 4: the ST11 estimate and the growth of t_chk / t_ev before ST11 triggers. Host vm (Claude Code cloud container, CPU only; reads committed files only; no model, no GPU, no TEST). 2026-12-06T19:02:02Z. HEAD 8455baea39ad25fd18aa6694de034770941da672; staged tree ae86561e652a3f794dff5ee9dfc83bf1598540b3. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ /tmp/claude-0/s/604568106465/scratchpad/venv/bin/python -I metrix/e2/reports/trial_memory/st11_margin.py .
+batches: check 30, N evaluation (qa, cb, d1, d2) 102; releases a35dff1: check 2, N evaluation 5; patched: check 1 + 30, N evaluation 1 + 102
+== (a) v1b preflight constants (protocol 13)
+   constants: {"G": 689.5618, "t_A": 0.349, "t_F": 0.2075, "t_chk": 15.9327, "t_ev": 122.3338, "t_load": 5.5233, "t_reload": 20.5857, "t_save": 18.9085}
+   E = 8.4866 h; ST11 bound 9.625 h; margin 4098.4 s (1.1384 h)
+   t_chk coefficient 1299: ST11 triggers when t_chk > 19.0877 s, i.e. +3.1550 s (+19.8%) over 15.9327 s
+   t_ev coefficient 56.6192: ST11 triggers when t_ev > 194.72 s, i.e. +72.38 s over 122.33 s
+   added releases: 29 per check, 98 per N evaluation -> 43220 s of E per second of one release; ST11 triggers at 94.8 ms per release (the other constants as above)
+== (b) E2 trial host constants where measured (indication only; G = v1b's)
+   constants: {"G": 689.5618, "t_A": 0.6494, "t_F": 0.3216, "t_chk": 15.3518, "t_ev": 111.9976, "t_load": 3.1549, "t_reload": 41.7937, "t_save": 38.4552}
+   E = 8.6257 h; ST11 bound 9.625 h; margin 3597.5 s (0.9993 h)
+   t_chk coefficient 1299: ST11 triggers when t_chk > 18.1212 s, i.e. +2.7694 s (+18.0%) over 15.3518 s
+   t_ev coefficient 56.6192: ST11 triggers when t_ev > 175.54 s, i.e. +63.54 s over 112.00 s
+   added releases: 29 per check, 98 per N evaluation -> 43220 s of E per second of one release; ST11 triggers at 83.2 ms per release (the other constants as above)
+trial host: 24561603b642 (NVIDIA A100 80GB PCIe); the trial's checks 15.05-15.35 s, full DEV evaluations [111.6, 111.5, 112.0] s
+exit=0

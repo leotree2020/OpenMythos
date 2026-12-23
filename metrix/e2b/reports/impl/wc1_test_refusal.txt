@@ -1,0 +1,42 @@
+# Work commit 1 (E2B implementation): the two TEST commands (step 10 the TEST generator, step 11 run_e2b.py test-evaluate; RUNBOOK_A100_E2B.md) run in the real repository on the committed code, after the commit was pushed. Host vm (Claude Code cloud container, CPU only; no weights, no TEST). 2026-12-07T15:08:24Z
+# Expected: both refuse because the interpretations E2B-I1..E2B-I6 are PENDING (RESULT: FAIL, exit 1), and write nothing: no --out directory, no --stop-record file, no file in the --work directory of test-evaluate, nothing changed in the repository (git status). $S = /tmp/claude-0/s/448800666423/scratchpad, $W = $S/refusal_wc1 (outside the repository; created empty before the commands). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD origin/metrix-e2
+45b50f6a73ce397ba0dcb554d62f0936b8359e79
+45b50f6a73ce397ba0dcb554d62f0936b8359e79
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/results
+exit=0
+$ env PYTHONPATH=metrix/e2b/src /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python -I -c import\ sys\;\ sys.path.insert\(0\,\ \'metrix/e2b/src\'\)\;\ from\ metrix_e2b\ import\ interpretations\ as\ I\;\ print\(\'pending\(\):\'\,\ I.pending\(\)\)\;\ print\(\'pending_problem\(\):\'\,\ I.pending_problem\(\)\)
+pending(): ['E2B-I1', 'E2B-I2', 'E2B-I3', 'E2B-I4', 'E2B-I5', 'E2B-I6']
+pending_problem(): interpretations not yet ruled by Review Gate: E2B-I1, E2B-I2, E2B-I3, E2B-I4, E2B-I5, E2B-I6
+exit=0
+$ env PYTHONPATH=metrix/e2b/src /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python -m metrix_e2b.test_data --inputs /tmp/claude-0/s/448800666423/scratchpad/inputs --data /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1/data --out /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1/test_out --stop-record /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1/stop.json
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e2b/src/metrix_e2b/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e2b/src/metrix_e2b/test_data.py", line 130, in main
+    generate_test(a)
+    ~~~~~~~~~~~~~^^^
+  File "/home/user/OpenMythos/metrix/e2b/src/metrix_e2b/test_data.py", line 171, in generate_test
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e2b/src/metrix_e2b/testgate.py", line 261, in authorize
+    raise _refuse(problem)
+metrix_e2b.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: E2B-I1, E2B-I2, E2B-I3, E2B-I4, E2B-I5, E2B-I6
+RESULT: FAIL
+exit=1
+$ env PYTHONPATH= /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python metrix/e2b/run_e2b.py test-evaluate --inputs /tmp/claude-0/s/448800666423/scratchpad/inputs --work /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1/work
+[2026-12-07T15:08:29Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: E2B-I1, E2B-I2, E2B-I3, E2B-I4, E2B-I5, E2B-I6
+test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ ls -A /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1   (only the empty work directory of test-evaluate is expected, if the command created it)
+exit=0
+$ find /tmp/claude-0/s/448800666423/scratchpad/refusal_wc1 -mindepth 1 -not -type d   (files written by the two commands)
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git status --short -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/results
+exit=0

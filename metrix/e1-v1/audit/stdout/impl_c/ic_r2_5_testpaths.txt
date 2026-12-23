@@ -1,0 +1,91 @@
+== (a) the staged diff of src/ and tests/
+  src/metrix_e1v1/frozen.py:491  wt = (root / rel).read_bytes()
+      -> the five frozen files in the working tree (ST12 (2)); unchanged code, de-indented
+  src/metrix_e1v1/termination.py:59  rec = json.loads(st10_path.read_text(encoding="utf-8"))
+      -> results/st10_record.json (counts, file hashes; no TEST row)
+  src/metrix_e1v1/termination.py:65  a = json.loads(aud.read_text(encoding="utf-8"))
+      -> audit/st10_test_counts.json (the data-auditor's counts)
+  src/metrix_e1v1/termination.py:76  if not isinstance(files, dict) or (a.get("general_test_sha256"), a.get("d2_test_sha256")) != (
+      -> hash fields of the two JSON files
+  src/metrix_e1v1/termination.py:77  files.get("general_test.jsonl"), files.get("d2_test.jsonl")):
+      -> hash fields of the ST10 record (continuation line)
+  src/metrix_e1v1/testgate.py:35  evaluate.evaluate_model(split="test") verifies the authorization at the marker commit (verify with the session),
+      -> docstring
+  tests/test_damage_data.py:97  for build in (lambda: DD.build_d1_test(fz, dp, None, None, missing, [], [], [], auth),
+      -> a non-existent path; refused before any open
+  tests/test_damage_data.py:98  lambda: DD.build_d2_test(fz, dp, missing, [], [], [], auth)):
+      -> a non-existent path; refused before any open
+  tests/test_termination.py:36  st10 = json.loads((res / "st10_record.json").read_text(encoding="utf-8"))
+      -> an artificial ST10 record in tmp_path
+  tests/test_termination.py:37  st10["files"] = {"test_qa.jsonl": "1" * 64, "general_test.jsonl": "2" * 64, "d2_test.jsonl": "3" * 64}
+      -> artificial hashes
+  tests/test_termination.py:40  aud = {"kind": "st10_auditor_counts", "frozen_commit": fz.record.commit, "general_test_sha256": "2" * 64,
+      -> artificial counts file
+  tests/test_termination.py:41  "d2_test_sha256": "3" * 64, "L6": {"D1": 0, "D2": 0}, "L8": {"D1": 0, "D2": 0}}
+      -> artificial counts file
+  tests/test_termination.py:64  good = json.loads(aud_path.read_text(encoding="utf-8"))
+      -> the artificial counts file
+  tests/test_termination.py:69  (dict(good, d2_test_sha256="4" * 64), "counted other TEST files")):
+      -> artificial counts file
+  tests/test_termination.py:132  import subprocess
+      -> module import in the new test
+  tests/test_termination.py:139  r = subprocess.run(["git", "-C", str(fz.repo_root), "check-ignore", "--no-index", "-v", *paths],
+      -> git check-ignore on path strings (rules only)
+  tests/test_testgate.py:264  put(root, TG.AUDITOR_COUNTS_REL, TG.auditor_counts_record(fzb, h["general_test.jsonl"], h["d2_test.jsonl"],
+      -> hashes of the artificial rows FAKE
+  tests/test_testgate.py:299  models = json.loads((root / TG.MARKER_REL).read_text(encoding="utf-8"))["models"]
+      -> the TEST marker of a throw-away repository
+  tests/test_testgate.py:302  subprocess.run(["git", "clone", "-q", "-b", fzb.branch, str(root.parent / "leotree2020" / "OpenMythos.git"),
+      -> a clone of the throw-away bare remote
+  added lines: 345; lines with a read or a TEST reference: 19; unclassified or forbidden: 0
+OK   no added line opens a TEST source or TEST rows (every read / TEST reference classified; none names eval_sets, a test parquet, read_parquet, pyarrow or load_dataset)
+  TEST-source / TEST-builder references in src (count per file): HEAD {'src/metrix_e1v1/damage_data.py': 19, 'src/metrix_e1v1/data.py': 14, 'src/metrix_e1v1/evaluate.py': 1, 'src/metrix_e1v1/frozen.py': 3, 'src/metrix_e1v1/leakage.py': 2, 'src/metrix_e1v1/test_data.py': 7}; review tree {'src/metrix_e1v1/damage_data.py': 19, 'src/metrix_e1v1/data.py': 14, 'src/metrix_e1v1/evaluate.py': 1, 'src/metrix_e1v1/frozen.py': 3, 'src/metrix_e1v1/leakage.py': 2, 'src/metrix_e1v1/test_data.py': 7}
+OK   the review tree has exactly HEAD's TEST-source / TEST-builder references in src (no new call site)
+OK   damage_data.py.build_d1_test: first statement verifies the authorization: LK.verify_authorization(authorization, fz)
+OK   damage_data.py.build_d2_test: first statement verifies the authorization: LK.verify_authorization(authorization, fz)
+OK   leakage.py.run_test_part: first statement verifies the authorization: verify_authorization(authorization, fz)
+OK   test_data.py.build_test_qa: first statement verifies the authorization: LK.verify_authorization(authorization, fz)
+  evaluate_model, TEST branch calls in order: ['LK.verify_authorization', 'TG.require_test_session', 'require_gpu', 'TG.claim_checkpoint']
+OK   evaluate_model TEST branch: verify (with the session), session check, GPU, claim -- all before any scoring
+== (b) the TEST generator command
+  inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs; TEST parquet files present (size only): [('d2_source/all/test-00000-of-00001.parquet', 3504718)]
+  [real] cwd /home/user/OpenMythos
+  [real] PYTHONPATH=/home/user/OpenMythos/metrix/e1-v1/src /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python /home/user/OpenMythos/metrix/e1-v1/audit/ic_4_runner.py --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --data /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4-data-real --out /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4-out-real
+  [real] exit 1; stdout:
+    | RESULT: FAIL
+  [real] stderr (last 6 lines):
+    | M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+    | M  metrix/e1-v1/src/metrix_e1v1/leakage.py
+    | M  metrix/e1-v1/src/metrix_e1v1/stops.py
+    | M  metrix/e1-v1/src/metrix_e1v1/termination.py
+    | M  metrix/e1-v1/src/metrix_e1v1/test_data.py
+    | M  metrix/e1-v1/src/metrix_e1v1/testgate.py
+  [real] opened / listed paths: 112; under the checkout (outside src): ['metrix/e1-v1/DAMAGE_MANIFEST.json', 'metrix/e1-v1/DATA_MANIFEST.json', 'metrix/e1-v1/DOSE_SPACE.json', 'metrix/e1-v1/METRIX_E1V1_PROTOCOL.md', 'metrix/e1-v1/PROTOCOL_FROZEN', 'metrix/e1-v1/SPLIT_MANIFEST.json']
+  [real] git commands: 8, subcommands {'cat-file': 6, 'rev-parse': 1, 'status': 1}
+OK   (b1) real repository as staged: RESULT: FAIL, exit 1, --out not created
+OK   (b1) refused because the code is not committed (testgate.code_commit), before any fetch or authorization
+OK   (b1) no TEST source, nothing under the inputs directory opened; no fetch
+OK   (b2) the throw-away checkout's HEAD is the review tree, pushed
+  [committed] cwd /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4/work
+  [committed] PYTHONPATH=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4/work/metrix/e1-v1/src /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python /home/user/OpenMythos/metrix/e1-v1/audit/ic_4_runner.py --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --data /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4-data-committed --out /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4-out-committed
+  [committed] exit 1; stdout:
+    | RESULT: FAIL
+  [committed] stderr (last 6 lines):
+    |   File "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4/work/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 241, in _records
+    |     g0, g0_sha = _pushed(fz, root, GATE0_REL, "gate0", tip)
+    |                  ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/ic_r2_audit/ic4/work/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 236, in _pushed
+    |     raise _refuse("%s (protocol 9.5 / ST13: TEST only after the records are committed and pushed)" % e) from e
+    | metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: metrix/e1-v1/results/gate0_record.json is not committed at HEAD (protocol 9.5 / ST13: TEST only after the records are committed and pushed)
+  [committed] opened / listed paths: 124; under the checkout (outside src): ['metrix/e1-v1/DAMAGE_MANIFEST.json', 'metrix/e1-v1/DATA_MANIFEST.json', 'metrix/e1-v1/DOSE_SPACE.json', 'metrix/e1-v1/METRIX_E1V1_PROTOCOL.md', 'metrix/e1-v1/PROTOCOL_FROZEN', 'metrix/e1-v1/SPLIT_MANIFEST.json']
+  [committed] git commands: 31, subcommands {'cat-file': 8, 'diff': 1, 'fetch': 3, 'push': 1, 'remote': 3, 'rev-parse': 13, 'status': 1, 'var': 1}
+  [committed]   fetch -q --no-tags origin refs/heads/metrix-e1-v1-protocol-v1
+  [committed]   push --dry-run --no-follow-tags origin HEAD:refs/heads/metrix-e1-v1-protocol-v1
+  [committed]   fetch -q --no-tags origin refs/heads/metrix-e1-v1-protocol-v1
+  [committed]   fetch -q --no-tags origin refs/heads/metrix-e1-v1-protocol-v1
+OK   (b2) review tree committed and pushed: RESULT: FAIL, exit 1, --out not created
+OK   (b2) refused by the authorization: no Gate 0 record committed and pushed (no interpretation PENDING any more)
+OK   (b2) no TEST source, nothing under the inputs directory opened
+OK   (b2) nothing written into the checkout (no ST10 record, clean status)
+checks: 15 OK, 0 FAIL
+RESULT: PASS

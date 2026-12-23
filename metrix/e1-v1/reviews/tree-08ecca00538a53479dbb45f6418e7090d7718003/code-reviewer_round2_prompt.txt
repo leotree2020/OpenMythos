@@ -1,0 +1,23 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 75361f67f619326124639a4e2d2ec5a62ea77410。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md。
+
+这是阶段 B 第一个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节：每个提交两份审查各最多 2 轮；第 2 轮之后无论结论如何都停止修改该提交）。第 1 轮审查的是暂存树 6e4ff30388060905943e23aec83fdcf0c6bceb16，你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/code-reviewer_round1.md（PASS；4 个 MAJOR、15 个 MINOR）。data-auditor 第 1 轮：同目录 data-auditor_round1.md（PASS，仅作参考；2 个 MINOR）。本轮的审查对象：暂存树 08ecca00538a53479dbb45f6418e7090d7718003。相对第 1 轮的改动：metrix/e1-v1/reviews/tree-08ecca00538a53479dbb45f6418e7090d7718003/review_fixes_round2.diff（= git diff 6e4ff30388060905943e23aec83fdcf0c6bceb16 08ecca00538a53479dbb45f6418e7090d7718003）；完整 diff（= git diff --cached 75361f67）：同目录 review_input_round2.diff。工作区与暂存区相同（audit/ 与 reviews/ 下未暂存的文件是审查记录，不属于本提交）。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮的处理（Task Order 第 9 节：只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR；其余登记到 reports/DEFERRED_MINORS.md，在报告提交中写入）：
+- MAJOR 1（完整 checkpoint 逐键 clone 破坏绑定嵌入的共享存储）：train.save_checkpoint 改为直接保存 model.state_dict()（同 Pilot），共享存储的张量只写一份；新测试 tests/test_train.py::test_full_checkpoint_stores_the_tied_embedding_once（文件字节数 < 1.05 × 唯一参数字节数；重载后 embed_tokens 与 lm_head 共享存储）。
+- MAJOR 2（第 6.7 节当场保存没有生产路径）：新函数 train.dose_point_handler（每个剂量点：evaluate → Acq → save_reasons(a_1..a_j) → save_checkpoint），新测试 tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7（用人造学习量驱动 train_run，写出的 checkpoint 集合 = 6.7 规则 + 总是保存；L、F、A 三种情形）。
+- MAJOR 3（TEST checkpoint 清单只含可比较的 (方法, t)）：代码不改，登记为 V1-I17（PENDING），iso.freeze_content 的 docstring 指向它。
+- MAJOR 4（generated fixture 对 eval_sets.jsonl 的行首匹配计数与裁决第 4 项的字面例外）：代码不改，tests/test_st12.py 模块 docstring 如实写明这一点；在报告中请 Review Gate 确认（data-auditor 第 1 轮 MINOR-2 同一事项）。
+- 15 个 MINOR 与 data-auditor 的 2 个 MINOR：不修，登记。
+- 原始输出：metrix/e1-v1/reports/impl/b/t4_round1_fixes.txt（第 A 部分为改动的 diff；第 B 部分全部 219 项测试通过；第 C 部分 provenance 核对 RESULT: PASS）。
+
+请核对：
+1. 四条 MAJOR 的处理是否正确、完整（MAJOR 1、2 的修法与新测试是否真正检验了问题；MAJOR 3 的 V1-I17 表述是否与代码一致）。
+2. 修复是否引入新的问题（包括对测试 2 的影响：保存仍不改变训练）。
+3. 除修复外，暂存树相对第 1 轮没有其它改动（review_fixes_round2.diff 中 reports/impl/b/provenance_diffs.txt 的变化来自重新运行核对脚本）。
+
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

@@ -1,0 +1,95 @@
+# Review input (implementation-ruling patch): every path of the staged tree 604bb9a33a2531252cae117a5b95e19c8bc15d90 that differs from HEAD dd23a4e and from 45b50f6, and the diff of the changed files outside src, run_e2b.py and tests (the new evidence files under reports/ruling/ are listed, not shown).
+$ git diff --cached --name-status HEAD
+M	metrix/e2b/SUBMISSION_NOTE.md
+M	metrix/e2b/reports/impl/make_submission_note.py
+A	metrix/e2b/reports/ruling/entry_fields.py
+A	metrix/e2b/reports/ruling/entry_fields.txt
+A	metrix/e2b/reports/ruling/func_identity_stdout.txt
+A	metrix/e2b/reports/ruling/ruling_pytest.txt
+A	metrix/e2b/reports/ruling/ruling_smoke.txt
+A	metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+A	metrix/e2b/reports/ruling/smoke/smoke_report.json
+M	metrix/e2b/src/metrix_e2b/interpretations.py
+M	metrix/e2b/tests/test_testgate.py
+exit=0
+$ git diff --cached --name-status 45b50f6a73ce397ba0dcb554d62f0936b8359e79
+A	metrix/e2b/RUNBOOK_A100_E2B.md
+M	metrix/e2b/SUBMISSION_NOTE.md
+A	metrix/e2b/reports/IMPL_REPORT.md
+A	metrix/e2b/reports/impl/docs_submission_note.txt
+M	metrix/e2b/reports/impl/make_submission_note.py
+A	metrix/e2b/reports/impl/runbook_checks.py
+A	metrix/e2b/reports/impl/runbook_checks.txt
+A	metrix/e2b/reports/impl/runbook_checks_report_commit.txt
+A	metrix/e2b/reports/impl/runbook_diff_vs_e2.txt
+A	metrix/e2b/reports/impl/step0_r2_diffstat_full.txt
+A	metrix/e2b/reports/impl/wc1_test_refusal.txt
+A	metrix/e2b/reports/pushes/impl_docs_push.txt
+A	metrix/e2b/reports/pushes/impl_final_checks.txt
+A	metrix/e2b/reports/pushes/impl_wc1_push.txt
+A	metrix/e2b/reports/ruling/entry_fields.py
+A	metrix/e2b/reports/ruling/entry_fields.txt
+A	metrix/e2b/reports/ruling/func_identity_stdout.txt
+A	metrix/e2b/reports/ruling/ruling_pytest.txt
+A	metrix/e2b/reports/ruling/ruling_smoke.txt
+A	metrix/e2b/reports/ruling/smoke/smoke_repo.bundle
+A	metrix/e2b/reports/ruling/smoke/smoke_report.json
+M	metrix/e2b/src/metrix_e2b/interpretations.py
+A	metrix/e2b/tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md
+M	metrix/e2b/tests/test_testgate.py
+exit=0
+$ git diff --cached HEAD -- metrix/e2b/SUBMISSION_NOTE.md metrix/e2b/reports/impl/make_submission_note.py
+diff --git a/metrix/e2b/SUBMISSION_NOTE.md b/metrix/e2b/SUBMISSION_NOTE.md
+index 3daec19..be2dc80 100644
+--- a/metrix/e2b/SUBMISSION_NOTE.md
++++ b/metrix/e2b/SUBMISSION_NOTE.md
+@@ -8,7 +8,7 @@
+ - 不复制、照原路径使用的文件:`metrix/e1-v1b/scripts/owner_setup_a100.sh`(A100 环境安装,不改)与 `metrix/e1-v1b/requirements.lock`(由该脚本读取;依赖锁定沿用 v1b)。
+ - 不在本表中的文件:`reports/`(实现阶段的记录、命令输出与生成脚本,新写)、`reviews/`(审查原始输出)、`audit/`(data-auditor 的脚本与输出)、`approvals/`、`tasks/` 与冻结的五个文件。
+ 
+-合计:原样复制 15、改写 27、新写 1,共 43 个文件。.py 单元:与 E2 相同 804、改 117、新 33、删 3。
++合计:原样复制 15、改写 27、新写 1,共 43 个文件。.py 单元:与 E2 相同 804、改 117、新 34、删 3。
+ 
+ | E2B 文件(相对 `metrix/e2b/`) | 方式 | 来源路径 | 来源 sha256 | 本文件 sha256 | 改动的理由 | 改动范围 |
+ |---|---|---|---|---|---|---|
+@@ -28,7 +28,7 @@
+ | `src/metrix_e2b/evaluate.py` | 改写 | `metrix/e2/src/metrix_e2/evaluate.py` | `2efb94adefe599e8f4ca559f9a0e84514e9e4272648d9ad1f5e0daa9b040407c` | `83f292b92b5bacd10c297d25a790dcaff7a699f413799d1b92bd6b079a5d2415` | 学习量检查按组打分(每批各自成组;P1,裁决 A 第 1 项) | 行数 +26 −12;相同 37;改:`acquisition_check`、`<module>` |
+ | `src/metrix_e2b/frozen.py` | 原样复制 | `metrix/e2/src/metrix_e2/frozen.py` | `bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9` | `bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9` |  | 相同 37 |
+ | `src/metrix_e2b/frozen_e2.py` | 改写 | `metrix/e2/src/metrix_e2/frozen_e2.py` | `cfb2ecc0beaa95ead2c4f4594e3fbb89f2b078d093f99ca86a6a300425e1e2db` | `7f924028f18d0f72c818e52e8cda7bd6dc1707717237566d4244a80920cfe755` | 路径 metrix/e2b、协议文件名、版本 e2b | 行数 +22 −18;相同 11;改:`E2Record <class body>`、`_one`、`_code_blocks`、`_hash_lines`、`parse_protocol_frozen`、`load`、`<module>` |
+-| `src/metrix_e2b/interpretations.py` | 改写 | `metrix/e2/src/metrix_e2/interpretations.py` | `51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f` | `2fb8773f9763ea98b752caa6c491cb9bcddac88000b5fd3e6c600a26478a2e31` | E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(PENDING;原消息 C 部分第 3 项);E2 部分不变 | 行数 +125 −6;相同 4;改:`_check`、`applies`、`<module>` |
++| `src/metrix_e2b/interpretations.py` | 改写 | `metrix/e2/src/metrix_e2/interpretations.py` | `51a9379bff96b7b8b0538b72b2c2fbfc1524facd159c125bac563389bad3222f` | `cb810497ce34ced32b42e069d788c3295c2f50211040eced8c366972930e5569` | E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(原消息 C 部分第 3 项;解释裁决补丁:Review Gate 2026-12-08 裁决为 ACCEPTED,文字不改,每条带裁决记录 ruling,E2B-I2 的 ruling 记 IM-4 的裁决说明;tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分);E2 部分不变 | 行数 +152 −6;相同 4;改:`_check`、`applies`、`<module>`; 新:`_ruling_e2b` |
+ | `src/metrix_e2b/interpretations_v1b.py` | 原样复制 | `metrix/e2/src/metrix_e2/interpretations_v1b.py` | `9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7` | `9978e64a5f5ed193f168e1b7992ed38f4d4a526e20988ca52e151e1db9e8c7a7` |  | 相同 4 |
+ | `src/metrix_e2b/leakage.py` | 改写 | `metrix/e2/src/metrix_e2/leakage.py` | `0b1caed7b54e25aff7407f71aba23ed34506ca5502d275f80d62dfc08e02510a` | `d2c6a1c522cde3c96ac3a3183291bad24ea6bb88d39e6b7469f3206e7cebd51e` | 命令说明与 prog 中的包名 | 行数 +2 −2;相同 28;改:`main`、`<module>` |
+ | `src/metrix_e2b/metrics.py` | 原样复制 | `metrix/e2/src/metrix_e2/metrics.py` | `262be8d8d78e963a59feaef902faa4f654c517b0a5a07b622eabf80aaff46925` | `262be8d8d78e963a59feaef902faa4f654c517b0a5a07b622eabf80aaff46925` |  | 相同 31 |
+@@ -53,7 +53,7 @@
+ | `tests/test_metrics_not_reached.py` | 改写 | `metrix/e2/tests/test_metrics_not_reached.py` | `a0db26f09147e5081b6483f356256aec7b7e2ca901b3d33e56fb6220a4b84f55` | `ecfc0eb4580e1809b6b4509d00212d1e35503e7a467f4813f3e61770302f3f6d` | 包名 | 行数 +4 −4;相同 3;改:`test_statistical_plan_is_e2s`、`<module>` |
+ | `tests/test_rag_and_d1_test.py` | 改写 | `metrix/e2/tests/test_rag_and_d1_test.py` | `7c522d0489bc9181b6a62411e6d86e30fc08ffdfeb0f52f2ee5d4fc0988a3895` | `79549b8f105c65624760acd3e21662ae2227ad15349dd94cb645ba4c2ecff5af` | 包名 | 行数 +9 −9;相同 9;改:`<module>` |
+ | `tests/test_scenarios.py` | 改写 | `metrix/e2/tests/test_scenarios.py` | `6f63313b78a11616c47e2c7a5a65bff47ef4c621bd3e5aab14f7698c1fe071a6` | `05f88103f47ebe02da5c11560c7b6be445a6fd80e02bc51b062878f88cc38ee3` | E2B 的场景(原消息 C 第 4 项 (1)(2) 的后果)与设计值 | 行数 +139 −60;相同 31;改:`ScenarioRun.acquisition_check`、`replay_train_stage`、`test_scenario_01_five_arms_reached`、`test_scenario_02_f_stage1_seed_never_st23`、`test_scenario_04_no_forgetting_st25`、`test_scenario_06_f_rep1_middle_seed_never`、`test_scenario_08_f_cons_stage3_never`、`test_scenario_09_a_stage1_seed_not_reached`、`<module>`; 新:`replay_train_stage.event`、`test_scenario_05_f_seq_coarse_jump_st26`、`test_scenario_10_f_stage1_coarse_jump_st23`、`test_scenario_11_f_rep4_middle_seed_coarse_jump_early_end`; 删:`test_scenario_05_f_seq_overshoot_st26` |
+-| `tests/test_testgate.py` | 改写 | `metrix/e2/tests/test_testgate.py` | `55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318` | `ab2c5a7df76789bc4ac9ba8b381ad888aeb8c81325b4fa4c020cbce048990e7a` | PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项;说明文字同此) | 行数 +33 −28;相同 31;改:`test_current_state_refuses_every_test_path`、`test_current_state_commands_refuse_and_write_nothing`、`<module>` |
++| `tests/test_testgate.py` | 改写 | `metrix/e2/tests/test_testgate.py` | `55e52d648ff38cd088d60bdfc43941bc02c9c11a2054c9e626322d820ed94318` | `56c73368be1b93b50cb31d869e82c5c9de50d05aba6194dcdcc1ff15b37caf6a` | 当前状态的两个测试:原为 PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项);解释裁决补丁(tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分第 4 项)之后期望值改为 pending() 为空、拒绝原因不预设(说明文字同此) | 行数 +34 −30;相同 31;改:`test_current_state_refuses_every_test_path`、`test_current_state_commands_refuse_and_write_nothing`、`<module>` |
+ | `tests/test_trial_memory.py` | 改写 | `metrix/e2/tests/test_trial_memory.py` | `83dab81179caa9b77f771a4a20b01ccd48f9931e75ab91fee6f7cf308b1436f2` | `6cab2a5f1425da377c66a2d36bf8aa9ee3dd0e2f15801942d2691599ab7407aa` | 按组打分与 E2 的混合打分逐元素相等(原消息 C 第 4 项 (3));段 T 的粗检与逐步检查窗口;E2B 第一次试跑不需要 gpu_trial_redo 的批准 | 行数 +66 −21;相同 27;改:`run_check`、`test_release_once_after_every_batch`、`test_scores_equal_to_the_code_of_a35dff1`、`test_memory_reserved_at_start_is_a_record_field_only`、`trial_box`、`test_trial_target_after_the_blocked_trial`、`<module>`; 新:`only_learned`、`test_first_e2b_trial_needs_no_redo_approval` |
+ 
+ ## 未带入 E2B 的 E2 文件
+diff --git a/metrix/e2b/reports/impl/make_submission_note.py b/metrix/e2b/reports/impl/make_submission_note.py
+index b3ca8cc..0e03929 100644
+--- a/metrix/e2b/reports/impl/make_submission_note.py
++++ b/metrix/e2b/reports/impl/make_submission_note.py
+@@ -39,7 +39,7 @@ NOTES = {  # why each rewritten or new file differs (the units are listed by the
+     "src/metrix_e2b/data.py": "prog 中的包名",
+     "src/metrix_e2b/evaluate.py": "学习量检查按组打分(每批各自成组;P1,裁决 A 第 1 项)",
+     "src/metrix_e2b/frozen_e2.py": "路径 metrix/e2b、协议文件名、版本 e2b",
+-    "src/metrix_e2b/interpretations.py": "E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(PENDING;原消息 C 部分第 3 项);E2 部分不变",
++    "src/metrix_e2b/interpretations.py": "E2B 部分:v1、v1b、E2 各解释是否仍适用(E2B_APPLICABILITY),新解释 E2B-I1..I6(原消息 C 部分第 3 项;解释裁决补丁:Review Gate 2026-12-08 裁决为 ACCEPTED,文字不改,每条带裁决记录 ruling,E2B-I2 的 ruling 记 IM-4 的裁决说明;tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分);E2 部分不变",
+     "src/metrix_e2b/leakage.py": "命令说明与 prog 中的包名",
+     "src/metrix_e2b/models.py": "命令说明、提示文字与 prog 中的包名、手册名",
+     "src/metrix_e2b/pipeline.py": "检查的三种打分与组、转逐步、s* 与另一批打分、COARSE_JUMP、Z 的分组比较、段 T 与预检的检查、记录字段(原消息 A 部分第 1、2、6 项;裁决 A 第 1、5 项);入口与手册名;自动提交说明的前缀 metrix: E2B;预检的检查记录逐 fact Score(协议第 12、14 节;data-auditor 第 1 轮 BLOCK);记录与提示中的实验名改为 E2B(Experiment ID METRIX-E2B-…、冒烟的 LABEL.txt 等;两份第 1 轮审查的观察)",
+@@ -52,7 +52,7 @@ NOTES = {  # why each rewritten or new file differs (the units are listed by the
+     "tests/conftest.py": "包名与路径;说明中的实验名 E2B",
+     "tests/test_equality.py": "E2B 的检查日程;原消息 C 第 4 项 (4):有无逐步检查的 torch.equal",
+     "tests/test_scenarios.py": "E2B 的场景(原消息 C 第 4 项 (1)(2) 的后果)与设计值",
+-    "tests/test_testgate.py": "PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项;说明文字同此)",
++    "tests/test_testgate.py": "当前状态的两个测试:原为 PENDING 的 E2B-I1..I6 使两条 TEST 命令拒绝(原消息 C 第 3 项);解释裁决补丁(tasks/E2B_IMPL_RULING_OWNER_MESSAGE.md A 部分第 4 项)之后期望值改为 pending() 为空、拒绝原因不预设(说明文字同此)",
+     "tests/test_trial_memory.py": "按组打分与 E2 的混合打分逐元素相等(原消息 C 第 4 项 (3));段 T 的粗检与逐步检查窗口;E2B 第一次试跑不需要 gpu_trial_redo 的批准",
+     "tests/test_e2b_rules.py": "原消息 C 第 4 项 (1)–(3)、(5)、(6):三种转换、COARSE_JUMP 与三种后果、逐元素相等、SB2 重放、E2 F-stage1-202 重放",
+     "tests/test_metrics_not_reached.py": "包名",
+exit=0

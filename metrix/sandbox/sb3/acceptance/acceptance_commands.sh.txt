@@ -1,0 +1,38 @@
+SANDBOX：不是证据
+# SB3 acceptance after the script revision (the second Owner message of OWNER_MESSAGE.md, 2026-12-08), on a new CPU
+# container (Claude Code remote cloud container, host vm, 4 CPUs, 15 GB RAM, no GPU), run from the repository root on
+# 2026-12-08. Every output of 4a1969c in this directory was produced again here on the final files (the earlier
+# outputs and commands are in git history, commit 4a1969c). Raw outputs to $A, then copied into
+# metrix/sandbox/sb3/acceptance/ with the label line first; the strace logs stay in $A (not committed).
+S=/tmp/claude-0/s/412886923135/scratchpad; PY=$S/venv/bin/python; A=$S/acc; export PYTHONDONTWRITEBYTECODE=1
+# venv (new container): identical to metrix/e1-v1b/requirements.lock
+python3.13 -m venv $S/venv
+$PY -m pip install --no-cache-dir -q pip==26.3 && TMPDIR=$S $PY -m pip install --no-cache-dir -q --require-hashes --no-deps -r metrix/e1-v1b/requirements.lock && $PY -m pip check
+# (pip freeze compared with the lock's 57 pins: 57 locked, 57 installed, no difference) plus pyflakes 3.4.0 for the
+# static check only
+$PY -m pip install -q --no-cache-dir pyflakes==3.4.0
+# inputs: sb3_data.py fetch (no TEST file) and the E2B fetch-config (config.json only; no weight file)
+mkdir -p $A
+{ date -u; $PY metrix/sandbox/sb3/sb3_data.py fetch --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/fetch_stdout.txt 2>&1
+{ date -u; PYTHONPATH=metrix/e2b/src $PY -m metrix_e2b.models fetch-config --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/fetch_config_stdout.txt 2>&1
+# data (fresh directory) under strace, then the trace check
+rm -rf $A/data
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/prepare.strace.txt $PY metrix/sandbox/sb3/sb3_data.py prepare --inputs $S/inputs --data $A/data; echo "exit=$?"; date -u; } > $A/prepare_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb3/check_trace.py $A/prepare.strace.txt --inputs $S/inputs --work $A; echo "exit=$?"; date -u; } > $A/check_trace_prepare_stdout.txt 2>&1
+# the three smokes at the same time (1 CPU thread each), each under strace, then their trace checks ($A/run_smokes.sh;
+# the outputs overwrite smoke/ and smoke_timelimit/{hard,soft}/ of 4a1969c)
+rm -rf $S/w_smoke $S/w_hard $S/w_soft
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/smoke.strace.txt $PY metrix/sandbox/sb3/run_sb3.py --inputs $S/inputs --work $S/w_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb3/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_hard.strace.txt $PY metrix/sandbox/sb3/run_sb3.py --inputs $S/inputs --work $S/w_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb3/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_soft.strace.txt $PY metrix/sandbox/sb3/run_sb3.py --inputs $S/inputs --work $S/w_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb3/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY metrix/sandbox/sb3/check_trace.py $A/$t.strace.txt --inputs $S/inputs --work $S/w_$w; echo "exit=$?"; date -u; } > $A/check_trace_${t}_stdout.txt 2>&1; done
+unset OMP_NUM_THREADS
+# tests (started while the three smokes were running, hence the longer time)
+{ date -u; SB3_INPUTS=$S/inputs SB3_DATA=$A/data $PY -m pytest -v -s -p no:cacheprovider metrix/sandbox/sb3/test_sb3.py; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1
+# the estimate and the static check
+{ date -u; $PY metrix/sandbox/sb3/estimate_gpu_time.py --inputs $S/inputs --data $A/data --meta; echo "exit=$?"; date -u; } > $A/estimate_gpu_time_stdout.txt 2>&1
+{ date -u; $PY -m pyflakes metrix/sandbox/sb3/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1
+# copied into acceptance/ with the label line first:
+for f in fetch_stdout fetch_config_stdout prepare_stdout check_trace_prepare_stdout estimate_gpu_time_stdout pyflakes_stdout test_stdout check_trace_smoke_stdout check_trace_sim_hard_stdout check_trace_sim_soft_stdout; do { printf 'SANDBOX：不是证据\n'; cat $A/$f.txt; } > metrix/sandbox/sb3/acceptance/$f.txt; done

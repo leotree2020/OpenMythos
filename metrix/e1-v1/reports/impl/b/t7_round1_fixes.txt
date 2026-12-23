@@ -1,0 +1,2280 @@
+# Stage B (second work commit) raw output after the round-1 fixes (code-reviewer round 1 MAJOR 1: testgate.test_models derives the TEST models and parts from the pushed records and refuses duplicate hashes; MAJOR 2: stops.action gives the Pilot action for ST3/ST7/ST10/ST11/ST13; MAJOR 3: the data-auditor's ST10 counts file registered as V1-I24 and checked by termination; MAJOR 4: gate_m requires match on TEST; MAJOR 5: iso.acq_test / match_status exact (a float is refused); MAJOR 6 registered for Review Gate). Host vm (Claude Code cloud container, CPU only). Sun Nov 29 07:37:12 UTC 2026
+# Part A: the fixes against the round-1 tree 3b02b42fc769f4030a4b712c98052049cf60b60e (git diff of the working tree). Part B: the whole test suite. Part C: provenance check. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh.
+## Part A
+$ git diff --stat 3b02b42fc769f4030a4b712c98052049cf60b60e
+ metrix/e1-v1/src/metrix_e1v1/gate.py            |  3 ++
+ metrix/e1-v1/src/metrix_e1v1/interpretations.py | 19 +++++--
+ metrix/e1-v1/src/metrix_e1v1/iso.py             | 12 +++--
+ metrix/e1-v1/src/metrix_e1v1/stops.py           | 13 +++--
+ metrix/e1-v1/src/metrix_e1v1/termination.py     |  5 ++
+ metrix/e1-v1/src/metrix_e1v1/testgate.py        | 70 ++++++++++++++++++++-----
+ metrix/e1-v1/tests/test_gate.py                 | 13 +++++
+ metrix/e1-v1/tests/test_iso.py                  | 10 ++++
+ metrix/e1-v1/tests/test_stops.py                |  7 ++-
+ metrix/e1-v1/tests/test_termination.py          | 13 ++++-
+ metrix/e1-v1/tests/test_testgate.py             | 60 ++++++++++++++++-----
+ 11 files changed, 185 insertions(+), 40 deletions(-)
+exit=0
+$ git diff 3b02b42fc769f4030a4b712c98052049cf60b60e -- metrix/e1-v1/src metrix/e1-v1/tests
+diff --git a/metrix/e1-v1/src/metrix_e1v1/gate.py b/metrix/e1-v1/src/metrix_e1v1/gate.py
+index 2aeee5d..6294ce0 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/gate.py
++++ b/metrix/e1-v1/src/metrix_e1v1/gate.py
+@@ -235,6 +235,9 @@ def gate_m(split, points, units, domains_of, contract, margins, d2_status, match
+     `d2_status`: Gate D's D2 status; `match` (TEST): {(method, t label): {"acq_test": Fraction, "status"}}.
+     Returns {"damage": {...}, "comparisons": {...}} keyed '<X>-N:<split>:<metric>:<t>' and '<X>-F:<split>:<metric>:<t>'."""
+     cmp_c = contract.comparisons
++    if (split == cmp_c.primary_split) != (match is not None):
++        raise ValueError("gate_m: the TEST match (protocol 6.5) is required on TEST and only there (split %r, match %s)"
++                         % (split, "given" if match is not None else "None"))
+     seeds = contract.training_seeds
+     damage, comparisons = {}, {}
+     for t in contract.dose.targets:
+diff --git a/metrix/e1-v1/src/metrix_e1v1/interpretations.py b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+index f8206e6..06c4488 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/interpretations.py
++++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+@@ -147,10 +147,21 @@ ENTRIES = (
+              "pushed approval of test_evaluation (protocol 16 lists TEST 生成 and TEST 评测 as two approvals)."},
+     {"id": "V1-I23", "status": PENDING, "stage": "B", "where": "testgate.begin_test_evaluation, require_test_session",
+      "protocol": "9.5 (标记写明要评的全部 checkpoint 的 state_sha256), 10 step 11",
+-     "text": "The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts: N, F at "
+-             "d0, S and Y (3 seeds each) and every checkpoint of the selection freeze record, a bracket checkpoint "
+-             "named '<run>@<dose index>'. A model is evaluated on TEST only with exactly the parts the marker gives it, "
+-             "once; a checkpoint that is both F at d0 and a bracket end is one model with the union of the parts."},
++     "text": "The TEST marker lists every model TEST evaluates with its state_sha256 and its evaluation parts, derived "
++             "by testgate.test_models from the pushed records (not given by the caller): N (qa, em, cb, d1, d2; the "
++             "hash of the loaded base model), F at d0 (named F-seed<s>@<dose index of d0>) and S, Y at their last pass "
++             "(S-seed<s>, Y-seed<s>), 3 seeds each, with the hashes of their pushed run records (qa, em), and every "
++             "checkpoint of the selection freeze record named '<run>@<dose index>' (qa, em, d1, d2). A checkpoint that "
++             "is both F at d0 and a bracket end is one model with the union of the parts; two names with one "
++             "state_sha256 are refused. A model is evaluated on TEST only with exactly the parts of the marker, once."},
++    {"id": "V1-I24", "status": PENDING, "stage": "B", "where": "testgate.st10_record, testgate.AUDITOR_COUNTS_REL",
++     "protocol": "3 (时机: Executor 与 data-auditor 各自计算), 14; DATA_MANIFEST.json reported_values (st10_record.json counts: "
++                 "'Executor and data-auditor')",
++     "text": "results/st10_record.json is written by the step 10 driver before the data-auditor counts, so its field "
++             "counts holds the Executor's TEST-part counts; the data-auditor's L6 / L8 counts (D1, D2) are in its own "
++             "committed file audit/st10_test_counts.json (as the Pilot's audit/st10_l6_test_count.json), which the ST10 "
++             "gate reads and the TEST marker binds by sha256. The termination check reads both files (code-reviewer "
++             "round 1 of the second work commit, MAJOR 3)."},
+ )
+ 
+ 
+diff --git a/metrix/e1-v1/src/metrix_e1v1/iso.py b/metrix/e1-v1/src/metrix_e1v1/iso.py
+index b95d270..099faef 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/iso.py
++++ b/metrix/e1-v1/src/metrix_e1v1/iso.py
+@@ -114,14 +114,16 @@ def iso_points(curves, dose, tau_dev=None):
+ 
+ 
+ def acq_test(test_acc_lo, test_acc_hi, w):
+-    """Protocol 6.5, one seed: (1 - w_s) Acc(X_s@lo, TEST) + w_s Acc(X_s@hi, TEST), exact."""
+-    w = Fraction(w)
+-    return (1 - w) * Fraction(test_acc_lo) + w * Fraction(test_acc_hi)
++    """Protocol 6.5, one seed: (1 - w_s) Acc(X_s@lo, TEST) + w_s Acc(X_s@hi, TEST), exact (a float is refused,
++    protocol 6.4 2a)."""
++    lo, hi, w = _exact([test_acc_lo, test_acc_hi, w])
++    return (1 - w) * lo + w * hi
+ 
+ 
+ def match_status(acq_x, acq_f, tau_test):
+-    """Protocol 6.5: |Acq_TEST(X, t) - Acq_TEST(F, t)| > tau_TEST -> MATCH_FAILED (exact)."""
+-    return MATCH_FAILED if abs(Fraction(acq_x) - Fraction(acq_f)) > Fraction(tau_test) else MATCHED
++    """Protocol 6.5: |Acq_TEST(X, t) - Acq_TEST(F, t)| > tau_TEST -> MATCH_FAILED (exact; a float is refused)."""
++    x, f, tau = _exact([acq_x, acq_f, tau_test])
++    return MATCH_FAILED if abs(x - f) > tau else MATCHED
+ 
+ 
+ def comparison_status(status_x, status_f):
+diff --git a/metrix/e1-v1/src/metrix_e1v1/stops.py b/metrix/e1-v1/src/metrix_e1v1/stops.py
+index 823981e..e8114ff 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/stops.py
++++ b/metrix/e1-v1/src/metrix_e1v1/stops.py
+@@ -37,16 +37,21 @@ class Stop(ProtocolStop):
+ 
+ 
+ def action(fz, contract, code):
+-    """The action text of `code`: the E1-V1 table row (ST14-ST19), the E1-V1 bullet of section 13, or the Pilot
+-    section 11 row (from the Pilot freeze commit) for the stops E1-V1 keeps unchanged (ST2, ST4, ST5, ST6, ST8)."""
++    """The action text of `code` (protocol 13: ST1-ST13 keep the event and action of Pilot section 11, with the E1-V1
++    changes): ST14-ST19 the E1-V1 table row; an E1-V1 bullet that restates the action ('事件 → 动作': ST1, ST9, ST12)
++    its action; otherwise the action cell of the Pilot row (Pilot freeze commit), with the E1-V1 change of the event
++    or bound appended when section 13 states one (ST3, ST7, ST10, ST11, ST13)."""
+     if code in V1_ROWS:
+         return C.protocol_row(fz.protocol_text, code).split(" | ")[1]
++    bullet = None
+     if code in V1_BULLETS:
+-        return C.protocol_line(fz.protocol_text, V1_BULLETS[code])[len(V1_BULLETS[code]):].strip()
++        bullet = C.protocol_line(fz.protocol_text, V1_BULLETS[code])[len(V1_BULLETS[code]):].strip()
++        if "→" in bullet:
++            return bullet.split("→", 1)[1].strip()
+     cells = C.protocol_row(contract.pilot.protocol_text, code).split(" | ")
+     if len(cells) != 2:
+         raise ValueError("Pilot protocol row %s does not have an event and an action cell" % code)
+-    return cells[1]
++    return cells[1] if bullet is None else "%s (E1-V1 section 13: %s)" % (cells[1], bullet)
+ 
+ 
+ def st1(fz, contract, leakage_report):
+diff --git a/metrix/e1-v1/src/metrix_e1v1/termination.py b/metrix/e1-v1/src/metrix_e1v1/termination.py
+index 5cb353d..75a3ec0 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/termination.py
++++ b/metrix/e1-v1/src/metrix_e1v1/termination.py
+@@ -82,6 +82,11 @@ def check(fz, root, include_auditor=False):
+             if missing:
+                 problems.append({"value": e["value"], "problem": "%s lacks the fields %s" % (rel, missing)})
+             checked.append([rel, e["fields"]])
++    st10 = root / R.RESULTS_REL / "st10_record.json"
++    aud = root / FZ.V1_REL / "audit" / "st10_test_counts.json"
++    if st10.is_file() and not aud.is_file():          # V1-I24: the data-auditor's TEST counts are in its own file
++        problems.append({"value": "TEST-part counts of the data-auditor (V1-I24)",
++                         "problem": "file %s missing" % aud.relative_to(root).as_posix()})
+     return {"result": "PASS" if not problems else "FAIL", "problems": problems, "pending": pending, "checked": checked}
+ 
+ 
+diff --git a/metrix/e1-v1/src/metrix_e1v1/testgate.py b/metrix/e1-v1/src/metrix_e1v1/testgate.py
+index 1476738..55008f6 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/testgate.py
++++ b/metrix/e1-v1/src/metrix_e1v1/testgate.py
+@@ -389,24 +389,70 @@ class TestSession:
+ _LIVE = {}
+ 
+ 
+-def begin_test_evaluation(fz, contract, authorization, data, models, repo_root, retries=4, sleep=None):
+-    """Start the single TEST evaluation. `models`: {name: {"state_sha256", "parts"}} for N, F@d0, S, Y and every
+-    checkpoint of the selection freeze record (the caller builds it from the committed record; every freeze-record
+-    checkpoint must be in it with its hash). Returns the TestSession."""
++# Protocol 5 (TEST 评测) and 6.4: the parts of each model's TEST evaluation (V1-I23).
++FACT_PARTS = ("qa", "em")
++N_PARTS = ("qa", "em", "cb", "d1", "d2")             # N also does the TRAIN closed book (T3) and D1, D2 TEST
++BRACKET_PARTS = ("qa", "em", "d1", "d2")             # bracket checkpoints also do D1, D2 TEST
++
++
++def _run_checkpoint(fz, root, tip, run, k):
++    """state_sha256 of the checkpoint of pass k in the pushed run record results/runs/<run>.json (its "checkpoints":
++    the save_checkpoint infos)."""
++    rel = "%s/runs/%s.json" % (RESULTS, run)
++    rec, _ = _pushed(fz, root, rel, "run", tip)
++    hits = [c for c in rec.get("checkpoints") or [] if isinstance(c, dict) and c.get("pass") == k]
++    if len(hits) != 1 or not FZ.HEX64.fullmatch(str(hits[0].get("state_sha256", ""))):
++        raise _refuse("%s has no single checkpoint of pass %d with a state_sha256" % (rel, k))
++    return hits[0]["state_sha256"]
++
++
++def test_models(fz, contract, root, tip, selection, base_model_sha256):
++    """Every model TEST evaluates with its state_sha256 and parts (protocol 9.5, 10 step 11; V1-I23), derived from the
++    pushed records: N (the loaded base model's hash), F at d0 for each seed (its run record), S and Y at their last
++    pass for each seed (their run records), and every checkpoint of the selection freeze record (named
++    '<run>@<dose index>'). A checkpoint that is both F at d0 and a bracket end is one model with the union of the
++    parts; two names with one state_sha256 are refused (a checkpoint is evaluated once)."""
++    if not FZ.HEX64.fullmatch(str(base_model_sha256)):
++        raise _refuse("base model hash %r" % (base_model_sha256,))
++    d0_index = contract.dose.passes.index(contract.dose.d0) + 1
++    models = {"N": {"state_sha256": base_model_sha256, "parts": list(N_PARTS)}}
++    for s in contract.methods["F"].seeds:
++        models["F-seed%d@%d" % (s, d0_index)] = {"state_sha256": _run_checkpoint(fz, root, tip, "F-seed%d" % s,
++                                                                                contract.dose.d0),
++                                                  "parts": list(FACT_PARTS)}
++    for m in ("S", "Y"):
++        for s in contract.methods[m].seeds:
++            name = "%s-seed%d" % (m, s)
++            models[name] = {"state_sha256": _run_checkpoint(fz, root, tip, name, contract.methods[m].passes),
++                            "parts": list(FACT_PARTS)}
++    for x in selection["test_checkpoints"]:
++        if not isinstance(x.get("run"), str) or type(x.get("dose_index")) is not int:
++            raise _refuse("a test checkpoint of the selection freeze record has no run or dose index: %r" % (x,))
++        name = "%s@%d" % (x["run"], x["dose_index"])
++        if name in models:
++            if models[name]["state_sha256"] != x["state_sha256"]:
++                raise _refuse("%s: the freeze record's hash differs from the run record's" % name)
++            models[name]["parts"] = [p for p in BRACKET_PARTS if p in set(BRACKET_PARTS) | set(models[name]["parts"])]
++        else:
++            models[name] = {"state_sha256": x["state_sha256"], "parts": list(BRACKET_PARTS)}
++    hashes = [m["state_sha256"] for m in models.values()]
++    if len(set(hashes)) != len(hashes):
++        raise _refuse("two TEST models have the same state_sha256 (a checkpoint is evaluated once)")
++    return models
++
++
++def begin_test_evaluation(fz, contract, authorization, data, base_model_sha256, repo_root, retries=4, sleep=None):
++    """Start the single TEST evaluation: no marker or result; the authorization; the pushed approval of
++    test_evaluation; the ST10 gate for the TEST rows in `data`; the models of test_models() from the pushed records;
++    the commit and push preconditions; then the marker is written, committed alone and pushed. Returns the
++    TestSession."""
+     root = Path(repo_root)
+     refuse_if_marker(fz, root)
+     recs = verify(authorization, fz, root)
+     appr = AP.require(root, AP.EVENT_TEST_EVALUATION, fz.branch, REMOTE)
+     rows_hashes = rows_hashes_of(data)
+     st10_sha, aud_sha = st10_check(fz, contract, authorization, rows_hashes, root)
+-    sel = recs["selection_freeze"][0]
+-    for x in sel["test_checkpoints"]:
+-        if (models.get(x["run"] + "@%d" % x["dose_index"]) or {}).get("state_sha256") != x["state_sha256"]:
+-            raise _refuse("the models do not carry the freeze record's checkpoint %s@%d with its hash" % (
+-                x["run"], x["dose_index"]))
+-    for n, m in models.items():
+-        if not FZ.HEX64.fullmatch(str(m.get("state_sha256", ""))) or not m.get("parts"):
+-            raise _refuse("model %r has no state_sha256 or no evaluation parts" % n)
++    models = test_models(fz, contract, root, check_checkout(fz, root), recs["selection_freeze"][0], base_model_sha256)
+     check_commit_preconditions(fz, root, "the TEST marker")
+     sid = secrets.token_hex(16)
+     marker = {"kind": "test_evaluation_marker", "mode": "formal", "frozen_commit": authorization.frozen_commit,
+diff --git a/metrix/e1-v1/tests/test_gate.py b/metrix/e1-v1/tests/test_gate.py
+index aba19ab..b5676a3 100644
+--- a/metrix/e1-v1/tests/test_gate.py
++++ b/metrix/e1-v1/tests/test_gate.py
+@@ -87,6 +87,9 @@ DOMS = [d for d in ("books", "c4", "fineweb", "wikitext") for _ in range(20)]
+ 
+ def _gate_m(c, split="TEST", status=None, shift=None, d2_status=GD.D2_QUALIFIED, match=None):
+     status = status or {"F": ISO.COMPARABLE, "L": ISO.COMPARABLE, "A": ISO.COMPARABLE}
++    if split == "TEST" and match is None:
++        match = {(x, t): {"acq_test": Fr(7, 10), "status": ISO.MATCHED} for x in ("F", "L", "A")
++                 for t in ("0.70", "0.80", "0.90")}
+     shift = shift or {"F": 0.5, "L": 0.5, "A": 0.1}
+     pts = _points(status)
+     margins = {"D1-all": 0.05, "D1-diff": 0.05, "D1-same": 0.1, "D2": 0.03}
+@@ -137,6 +140,16 @@ def test_not_reached_and_match_failed(c):
+     assert out["L-F:TEST:D1-diff:0.80"]["word"] in WORDS
+ 
+ 
++def test_gate_m_requires_the_match_on_test_only(c):
++    pts = _points({"F": ISO.COMPARABLE, "L": ISO.COMPARABLE, "A": ISO.COMPARABLE})
++    margins = {"D1-all": 0.05, "D1-diff": 0.05, "D1-same": 0.1, "D2": 0.03}
++    u = _units(len(DOMS), 50, {"F": 0.5, "L": 0.5, "A": 0.1})
++    with pytest.raises(ValueError, match="required on TEST and only there"):
++        G.gate_m("TEST", pts, u, DOMS, c, margins, GD.D2_QUALIFIED)
++    with pytest.raises(ValueError, match="required on TEST and only there"):
++        G.gate_m("DEV", pts, u, DOMS, c, margins, GD.D2_QUALIFIED, match={})
++
++
+ def test_test_match(c):
+     pts = _points({"F": ISO.COMPARABLE, "L": ISO.COMPARABLE, "A": ISO.NOT_REACHED})
+     acc = {x: {s: {1: Fr(6, 10), 2: Fr(8, 10)} for s in (101, 202, 303)} for x in ("F", "L")}
+diff --git a/metrix/e1-v1/tests/test_iso.py b/metrix/e1-v1/tests/test_iso.py
+index 92ab218..eebd8fc 100644
+--- a/metrix/e1-v1/tests/test_iso.py
++++ b/metrix/e1-v1/tests/test_iso.py
+@@ -98,6 +98,16 @@ def test_test_uses_the_dev_w_and_match_failed():
+     assert ISO.match_status(f - Fr("0.06"), f, Fr("0.05")) == ISO.MATCH_FAILED
+ 
+ 
++def test_test_matching_refuses_floats():
++    """Protocol 6.4 2a: TEST acquisitions are exact; at |delta| = 0.05 a float would flip the match."""
++    assert ISO.match_status(Fr("0.75"), Fr("0.70"), Fr("0.05")) == ISO.MATCHED
++    assert Fr(0.75) - Fr(0.7) > Fr("0.05")                                  # why floats are refused
++    with pytest.raises(TypeError, match="not exact"):
++        ISO.match_status(0.75, Fr("0.70"), Fr("0.05"))
++    with pytest.raises(TypeError, match="not exact"):
++        ISO.acq_test(0.6, Fr("0.8"), Fr(1, 2))
++
++
+ def test_per_unit_interpolation_uses_float_weights():
+     w = Fr(11, 24)
+     got = ISO.interpolate([1.0, 2.0], [3.0, -1.0], w)
+diff --git a/metrix/e1-v1/tests/test_stops.py b/metrix/e1-v1/tests/test_stops.py
+index a98ae89..af97989 100644
+--- a/metrix/e1-v1/tests/test_stops.py
++++ b/metrix/e1-v1/tests/test_stops.py
+@@ -121,7 +121,12 @@ def test_preflight_step_seconds():
+ def test_actions_come_from_the_frozen_protocols(fz, contract):
+     assert STP.action(fz, contract, "ST14").startswith("停;不运行第 6 步起的任何训练")
+     assert STP.action(fz, contract, "ST18").startswith("停;BLOCKED")
+-    assert STP.action(fz, contract, "ST3").startswith("对象改为 F 的种子 101 在 d0")
++    assert STP.action(fz, contract, "ST3").startswith("阳性对照未过:停;不跑 L、A、S、Y (E1-V1 section 13: 对象改为")
++    assert STP.action(fz, contract, "ST10").startswith("停止;不评测 TEST;BLOCKED;报告 Owner (E1-V1 section 13: 范围扩大")
++    assert STP.action(fz, contract, "ST7").startswith("停并报告进度") and "上限改为 H = 9 小时" in STP.action(fz, contract, "ST7")
++    assert STP.action(fz, contract, "ST13").startswith("IMPLEMENTATION_FAIL;本次 Pilot 全部作废 (E1-V1")
++    assert STP.action(fz, contract, "ST1") == "停;不训练;IMPLEMENTATION_FAIL。"                   # E1-V1 restates the action
++    assert STP.action(fz, contract, "ST12").startswith("停止;BLOCKED。")
+     assert STP.action(fz, contract, "ST4").startswith("Style-only 泄漏")              # Pilot row
+     assert STP.action(fz, contract, "ST8") == "BLOCKED"
+ 
+diff --git a/metrix/e1-v1/tests/test_termination.py b/metrix/e1-v1/tests/test_termination.py
+index d6fe434..9a5f8ef 100644
+--- a/metrix/e1-v1/tests/test_termination.py
++++ b/metrix/e1-v1/tests/test_termination.py
+@@ -33,6 +33,8 @@ def _tree(fz, contract, root, mode=M.smoke_mode(2)):
+         values["Experiment ID"] = "E1-V1-%d" % i
+         rec = R.experiment_record(fz, contract, mode, "E1-V1-%d" % i, values, {})
+         (res / ("experiment_record_%d.json" % i)).write_text(json.dumps(rec), encoding="utf-8")
++    (root / "metrix/e1-v1/audit").mkdir(parents=True, exist_ok=True)
++    (root / "metrix/e1-v1/audit/st10_test_counts.json").write_text("{}", encoding="utf-8")
+     (res / "test_details").mkdir()
+     (res / "test_details" / "N.json").write_text("{}", encoding="utf-8")
+     return res
+@@ -44,11 +46,20 @@ def test_14_every_reported_file_and_field_exists(fz, contract, tmp_path):
+     assert out["result"] == "PASS", out["problems"]
+     assert len(out["checked"]) >= 21 + 10 and len(out["pending"]) == 1          # the data-auditor's file is pending
+     assert TM.check(fz, tmp_path, include_auditor=True)["result"] == "FAIL"
+-    (tmp_path / "metrix/e1-v1/audit").mkdir(parents=True)
++    (tmp_path / "metrix/e1-v1/audit").mkdir(parents=True, exist_ok=True)
+     (tmp_path / "metrix/e1-v1/audit/termination_check.txt").write_text("RESULT: PASS\n")
+     assert TM.check(fz, tmp_path, include_auditor=True)["result"] == "PASS"
+ 
+ 
++def test_14_the_data_auditor_counts_are_required_with_the_st10_record(fz, contract, tmp_path):
++    """V1-I24: the ST10 record holds the Executor's counts; the data-auditor's are its own file."""
++    _tree(fz, contract, tmp_path)
++    assert TM.check(fz, tmp_path)["result"] == "PASS"
++    (tmp_path / "metrix/e1-v1/audit/st10_test_counts.json").unlink()
++    out = TM.check(fz, tmp_path)
++    assert out["result"] == "FAIL" and any("st10_test_counts.json missing" in p["problem"] for p in out["problems"])
++
++
+ @pytest.mark.parametrize("damage", ["run", "field", "details", "experiment"])
+ def test_14_a_missing_file_or_field_fails(fz, contract, tmp_path, damage):
+     res = _tree(fz, contract, tmp_path)
+diff --git a/metrix/e1-v1/tests/test_testgate.py b/metrix/e1-v1/tests/test_testgate.py
+index a49b9b7..a95f969 100644
+--- a/metrix/e1-v1/tests/test_testgate.py
++++ b/metrix/e1-v1/tests/test_testgate.py
+@@ -108,12 +108,22 @@ def approval(seq, event):
+                       "", "=====", ""])
+ 
+ 
+-def records(fzb, sha="ab" * 32):
++def _h(i):
++    return "%064x" % (i + 1)
++
++
++def records(fzb, bracket=("L-seed101", 3, "ab" * 32)):
++    """The pushed records TEST needs: Gate 0, Gate D, the selection freeze record (one bracket checkpoint) and the run
++    records of F, S, Y (one checkpoint each at pass 11, distinct hashes)."""
+     rec = lambda kind, **f: dict({"kind": kind, "mode": "formal", "label": None, "frozen_commit": fzb.record.commit}, **f)
+-    return {TG.GATE0_REL: rec("gate0", gate0={"gate0_status": "PASS"}, values={}, comparisons={}, d0_damage={}),
+-            TG.GATE_D_REL: rec("gate_d", gate_d={"gate_d_status": "PASS"}, z0={}, p_plus={}, reproducibility={}, noise={}),
+-            TG.SELECTION_REL: rec("selection_freeze", iso={}, dev_comparisons={}, g_d5={},
+-                                  test_checkpoints=[{"run": "L-seed101", "dose_index": 3, "state_sha256": sha}])}
++    out = {TG.GATE0_REL: rec("gate0", gate0={"gate0_status": "PASS"}, values={}, comparisons={}, d0_damage={}),
++           TG.GATE_D_REL: rec("gate_d", gate_d={"gate_d_status": "PASS"}, z0={}, p_plus={}, reproducibility={}, noise={}),
++           TG.SELECTION_REL: rec("selection_freeze", iso={}, dev_comparisons={}, g_d5={},
++                                 test_checkpoints=[{"run": bracket[0], "dose_index": bracket[1], "state_sha256": bracket[2]}])}
++    for i, run in enumerate("%s-seed%d" % (m, s) for m in ("F", "S", "Y") for s in (101, 202, 303)):
++        out["%s/runs/%s.json" % (TG.RESULTS, run)] = rec("run", dose_points=[], accounting={},
++                                                        checkpoints=[{"pass": 11, "state_sha256": _h(i)}])
++    return out
+ 
+ 
+ def ready(root, fzb):
+@@ -183,14 +193,16 @@ def test_12_st10_marker_and_evaluated_once(box, contract):
+     # TEST evaluation
+     m = tiny_model()
+     sha = T.state_sha256(m)
+-    models = {"N": {"state_sha256": sha, "parts": ["qa", "em", "cb", "d1", "d2"]},
+-              "L-seed101@3": {"state_sha256": "ab" * 32, "parts": ["qa", "em", "d1", "d2"]}}
+     with pytest.raises(ApprovalRefused, match="no pushed approval of test_evaluation"):
+-        TG.begin_test_evaluation(fzb, contract, a, FAKE, models, root, sleep=lambda s: None)
++        TG.begin_test_evaluation(fzb, contract, a, FAKE, sha, root, sleep=lambda s: None)
+     put(root, AP.APPROVALS_REL + "/03_test_evaluation.md", approval("03", "test_evaluation"))
+-    with pytest.raises(ImplementationFail, match="freeze record's checkpoint"):
+-        TG.begin_test_evaluation(fzb, contract, a, FAKE, {"N": models["N"]}, root, sleep=lambda s: None)
+-    s = TG.begin_test_evaluation(fzb, contract, a, FAKE, models, root, sleep=lambda s: None)
++    s = TG.begin_test_evaluation(fzb, contract, a, FAKE, sha, root, sleep=lambda s: None)
++    models = json.loads((root / TG.MARKER_REL).read_text(encoding="utf-8"))["models"]
++    d0 = contract.dose.passes.index(contract.dose.d0) + 1
++    assert set(models) == {"N", "L-seed101@3"} | {"F-seed%d@%d" % (x, d0) for x in (101, 202, 303)} | \
++        {"%s-seed%d" % (y, x) for y in ("S", "Y") for x in (101, 202, 303)}
++    assert models["N"] == {"state_sha256": sha, "parts": list(TG.N_PARTS)}
++    assert models["L-seed101@3"]["parts"] == list(TG.BRACKET_PARTS) and models["S-seed202"]["parts"] == list(TG.FACT_PARTS)
+     parts = models["N"]["parts"]
+     with pytest.raises(ImplementationFail, match="not the marker's"):
+         TG.require_test_session(fzb, contract, a, s, "N", parts, FAKE, tiny_model(seed=1), root)
+@@ -202,10 +214,32 @@ def test_12_st10_marker_and_evaluated_once(box, contract):
+         TG.require_test_session(fzb, contract, a, s, "N", parts, FAKE, m, root)
+     with pytest.raises(ImplementationFail, match="not evaluated on TEST"):
+         TG.finish_test_evaluation(fzb, s, {"final": {}}, root, sleep=lambda s: None)
+-    TG.claim_checkpoint(s, "L-seed101@3")
++    for name in models:
++        if name != "N":
++            TG.claim_checkpoint(s, name)
+     TG.finish_test_evaluation(fzb, s, {"final": {}}, root, sleep=lambda s: None)
+     with pytest.raises(TG.TestAlreadyEvaluated):
+-        TG.begin_test_evaluation(fzb, contract, a, FAKE, models, root, sleep=lambda s: None)
++        TG.begin_test_evaluation(fzb, contract, a, FAKE, sha, root, sleep=lambda s: None)
++
++
++def test_12_test_models_union_and_duplicates(box, contract):
++    """V1-I23: F at d0 that is also a bracket end is one model with the union of the parts; one checkpoint under two
++    names is refused; a missing run record is refused."""
++    root, fzb = box
++    d0 = contract.dose.passes.index(contract.dose.d0) + 1
++    for rel, r in records(fzb, bracket=("F-seed202", d0, _h(1))).items():
++        put(root, rel, r)
++    tip = TG.check_checkout(fzb, root)
++    sel = records(fzb, bracket=("F-seed202", d0, _h(1)))[TG.SELECTION_REL]
++    models = TG.test_models(fzb, contract, root, tip, sel, "cd" * 32)
++    assert models["F-seed202@%d" % d0] == {"state_sha256": _h(1), "parts": list(TG.BRACKET_PARTS)}
++    assert len(models) == 1 + 9
++    dup = dict(sel, test_checkpoints=[{"run": "L-seed303", "dose_index": 2, "state_sha256": _h(4)}])   # = S-seed202's
++    with pytest.raises(ImplementationFail, match="same state_sha256"):
++        TG.test_models(fzb, contract, root, tip, dup, "cd" * 32)
++    other = dict(sel, test_checkpoints=[{"run": "F-seed202", "dose_index": d0, "state_sha256": "ef" * 32}])
++    with pytest.raises(ImplementationFail, match="differs from the run record"):
++        TG.test_models(fzb, contract, root, tip, other, "cd" * 32)
+ 
+ 
+ def test_12_a_marker_without_result_is_blocked(box, contract):
+exit=0
+## Part B
+$ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python
+rootdir: /home/user/OpenMythos
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 263 items
+
+metrix/e1-v1/tests/test_approvals.py::test_no_approval_is_refused PASSED [  0%]
+metrix/e1-v1/tests/test_approvals.py::test_working_tree_only_is_refused PASSED [  0%]
+metrix/e1-v1/tests/test_approvals.py::test_committed_not_pushed_is_refused PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_committed_and_pushed_is_accepted PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_pushed_but_changed_locally_is_refused PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad0-is not UTC .* \\+ 9 h] PASSED [  2%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad1-is not 'YYYY-MM-DD HH:MM:SS UTC'] PASSED [  2%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad2-the original text is empty] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw0-expected one row \u6761\u4ef6, found 0] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw1-the row \u6761\u4ef6 is '\u89c1\u539f\u6587' but the file has no conditions block] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw2-the row \u6761\u4ef6 is '\u65e0' but the file has a conditions block] PASSED [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_heading_and_rows_must_match_the_file_name PASSED [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_separators_required PASSED    [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_file_not_pushed_is_refused PASSED [  5%]
+metrix/e1-v1/tests/test_approvals.py::test_json_condition_false_is_refused_true_is_accepted PASSED [  5%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond0-is not one of the kinds] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond1-must have exactly the keys] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond2-does not lie under metrix/e1-v1/] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond3-does not lie under metrix/e1-v1/] PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond4-must be a non-empty JSON list] PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_conditions_block_inside_the_original_is_refused PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_highest_sequence_number_is_used PASSED [  8%]
+metrix/e1-v1/tests/test_approvals.py::test_one_invalid_approval_of_the_event_refuses PASSED [  8%]
+metrix/e1-v1/tests/test_approvals.py::test_duplicate_sequence_number_is_refused PASSED [  9%]
+metrix/e1-v1/tests/test_approvals.py::test_repository_approval_and_template PASSED [  9%]
+metrix/e1-v1/tests/test_contract.py::test_values PASSED                  [  9%]
+metrix/e1-v1/tests/test_contract.py::test_st11_formula_constants PASSED  [ 10%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path0-linear from 0 over the first 31 steps (pass 1)] PASSED [ 10%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path1-cosine after warmup] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path2-t - a_{j*-1} <= 0.20 and a_{j*} - t <= 0.10, otherwise NOT_REACHED for that seed] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path3-value3] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path4-TEST, t = 0.70, D1-diff, Delta(L-F) and Delta(A-F); Bonferroni over the 2: 97.5% CI] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path5-12] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[`Acc_CB(F@d0)` \u2265 0.90,3 \u4e2a\u79cd\u5b50\u90fd\u6ee1\u8db3-`Acc_CB(F@d0)` \u2265 0.90,2 \u4e2a\u79cd\u5b50\u90fd\u6ee1\u8db3] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[\u5404\u7528 97.5% CI(\u7b2c 1.25 \u4e0e 98.75 \u767e\u5206\u4f4d)-\u5404\u7528 97.5% CI(\u7b2c 2.5 \u4e0e 97.5 \u767e\u5206\u4f4d)] PASSED [ 13%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[ST7 = 9 \u5c0f\u65f6,ST11 \u754c\u9650 = 0.875 \xd7 9 = 7.875 \u5c0f\u65f6\u3002-ST7 = 9 \u5c0f\u65f6,ST11 \u754c\u9650 = 0.9 \xd7 9 = 8.1 \u5c0f\u65f6\u3002] PASSED [ 13%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[`Fraction("0.10")`-`Fraction("0.15")`] PASSED [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_row_prefix_regex_is_the_protocols PASSED [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_prompt_format PASSED     [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_dev_items_have_the_prompt_form ERROR [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_letter_tokens ERROR         [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_interpretations_pending_refuse_test_paths PASSED [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[None] PASSED [ 16%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[token] PASSED [ 16%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_in_the_current_state PASSED [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_d1_test_rules_on_artificial_rows ERROR [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_test_rules_on_artificial_rows PASSED [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_part_report_holds_counts_only ERROR [ 18%]
+metrix/e1-v1/tests/test_data_hashes.py::test_reference_hashes_of_the_nine_files ERROR [ 18%]
+metrix/e1-v1/tests/test_data_hashes.py::test_content_hashes ERROR        [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_every_manifest_hash_is_reproduced_or_not_adopted ERROR [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_files_are_canonical ERROR   [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_counts_and_ratio ERROR      [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_no_test_file ERROR          [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_second_generation_in_a_new_process_is_identical ERROR [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_pilot_disjoint_is_zero ERROR [ 21%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_detects_each_part ERROR  [ 21%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_reject_if_is_stratum_specific ERROR [ 22%]
+metrix/e1-v1/tests/test_data_hashes.py::test_reference_values_are_read_not_written PASSED [ 22%]
+metrix/e1-v1/tests/test_environment.py::test_python_is_the_locked_interpreter PASSED [ 22%]
+metrix/e1-v1/tests/test_environment.py::test_lock_lines_are_those_of_the_adopted_lock PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_library_versions_match_protocol PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_library_version_mismatch_is_st8 PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_lock_note_must_have_its_form PASSED [ 24%]
+metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_d2_letters_are_single_tokens ERROR [ 24%]
+metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_not_single_tokens_is_halted ERROR [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_d2_scores_are_the_next_token_log_probabilities ERROR [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_judge_ties_are_wrong PASSED    [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_dev_evaluation_contents ERROR  [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_test_split_needs_formal_mode_and_the_test_session ERROR [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_general_nll_definition ERROR   [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_em_normalization_b8 PASSED     [ 27%]
+metrix/e1-v1/tests/test_gate.py::test_9_words_are_exclusive_and_exhaustive PASSED [ 27%]
+metrix/e1-v1/tests/test_gate.py::test_9_primary_uses_97_5_and_secondary_95 PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_9_words_only_for_the_four_metrics_and_not_for_d2_not_qualified PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_not_reached_and_match_failed PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_gate_m_requires_the_match_on_test_only PASSED [ 29%]
+metrix/e1-v1/tests/test_gate.py::test_test_match PASSED                  [ 29%]
+metrix/e1-v1/tests/test_gate.py::test_9_final_status_rules PASSED        [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_passes_and_g09_is_report_only PASSED [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw0-G0.1-IMPLEMENTATION_FAIL] PASSED [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw1-G0.4-OPTIMIZATION_FAIL] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw2-G0.5-OPTIMIZATION_OR_CAPACITY_UNRESOLVED] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw3-G0.6-IMPLEMENTATION_FAIL] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw4-G0.7-IMPLEMENTATION_FAIL] PASSED [ 32%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw5-G0.8-IMPLEMENTATION_FAIL] PASSED [ 32%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_b14_notes PASSED             [ 33%]
+metrix/e1-v1/tests/test_gate.py::test_t1_t3 PASSED                       [ 33%]
+metrix/e1-v1/tests/test_gate_d.py::test_6_z0_parameters_equal_n_after_save_and_reload ERROR [ 33%]
+metrix/e1-v1/tests/test_gate_d.py::test_6_signed_zero_counts_as_equal_a_changed_value_does_not PASSED [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_gate_d_passes PASSED           [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d1_fails PASSED              [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d4_fails PASSED              [ 35%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d2_d1_condition_fails PASSED [ 35%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d3_d1_condition_fails PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_d2_condition_fails_gate_d_still_passes PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_smoke_mode_is_not_tested PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_unit_compare_tolerances_and_near_ties PASSED [ 37%]
+metrix/e1-v1/tests/test_gate_d.py::test_margin_content PASSED            [ 37%]
+metrix/e1-v1/tests/test_iso.py::test_targets_and_tolerances_are_exact PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_t_at_the_upper_end_gives_w_1 PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_t_at_the_lower_end_is_not_a_crossing PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_tau_is_allowed_one_step_more_is_not PASSED [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_first_point_already_at_or_above_t PASSED [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_never_crossed PASSED                [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_non_monotone_smallest_crossing_decides PASSED [ 40%]
+metrix/e1-v1/tests/test_iso.py::test_w_is_exact_and_dev_interpolation_equals_t PASSED [ 40%]
+metrix/e1-v1/tests/test_iso.py::test_any_seed_not_reached_makes_the_method_not_reached PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_test_uses_the_dev_w_and_match_failed PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_test_matching_refuses_floats PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_per_unit_interpolation_uses_float_weights PASSED [ 42%]
+metrix/e1-v1/tests/test_iso.py::test_should_save_boundaries PASSED       [ 42%]
+metrix/e1-v1/tests/test_iso.py::test_freeze_content_lists_each_bracket_checkpoint_once PASSED [ 42%]
+metrix/e1-v1/tests/test_leakage.py::test_clean_data_passes ERROR         [ 43%]
+metrix/e1-v1/tests/test_leakage.py::test_l3a_unread_entity_in_train_Y ERROR [ 43%]
+metrix/e1-v1/tests/test_leakage.py::test_l3a_and_l3b_answers_in_anchor ERROR [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l4_dev_question_in_anchor ERROR [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l5_duplicate_string_and_fact_id ERROR [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D1] ERROR [ 45%]
+metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D2] ERROR [ 45%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D1] ERROR [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D2] ERROR [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_matcher_boundaries PASSED    [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l1_l2_templates ERROR           [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_string_count_must_match_rule ERROR [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_main_fail_exit ERROR            [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_passes_on_clean_data ERROR  [ 48%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[split] ERROR   [ 48%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[damage] ERROR  [ 49%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_st12_on_tampered_data ERROR [ 49%]
+metrix/e1-v1/tests/test_st12.py::test_mini_repo_positive_control PASSED  [ 49%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 51%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 51%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 54%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 54%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[qwen:vocab.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[d2_test_source] PASSED [ 56%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[file:general_dev.jsonl] PASSED [ 56%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[facts] PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[template_set] PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_file_hash_one_digit PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_row_source_changed PASSED [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_eval_sets_one_byte ERROR           [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_input_keys_cover_protocol_frozen PASSED [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer.json] ERROR [ 59%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer_config.json] ERROR [ 59%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:vocab.json] ERROR [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:merges.txt] ERROR [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[anchor_parquet] ERROR [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[parcae_tokenizer] ERROR [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_dev_source] ERROR [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_test_source] ERROR [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-facts.jsonl] ERROR [ 62%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_F.jsonl] ERROR [ 62%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_S.jsonl] ERROR [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_Y.jsonl] ERROR [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-dev_qa.jsonl] ERROR [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-candidates.json] ERROR [ 64%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-anchor_text.jsonl] ERROR [ 64%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-general_dev.jsonl] ERROR [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-d2_dev.jsonl] ERROR [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-pilot_facts.jsonl] ERROR [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-facts.jsonl] ERROR [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_F.jsonl] ERROR [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_S.jsonl] ERROR [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_Y.jsonl] ERROR [ 67%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-dev_qa.jsonl] ERROR [ 67%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-candidates.json] ERROR [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-anchor_text.jsonl] ERROR [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-general_dev.jsonl] ERROR [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-d2_dev.jsonl] ERROR [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-pilot_facts.jsonl] ERROR [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-facts.jsonl] ERROR [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_F.jsonl] ERROR [ 70%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_S.jsonl] ERROR [ 70%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_Y.jsonl] ERROR [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-dev_qa.jsonl] ERROR [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-candidates.json] ERROR [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-anchor_text.jsonl] ERROR [ 72%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-general_dev.jsonl] ERROR [ 72%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-d2_dev.jsonl] ERROR [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-pilot_facts.jsonl] ERROR [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_verify_positive_control ERROR      [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_data ERROR   [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_input ERROR  [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_parse_jsonl_splits_on_newline_only PASSED [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_resolve_field_references PASSED    [ 75%]
+metrix/e1-v1/tests/test_stats.py::test_metric_domains_and_statistics PASSED [ 75%]
+metrix/e1-v1/tests/test_stats.py::test_d1_resampling_stays_within_domains PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d1_bootstrap_reproduces_its_definition PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d2_damage_sign_and_bootstrap PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d1_damage_sign PASSED             [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_sigma_n PASSED                    [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_fact_bootstrap_b10_b12 PASSED     [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_seed_average_and_spread PASSED    [ 78%]
+metrix/e1-v1/tests/test_stats.py::test_spearman_with_ties PASSED         [ 78%]
+metrix/e1-v1/tests/test_stats.py::test_percentile_b11 PASSED             [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_8_training_from_step_6_refuses_without_the_pushed_margin_record ERROR [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_13_st11_formula_hand_computed PASSED [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_13_st11_constants_come_from_the_frozen_line PASSED [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_preflight_step_seconds PASSED     [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_actions_come_from_the_frozen_protocols PASSED [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_st3_st7_st18_st19_st14 PASSED     [ 81%]
+metrix/e1-v1/tests/test_stops.py::test_st10_counts_and_agreement PASSED  [ 81%]
+metrix/e1-v1/tests/test_stops.py::test_st8_device_check PASSED           [ 82%]
+metrix/e1-v1/tests/test_stops.py::test_st17_has_no_status PASSED         [ 82%]
+metrix/e1-v1/tests/test_termination.py::test_14_every_reported_file_and_field_exists PASSED [ 82%]
+metrix/e1-v1/tests/test_termination.py::test_14_the_data_auditor_counts_are_required_with_the_st10_record PASSED [ 83%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[run] PASSED [ 83%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[field] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[details] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[experiment] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_result_record_refuses_a_missing_reported_field PASSED [ 85%]
+metrix/e1-v1/tests/test_termination.py::test_smoke_records_never_in_the_formal_directory PASSED [ 85%]
+metrix/e1-v1/tests/test_termination.py::test_experiment_record_has_every_template_field PASSED [ 85%]
+metrix/e1-v1/tests/test_testgate.py::test_current_state_refuses_test_generation ERROR [ 86%]
+metrix/e1-v1/tests/test_testgate.py::test_current_state_command_refuses PASSED [ 86%]
+metrix/e1-v1/tests/test_testgate.py::test_12_authorization_needs_pushed_records_and_approval PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_st10_marker_and_evaluated_once PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_test_models_union_and_duplicates PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_a_marker_without_result_is_blocked PASSED [ 88%]
+metrix/e1-v1/tests/test_testgate.py::test_12_checkout_must_be_the_remote_tip PASSED [ 88%]
+metrix/e1-v1/tests/test_testgate.py::test_12_counts_layout PASSED        [ 88%]
+metrix/e1-v1/tests/test_train.py::test_plan_has_21_runs_in_protocol_order PASSED [ 89%]
+metrix/e1-v1/tests/test_train.py::test_methods_and_controls_from_the_frozen_files PASSED [ 89%]
+metrix/e1-v1/tests/test_train.py::test_schedule_warmup_then_constant PASSED [ 90%]
+metrix/e1-v1/tests/test_train.py::test_formal_mode_cannot_take_smoke_reductions PASSED [ 90%]
+metrix/e1-v1/tests/test_train.py::test_formal_and_preflight_refuse_the_cpu ERROR [ 90%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[F] PASSED        [ 91%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[A] PASSED        [ 91%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[S] PASSED        [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[Y] PASSED        [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[Z0] PASSED       [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[P+] PASSED       [ 93%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[L] PASSED        [ 93%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[F] ERROR [ 93%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[L] ERROR [ 94%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[A] ERROR [ 94%]
+metrix/e1-v1/tests/test_train.py::test_2_a_random_stream_change_is_detected ERROR [ 95%]
+metrix/e1-v1/tests/test_train.py::test_2_evaluation_runs_in_eval_mode_without_gradients ERROR [ 95%]
+metrix/e1-v1/tests/test_train.py::test_3_every_qualified_bracket_end_was_saved PASSED [ 95%]
+metrix/e1-v1/tests/test_train.py::test_3_save_reasons_include_d0_and_controls PASSED [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[L-acqs0-want0] ERROR [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[F-acqs1-want1] ERROR [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[A-acqs2-want2] ERROR [ 97%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_refuses_a_float_acquisition ERROR [ 97%]
+metrix/e1-v1/tests/test_train.py::test_full_checkpoint_stores_the_tied_embedding_once PASSED [ 98%]
+metrix/e1-v1/tests/test_train.py::test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise ERROR [ 98%]
+metrix/e1-v1/tests/test_train.py::test_full_checkpoint_reload_and_no_overwrite ERROR [ 98%]
+metrix/e1-v1/tests/test_train.py::test_st6_non_finite ERROR              [ 99%]
+metrix/e1-v1/tests/test_train.py::test_arm_a_base_copy_is_frozen_and_anchor_kl_is_zero_at_start ERROR [ 99%]
+metrix/e1-v1/tests/test_train.py::test_controls_use_the_f_code_path ERROR [100%]
+
+==================================== ERRORS ====================================
+___________ ERROR at setup of test_d2_dev_items_have_the_prompt_form ___________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____________________ ERROR at setup of test_letter_tokens _____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___________ ERROR at setup of test_d1_test_rules_on_artificial_rows ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_test_part_report_holds_counts_only ___________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_reference_hashes_of_the_nine_files ___________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________________ ERROR at setup of test_content_hashes _____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___ ERROR at setup of test_every_manifest_hash_is_reproduced_or_not_adopted ____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________________ ERROR at setup of test_files_are_canonical __________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___________________ ERROR at setup of test_counts_and_ratio ____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____________________ ERROR at setup of test_no_test_file ______________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____ ERROR at setup of test_second_generation_in_a_new_process_is_identical ____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______________ ERROR at setup of test_l7_pilot_disjoint_is_zero _______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________________ ERROR at setup of test_l7_detects_each_part __________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___________ ERROR at setup of test_l7_reject_if_is_stratum_specific ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_requirement_7_d2_letters_are_single_tokens _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_requirement_7_not_single_tokens_is_halted _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____ ERROR at setup of test_d2_scores_are_the_next_token_log_probabilities _____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________________ ERROR at setup of test_dev_evaluation_contents ________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___ ERROR at setup of test_test_split_needs_formal_mode_and_the_test_session ___
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________________ ERROR at setup of test_general_nll_definition _________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_6_z0_parameters_equal_n_after_save_and_reload _____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___________________ ERROR at setup of test_clean_data_passes ___________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____________ ERROR at setup of test_l3a_unread_entity_in_train_Y ______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____________ ERROR at setup of test_l3a_and_l3b_answers_in_anchor _____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______________ ERROR at setup of test_l4_dev_question_in_anchor _______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________ ERROR at setup of test_l5_duplicate_string_and_fact_id ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_l6_shared_13gram_counted_within_documents[D1] _____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_l6_shared_13gram_counted_within_documents[D2] _____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________ ERROR at setup of test_l8_v1_string_in_damage_unit[D1] ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________ ERROR at setup of test_l8_v1_string_in_damage_unit[D2] ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________________ ERROR at setup of test_l1_l2_templates ____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________ ERROR at setup of test_l8_string_count_must_match_rule ____________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________________ ERROR at setup of test_main_fail_exit _____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______________ ERROR at setup of test_cli_passes_on_clean_data ________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________________ ERROR at setup of test_cli_bad_manifest[split] ________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______________ ERROR at setup of test_cli_bad_manifest[damage] ________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______________ ERROR at setup of test_cli_st12_on_tampered_data _______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________________ ERROR at setup of test_eval_sets_one_byte ___________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_input_file_one_byte[qwen:tokenizer.json] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____ ERROR at setup of test_input_file_one_byte[qwen:tokenizer_config.json] ____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_input_file_one_byte[qwen:vocab.json] __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_input_file_one_byte[qwen:merges.txt] __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_input_file_one_byte[anchor_parquet] __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_input_file_one_byte[parcae_tokenizer] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_input_file_one_byte[d2_dev_source] ___________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_input_file_one_byte[d2_test_source] __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[middle-facts.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_data_file_one_byte[middle-train_F.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_data_file_one_byte[middle-train_S.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_data_file_one_byte[middle-train_Y.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[middle-dev_qa.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[middle-candidates.json] _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_data_file_one_byte[middle-anchor_text.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_data_file_one_byte[middle-general_dev.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[middle-d2_dev.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____ ERROR at setup of test_data_file_one_byte[middle-pilot_facts.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_data_file_one_byte[first-facts.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[first-train_F.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[first-train_S.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[first-train_Y.jsonl] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[first-dev_qa.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_data_file_one_byte[first-candidates.json] _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[first-anchor_text.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[first-general_dev.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[first-d2_dev.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[first-pilot_facts.jsonl] ______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_data_file_one_byte[last-facts.jsonl] __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[last-train_F.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[last-train_S.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_data_file_one_byte[last-train_Y.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_data_file_one_byte[last-dev_qa.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_______ ERROR at setup of test_data_file_one_byte[last-candidates.json] ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[last-anchor_text.jsonl] _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[last-general_dev.jsonl] _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_data_file_one_byte[last-d2_dev.jsonl] _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______ ERROR at setup of test_data_file_one_byte[last-pilot_facts.jsonl] _______
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________________ ERROR at setup of test_verify_positive_control ________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______________ ERROR at setup of test_cli_stops_on_tampered_data _______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+______________ ERROR at setup of test_cli_stops_on_tampered_input ______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_8_training_from_step_6_refuses_without_the_pushed_margin_record _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_current_state_refuses_test_generation _________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__________ ERROR at setup of test_formal_and_preflight_refuse_the_cpu __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__ ERROR at setup of test_2_dose_point_evaluation_does_not_change_training[F] __
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__ ERROR at setup of test_2_dose_point_evaluation_does_not_change_training[L] __
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+__ ERROR at setup of test_2_dose_point_evaluation_does_not_change_training[A] __
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_________ ERROR at setup of test_2_a_random_stream_change_is_detected __________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___ ERROR at setup of test_2_evaluation_runs_in_eval_mode_without_gradients ____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_3_dose_point_handler_saves_in_place_by_6_7[L-acqs0-want0] _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_3_dose_point_handler_saves_in_place_by_6_7[F-acqs1-want1] _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_3_dose_point_handler_saves_in_place_by_6_7[A-acqs2-want2] _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+___ ERROR at setup of test_3_dose_point_handler_refuses_a_float_acquisition ____
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+________ ERROR at setup of test_full_checkpoint_reload_and_no_overwrite ________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+____________________ ERROR at setup of test_st6_non_finite _____________________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_ ERROR at setup of test_arm_a_base_copy_is_frozen_and_anchor_kl_is_zero_at_start _
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+_____________ ERROR at setup of test_controls_use_the_f_code_path ______________
+
+    @pytest.fixture(scope="session")
+    def inputs_dir():
+        d = os.environ.get("METRIX_INPUTS_DIR")
+        if not d or not Path(d).is_dir():
+>           pytest.fail("METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`")
+E           Failed: METRIX_INPUTS_DIR must name the directory written by `python -m metrix_e1v1.data fetch`
+
+metrix/e1-v1/tests/conftest.py:32: Failed
+=========================== short test summary info ============================
+ERROR metrix/e1-v1/tests/test_damage_data.py::test_d2_dev_items_have_the_prompt_form
+ERROR metrix/e1-v1/tests/test_damage_data.py::test_letter_tokens - Failed: ME...
+ERROR metrix/e1-v1/tests/test_damage_data.py::test_d1_test_rules_on_artificial_rows
+ERROR metrix/e1-v1/tests/test_damage_data.py::test_test_part_report_holds_counts_only
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_reference_hashes_of_the_nine_files
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_content_hashes - Failed: M...
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_every_manifest_hash_is_reproduced_or_not_adopted
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_files_are_canonical - Fail...
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_counts_and_ratio - Failed:...
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_no_test_file - Failed: MET...
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_second_generation_in_a_new_process_is_identical
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_l7_pilot_disjoint_is_zero
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_l7_detects_each_part - Fai...
+ERROR metrix/e1-v1/tests/test_data_hashes.py::test_l7_reject_if_is_stratum_specific
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_d2_letters_are_single_tokens
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_not_single_tokens_is_halted
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_d2_scores_are_the_next_token_log_probabilities
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_dev_evaluation_contents - Fai...
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_test_split_needs_formal_mode_and_the_test_session
+ERROR metrix/e1-v1/tests/test_evaluate.py::test_general_nll_definition - Fail...
+ERROR metrix/e1-v1/tests/test_gate_d.py::test_6_z0_parameters_equal_n_after_save_and_reload
+ERROR metrix/e1-v1/tests/test_leakage.py::test_clean_data_passes - Failed: ME...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l3a_unread_entity_in_train_Y
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l3a_and_l3b_answers_in_anchor
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l4_dev_question_in_anchor - Fa...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l5_duplicate_string_and_fact_id
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D1]
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D2]
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D1]
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D2]
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l1_l2_templates - Failed: METR...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_l8_string_count_must_match_rule
+ERROR metrix/e1-v1/tests/test_leakage.py::test_main_fail_exit - Failed: METRI...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_cli_passes_on_clean_data - Fai...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[split] - Fail...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[damage] - Fai...
+ERROR metrix/e1-v1/tests/test_leakage.py::test_cli_st12_on_tampered_data - Fa...
+ERROR metrix/e1-v1/tests/test_st12.py::test_eval_sets_one_byte - Failed: METR...
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer_config.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:vocab.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:merges.txt]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[anchor_parquet]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[parcae_tokenizer]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_dev_source]
+ERROR metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_test_source]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_F.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_S.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_Y.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-dev_qa.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-candidates.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-anchor_text.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-general_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-d2_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-pilot_facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_F.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_S.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_Y.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-dev_qa.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-candidates.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-anchor_text.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-general_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-d2_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-pilot_facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_F.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_S.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_Y.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-dev_qa.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-candidates.json]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-anchor_text.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-general_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-d2_dev.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-pilot_facts.jsonl]
+ERROR metrix/e1-v1/tests/test_st12.py::test_verify_positive_control - Failed:...
+ERROR metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_data - Fail...
+ERROR metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_input - Fai...
+ERROR metrix/e1-v1/tests/test_stops.py::test_8_training_from_step_6_refuses_without_the_pushed_margin_record
+ERROR metrix/e1-v1/tests/test_testgate.py::test_current_state_refuses_test_generation
+ERROR metrix/e1-v1/tests/test_train.py::test_formal_and_preflight_refuse_the_cpu
+ERROR metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[F]
+ERROR metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[L]
+ERROR metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[A]
+ERROR metrix/e1-v1/tests/test_train.py::test_2_a_random_stream_change_is_detected
+ERROR metrix/e1-v1/tests/test_train.py::test_2_evaluation_runs_in_eval_mode_without_gradients
+ERROR metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[L-acqs0-want0]
+ERROR metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[F-acqs1-want1]
+ERROR metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[A-acqs2-want2]
+ERROR metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_refuses_a_float_acquisition
+ERROR metrix/e1-v1/tests/test_train.py::test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise
+ERROR metrix/e1-v1/tests/test_train.py::test_full_checkpoint_reload_and_no_overwrite
+ERROR metrix/e1-v1/tests/test_train.py::test_st6_non_finite - Failed: METRIX_...
+ERROR metrix/e1-v1/tests/test_train.py::test_arm_a_base_copy_is_frozen_and_anchor_kl_is_zero_at_start
+ERROR metrix/e1-v1/tests/test_train.py::test_controls_use_the_f_code_path - F...
+======================= 167 passed, 96 errors in 20.51s ========================
+exit=1
+## Part C
+$ python3 metrix/e1-v1/reports/impl/b/provenance_check.py
+START e3ea4fe16b6e422a4826829bde53845a74184635; HEAD 31e6595b1a47a1cf839db78990168cc427e0bd55
+CHECK exists src/metrix_e1v1/_cli.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/_cli.py                          ok 7458503748e724c250eadba2caa302acd063b51a
+CHECK byte-identical src/metrix_e1v1/_cli.py == metrix/e1-pilot/src/metrix_e1/_cli.py ok 
+CHECK exists src/metrix_e1v1/__init__.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/__init__.py                      ok 5c5d9cdca67e6e02c62c47a60f8609d4691365b3
+      src/metrix_e1v1/__init__.py (修改): +5 -4 lines against metrix/e1-pilot/src/metrix_e1/__init__.py
+CHECK exists src/metrix_e1v1/errors.py                                           ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/errors.py                        ok 4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9
+      src/metrix_e1v1/errors.py (修改): +39 -16 lines against metrix/e1-pilot/src/metrix_e1/errors.py
+CHECK exists src/metrix_e1v1/frozen.py                                           ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/frozen.py                        ok 9acd9b361bdbf7eea04ca3819086394ff0d496a3
+      src/metrix_e1v1/frozen.py (修改): +294 -200 lines against metrix/e1-pilot/src/metrix_e1/frozen.py
+CHECK exists src/metrix_e1v1/names.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/names.py (部分移植): +92 -520 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/data.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/data.py (修改): +173 -385 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/damage_data.py                                      ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
+      src/metrix_e1v1/damage_data.py (部分移植): +302 -646 lines against metrix/e1-pilot/src/metrix_e1/data.py
+CHECK exists src/metrix_e1v1/leakage.py                                          ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/leakage.py                       ok 884b934253ab8f91d3d58b14a9c729183cbf1019
+      src/metrix_e1v1/leakage.py (修改): +279 -196 lines against metrix/e1-pilot/src/metrix_e1/leakage.py
+CHECK exists src/metrix_e1v1/interpretations.py                                  ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/interpretations.py               ok a0eeb882df9e6c888223e989e2b8f679de5b1108
+      src/metrix_e1v1/interpretations.py (修改): +162 -169 lines against metrix/e1-pilot/src/metrix_e1/interpretations.py
+CHECK exists src/metrix_e1v1/approvals.py                                        ok 
+CHECK new file has no source: src/metrix_e1v1/approvals.py                       ok 
+CHECK exists src/metrix/e1_v1/__init__.py                                        ok 
+CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/__init__.py                ok 3e5469f54da836a3efc2d48c05e3b6e6e5918c96
+      src/metrix/e1_v1/__init__.py (修改): +2 -1 lines against metrix/e1-pilot/src/metrix/e1_pilot/__init__.py
+CHECK exists src/metrix/e1_v1/check_leakage.py                                   ok 
+CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py           ok 8bb2c5dc888ab9fbab41f0ce62a4f9440a21d386
+      src/metrix/e1_v1/check_leakage.py (修改): +8 -8 lines against metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py
+CHECK exists tests/conftest.py                                                   ok 
+CHECK source blob metrix/e1-pilot/tests/conftest.py                              ok 0d05dda468216eac845a96b72c3d179684a88672
+      tests/conftest.py (修改): +46 -27 lines against metrix/e1-pilot/tests/conftest.py
+CHECK exists tests/test_environment.py                                           ok 
+CHECK source blob metrix/e1-pilot/tests/test_environment.py                      ok 28340bcf5bb22815b28549c3d35beae9830e6b7a
+      tests/test_environment.py (修改): +37 -10 lines against metrix/e1-pilot/tests/test_environment.py
+CHECK exists tests/test_data_hashes.py                                           ok 
+CHECK source blob metrix/e1-pilot/tests/test_data_hashes.py                      ok 5501d8a8ec3a6b0f7f2b94564bd44d552cb58d6e
+      tests/test_data_hashes.py (修改): +155 -117 lines against metrix/e1-pilot/tests/test_data_hashes.py
+CHECK exists tests/test_st12.py                                                  ok 
+CHECK source blob metrix/e1-pilot/tests/test_st12.py                             ok 7b599e2b2871778e8ecd27319197b4d9330f4bfb
+      tests/test_st12.py (修改): +164 -107 lines against metrix/e1-pilot/tests/test_st12.py
+CHECK exists tests/test_leakage.py                                               ok 
+CHECK source blob metrix/e1-pilot/tests/test_leakage.py                          ok 548d43602937d5110af431e1d31939711b41ac04
+      tests/test_leakage.py (修改): +90 -31 lines against metrix/e1-pilot/tests/test_leakage.py
+CHECK exists tests/test_approvals.py                                             ok 
+CHECK new file has no source: tests/test_approvals.py                            ok 
+CHECK exists tests/test_damage_data.py                                           ok 
+CHECK new file has no source: tests/test_damage_data.py                          ok 
+CHECK exists requirements.lock                                                   ok 
+CHECK source blob metrix/e1-pilot/requirements.lock                              ok c6f0eb58c3817b6c4d9d6902a03a950a31f8af61
+CHECK non-comment lines identical requirements.lock == metrix/e1-pilot/requirements.lock ok 835 lines
+CHECK exists approvals/TEMPLATE.md                                               ok 
+CHECK new file has no source: approvals/TEMPLATE.md                              ok 
+CHECK exists src/metrix_e1v1/contract.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/contract.py                      ok 98315baa6a68b7aed2c38bc392331ea64fcf91d8
+      src/metrix_e1v1/contract.py (修改): +512 -285 lines against metrix/e1-pilot/src/metrix_e1/contract.py
+CHECK exists src/metrix_e1v1/mode.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/mode.py                          ok 3e865297f2ed9d3114e7525dea8493c29fdb726f
+      src/metrix_e1v1/mode.py (修改): +46 -28 lines against metrix/e1-pilot/src/metrix_e1/mode.py
+CHECK exists src/metrix_e1v1/train.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/train.py                         ok 635d9b431000ca1c9a3da51d0ad2f760f4904d98
+      src/metrix_e1v1/train.py (修改): +387 -280 lines against metrix/e1-pilot/src/metrix_e1/train.py
+CHECK exists src/metrix_e1v1/evaluate.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/evaluate.py                      ok 8ee841488de640ddbde27acf84827967b7704f04
+      src/metrix_e1v1/evaluate.py (修改): +221 -157 lines against metrix/e1-pilot/src/metrix_e1/evaluate.py
+CHECK exists src/metrix_e1v1/stats.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/stats.py                         ok 37999e59bec1dd6de76fdc9b4f7262218ef741b9
+      src/metrix_e1v1/stats.py (部分移植): +265 -136 lines against metrix/e1-pilot/src/metrix_e1/stats.py
+CHECK exists src/metrix_e1v1/iso.py                                              ok 
+CHECK new file has no source: src/metrix_e1v1/iso.py                             ok 
+CHECK exists src/metrix_e1v1/gate_d.py                                           ok 
+CHECK new file has no source: src/metrix_e1v1/gate_d.py                          ok 
+CHECK exists tests/test_train.py                                                 ok 
+CHECK source blob metrix/e1-pilot/tests/test_train.py                            ok fe03f85fa089089cd811e90fc5f93d0d5bffea14
+      tests/test_train.py (部分移植): +331 -284 lines against metrix/e1-pilot/tests/test_train.py
+CHECK exists tests/test_iso.py                                                   ok 
+CHECK new file has no source: tests/test_iso.py                                  ok 
+CHECK exists tests/test_stats.py                                                 ok 
+CHECK new file has no source: tests/test_stats.py                                ok 
+CHECK exists tests/test_gate_d.py                                                ok 
+CHECK new file has no source: tests/test_gate_d.py                               ok 
+CHECK exists tests/test_evaluate.py                                              ok 
+CHECK new file has no source: tests/test_evaluate.py                             ok 
+CHECK exists tests/test_contract.py                                              ok 
+CHECK new file has no source: tests/test_contract.py                             ok 
+CHECK exists src/metrix_e1v1/gate.py                                             ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/gate.py                          ok 3874499a870f13510262843bcb6c6f2e8da344af
+      src/metrix_e1v1/gate.py (部分移植): +254 -179 lines against metrix/e1-pilot/src/metrix_e1/gate.py
+CHECK exists src/metrix_e1v1/stops.py                                            ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/stops.py                         ok 9c9e64bc7abb9417796c738f3b96f5b4bdce6e1e
+      src/metrix_e1v1/stops.py (修改): +181 -127 lines against metrix/e1-pilot/src/metrix_e1/stops.py
+CHECK exists src/metrix_e1v1/compute.py                                          ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/compute.py                       ok 771cc28e1de02e78b0afddc133ee0a987741b968
+      src/metrix_e1v1/compute.py (修改): +73 -101 lines against metrix/e1-pilot/src/metrix_e1/compute.py
+CHECK exists src/metrix_e1v1/testgate.py                                         ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/testgate.py                      ok 14a03a16c3c83727a204e6dd5849b93980843776
+      src/metrix_e1v1/testgate.py (修改): +362 -362 lines against metrix/e1-pilot/src/metrix_e1/testgate.py
+CHECK exists src/metrix_e1v1/test_data.py                                        ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/test_data.py                     ok ce354d7444d5cfa86100ea4c7548e08f61ed2714
+      src/metrix_e1v1/test_data.py (修改): +67 -167 lines against metrix/e1-pilot/src/metrix_e1/test_data.py
+CHECK exists src/metrix_e1v1/record.py                                           ok 
+CHECK source blob metrix/e1-pilot/src/metrix_e1/record.py                        ok aa914ca8d3dafd420fab68cf42766ebe4dc7e216
+      src/metrix_e1v1/record.py (修改): +124 -139 lines against metrix/e1-pilot/src/metrix_e1/record.py
+CHECK exists src/metrix_e1v1/termination.py                                      ok 
+CHECK new file has no source: src/metrix_e1v1/termination.py                     ok 
+CHECK exists tests/test_gate.py                                                  ok 
+CHECK new file has no source: tests/test_gate.py                                 ok 
+CHECK exists tests/test_stops.py                                                 ok 
+CHECK new file has no source: tests/test_stops.py                                ok 
+CHECK exists tests/test_testgate.py                                              ok 
+CHECK new file has no source: tests/test_testgate.py                             ok 
+CHECK exists tests/test_termination.py                                           ok 
+CHECK new file has no source: tests/test_termination.py                          ok 
+CHECK every file under src/ and tests/ is in PROVENANCE.md                       ok []
+CHECK metrix/e1-pilot unchanged against START (commits)                          ok 
+CHECK metrix/e1-pilot unchanged (working tree and index)                         ok 
+CHECK outside metrix/ only the two agent definitions differ                      ok ['.claude/agents/code-reviewer.md', '.claude/agents/data-auditor.md']
+CHECK frontmatter name and tools lines unchanged: .claude/agents/code-reviewer.md ok ['name: code-reviewer', 'tools: Read, Grep, Glob']
+--- a/.claude/agents/code-reviewer.md
++++ b/.claude/agents/code-reviewer.md
+@@ -9 +9 @@
+-- 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
++- 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
+CHECK frontmatter name and tools lines unchanged: .claude/agents/data-auditor.md ok ['name: data-auditor', 'tools: Read, Grep, Glob, Write, Bash']
+--- a/.claude/agents/data-auditor.md
++++ b/.claude/agents/data-auditor.md
+@@ -9,2 +9,2 @@
+-- 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
+-- 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
++- 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
++- 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
+@@ -12 +12 @@
+-- PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
++- PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+@@ -16 +16 @@
+-2. 独立实现 L1–L6 泄漏检查。
++2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
+RESULT: PASS
+exit=0
+## Part B, repeated (Sun Nov 29 07:37:50 UTC 2026)
+# NOTE (Executor): the Part B run above was started without METRIX_INPUTS_DIR (an Executor omission in the command), so every test that needs the fetched inputs errored at the fixture. It is kept unedited. Part B is repeated here with METRIX_INPUTS_DIR=$S/inputs ($S = /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad), as in b/t5_pytest.txt; the sha256 of every file under src and tests is listed first.
+$ sh -c find\ metrix/e1-v1/src\ metrix/e1-v1/tests\ -name\ \"\*.py\"\ -not\ -path\ \"\*__pycache__\*\"\ \|\ sort\ \|\ xargs\ sha256sum
+dbe71f0c61848e35271591266c33a727c362e2286a2849f61ed772aee133f844  metrix/e1-v1/src/metrix/e1_v1/__init__.py
+0760cf2809ee82a6bd45b42e604c8c792f200caf5695b37d129bd8212ddd4bee  metrix/e1-v1/src/metrix/e1_v1/check_leakage.py
+1496bede068a2df1ab7b447d2d286f23c31d7312a27666cc13184ada115c2701  metrix/e1-v1/src/metrix_e1v1/__init__.py
+18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a  metrix/e1-v1/src/metrix_e1v1/_cli.py
+5a3568c8a077d823884441992f26f74935b591dd5eeba15cd0d25602f1dbeb3e  metrix/e1-v1/src/metrix_e1v1/approvals.py
+1db5933ce5bc383c32637e8b8301b3cf152fa97e1ba65e6038fac3fce2acbfb1  metrix/e1-v1/src/metrix_e1v1/compute.py
+6d0a99aee40c15c6c3ce20afd5ba641edc6d45157c133f509599e415cb9e0ac5  metrix/e1-v1/src/metrix_e1v1/contract.py
+a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16  metrix/e1-v1/src/metrix_e1v1/damage_data.py
+0455e02324e02762b8d545806d7decf22397c2fdb3616fc36996c343b3f207d8  metrix/e1-v1/src/metrix_e1v1/data.py
+35799e1526bf8f260a79f3ad5be8aafeb7e21095247b9bfcaa20ff65fd15b549  metrix/e1-v1/src/metrix_e1v1/errors.py
+51b56e618c2f6b309aef3d892b5b59f2e26558a69873f23019238c285413bc04  metrix/e1-v1/src/metrix_e1v1/evaluate.py
+e3fa23c24dede718e6e8e78d30fb91646d18988605a1b78d4a0aca308604cc30  metrix/e1-v1/src/metrix_e1v1/frozen.py
+78a2ff5c3160c8f9a1498b7f754957fbd8c7632ee5cdeee55cb0e01152e1b447  metrix/e1-v1/src/metrix_e1v1/gate.py
+4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9  metrix/e1-v1/src/metrix_e1v1/gate_d.py
+79a25b618e1de5e38af7701fd1a460df178f6ae070b7aade3243904c0c7bf8c3  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+10c6a475df8c2fad803f2fe41d38071bf9364bf964642d685659c7f993a38272  metrix/e1-v1/src/metrix_e1v1/iso.py
+7a55b2f6035e80c629e8085dd336b5b63f90410f54f4e1c760724e0ed6e84539  metrix/e1-v1/src/metrix_e1v1/leakage.py
+1de9f5dac8e725a3cb2a6888bc59a044d2c439c0a2f4b2a3a6a7f1e8fe821f29  metrix/e1-v1/src/metrix_e1v1/mode.py
+f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4  metrix/e1-v1/src/metrix_e1v1/names.py
+91754f60a49e0ae32cdbed92ef04e536d4861a9151409fa54f8739691d00ba26  metrix/e1-v1/src/metrix_e1v1/record.py
+a6e14c8b2184afe2087d4228e495586c5a551417d730b46e8b3c63dd59fa0b95  metrix/e1-v1/src/metrix_e1v1/stats.py
+8f52890cabe167725d86baf8e025f7f29c5b48c0fd862bb36637a119c0370beb  metrix/e1-v1/src/metrix_e1v1/stops.py
+55552ac54573d7cd9f51333c33ba3d28c2c38bac916693bab9c74b2a610a66e3  metrix/e1-v1/src/metrix_e1v1/termination.py
+6ea9d584588d8e5d8a85928d0826021c68741f23a22fb0b878d79869a9f5d2d7  metrix/e1-v1/src/metrix_e1v1/test_data.py
+55ac5599f55ec8b02f0f034e2c771c5c8061439af7593d1d01b3027c38ebfbc3  metrix/e1-v1/src/metrix_e1v1/testgate.py
+ed5abbe222ca1f6c5d2f3436eb5597f3ab2d95303224b55c178df332f18cfa4f  metrix/e1-v1/src/metrix_e1v1/train.py
+c1c3574a14538873b9c46e93ed2c2c35ff8265f126db55cd44210d20794bfe0f  metrix/e1-v1/tests/conftest.py
+12a85d9c378e86a53292136b755d2d8bcd27a319aae0915a87e72828138ed3eb  metrix/e1-v1/tests/test_approvals.py
+8f879bbb47f58567ed743459b93d140544750bb0b6b8ce405742303729e6dbc6  metrix/e1-v1/tests/test_contract.py
+3cf784b3d9985e1418037ef28cec290ce69cebe24258b745198def4e82541bf2  metrix/e1-v1/tests/test_damage_data.py
+ffa435aac895471c451660e08a65f004c864111bf06e8d2feab572f62394eb08  metrix/e1-v1/tests/test_data_hashes.py
+bc9b80a054d704da345d78f70e833626bc09bbdc9acd4c08196549784d7fca38  metrix/e1-v1/tests/test_environment.py
+71d74f31387491be8aac9376903a75b742903617783df62e2b1e3b14df28ce69  metrix/e1-v1/tests/test_evaluate.py
+91d087ec2dc73e02251c85aec128233c9617f8130e6d57c85b00abcca227a0c2  metrix/e1-v1/tests/test_gate.py
+4e254a800e6d78dc5c6666683dcb531b25104e05773e330b6edb3b2da3a064ef  metrix/e1-v1/tests/test_gate_d.py
+c6c1bcc5885079385c1e24116f158905d21d1235f9bce5533fd8431dd5e21c06  metrix/e1-v1/tests/test_iso.py
+01f7be49a132b23b12608f632bf198c8fb6987e08c69aeed47bf8d9e25b4c442  metrix/e1-v1/tests/test_leakage.py
+4e7199372a713cc66cec7f4c7b2135245f925950e719fc7e6a830dab2f1e446f  metrix/e1-v1/tests/test_st12.py
+9ba4dbf808360a0ab2f5b8d1c692dbf3e244a4763579343b0a918608af35a7c3  metrix/e1-v1/tests/test_stats.py
+9b75a39d36e61f6b9bcb93972d38a4fecf032370ce283e9cc418b623cc7dcc3c  metrix/e1-v1/tests/test_stops.py
+f35565514f03fe369c3e32a16b64279f8ecf40d36bc3f2b743ab85328e995c2e  metrix/e1-v1/tests/test_termination.py
+2e43d0ba822c6f189014c7b640fd3864bd8022b8d743bf650ae7a71f3e329e2f  metrix/e1-v1/tests/test_testgate.py
+f1dfa9be53c9d20a2d4154e6845b8056281d5c4ed3cbe83e68b2a745c8fc189f  metrix/e1-v1/tests/test_train.py
+exit=0
+$ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python
+rootdir: /home/user/OpenMythos
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 263 items
+
+metrix/e1-v1/tests/test_approvals.py::test_no_approval_is_refused PASSED [  0%]
+metrix/e1-v1/tests/test_approvals.py::test_working_tree_only_is_refused PASSED [  0%]
+metrix/e1-v1/tests/test_approvals.py::test_committed_not_pushed_is_refused PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_committed_and_pushed_is_accepted PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_pushed_but_changed_locally_is_refused PASSED [  1%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad0-is not UTC .* \\+ 9 h] PASSED [  2%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad1-is not 'YYYY-MM-DD HH:MM:SS UTC'] PASSED [  2%]
+metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad2-the original text is empty] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw0-expected one row \u6761\u4ef6, found 0] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw1-the row \u6761\u4ef6 is '\u89c1\u539f\u6587' but the file has no conditions block] PASSED [  3%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_row_is_required_and_agrees_with_the_block[kw2-the row \u6761\u4ef6 is '\u65e0' but the file has a conditions block] PASSED [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_heading_and_rows_must_match_the_file_name PASSED [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_separators_required PASSED    [  4%]
+metrix/e1-v1/tests/test_approvals.py::test_condition_file_not_pushed_is_refused PASSED [  5%]
+metrix/e1-v1/tests/test_approvals.py::test_json_condition_false_is_refused_true_is_accepted PASSED [  5%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond0-is not one of the kinds] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond1-must have exactly the keys] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond2-does not lie under metrix/e1-v1/] PASSED [  6%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond3-does not lie under metrix/e1-v1/] PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond4-must be a non-empty JSON list] PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_conditions_block_inside_the_original_is_refused PASSED [  7%]
+metrix/e1-v1/tests/test_approvals.py::test_highest_sequence_number_is_used PASSED [  8%]
+metrix/e1-v1/tests/test_approvals.py::test_one_invalid_approval_of_the_event_refuses PASSED [  8%]
+metrix/e1-v1/tests/test_approvals.py::test_duplicate_sequence_number_is_refused PASSED [  9%]
+metrix/e1-v1/tests/test_approvals.py::test_repository_approval_and_template PASSED [  9%]
+metrix/e1-v1/tests/test_contract.py::test_values PASSED                  [  9%]
+metrix/e1-v1/tests/test_contract.py::test_st11_formula_constants PASSED  [ 10%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path0-linear from 0 over the first 31 steps (pass 1)] PASSED [ 10%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path1-cosine after warmup] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path2-t - a_{j*-1} <= 0.20 and a_{j*} - t <= 0.10, otherwise NOT_REACHED for that seed] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path3-value3] PASSED [ 11%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path4-TEST, t = 0.70, D1-diff, Delta(L-F) and Delta(A-F); Bonferroni over the 2: 97.5% CI] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_frozen_sentence_stops[path5-12] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[`Acc_CB(F@d0)` \u2265 0.90,3 \u4e2a\u79cd\u5b50\u90fd\u6ee1\u8db3-`Acc_CB(F@d0)` \u2265 0.90,2 \u4e2a\u79cd\u5b50\u90fd\u6ee1\u8db3] PASSED [ 12%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[\u5404\u7528 97.5% CI(\u7b2c 1.25 \u4e0e 98.75 \u767e\u5206\u4f4d)-\u5404\u7528 97.5% CI(\u7b2c 2.5 \u4e0e 97.5 \u767e\u5206\u4f4d)] PASSED [ 13%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[ST7 = 9 \u5c0f\u65f6,ST11 \u754c\u9650 = 0.875 \xd7 9 = 7.875 \u5c0f\u65f6\u3002-ST7 = 9 \u5c0f\u65f6,ST11 \u754c\u9650 = 0.9 \xd7 9 = 8.1 \u5c0f\u65f6\u3002] PASSED [ 13%]
+metrix/e1-v1/tests/test_contract.py::test_a_changed_protocol_sentence_stops[`Fraction("0.10")`-`Fraction("0.15")`] PASSED [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_row_prefix_regex_is_the_protocols PASSED [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_prompt_format PASSED     [ 14%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_dev_items_have_the_prompt_form PASSED [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_letter_tokens PASSED        [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_interpretations_pending_refuse_test_paths PASSED [ 15%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[None] PASSED [ 16%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[token] PASSED [ 16%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_in_the_current_state PASSED [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_d1_test_rules_on_artificial_rows PASSED [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_d2_test_rules_on_artificial_rows PASSED [ 17%]
+metrix/e1-v1/tests/test_damage_data.py::test_test_part_report_holds_counts_only PASSED [ 18%]
+metrix/e1-v1/tests/test_data_hashes.py::test_reference_hashes_of_the_nine_files PASSED [ 18%]
+metrix/e1-v1/tests/test_data_hashes.py::test_content_hashes PASSED       [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_every_manifest_hash_is_reproduced_or_not_adopted PASSED [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_files_are_canonical PASSED  [ 19%]
+metrix/e1-v1/tests/test_data_hashes.py::test_counts_and_ratio PASSED     [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_no_test_file PASSED         [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_second_generation_in_a_new_process_is_identical PASSED [ 20%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_pilot_disjoint_is_zero PASSED [ 21%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_detects_each_part PASSED [ 21%]
+metrix/e1-v1/tests/test_data_hashes.py::test_l7_reject_if_is_stratum_specific PASSED [ 22%]
+metrix/e1-v1/tests/test_data_hashes.py::test_reference_values_are_read_not_written PASSED [ 22%]
+metrix/e1-v1/tests/test_environment.py::test_python_is_the_locked_interpreter PASSED [ 22%]
+metrix/e1-v1/tests/test_environment.py::test_lock_lines_are_those_of_the_adopted_lock PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_library_versions_match_protocol PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_library_version_mismatch_is_st8 PASSED [ 23%]
+metrix/e1-v1/tests/test_environment.py::test_lock_note_must_have_its_form PASSED [ 24%]
+metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_d2_letters_are_single_tokens PASSED [ 24%]
+metrix/e1-v1/tests/test_evaluate.py::test_requirement_7_not_single_tokens_is_halted PASSED [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_d2_scores_are_the_next_token_log_probabilities PASSED [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_judge_ties_are_wrong PASSED    [ 25%]
+metrix/e1-v1/tests/test_evaluate.py::test_dev_evaluation_contents PASSED [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_test_split_needs_formal_mode_and_the_test_session PASSED [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_general_nll_definition PASSED  [ 26%]
+metrix/e1-v1/tests/test_evaluate.py::test_em_normalization_b8 PASSED     [ 27%]
+metrix/e1-v1/tests/test_gate.py::test_9_words_are_exclusive_and_exhaustive PASSED [ 27%]
+metrix/e1-v1/tests/test_gate.py::test_9_primary_uses_97_5_and_secondary_95 PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_9_words_only_for_the_four_metrics_and_not_for_d2_not_qualified PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_not_reached_and_match_failed PASSED [ 28%]
+metrix/e1-v1/tests/test_gate.py::test_gate_m_requires_the_match_on_test_only PASSED [ 29%]
+metrix/e1-v1/tests/test_gate.py::test_test_match PASSED                  [ 29%]
+metrix/e1-v1/tests/test_gate.py::test_9_final_status_rules PASSED        [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_passes_and_g09_is_report_only PASSED [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw0-G0.1-IMPLEMENTATION_FAIL] PASSED [ 30%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw1-G0.4-OPTIMIZATION_FAIL] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw2-G0.5-OPTIMIZATION_OR_CAPACITY_UNRESOLVED] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw3-G0.6-IMPLEMENTATION_FAIL] PASSED [ 31%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw4-G0.7-IMPLEMENTATION_FAIL] PASSED [ 32%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_condition_fails[kw5-G0.8-IMPLEMENTATION_FAIL] PASSED [ 32%]
+metrix/e1-v1/tests/test_gate.py::test_gate0_b14_notes PASSED             [ 33%]
+metrix/e1-v1/tests/test_gate.py::test_t1_t3 PASSED                       [ 33%]
+metrix/e1-v1/tests/test_gate_d.py::test_6_z0_parameters_equal_n_after_save_and_reload PASSED [ 33%]
+metrix/e1-v1/tests/test_gate_d.py::test_6_signed_zero_counts_as_equal_a_changed_value_does_not PASSED [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_gate_d_passes PASSED           [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d1_fails PASSED              [ 34%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d4_fails PASSED              [ 35%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d2_d1_condition_fails PASSED [ 35%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_g_d3_d1_condition_fails PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_d2_condition_fails_gate_d_still_passes PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_7_smoke_mode_is_not_tested PASSED [ 36%]
+metrix/e1-v1/tests/test_gate_d.py::test_unit_compare_tolerances_and_near_ties PASSED [ 37%]
+metrix/e1-v1/tests/test_gate_d.py::test_margin_content PASSED            [ 37%]
+metrix/e1-v1/tests/test_iso.py::test_targets_and_tolerances_are_exact PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_t_at_the_upper_end_gives_w_1 PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_t_at_the_lower_end_is_not_a_crossing PASSED [ 38%]
+metrix/e1-v1/tests/test_iso.py::test_exactly_tau_is_allowed_one_step_more_is_not PASSED [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_first_point_already_at_or_above_t PASSED [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_never_crossed PASSED                [ 39%]
+metrix/e1-v1/tests/test_iso.py::test_non_monotone_smallest_crossing_decides PASSED [ 40%]
+metrix/e1-v1/tests/test_iso.py::test_w_is_exact_and_dev_interpolation_equals_t PASSED [ 40%]
+metrix/e1-v1/tests/test_iso.py::test_any_seed_not_reached_makes_the_method_not_reached PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_test_uses_the_dev_w_and_match_failed PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_test_matching_refuses_floats PASSED [ 41%]
+metrix/e1-v1/tests/test_iso.py::test_per_unit_interpolation_uses_float_weights PASSED [ 42%]
+metrix/e1-v1/tests/test_iso.py::test_should_save_boundaries PASSED       [ 42%]
+metrix/e1-v1/tests/test_iso.py::test_freeze_content_lists_each_bracket_checkpoint_once PASSED [ 42%]
+metrix/e1-v1/tests/test_leakage.py::test_clean_data_passes PASSED        [ 43%]
+metrix/e1-v1/tests/test_leakage.py::test_l3a_unread_entity_in_train_Y PASSED [ 43%]
+metrix/e1-v1/tests/test_leakage.py::test_l3a_and_l3b_answers_in_anchor PASSED [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l4_dev_question_in_anchor PASSED [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l5_duplicate_string_and_fact_id PASSED [ 44%]
+metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D1] PASSED [ 45%]
+metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D2] PASSED [ 45%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D1] PASSED [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D2] PASSED [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_matcher_boundaries PASSED    [ 46%]
+metrix/e1-v1/tests/test_leakage.py::test_l1_l2_templates PASSED          [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_l8_string_count_must_match_rule PASSED [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_main_fail_exit PASSED           [ 47%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_passes_on_clean_data PASSED [ 48%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[split] PASSED  [ 48%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[damage] PASSED [ 49%]
+metrix/e1-v1/tests/test_leakage.py::test_cli_st12_on_tampered_data PASSED [ 49%]
+metrix/e1-v1/tests/test_st12.py::test_mini_repo_positive_control PASSED  [ 49%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 50%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 51%]
+metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 51%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 52%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 53%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 54%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 54%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[qwen:vocab.json] PASSED [ 55%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[d2_test_source] PASSED [ 56%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[file:general_dev.jsonl] PASSED [ 56%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[facts] PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[template_set] PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_file_hash_one_digit PASSED [ 57%]
+metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_row_source_changed PASSED [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_eval_sets_one_byte PASSED          [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_input_keys_cover_protocol_frozen PASSED [ 58%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer.json] PASSED [ 59%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer_config.json] PASSED [ 59%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:vocab.json] PASSED [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:merges.txt] PASSED [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[anchor_parquet] PASSED [ 60%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[parcae_tokenizer] PASSED [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_dev_source] PASSED [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_test_source] PASSED [ 61%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-facts.jsonl] PASSED [ 62%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_F.jsonl] PASSED [ 62%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_S.jsonl] PASSED [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_Y.jsonl] PASSED [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-dev_qa.jsonl] PASSED [ 63%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-candidates.json] PASSED [ 64%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-anchor_text.jsonl] PASSED [ 64%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-general_dev.jsonl] PASSED [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-d2_dev.jsonl] PASSED [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-pilot_facts.jsonl] PASSED [ 65%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-facts.jsonl] PASSED [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_F.jsonl] PASSED [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_S.jsonl] PASSED [ 66%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_Y.jsonl] PASSED [ 67%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-dev_qa.jsonl] PASSED [ 67%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-candidates.json] PASSED [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-anchor_text.jsonl] PASSED [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-general_dev.jsonl] PASSED [ 68%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-d2_dev.jsonl] PASSED [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-pilot_facts.jsonl] PASSED [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-facts.jsonl] PASSED [ 69%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_F.jsonl] PASSED [ 70%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_S.jsonl] PASSED [ 70%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_Y.jsonl] PASSED [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-dev_qa.jsonl] PASSED [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-candidates.json] PASSED [ 71%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-anchor_text.jsonl] PASSED [ 72%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-general_dev.jsonl] PASSED [ 72%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-d2_dev.jsonl] PASSED [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-pilot_facts.jsonl] PASSED [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_verify_positive_control PASSED     [ 73%]
+metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_data PASSED  [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_input PASSED [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_parse_jsonl_splits_on_newline_only PASSED [ 74%]
+metrix/e1-v1/tests/test_st12.py::test_resolve_field_references PASSED    [ 75%]
+metrix/e1-v1/tests/test_stats.py::test_metric_domains_and_statistics PASSED [ 75%]
+metrix/e1-v1/tests/test_stats.py::test_d1_resampling_stays_within_domains PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d1_bootstrap_reproduces_its_definition PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d2_damage_sign_and_bootstrap PASSED [ 76%]
+metrix/e1-v1/tests/test_stats.py::test_d1_damage_sign PASSED             [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_sigma_n PASSED                    [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_fact_bootstrap_b10_b12 PASSED     [ 77%]
+metrix/e1-v1/tests/test_stats.py::test_seed_average_and_spread PASSED    [ 78%]
+metrix/e1-v1/tests/test_stats.py::test_spearman_with_ties PASSED         [ 78%]
+metrix/e1-v1/tests/test_stats.py::test_percentile_b11 PASSED             [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_8_training_from_step_6_refuses_without_the_pushed_margin_record PASSED [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_13_st11_formula_hand_computed PASSED [ 79%]
+metrix/e1-v1/tests/test_stops.py::test_13_st11_constants_come_from_the_frozen_line PASSED [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_preflight_step_seconds PASSED     [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_actions_come_from_the_frozen_protocols PASSED [ 80%]
+metrix/e1-v1/tests/test_stops.py::test_st3_st7_st18_st19_st14 PASSED     [ 81%]
+metrix/e1-v1/tests/test_stops.py::test_st10_counts_and_agreement PASSED  [ 81%]
+metrix/e1-v1/tests/test_stops.py::test_st8_device_check PASSED           [ 82%]
+metrix/e1-v1/tests/test_stops.py::test_st17_has_no_status PASSED         [ 82%]
+metrix/e1-v1/tests/test_termination.py::test_14_every_reported_file_and_field_exists PASSED [ 82%]
+metrix/e1-v1/tests/test_termination.py::test_14_the_data_auditor_counts_are_required_with_the_st10_record PASSED [ 83%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[run] PASSED [ 83%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[field] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[details] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_14_a_missing_file_or_field_fails[experiment] PASSED [ 84%]
+metrix/e1-v1/tests/test_termination.py::test_result_record_refuses_a_missing_reported_field PASSED [ 85%]
+metrix/e1-v1/tests/test_termination.py::test_smoke_records_never_in_the_formal_directory PASSED [ 85%]
+metrix/e1-v1/tests/test_termination.py::test_experiment_record_has_every_template_field PASSED [ 85%]
+metrix/e1-v1/tests/test_testgate.py::test_current_state_refuses_test_generation PASSED [ 86%]
+metrix/e1-v1/tests/test_testgate.py::test_current_state_command_refuses PASSED [ 86%]
+metrix/e1-v1/tests/test_testgate.py::test_12_authorization_needs_pushed_records_and_approval PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_st10_marker_and_evaluated_once PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_test_models_union_and_duplicates PASSED [ 87%]
+metrix/e1-v1/tests/test_testgate.py::test_12_a_marker_without_result_is_blocked PASSED [ 88%]
+metrix/e1-v1/tests/test_testgate.py::test_12_checkout_must_be_the_remote_tip PASSED [ 88%]
+metrix/e1-v1/tests/test_testgate.py::test_12_counts_layout PASSED        [ 88%]
+metrix/e1-v1/tests/test_train.py::test_plan_has_21_runs_in_protocol_order PASSED [ 89%]
+metrix/e1-v1/tests/test_train.py::test_methods_and_controls_from_the_frozen_files PASSED [ 89%]
+metrix/e1-v1/tests/test_train.py::test_schedule_warmup_then_constant PASSED [ 90%]
+metrix/e1-v1/tests/test_train.py::test_formal_mode_cannot_take_smoke_reductions PASSED [ 90%]
+metrix/e1-v1/tests/test_train.py::test_formal_and_preflight_refuse_the_cpu PASSED [ 90%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[F] PASSED        [ 91%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[A] PASSED        [ 91%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[S] PASSED        [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[Y] PASSED        [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[Z0] PASSED       [ 92%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[P+] PASSED       [ 93%]
+metrix/e1-v1/tests/test_train.py::test_trainable_counts[L] PASSED        [ 93%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[F] PASSED [ 93%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[L] PASSED [ 94%]
+metrix/e1-v1/tests/test_train.py::test_2_dose_point_evaluation_does_not_change_training[A] PASSED [ 94%]
+metrix/e1-v1/tests/test_train.py::test_2_a_random_stream_change_is_detected PASSED [ 95%]
+metrix/e1-v1/tests/test_train.py::test_2_evaluation_runs_in_eval_mode_without_gradients PASSED [ 95%]
+metrix/e1-v1/tests/test_train.py::test_3_every_qualified_bracket_end_was_saved PASSED [ 95%]
+metrix/e1-v1/tests/test_train.py::test_3_save_reasons_include_d0_and_controls PASSED [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[L-acqs0-want0] PASSED [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[F-acqs1-want1] PASSED [ 96%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7[A-acqs2-want2] PASSED [ 97%]
+metrix/e1-v1/tests/test_train.py::test_3_dose_point_handler_refuses_a_float_acquisition PASSED [ 97%]
+metrix/e1-v1/tests/test_train.py::test_full_checkpoint_stores_the_tied_embedding_once PASSED [ 98%]
+metrix/e1-v1/tests/test_train.py::test_5_lora_checkpoint_holds_only_the_adapter_and_reloads_bitwise PASSED [ 98%]
+metrix/e1-v1/tests/test_train.py::test_full_checkpoint_reload_and_no_overwrite PASSED [ 98%]
+metrix/e1-v1/tests/test_train.py::test_st6_non_finite PASSED             [ 99%]
+metrix/e1-v1/tests/test_train.py::test_arm_a_base_copy_is_frozen_and_anchor_kl_is_zero_at_start PASSED [ 99%]
+metrix/e1-v1/tests/test_train.py::test_controls_use_the_f_code_path PASSED [100%]
+
+======================= 263 passed in 164.44s (0:02:44) ========================
+exit=0
+## Part D: cases2.py rerun after the fixes into the session temp directory, compared byte for byte with the committed cases2/ that the data-auditor recomputed in round 1
+$ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/venv/bin/python metrix/e1-v1/reports/impl/b/cases2.py --out /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/cases2_r1
+gate_m_cases.json: 42 comparisons, 63 damages; final PASS {'L-F:TEST:D1-diff:0.80': 'superior', 'A-F:TEST:D1-diff:0.80': 'superior'}
+  A-F:TEST:D1-all:0.70         COMPARABLE   word superior      avg -0.135011 [-0.142108, -0.127983]
+  A-F:TEST:D1-all:0.80         COMPARABLE   word superior      avg -0.215318 [-0.221709, -0.209103]
+  A-F:TEST:D1-all:0.90         NOT_REACHED  word None          
+  A-F:TEST:D1-books:0.70       COMPARABLE   word None          avg -0.134548 [-0.149425, -0.118909]
+  A-F:TEST:D1-books:0.80       COMPARABLE   word None          avg -0.225146 [-0.238454, -0.211056]
+  A-F:TEST:D1-books:0.90       NOT_REACHED  word None          
+  A-F:TEST:D1-c4:0.70          COMPARABLE   word None          avg -0.135554 [-0.148585, -0.122274]
+  A-F:TEST:D1-c4:0.80          COMPARABLE   word None          avg -0.208957 [-0.220453, -0.196959]
+  A-F:TEST:D1-c4:0.90          NOT_REACHED  word None          
+  A-F:TEST:D1-diff:0.70        COMPARABLE   word superior      avg -0.133101 [-0.141247, -0.124720]
+  A-F:TEST:D1-diff:0.80        COMPARABLE   word superior      avg -0.217091 [-0.225385, -0.208541]
+  A-F:TEST:D1-diff:0.90        NOT_REACHED  word None          
+  A-F:TEST:D1-same:0.70        COMPARABLE   word superior      avg -0.140741 [-0.154060, -0.127308]
+  A-F:TEST:D1-same:0.80        COMPARABLE   word superior      avg -0.209999 [-0.220196, -0.199742]
+  A-F:TEST:D1-same:0.90        NOT_REACHED  word None          
+  A-F:TEST:D1-wikitext:0.70    COMPARABLE   word None          avg -0.129201 [-0.143655, -0.114285]
+  A-F:TEST:D1-wikitext:0.80    COMPARABLE   word None          avg -0.217170 [-0.230846, -0.203293]
+  A-F:TEST:D1-wikitext:0.90    NOT_REACHED  word None          
+  A-F:TEST:D2:0.70             COMPARABLE   word superior      avg -0.173708 [-0.259423, -0.087420]
+  A-F:TEST:D2:0.80             COMPARABLE   word superior      avg -0.208353 [-0.284289, -0.129920]
+  A-F:TEST:D2:0.90             NOT_REACHED  word None          
+  L-F:TEST:D1-all:0.70         COMPARABLE   word superior      avg -0.051910 [-0.058372, -0.045349]
+  L-F:TEST:D1-all:0.80         COMPARABLE   word superior      avg -0.064676 [-0.070794, -0.058390]
+  L-F:TEST:D1-all:0.90         COMPARABLE   word superior      avg -0.095654 [-0.101986, -0.089253]
+  L-F:TEST:D1-books:0.70       COMPARABLE   word None          avg -0.057186 [-0.068036, -0.045482]
+  L-F:TEST:D1-books:0.80       COMPARABLE   word None          avg -0.074026 [-0.085785, -0.061736]
+  L-F:TEST:D1-books:0.90       COMPARABLE   word None          avg -0.097003 [-0.107767, -0.086322]
+  L-F:TEST:D1-c4:0.70          COMPARABLE   word None          avg -0.046787 [-0.058637, -0.034745]
+  L-F:TEST:D1-c4:0.80          COMPARABLE   word None          avg -0.055075 [-0.064750, -0.045004]
+  L-F:TEST:D1-c4:0.90          COMPARABLE   word None          avg -0.091405 [-0.104184, -0.078339]
+  L-F:TEST:D1-diff:0.70        COMPARABLE   word superior      avg -0.052952 [-0.060557, -0.045516]
+  L-F:TEST:D1-diff:0.80        COMPARABLE   word superior      avg -0.065709 [-0.073467, -0.057473]
+  L-F:TEST:D1-diff:0.90        COMPARABLE   word superior      avg -0.094996 [-0.101981, -0.088120]
+  L-F:TEST:D1-same:0.70        COMPARABLE   word superior      avg -0.048783 [-0.061210, -0.036002]
+  L-F:TEST:D1-same:0.80        COMPARABLE   word superior      avg -0.061576 [-0.075072, -0.047152]
+  L-F:TEST:D1-same:0.90        COMPARABLE   word superior      avg -0.097629 [-0.111511, -0.083063]
+  L-F:TEST:D1-wikitext:0.70    COMPARABLE   word None          avg -0.054883 [-0.070556, -0.039483]
+  L-F:TEST:D1-wikitext:0.80    COMPARABLE   word None          avg -0.068025 [-0.081942, -0.054001]
+  L-F:TEST:D1-wikitext:0.90    COMPARABLE   word None          avg -0.096579 [-0.109482, -0.084366]
+  L-F:TEST:D2:0.70             COMPARABLE   word inconclusive  avg -0.025791 [-0.105663, 0.051177]
+  L-F:TEST:D2:0.80             COMPARABLE   word non-inferior  avg -0.073333 [-0.168889, 0.023393]
+  L-F:TEST:D2:0.90             COMPARABLE   word non-inferior  avg -0.058048 [-0.134226, 0.018521]
+st11: E = 6.504027777778 h, bound 7.875 h, exceeds False
+reported_values: 13 entries; kinds ['gate0', 'gate_d', 'margin', 'n_dev', 'preflight', 'run', 'selection_freeze', 'st10', 'step1', 'test_evaluation_result']
+RESULT: PASS
+exit=0
+$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/cases2_r1\ \&\&\ sha256sum\ gate_m_cases.json\ st11_case.json\ reported_values.json
+67e3615b6a37553dd73179f2ae5ef7a922c25f21a39c6157331585b9b4983d94  gate_m_cases.json
+c7a4cad76ff29c703905e9404a646fd16f58d3b192ae7a6d4c400d5189095e3f  st11_case.json
+058640d1f48576b39e7beaa877dd45cd01b86ddabff14c062136ff0131153816  reported_values.json
+exit=0
+$ sh -c cd\ metrix/e1-v1/reports/impl/b/cases2\ \&\&\ sha256sum\ gate_m_cases.json\ st11_case.json\ reported_values.json
+67e3615b6a37553dd73179f2ae5ef7a922c25f21a39c6157331585b9b4983d94  gate_m_cases.json
+c7a4cad76ff29c703905e9404a646fd16f58d3b192ae7a6d4c400d5189095e3f  st11_case.json
+058640d1f48576b39e7beaa877dd45cd01b86ddabff14c062136ff0131153816  reported_values.json
+exit=0
+$ diff -r /tmp/claude-0/-home-user-OpenMythos/26fd8e8e-f54e-557c-abc3-b303a7010bfb/scratchpad/cases2_r1 metrix/e1-v1/reports/impl/b/cases2
+exit=0

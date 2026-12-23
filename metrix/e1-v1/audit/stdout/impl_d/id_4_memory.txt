@@ -1,0 +1,73 @@
+$ /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/venv/bin/python -I -B /home/user/OpenMythos/metrix/e1-v1/audit/id_4_memory.py /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/id_run/id_data /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/inputs /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/id_run
+(a) static: the review tree's train.train_run and pipeline (ast)
+  OK   train_run calls on_dose_point at exactly one place (line [609])
+  enclosing conditions (inner to outer): ['on_dose_point is not None', 'k in points and s == last_of_pass[k]']
+  OK   the call is inside `if on_dose_point is not None` inside `if k in points and s == last_of_pass[k]`
+    | p0 = time.perf_counter()
+    | before = _rng_state(device)
+    | logits = ce = loss = lb = lt = kl = None
+    | release_gradients(params, device)
+    | versions = _versions(params, opt)
+    | model.eval()
+    | with torch.no_grad():
+    | model.train()
+    | if torch.device(device).type == 'cuda':
+    | if not _same_rng(before, _rng_state(device)):
+    | if _versions(params, opt) != versions:
+    | record.update(out or {})
+    | _sync(device)
+    | paused += time.perf_counter() - p0
+    | record['evaluation_seconds'] = time.perf_counter() - p0
+  OK   the block's statements in this order: ['p0 = time.perf_counter()', 'before = _rng_state(device)', 'logits = ce = loss = lb = lt = kl = None', 'release_gradients(params, device)', 'versions = _versions(params, opt)', 'model.eval()', 'with torch.no_grad():', 'model.train()', "if torch.device(device).type == 'cuda':", 'if not _same_rng(before, _rng_state(device)):', 'if _versions(params, opt) != versions:']
+  OK   nothing in the block depends on the mode (no `mode` / `timing_only`)
+  release_gradients body (docstring dropped): for p in params: |     p.grad = None | if torch.device(device).type == 'cuda': |     torch.cuda.empty_cache()
+  OK   release_gradients sets every trainable gradient to None and empties the CUDA cache; no optimizer / state
+  OK   preflight: plan truncated to preflight_steps, then points = {last pass of the truncated plan: None} (with a callback), then last_of_pass from the truncated plan
+  OK   step2: train_run(..., on_dose_point=preflight_probe(r)) for each of F, L, A
+  OK   preflight_probe: r.evaluate(event['model']) (no keywords)
+  OK   Run.train: dose_point_handler(..., lambda m: self.evaluate(m, with_s_mapping=spec.method == 'S'), ...) -> evaluate(event['model']); with_s_mapping False for F, L, A
+  OK   Run.evaluate -> evaluate.evaluate_model(..., self.mode, ...) (the Run's mode)
+
+(a) dynamic: the Executor's train_run (object under test) on the auditor's random small model
+  preflight mode (smoke reductions): preflight_steps 20, timing_only True; contract.preflight_steps 20
+  pre-F    1 call(s): steps [20], dose_index [None]; site [609]
+  dose-F  10 call(s): steps [2, 4, 6, 8, 12, 16, 22, 32, 46, 64], dose_index [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; site [609]
+  pre-L    1 call(s): steps [20], dose_index [None]; site [609]
+  dose-L  10 call(s): steps [2, 4, 6, 8, 12, 16, 22, 32, 46, 64], dose_index [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; site [609]
+  pre-A    1 call(s): steps [20], dose_index [None]; site [609]
+  dose-A  10 call(s): steps [2, 4, 6, 8, 12, 16, 22, 32, 46, 64], dose_index [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; site [609]
+  OK   preflight F: exactly one call, after step 20, dose_index None
+  OK   smoke run F: one call per dose point (10), dose_index 1..10
+  OK   preflight L: exactly one call, after step 20, dose_index None
+  OK   smoke run L: one call per dose point (10), dose_index 1..10
+  OK   preflight A: exactly one call, after step 20, dose_index None
+  OK   smoke run A: one call per dose point (10), dose_index 1..10
+  OK   every call (preflight and dose points, F, L, A) comes from the same line of train.py: [('/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/train.py', 609)]
+  OK   every call: eval mode, no gradient mode, every trainable gradient None (33 calls)
+  HEAD train.py: sha256 26524c412fa8d5595ebbdd7cd85efd01977b12e91398666ded4ad6e809b442b9, loaded as metrix_e1v1._id_head_train
+  F: 64 steps; final trainable parameters sha256 new+eval 98f26f7fd0a81c5d new 98f26f7fd0a81c5d HEAD+eval 98f26f7fd0a81c5d; dose points (10, 10, 10)
+  OK   F: the evaluations at the dose points change no log entry and no trainable parameter (with vs without the evaluating callback)
+  OK   F: the review tree's train_run = HEAD's train_run (same evaluating callback): every log entry and the final parameters
+  L: 64 steps; final trainable parameters sha256 new+eval cfd97344f4f8cdc3 new cfd97344f4f8cdc3 HEAD+eval cfd97344f4f8cdc3; dose points (10, 10, 10)
+  OK   L: the evaluations at the dose points change no log entry and no trainable parameter (with vs without the evaluating callback)
+  OK   L: the review tree's train_run = HEAD's train_run (same evaluating callback): every log entry and the final parameters
+  A: 64 steps; final trainable parameters sha256 new+eval 6283320d673d581c new 6283320d673d581c HEAD+eval 6283320d673d581c; dose points (10, 10, 10)
+  OK   A: the evaluations at the dose points change no log entry and no trainable parameter (with vs without the evaluating callback)
+  OK   A: the review tree's train_run = HEAD's train_run (same evaluating callback): every log entry and the final parameters
+
+(c) compute.preflight_memory_check against the auditor's judgement
+  OK   PREFLIGHT_MEMORY_FRACTION = 4/5
+  OK   100 B: A eval exactly 80 (= 0.80 x): Executor measured True over [] | auditor measured True over [] (expected over []); methods and bound equal: True
+  OK   100 B: A eval 81: Executor measured True over ['A'] | auditor measured True over ['A'] (expected over ['A']); methods and bound equal: True
+  OK   80 GiB: F reserved = bound exactly: Executor measured True over [] | auditor measured True over [] (expected over []); methods and bound equal: True
+  OK   80 GiB: F reserved = bound + 1: Executor measured True over ['F'] | auditor measured True over ['F'] (expected over ['F']); methods and bound equal: True
+  OK   79.25 GiB: reserved floor(bound) (bound not an integer): Executor measured True over [] | auditor measured True over [] (expected over []); methods and bound equal: True
+  OK   79.25 GiB: reserved ceil(bound) in the steps window: Executor measured True over ['F'] | auditor measured True over ['F'] (expected over ['F']); methods and bound equal: True
+  OK   79.25 GiB: L and A over (steps / evaluation), F within: Executor measured True over ['L', 'A'] | auditor measured True over ['L', 'A'] (expected over ['L', 'A']); methods and bound equal: True
+  OK   the formal crash's figures as a window: 67.75 GiB reserved of 79.25 GiB: Executor measured True over ['F'] | auditor measured True over ['F'] (expected over ['F']); methods and bound equal: True
+  OK   CPU: total None, windows None: Executor measured False over [] | auditor measured False over [] (expected over []); methods and bound equal: True
+  OK   a window None with a total: Executor measured False over [] | auditor measured False over [] (expected over []); methods and bound equal: True
+  note: with a total and a missing window (last case) the check is 'not measured' and nothing stops; on the A100 every window is a dict (compute.memory_peaks on CUDA), and step2 reads res.dose_points[0] (an IndexError if the probe was never called)
+
+RESULT item 4 (a), (c): 35 checks, 0 failures 
+exit=0

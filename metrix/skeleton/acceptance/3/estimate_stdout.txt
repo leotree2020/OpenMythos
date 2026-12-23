@@ -1,0 +1,29 @@
+SANDBOX：不是证据
+环境：Claude Code 远程云容器（Linux，仅 CPU，无 GPU），主机名 vm；Wed Dec 23 06:18:16 UTC 2026
+$ python metrix/skeleton/skel3_estimate.py
+SANDBOX：不是证据
+SKEL-3 A100 run: estimate (推算; 没有实测). Seconds, low - high.
+  setup   shared setup, 4B download and sha256                            30 - 180     [base4b 30 s; a cold download is slower]
+  base    load + state_sha256 + exam (a)                                  88 - 113     [base4b, base_select]
+  rag     retrieval check + exam (c)                                      45 - 150     [base_select x prompt length]
+  train   120 steps                                                       76 - 180     [base4b recipe B]
+  train   2 light checks: exam (a) + D2'                                 338 - 388     [base4b D2']
+  delta   state_sha256 x 4 (trained, second N, taken off, hung on)       242 - 242     [base4b]
+  delta   load of the second N                                            12 - 12      [base4b]
+  delta   difference made, saved, file sha256, taken off                  59 - 74      [SKEL-2 x 2.34]
+  delta   file read back and hung on (with N's state_sha256)              72 - 81      [SKEL-2 x 2.34]
+  module  exam (a)                                                        15 - 40      [base_select]
+  module  D1                                                              60 - 254     [base4b (part of 254.1 s)]
+  module  D2'                                                            154 - 154     [base4b]
+  module  GSM8K 200                                                      241 - 506     [base4b x generation length]
+  module  IFEval 150                                                     186 - 390     [base4b x generation length]
+  module  taken off + state_sha256                                        71 - 77      [SKEL-2 x 2.34, base4b]
+  all     5 commits and pushes, 7 result writes                           15 - 60      [base4b: 2-3 s a segment]
+per segment: setup 0.5-3.0 min; base 1.5-1.9 min; rag 0.8-2.5 min; train 6.9-9.5 min; delta 6.4-6.8 min; module 12.1-23.7 min; all 0.2-1.0 min
+total: 1705 - 2903 s = 28.4 - 48.4 min (no new segment from 55 min; hard stop at 60 min)
+the segment module starts at the latest (high ends) at 24.7 min: before the 55-minute line
+GPU memory (推算 from base4b's measured recipe B): training peak about 49 GB allocated / 51 GB reserved, more with the longer rule sentences; delta: the trained model + a second N on the GPU = 32.2 GB (the int32 difference is kept on the CPU, moved one tensor at a time); evaluation: 16.1 GB + activations
+host memory (推算): the difference is held on the CPU (skel_delta): about 16.1 GB, and once more while the file is written or read
+disk (computed, not measured): the difference file 16089872384 bytes = 16.09 GB (4 bytes x 4022468096 values, plus a small header); required free in --work before the run: 2 x 4022468096 x 4 + 10^9 = 33179744768 bytes = 33.2 GB
+disk for the 4B files: 8,060,896,856 bytes (measured: base_select's record); inputs below 1 GB
+exit=0

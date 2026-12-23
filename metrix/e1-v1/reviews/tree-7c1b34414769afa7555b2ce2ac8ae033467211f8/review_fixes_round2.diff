@@ -1,0 +1,692 @@
+diff --git a/metrix/e1-v1/approvals/TEMPLATE.md b/metrix/e1-v1/approvals/TEMPLATE.md
+index a315ead..66ee432 100644
+--- a/metrix/e1-v1/approvals/TEMPLATE.md
++++ b/metrix/e1-v1/approvals/TEMPLATE.md
+@@ -5,7 +5,7 @@
+ 每次 Owner 批准(租卡与 H、TEST 生成、TEST 评测、H 或方案的任何改动)都由 Executor 写成一个文件
+ `metrix/e1-v1/approvals/<序号>_<事件>.md`,单独提交并推送(证据提交),之后才执行被批准的动作。
+ 执行前代码调用 `approvals.require(...)`;文件不在远端分支最新提交中、与 HEAD 或工作区不同、格式不符、
+-或任一条件不成立时,动作被拒绝(ST16 → BLOCKED;解释 V1-I1、V1-I2)。
++或任一条件不成立时,动作在执行之前被拒绝(状态 BLOCKED,不标 ST16:ST16 是“未入库即执行”的事件,为 IMPLEMENTATION_FAIL,拒绝正是防止它发生;解释 V1-I1、V1-I2)。
+ 
+ - `<序号>`:两位或更多位数字,不重复,按入库先后递增。
+ - `<事件>`:小写字母、数字与下划线。协议第 16 节的受控事件:`gpu_rental`(租卡与 H)、`test_generation`(TEST 生成)、
+diff --git a/metrix/e1-v1/reports/impl/PROVENANCE.md b/metrix/e1-v1/reports/impl/PROVENANCE.md
+index e5db061..a4cc365 100644
+--- a/metrix/e1-v1/reports/impl/PROVENANCE.md
++++ b/metrix/e1-v1/reports/impl/PROVENANCE.md
+@@ -17,7 +17,7 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ |---|---|---|---|---|
+ | `src/metrix_e1v1/_cli.py` | `metrix/e1-pilot/src/metrix_e1/_cli.py` | `7458503748e724c250eadba2caa302acd063b51a` | 逐字节相同 | — |
+ | `src/metrix_e1v1/__init__.py` | `metrix/e1-pilot/src/metrix_e1/__init__.py` | `5c5d9cdca67e6e02c62c47a60f8609d4691365b3` | 修改 | 只有 docstring:V1 的协议、Task Order 与本文件 |
+-| `src/metrix_e1v1/errors.py` | `metrix/e1-pilot/src/metrix_e1/errors.py` | `4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9` | 修改 | 节号改为 V1(9.6、13、16);新增 `ApprovalRefused`(ST16 → BLOCKED,解释 V1-I1)与 `Halted`(Task Order 第 12 节,不是协议状态) |
++| `src/metrix_e1v1/errors.py` | `metrix/e1-pilot/src/metrix_e1/errors.py` | `4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9` | 修改 | 节号改为 V1(9.6、13、16);新增 `ApprovalRefused`(执行前拒绝:BLOCKED,不带停止条件码;解释 V1-I1)与 `Halted`(Task Order 第 12 节,不是协议状态) |
+ | `src/metrix_e1v1/frozen.py` | `metrix/e1-pilot/src/metrix_e1/frozen.py` | `9acd9b361bdbf7eea04ca3819086394ff0d496a3` | 修改 | V1 的 `PROTOCOL_FROZEN` 版式(当前版本行、冻结提交行、五个文件、数据一节按“出处”列逐行与冻结提交 manifest 字段比对,`resolve`);五个冻结文件(多了 `DOSE_SPACE.json`、`DAMAGE_MANIFEST.json`);工作区逐字节比对,没有换行或字段豁免(ST12 (2));`check_library_versions` 跳过 `lock` 一项(V1-I6);`pilot_frozen()`(V1-I3);九个生成文件的参考哈希(`check_generated`、`check_data_dir`) |
+ | `src/metrix_e1v1/names.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 部分移植 | 来源中 `params` 的名字部分、`lev_le1`、`NameGenerator`;`NameParams` 由一对 manifest 读出(V1 与 Pilot 冻结提交各一对),每 cell 接受数与 `entity_procedure`、`accept` 句中的数核对;`clash` 改为模块函数(L7 (b) 共用);`build(preseed=…)`(第 2.2 节第 3 处改动) |
+ | `src/metrix_e1v1/data.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 修改 | V1 的参数(Y/F 比的区间读自 `DATA_MANIFEST.json y_ratio.rule`);输入增加 D2 的两个 parquet(TEST 只求整文件哈希与读文件尾行数);生成顺序加入 Pilot fact 的重新生成与预置集合;每个文件一生成即与参考哈希比对;general DEV 移到 `damage_data.py`;`verify` 不再重新生成(九个文件都有参考哈希);辅助文件 `pilot_facts.jsonl`(V1-I3) |
+diff --git a/metrix/e1-v1/reports/impl/a/provenance_check.txt b/metrix/e1-v1/reports/impl/a/provenance_check.txt
+index 1cb54ff..4dd6b00 100644
+--- a/metrix/e1-v1/reports/impl/a/provenance_check.txt
++++ b/metrix/e1-v1/reports/impl/a/provenance_check.txt
+@@ -1,4 +1,4 @@
+-# Stage A raw output: reports/impl/a/provenance_check.py (PROVENANCE.md against the repository; it also writes reports/impl/a/provenance_diffs.txt). Host vm. Sun Nov 29 05:15:08 UTC 2026
++# Stage A raw output: reports/impl/a/provenance_check.py (PROVENANCE.md against the repository; it also writes reports/impl/a/provenance_diffs.txt). Re-run after the round-1 fixes on the tree reviewed in round 2. Host vm. Sun Nov 29 05:35:52 UTC 2026
+ # cwd /home/user/OpenMythos. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh.
+ $ python3 metrix/e1-v1/reports/impl/a/provenance_check.py
+ START e3ea4fe16b6e422a4826829bde53845a74184635; HEAD dd91cab249d0b87467be2e68af56853659fd7b30
+@@ -10,7 +10,7 @@ CHECK source blob metrix/e1-pilot/src/metrix_e1/__init__.py
+       src/metrix_e1v1/__init__.py (修改): +5 -4 lines against metrix/e1-pilot/src/metrix_e1/__init__.py
+ CHECK exists src/metrix_e1v1/errors.py                                           ok 
+ CHECK source blob metrix/e1-pilot/src/metrix_e1/errors.py                        ok 4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9
+-      src/metrix_e1v1/errors.py (修改): +36 -15 lines against metrix/e1-pilot/src/metrix_e1/errors.py
++      src/metrix_e1v1/errors.py (修改): +37 -15 lines against metrix/e1-pilot/src/metrix_e1/errors.py
+ CHECK exists src/metrix_e1v1/frozen.py                                           ok 
+ CHECK source blob metrix/e1-pilot/src/metrix_e1/frozen.py                        ok 9acd9b361bdbf7eea04ca3819086394ff0d496a3
+       src/metrix_e1v1/frozen.py (修改): +294 -200 lines against metrix/e1-pilot/src/metrix_e1/frozen.py
+@@ -25,10 +25,10 @@ CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py
+       src/metrix_e1v1/damage_data.py (部分移植): +301 -646 lines against metrix/e1-pilot/src/metrix_e1/data.py
+ CHECK exists src/metrix_e1v1/leakage.py                                          ok 
+ CHECK source blob metrix/e1-pilot/src/metrix_e1/leakage.py                       ok 884b934253ab8f91d3d58b14a9c729183cbf1019
+-      src/metrix_e1v1/leakage.py (修改): +266 -196 lines against metrix/e1-pilot/src/metrix_e1/leakage.py
++      src/metrix_e1v1/leakage.py (修改): +275 -196 lines against metrix/e1-pilot/src/metrix_e1/leakage.py
+ CHECK exists src/metrix_e1v1/interpretations.py                                  ok 
+ CHECK source blob metrix/e1-pilot/src/metrix_e1/interpretations.py               ok a0eeb882df9e6c888223e989e2b8f679de5b1108
+-      src/metrix_e1v1/interpretations.py (修改): +52 -172 lines against metrix/e1-pilot/src/metrix_e1/interpretations.py
++      src/metrix_e1v1/interpretations.py (修改): +53 -172 lines against metrix/e1-pilot/src/metrix_e1/interpretations.py
+ CHECK exists src/metrix_e1v1/approvals.py                                        ok 
+ CHECK new file has no source: src/metrix_e1v1/approvals.py                       ok 
+ CHECK exists src/metrix/e1_v1/__init__.py                                        ok 
+diff --git a/metrix/e1-v1/reports/impl/a/provenance_diffs.txt b/metrix/e1-v1/reports/impl/a/provenance_diffs.txt
+index d52c4d7..8f028db 100644
+--- a/metrix/e1-v1/reports/impl/a/provenance_diffs.txt
++++ b/metrix/e1-v1/reports/impl/a/provenance_diffs.txt
+@@ -58,7 +58,7 @@
+      differs from the frozen value -> stop; BLOCKED."""
+  
+      def __init__(self, message):
+-@@ -32,16 +33,36 @@
++@@ -32,16 +33,37 @@
+  
+  
+  class ST8Error(ProtocolStop):
+@@ -72,13 +72,14 @@
+  
+  
+ +class ApprovalRefused(ProtocolStop):
+-+    """Protocol section 16 and ST16: an approved action is refused because its Owner approval is not committed and
+-+    pushed under approvals/, the approval file is malformed, or a condition of a conditional approval does not hold.
+-+    The action is not executed, so ST16 (executing it without the approval -> IMPLEMENTATION_FAIL) does not occur;
+-+    the refusal is BLOCKED (interpretation V1-I1, interpretations.py)."""
+++    """Protocol section 16: an approved action is refused before it runs because its Owner approval is not committed
+++    and pushed under approvals/, the approval file is malformed, or a condition of a conditional approval does not
+++    hold. The refusal carries no stop code: ST16 is the event "the action executed without the approval", which is
+++    IMPLEMENTATION_FAIL (protocol 9.6, 13) and which the refusal prevents. Its status is BLOCKED (interpretation V1-I1,
+++    interpretations.py)."""
+ +
+ +    def __init__(self, message):
+-+        super().__init__("ST16", "BLOCKED", message)
+++        super().__init__(None, "BLOCKED", "approval refused (protocol 16; the action is not executed): %s" % message)
+ +
+ +
+  class ImplementationFail(ProtocolStop):
+@@ -3208,7 +3209,7 @@
+ +rules of the damage sets (damage_data.py), so L6 and L8 are 0 by construction; the checks still run (protocol 3).
+ +
+ +TEST part (section 10 step 10): run_test_part(), reachable only with a TestAuthorization that verify_authorization()
+-+accepts. In stage A of the Implementation Task Order no TEST path can run: verify_authorization() refuses every
+++accepts; its report holds counts only for everything that concerns TEST rows (protocol 3 "只输出计数"). In stage A of the Implementation Task Order no TEST path can run: verify_authorization() refuses every
+ +authorization (the step 10 driver and the content checks of the committed records are stage B). The counting
+ +functions below take in-memory lists and read no file, so the same functions serve both parts.
+ +
+@@ -3285,7 +3286,7 @@
+      best, pair = 0.0, None
+      for x, y in itertools.combinations(templates, 2):
+          if x["set"] == y["set"]:
+-@@ -116,193 +125,254 @@
++@@ -116,193 +125,263 @@
+      """L5: |learned fact_ids & unread fact_ids| + (number of entity and answer strings - number of distinct ones)."""
+      learned = {f["fact_id"] for f in facts if f["exposure"] == "learned"}
+      unread = {f["fact_id"] for f in facts if f["exposure"] == "unread"}
+@@ -3359,11 +3360,14 @@
+ +        return out
+ +
+ +
+-+def l6_part(anchor_rows, unit_texts, n, unit_ids=None):
+++def l6_part(anchor_rows, unit_texts, n, unit_ids=None, counts_only=False):
+ +    """L6 for one damage part: distinct word n-grams shared by the anchor texts and the unit texts; with unit_ids,
+-+    the token-id n-grams of the anchor ids and the unit ids are reported too (no limit)."""
+++    the token-id n-grams of the anchor ids and the unit ids are reported too (no limit). counts_only (the TEST part,
+++    protocol 3 "只输出计数"): the detail holds numbers only, no shared n-gram."""
+ +    words = shared_ngrams([r["text"].split() for r in anchor_rows], [t.split() for t in unit_texts], n)
+-+    detail = {"units": len(unit_texts), "examples": [list(g) for g in sorted(words)[:5]]}
+++    detail = {"units": len(unit_texts)}
+++    if not counts_only:
+++        detail["examples"] = [list(g) for g in sorted(words)[:5]]
+ +    if unit_ids is not None:
+ +        detail["report_only_token_id_ngrams"] = len(shared_ngrams([r["ids"] for r in anchor_rows], unit_ids, n))
+ +    return len(words), detail
+@@ -3388,10 +3392,14 @@
+ +                                      "c_fact_ids": c[:10], "pilot_strings": len(pilot_strings)}
+ +
+ +
+-+def l8_part(matcher, unit_texts):
+-+    """L8 for one damage part: the number of units whose text contains a V1 string as a whole word."""
+++def l8_part(matcher, unit_texts, counts_only=False):
+++    """L8 for one damage part: the number of units whose text contains a V1 string as a whole word. counts_only (the
+++    TEST part): the detail holds numbers only, no unit position."""
+ +    hit = [i for i, t in enumerate(unit_texts) if matcher.hits(t)]
+-+    return len(hit), {"units": len(unit_texts), "units_hit": hit[:10]}
+++    detail = {"units": len(unit_texts)}
+++    if not counts_only:
+++        detail["units_hit"] = hit[:10]
+++    return len(hit), detail
+ +
+ +
+ +# --------------------------------------------------------------------------------------------- DEV part (step 1)
+@@ -3456,15 +3464,15 @@
+ +    return out
+ +
+ +
+-+def _damage_checks(r, data, d1_rows, d2_rows, name1, name2):
+-+    """L6 and L8 for a D1 file and a D2 file (DEV or TEST)."""
+++def _damage_checks(r, data, d1_rows, d2_rows, name1, name2, counts_only=False):
+++    """L6 and L8 for a D1 file and a D2 file (DEV, or TEST with counts_only)."""
+ +    matcher = V1StringMatcher(NM.strings_of(data["facts"]))
+ +    if len(matcher.strings) != r["l8_strings"]:
+ +        raise ImplementationFail("L8 names %d V1 strings, the facts have %d" % (r["l8_strings"], len(matcher.strings)))
+ +    d1_texts, d2_texts = [w["text"] for w in d1_rows], [x["prompt"] for x in d2_rows]
+-+    v6 = {"D1": l6_part(data["anchor_text"], d1_texts, r["l6_n"], [w["ids"] for w in d1_rows]),
+-+          "D2": l6_part(data["anchor_text"], d2_texts, r["l6_n"])}
+-+    v8 = {"D1": l8_part(matcher, d1_texts), "D2": l8_part(matcher, d2_texts)}
+++    v6 = {"D1": l6_part(data["anchor_text"], d1_texts, r["l6_n"], [w["ids"] for w in d1_rows], counts_only),
+++          "D2": l6_part(data["anchor_text"], d2_texts, r["l6_n"], counts_only=counts_only)}
+++    v8 = {"D1": l8_part(matcher, d1_texts, counts_only), "D2": l8_part(matcher, d2_texts, counts_only)}
+ +    return {"L6": ({k: v[0] for k, v in v6.items()}, {"n": r["l6_n"], "files": [name1, name2],
+ +                                                      "anchor_documents": len(data["anchor_text"]),
+ +                                                      **{k: v[1] for k, v in v6.items()}}),
+@@ -3628,14 +3636,16 @@
+ +def run_test_part(fz, data, test_qa, general_test, d2_test, authorization):
+ +    """Section 10 step 10, after test_qa.jsonl, general_test.jsonl and d2_test.jsonl exist: L4 on the TEST questions;
+ +    L6 and L8 on general_test and d2_test (each counted separately; the data-auditor computes them too and the two
+-+    results must be equal, ST10); L3a, L3b and L5 re-run as on DEV (interpretation B19). Returns the report."""
+++    results must be equal, ST10); L3a, L3b and L5 re-run as on DEV (interpretation B19). Returns the report. Protocol
+++    3 "只输出计数" and 14 (TEST files are committed as sha256 only): every detail that concerns TEST rows holds counts
+++    only (no TEST question, n-gram or unit position); the L3a / L3b details name training-corpus strings only."""
+ +    verify_authorization(authorization, fz)
+ +    r = rules(fz.split_manifest)
+ +    out = {c: (v, dict(d, part="re-run as on DEV (B19)")) for c, (v, d) in _fact_checks(r, data).items()}
+ +    questions = [q["question"] for q in test_qa]
+-+    total, found = substring_hits(questions, training_corpora(r, data), case_insensitive=False)
+-+    out["L4"] = (total, {"part": "TEST", "questions": len(questions), "found": found})
+-+    out.update(_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl"))
+++    total, _ = substring_hits(questions, training_corpora(r, data), case_insensitive=False)
+++    out["L4"] = (total, {"part": "TEST", "questions": len(questions)})
+++    out.update(_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl", counts_only=True))
+ +    report = _report("test", {c: out[c] for c in TEST_CHECKS}, r)
+ +    report["frozen_commit"] = fz.record.commit
+      return report
+@@ -3686,7 +3696,7 @@
+      sys.exit(0 if report["result"] == "PASS" else 1)
+ --- a/metrix/e1-pilot/src/metrix_e1/interpretations.py
+ +++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+-@@ -1,166 +1,59 @@
++@@ -1,166 +1,60 @@
+ -"""Points where protocol v1.1 leaves a choice that the code has to make (Implementation stage B).
+ +"""Points where protocol v1 leaves a choice that the code has to make (Implementation Task Order V1.0 section 2).
+  
+@@ -3861,10 +3871,11 @@
+ +     "text": "An approval counts as '写入 approvals/ 并提交、推送' when the file approvals/<序号>_<事件>.md is in the latest "
+ +             "commit of the remote E1-V1 branch (git fetch at the time of the check) and the same blob is in HEAD and "
+ +             "in the working tree. A gated action whose approval is missing, unpushed or malformed is refused before it "
+-+             "runs, with ST16 and the status BLOCKED (ST16 itself, the action executed without the approval, is "
+-+             "IMPLEMENTATION_FAIL and cannot occur through the code). When several pushed files approve the same event, "
+-+             "all must be valid and the highest 序号 is used. The layout of a file is approvals/TEMPLATE.md (rows 序号, "
+-+             "事件, 收到时间(UTC), 收到时间(JST) with JST = UTC + 9 h; the original text between two '=====' lines)."},
+++             "runs, with the status BLOCKED and no stop code: ST16 is the event 'the action executed without the "
+++             "approval', IMPLEMENTATION_FAIL by protocol 9.6 and 13, which the refusal prevents, so the refusal is not "
+++             "labelled ST16. When several pushed files approve the same event, all must be valid and the highest 序号 "
+++             "is used. The layout of a file is approvals/TEMPLATE.md (rows 序号, 事件, 收到时间(UTC), 收到时间(JST) with "
+++             "JST = UTC + 9 h; the original text between two '=====' lines)."},
+ +    {"id": "V1-I2", "status": PENDING, "stage": "A", "where": "approvals.parse, approvals.CONDITION_KINDS",
+ +     "protocol": "16 (有条件的批准须在执行之前入库,并写明条件如何判定)",
+ +     "text": "The conditions of a conditional approval are written as a JSON list in a fenced block 'approval-conditions' "
+@@ -3904,7 +3915,7 @@
+  )
+  
+  
+-@@ -169,21 +62,8 @@
++@@ -169,21 +63,8 @@
+  
+  
+  def pending_problem():
+diff --git a/metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt b/metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt
+new file mode 100644
+index 0000000..be00f71
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt
+@@ -0,0 +1,258 @@
++# Stage A raw output after the round-1 fixes (code-reviewer round 1 MAJOR 1: the TEST part of the leakage report holds counts only; MAJOR 2: an approval refusal carries no ST16 stop code). Host vm (CPU only). Sun Nov 29 05:34:43 UTC 2026
++# cwd /home/user/OpenMythos; PYTHONPATH=metrix/e1-v1/src; $S = /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh. data.py is unchanged by the fixes; the generation and the DEV leakage report are repeated to show they are unchanged.
++## Part A: pytest
++$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m pytest -v -p no:cacheprovider metrix/e1-v1/tests
++============================= test session starts ==============================
++platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python
++rootdir: /home/user/OpenMythos
++configfile: pyproject.toml
++plugins: anyio-4.16.0
++collecting ... collected 134 items
++
++metrix/e1-v1/tests/test_approvals.py::test_no_approval_is_refused PASSED [  0%]
++metrix/e1-v1/tests/test_approvals.py::test_working_tree_only_is_refused PASSED [  1%]
++metrix/e1-v1/tests/test_approvals.py::test_committed_not_pushed_is_refused PASSED [  2%]
++metrix/e1-v1/tests/test_approvals.py::test_committed_and_pushed_is_accepted PASSED [  2%]
++metrix/e1-v1/tests/test_approvals.py::test_pushed_but_changed_locally_is_refused PASSED [  3%]
++metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad0-is not UTC .* \\+ 9 h] PASSED [  4%]
++metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad1-is not 'YYYY-MM-DD HH:MM:SS UTC'] PASSED [  5%]
++metrix/e1-v1/tests/test_approvals.py::test_malformed_is_refused[bad2-the original text is empty] PASSED [  5%]
++metrix/e1-v1/tests/test_approvals.py::test_heading_and_rows_must_match_the_file_name PASSED [  6%]
++metrix/e1-v1/tests/test_approvals.py::test_separators_required PASSED    [  7%]
++metrix/e1-v1/tests/test_approvals.py::test_condition_file_not_pushed_is_refused PASSED [  8%]
++metrix/e1-v1/tests/test_approvals.py::test_json_condition_false_is_refused_true_is_accepted PASSED [  8%]
++metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond0-is not one of the kinds] PASSED [  9%]
++metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond1-must have exactly the keys] PASSED [ 10%]
++metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond2-does not lie under metrix/e1-v1/] PASSED [ 11%]
++metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond3-does not lie under metrix/e1-v1/] PASSED [ 11%]
++metrix/e1-v1/tests/test_approvals.py::test_undecidable_condition_is_refused[cond4-must be a non-empty JSON list] PASSED [ 12%]
++metrix/e1-v1/tests/test_approvals.py::test_conditions_block_inside_the_original_is_refused PASSED [ 13%]
++metrix/e1-v1/tests/test_approvals.py::test_highest_sequence_number_is_used PASSED [ 14%]
++metrix/e1-v1/tests/test_approvals.py::test_one_invalid_approval_of_the_event_refuses PASSED [ 14%]
++metrix/e1-v1/tests/test_approvals.py::test_duplicate_sequence_number_is_refused PASSED [ 15%]
++metrix/e1-v1/tests/test_approvals.py::test_repository_approval_and_template PASSED [ 16%]
++metrix/e1-v1/tests/test_damage_data.py::test_row_prefix_regex_is_the_protocols PASSED [ 17%]
++metrix/e1-v1/tests/test_damage_data.py::test_d2_prompt_format PASSED     [ 17%]
++metrix/e1-v1/tests/test_damage_data.py::test_d2_dev_items_have_the_prompt_form PASSED [ 18%]
++metrix/e1-v1/tests/test_damage_data.py::test_letter_tokens PASSED        [ 19%]
++metrix/e1-v1/tests/test_damage_data.py::test_interpretations_pending_refuse_test_paths PASSED [ 20%]
++metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[None] PASSED [ 20%]
++metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_without_authorization[token] PASSED [ 21%]
++metrix/e1-v1/tests/test_damage_data.py::test_test_builders_refuse_in_the_current_state PASSED [ 22%]
++metrix/e1-v1/tests/test_damage_data.py::test_d1_test_rules_on_artificial_rows PASSED [ 23%]
++metrix/e1-v1/tests/test_damage_data.py::test_d2_test_rules_on_artificial_rows PASSED [ 23%]
++metrix/e1-v1/tests/test_damage_data.py::test_test_part_report_holds_counts_only PASSED [ 24%]
++metrix/e1-v1/tests/test_data_hashes.py::test_reference_hashes_of_the_nine_files PASSED [ 25%]
++metrix/e1-v1/tests/test_data_hashes.py::test_content_hashes PASSED       [ 26%]
++metrix/e1-v1/tests/test_data_hashes.py::test_every_manifest_hash_is_reproduced_or_not_adopted PASSED [ 26%]
++metrix/e1-v1/tests/test_data_hashes.py::test_files_are_canonical PASSED  [ 27%]
++metrix/e1-v1/tests/test_data_hashes.py::test_counts_and_ratio PASSED     [ 28%]
++metrix/e1-v1/tests/test_data_hashes.py::test_no_test_file PASSED         [ 29%]
++metrix/e1-v1/tests/test_data_hashes.py::test_second_generation_in_a_new_process_is_identical PASSED [ 29%]
++metrix/e1-v1/tests/test_data_hashes.py::test_l7_pilot_disjoint_is_zero PASSED [ 30%]
++metrix/e1-v1/tests/test_data_hashes.py::test_l7_detects_each_part PASSED [ 31%]
++metrix/e1-v1/tests/test_data_hashes.py::test_l7_reject_if_is_stratum_specific PASSED [ 32%]
++metrix/e1-v1/tests/test_data_hashes.py::test_reference_values_are_read_not_written PASSED [ 32%]
++metrix/e1-v1/tests/test_environment.py::test_python_is_the_locked_interpreter PASSED [ 33%]
++metrix/e1-v1/tests/test_environment.py::test_lock_lines_are_those_of_the_adopted_lock PASSED [ 34%]
++metrix/e1-v1/tests/test_environment.py::test_library_versions_match_protocol PASSED [ 35%]
++metrix/e1-v1/tests/test_environment.py::test_library_version_mismatch_is_st8 PASSED [ 35%]
++metrix/e1-v1/tests/test_environment.py::test_lock_note_must_have_its_form PASSED [ 36%]
++metrix/e1-v1/tests/test_leakage.py::test_clean_data_passes PASSED        [ 37%]
++metrix/e1-v1/tests/test_leakage.py::test_l3a_unread_entity_in_train_Y PASSED [ 38%]
++metrix/e1-v1/tests/test_leakage.py::test_l3a_and_l3b_answers_in_anchor PASSED [ 38%]
++metrix/e1-v1/tests/test_leakage.py::test_l4_dev_question_in_anchor PASSED [ 39%]
++metrix/e1-v1/tests/test_leakage.py::test_l5_duplicate_string_and_fact_id PASSED [ 40%]
++metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D1] PASSED [ 41%]
++metrix/e1-v1/tests/test_leakage.py::test_l6_shared_13gram_counted_within_documents[D2] PASSED [ 41%]
++metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D1] PASSED [ 42%]
++metrix/e1-v1/tests/test_leakage.py::test_l8_v1_string_in_damage_unit[D2] PASSED [ 43%]
++metrix/e1-v1/tests/test_leakage.py::test_l8_matcher_boundaries PASSED    [ 44%]
++metrix/e1-v1/tests/test_leakage.py::test_l1_l2_templates PASSED          [ 44%]
++metrix/e1-v1/tests/test_leakage.py::test_l8_string_count_must_match_rule PASSED [ 45%]
++metrix/e1-v1/tests/test_leakage.py::test_main_fail_exit PASSED           [ 46%]
++metrix/e1-v1/tests/test_leakage.py::test_cli_passes_on_clean_data PASSED [ 47%]
++metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[split] PASSED  [ 47%]
++metrix/e1-v1/tests/test_leakage.py::test_cli_bad_manifest[damage] PASSED [ 48%]
++metrix/e1-v1/tests/test_leakage.py::test_cli_st12_on_tampered_data PASSED [ 49%]
++metrix/e1-v1/tests/test_st12.py::test_mini_repo_positive_control PASSED  [ 50%]
++metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 50%]
++metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 51%]
++metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 52%]
++metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 52%]
++metrix/e1-v1/tests/test_st12.py::test_freeze_commit_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 53%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 54%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 55%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 55%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 56%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_file_one_byte[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 57%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/METRIX_E1V1_PROTOCOL.md] PASSED [ 58%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DATA_MANIFEST.json] PASSED [ 58%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/SPLIT_MANIFEST.json] PASSED [ 59%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DOSE_SPACE.json] PASSED [ 60%]
++metrix/e1-v1/tests/test_st12.py::test_working_tree_line_endings_are_a_change[metrix/e1-v1/DAMAGE_MANIFEST.json] PASSED [ 61%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[qwen:vocab.json] PASSED [ 61%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[d2_test_source] PASSED [ 62%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[file:general_dev.jsonl] PASSED [ 63%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[facts] PASSED [ 64%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_data_row_one_digit[template_set] PASSED [ 64%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_file_hash_one_digit PASSED [ 65%]
++metrix/e1-v1/tests/test_st12.py::test_protocol_frozen_row_source_changed PASSED [ 66%]
++metrix/e1-v1/tests/test_st12.py::test_eval_sets_one_byte PASSED          [ 67%]
++metrix/e1-v1/tests/test_st12.py::test_input_keys_cover_protocol_frozen PASSED [ 67%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer.json] PASSED [ 68%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:tokenizer_config.json] PASSED [ 69%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:vocab.json] PASSED [ 70%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[qwen:merges.txt] PASSED [ 70%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[anchor_parquet] PASSED [ 71%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[parcae_tokenizer] PASSED [ 72%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_dev_source] PASSED [ 73%]
++metrix/e1-v1/tests/test_st12.py::test_input_file_one_byte[d2_test_source] PASSED [ 73%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-facts.jsonl] PASSED [ 74%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_F.jsonl] PASSED [ 75%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_S.jsonl] PASSED [ 76%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-train_Y.jsonl] PASSED [ 76%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-dev_qa.jsonl] PASSED [ 77%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-candidates.json] PASSED [ 78%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-anchor_text.jsonl] PASSED [ 79%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-general_dev.jsonl] PASSED [ 79%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-d2_dev.jsonl] PASSED [ 80%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[middle-pilot_facts.jsonl] PASSED [ 81%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-facts.jsonl] PASSED [ 82%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_F.jsonl] PASSED [ 82%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_S.jsonl] PASSED [ 83%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-train_Y.jsonl] PASSED [ 84%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-dev_qa.jsonl] PASSED [ 85%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-candidates.json] PASSED [ 85%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-anchor_text.jsonl] PASSED [ 86%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-general_dev.jsonl] PASSED [ 87%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-d2_dev.jsonl] PASSED [ 88%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[first-pilot_facts.jsonl] PASSED [ 88%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-facts.jsonl] PASSED [ 89%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_F.jsonl] PASSED [ 90%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_S.jsonl] PASSED [ 91%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-train_Y.jsonl] PASSED [ 91%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-dev_qa.jsonl] PASSED [ 92%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-candidates.json] PASSED [ 93%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-anchor_text.jsonl] PASSED [ 94%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-general_dev.jsonl] PASSED [ 94%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-d2_dev.jsonl] PASSED [ 95%]
++metrix/e1-v1/tests/test_st12.py::test_data_file_one_byte[last-pilot_facts.jsonl] PASSED [ 96%]
++metrix/e1-v1/tests/test_st12.py::test_verify_positive_control PASSED     [ 97%]
++metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_data PASSED  [ 97%]
++metrix/e1-v1/tests/test_st12.py::test_cli_stops_on_tampered_input PASSED [ 98%]
++metrix/e1-v1/tests/test_st12.py::test_parse_jsonl_splits_on_newline_only PASSED [ 99%]
++metrix/e1-v1/tests/test_st12.py::test_resolve_field_references PASSED    [100%]
++
++============================= 134 passed in 52.26s =============================
++exit=0
++## Part B: generation again (gen3) and byte comparison with gen1 of t2; DEV leakage report again and comparison with the report of t3
++$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.data generate --inputs /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/inputs --out /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3
++frozen: PROTOCOL_FROZEN v1, freeze commit 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c; five frozen files match by git cat-file and in the working tree
++python 3.13.18; libraries {"torch": "2.11.0", "transformers": "5.22.2"} (protocol section 0: torch, transformers of metrix/e1-pilot/requirements.lock)
++input qwen:tokenizer.json        sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4 = PROTOCOL_FROZEN
++input qwen:tokenizer_config.json sha256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101 = PROTOCOL_FROZEN
++input qwen:vocab.json            sha256 ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 = PROTOCOL_FROZEN
++input qwen:merges.txt            sha256 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 = PROTOCOL_FROZEN
++input parcae_tokenizer           sha256 e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77 = PROTOCOL_FROZEN
++input anchor_parquet             sha256 6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22 = PROTOCOL_FROZEN
++input d2_dev_source              sha256 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef = PROTOCOL_FROZEN
++input d2_test_source             sha256 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7 = PROTOCOL_FROZEN
++input eval_sets                  sha256 8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155 = PROTOCOL_FROZEN
++D2 TEST source rows (parquet footer only): 14042
++D2 letter token ids: {"A": 362, "B": 425, "C": 356, "D": 422}
++Pilot facts regenerated from the Pilot freeze commit 87a244db28a901f9e89282b50df76778ab5c2887; draws per cell: [{"cell": "capital/natural", "entity_draws": 28, "target_pair": [3, 3], "answer_draws": 84}, {"cell": "capital/random", "entity_draws": 20, "target_pair": [5, 5], "answer_draws": 52}, {"cell": "currency/natural", "entity_draws": 31, "target_pair": [3, 3], "answer_draws": 82}, {"cell": "currency/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 46}, {"cell": "founder/natural", "entity_draws": 30, "target_pair": [3, 3], "answer_draws": 81}, {"cell": "founder/random", "entity_draws": 21, "target_pair": [5, 5], "answer_draws": 45}, {"cell": "river/natural", "entity_draws": 34, "target_pair": [3, 3], "answer_draws": 89}, {"cell": "river/random", "entity_draws": 20, "target_pair": [6, 6], "answer_draws": 42}]
++V1 name generation per cell: [{"cell": "capital/natural", "entity_draws": 81, "target_pair": [3, 3], "answer_draws": 188}, {"cell": "capital/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 87}, {"cell": "currency/natural", "entity_draws": 67, "target_pair": [3, 3], "answer_draws": 196}, {"cell": "currency/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 80}, {"cell": "founder/natural", "entity_draws": 77, "target_pair": [3, 3], "answer_draws": 270}, {"cell": "founder/random", "entity_draws": 40, "target_pair": [5, 5], "answer_draws": 92}, {"cell": "river/natural", "entity_draws": 83, "target_pair": [3, 3], "answer_draws": 229}, {"cell": "river/random", "entity_draws": 40, "target_pair": [6, 6], "answer_draws": 111}]
++S derangement attempts per cell: {"capital/natural": 6, "capital/random": 1, "currency/natural": 10, "currency/random": 2, "founder/natural": 4, "founder/random": 2, "river/natural": 1, "river/random": 1}
++Y / F token ratio: F 3802, Y 4541, ratio 1.1944
++Y / F token ratio without <|endoftext|> (report only): F 3562, Y 4061, ratio 1.1401
++eval_sets.jsonl rows by domain/split (row prefix only): {"books/dev": 100, "books/test": 200, "c4/dev": 100, "c4/test": 200, "fineweb/dev": 100, "fineweb/test": 200, "wikitext/dev": 100, "wikitext/test": 200}
++D1 DEV: rows decoded and parsed 400; kept {'books': 100, 'c4': 100, 'fineweb': 100, 'wikitext': 100}; excluded {}
++D1 TEST rows available per domain after the skip (row-prefix counts only): {"books": 175, "c4": 175, "fineweb": 175, "wikitext": 175}
++D2 DEV: items 800; rows visited 800; excluded {}
++facts.jsonl        rows  320  byte_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9  canonical_sha256 4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9
++train_F.jsonl      rows  240  byte_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511  canonical_sha256 fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511
++train_S.jsonl      rows  240  byte_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6  canonical_sha256 7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6
++train_Y.jsonl      rows  480  byte_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b  canonical_sha256 82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b
++dev_qa.jsonl       rows  640  byte_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce  canonical_sha256 39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce
++candidates.json    rows  320  byte_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3  canonical_sha256 79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3
++anchor_text.jsonl  rows  512  byte_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5  canonical_sha256 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5
++general_dev.jsonl  rows  400  byte_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281  canonical_sha256 e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281
++d2_dev.jsonl       rows  800  byte_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be  canonical_sha256 f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be
++pilot_facts.jsonl  rows  160  byte_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828  canonical_sha256 e05561ac2d49dcc3c8f59743c5df64151983a540a32ae135fd1b10f5e0fdc828
++frozen file:facts.jsonl         4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:train_F.jsonl       fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:train_S.jsonl       7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:train_Y.jsonl       82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:dev_qa.jsonl        39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:candidates.json     79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:anchor_text.jsonl   2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:general_dev.jsonl   e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen file:d2_dev.jsonl        f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen facts                    0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen pilot_facts              406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++frozen anchor_texts             8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408 = PROTOCOL_FROZEN (read back from /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3)
++RESULT: PASS
++exit=0
++$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad\ \&\&\ for\ f\ in\ gen1/\*.jsonl\ gen1/candidates.json\;\ do\ n=\$\(basename\ \$f\)\;\ \[\ \$n\ =\ leakage_report.json\ \]\ \&\&\ continue\;\ cmp\ \$f\ gen3/\$n\ \&\&\ echo\ \"identical\ \$n\"\;\ done
++identical anchor_text.jsonl
++identical d2_dev.jsonl
++identical dev_qa.jsonl
++identical facts.jsonl
++identical general_dev.jsonl
++identical pilot_facts.jsonl
++identical train_F.jsonl
++identical train_S.jsonl
++identical train_Y.jsonl
++identical candidates.json
++exit=0
++$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix.e1_v1.check_leakage --data /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3 --split-manifest metrix/e1-v1/SPLIT_MANIFEST.json --damage-manifest metrix/e1-v1/DAMAGE_MANIFEST.json --out /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/leakage_report.json
++ST12 range (1): file:facts.jsonl       4eeee6d198dede289886b9cd7941f362f3b9fba611aea551223289781de307a9 = PROTOCOL_FROZEN
++ST12 range (1): file:train_F.jsonl     fb1d80064c4c779609ef40a29151bbf1fd1f5f1e1c768c6c5360412f38819511 = PROTOCOL_FROZEN
++ST12 range (1): file:train_S.jsonl     7ac254f6e87e017ecc6ce9945006cda1c5310c7358d69da88e5c81cfdc907bd6 = PROTOCOL_FROZEN
++ST12 range (1): file:train_Y.jsonl     82314e6b4a5917d0d4e62e3f34f4ab80e330c8dc5b5c7395e1183809c4daf96b = PROTOCOL_FROZEN
++ST12 range (1): file:dev_qa.jsonl      39ea5ea1ff730cbc73d12542e10173baee83759aa4477cc930574ce93ce5c7ce = PROTOCOL_FROZEN
++ST12 range (1): file:candidates.json   79600769eef1876b54bc3d174874880e8e05bab11290f97360559f99324235c3 = PROTOCOL_FROZEN
++ST12 range (1): file:anchor_text.jsonl 2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5 = PROTOCOL_FROZEN
++ST12 range (1): file:general_dev.jsonl e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281 = PROTOCOL_FROZEN
++ST12 range (1): file:d2_dev.jsonl      f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be = PROTOCOL_FROZEN
++ST12 range (1): facts                  0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4 = PROTOCOL_FROZEN
++ST12 range (1): pilot_facts            406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97 = PROTOCOL_FROZEN
++ST12 range (1): anchor_texts           8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408 = PROTOCOL_FROZEN
++L1   value 0                          limit 0     within limit
++L2   value 0.2                        limit 0.25  within limit
++L3a  value 0                          limit 0     within limit
++L3b  value 0                          limit 0     within limit
++L4   value 0                          limit 0     within limit
++L5   value 0                          limit 0     within limit
++L6   value {"D1": 0, "D2": 0}         limit 0     within limit
++L7   value 0                          limit 0     within limit
++L8   value {"D1": 0, "D2": 0}         limit 0     within limit
++L6 report only: shared Qwen token-id 13-grams (D1) 0
++L7 parts: a 0, b 0, c 0 (Pilot strings 320)
++report written to /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/leakage_report.json
++RESULT: PASS
++exit=0
++$ cmp /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/leakage_report_round1.json /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/gen3/leakage_report.json
++exit=0
++## Part C: approvals check (the refusal no longer carries ST16)
++$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.approvals check
++remote branch origin/metrix-e1-v1-protocol-v1 latest commit dd91cab249d0b87467be2e68af56853659fd7b30
++metrix/e1-v1/approvals/01_implementation_task_order.md: 序号 01, 事件 implementation_task_order, UTC 2026-11-29 04:44:43 UTC, JST 2026-11-29 13:44:43 JST, conditions 0, sha256 2dec7dba3b53051da19069d593ec1275c9758666b2fa524884eb9bf3627e7324
++RESULT: PASS
++exit=0
++$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.approvals check --event test_generation
++remote branch origin/metrix-e1-v1-protocol-v1 latest commit dd91cab249d0b87467be2e68af56853659fd7b30
++metrix/e1-v1/approvals/01_implementation_task_order.md: 序号 01, 事件 implementation_task_order, UTC 2026-11-29 04:44:43 UTC, JST 2026-11-29 13:44:43 JST, conditions 0, sha256 2dec7dba3b53051da19069d593ec1275c9758666b2fa524884eb9bf3627e7324
++Traceback (most recent call last):
++  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py", line 14, in run_guarded
++    main()
++    ~~~~^^
++  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/approvals.py", line 261, in main
++    x = require(fz.repo_root, a.event, fz.branch, a.remote)
++  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/approvals.py", line 229, in require
++    raise ApprovalRefused("no pushed approval of %s in %s at %s%s" % (
++        event, APPROVALS_REL, remote_commit, " (not pushed: %s)" % ", ".join(local) if local else ""))
++metrix_e1v1.errors.ApprovalRefused: BLOCKED: approval refused (protocol 16; the action is not executed): no pushed approval of test_generation in metrix/e1-v1/approvals at dd91cab249d0b87467be2e68af56853659fd7b30
++RESULT: FAIL
++exit=1
+diff --git a/metrix/e1-v1/src/metrix_e1v1/approvals.py b/metrix/e1-v1/src/metrix_e1v1/approvals.py
+index ea9178c..684e66a 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/approvals.py
++++ b/metrix/e1-v1/src/metrix_e1v1/approvals.py
+@@ -16,8 +16,8 @@ require() is called before an approved action. It accepts an approval only when
+     "approval-conditions" before the first "=====" line holding a JSON list; each condition is one of CONDITION_KINDS,
+     judged by code on the files of the latest commit of the remote branch (each such file must also be the same blob
+     in HEAD and in the working tree). A file without that block is an unconditional approval.
+-Otherwise the action is refused: ApprovalRefused (ST16 -> BLOCKED; the action is not executed, so the IMPLEMENTATION_FAIL
+-of ST16 does not occur). When several pushed approvals name the event, all must be valid and the one with the
++Otherwise the action is refused before it runs: ApprovalRefused (status BLOCKED, no stop code; ST16, the action
++executed without its approval, is IMPLEMENTATION_FAIL and is what the refusal prevents). When several pushed approvals name the event, all must be valid and the one with the
+ highest 序号 is used.
+ 
+ Command: python -m metrix_e1v1.approvals check [--event EVENT]   (RESULT: PASS / RESULT: FAIL)
+@@ -214,7 +214,7 @@ def pushed_approvals(root, remote_commit):
+ 
+ 
+ def require(root, event, branch, remote="origin"):
+-    """The pushed, valid approval of `event` whose conditions hold, or ApprovalRefused (protocol 16, ST16)."""
++    """The pushed, valid approval of `event` whose conditions hold, or ApprovalRefused (protocol 16; prevents ST16)."""
+     remote_commit = fetch_remote_head(root, branch, remote)
+     found = pushed_approvals(root, remote_commit)
+     seqs = [a.seq for a in found.values() if isinstance(a, Approval)]
+diff --git a/metrix/e1-v1/src/metrix_e1v1/errors.py b/metrix/e1-v1/src/metrix_e1v1/errors.py
+index 152ecc3..8c63cec 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/errors.py
++++ b/metrix/e1-v1/src/metrix_e1v1/errors.py
+@@ -41,13 +41,14 @@ class ST8Error(ProtocolStop):
+ 
+ 
+ class ApprovalRefused(ProtocolStop):
+-    """Protocol section 16 and ST16: an approved action is refused because its Owner approval is not committed and
+-    pushed under approvals/, the approval file is malformed, or a condition of a conditional approval does not hold.
+-    The action is not executed, so ST16 (executing it without the approval -> IMPLEMENTATION_FAIL) does not occur;
+-    the refusal is BLOCKED (interpretation V1-I1, interpretations.py)."""
++    """Protocol section 16: an approved action is refused before it runs because its Owner approval is not committed
++    and pushed under approvals/, the approval file is malformed, or a condition of a conditional approval does not
++    hold. The refusal carries no stop code: ST16 is the event "the action executed without the approval", which is
++    IMPLEMENTATION_FAIL (protocol 9.6, 13) and which the refusal prevents. Its status is BLOCKED (interpretation V1-I1,
++    interpretations.py)."""
+ 
+     def __init__(self, message):
+-        super().__init__("ST16", "BLOCKED", message)
++        super().__init__(None, "BLOCKED", "approval refused (protocol 16; the action is not executed): %s" % message)
+ 
+ 
+ class ImplementationFail(ProtocolStop):
+diff --git a/metrix/e1-v1/src/metrix_e1v1/interpretations.py b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+index 1ad243d..4628e39 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/interpretations.py
++++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+@@ -14,10 +14,11 @@ ENTRIES = (
+      "text": "An approval counts as '写入 approvals/ 并提交、推送' when the file approvals/<序号>_<事件>.md is in the latest "
+              "commit of the remote E1-V1 branch (git fetch at the time of the check) and the same blob is in HEAD and "
+              "in the working tree. A gated action whose approval is missing, unpushed or malformed is refused before it "
+-             "runs, with ST16 and the status BLOCKED (ST16 itself, the action executed without the approval, is "
+-             "IMPLEMENTATION_FAIL and cannot occur through the code). When several pushed files approve the same event, "
+-             "all must be valid and the highest 序号 is used. The layout of a file is approvals/TEMPLATE.md (rows 序号, "
+-             "事件, 收到时间(UTC), 收到时间(JST) with JST = UTC + 9 h; the original text between two '=====' lines)."},
++             "runs, with the status BLOCKED and no stop code: ST16 is the event 'the action executed without the "
++             "approval', IMPLEMENTATION_FAIL by protocol 9.6 and 13, which the refusal prevents, so the refusal is not "
++             "labelled ST16. When several pushed files approve the same event, all must be valid and the highest 序号 "
++             "is used. The layout of a file is approvals/TEMPLATE.md (rows 序号, 事件, 收到时间(UTC), 收到时间(JST) with "
++             "JST = UTC + 9 h; the original text between two '=====' lines)."},
+     {"id": "V1-I2", "status": PENDING, "stage": "A", "where": "approvals.parse, approvals.CONDITION_KINDS",
+      "protocol": "16 (有条件的批准须在执行之前入库,并写明条件如何判定)",
+      "text": "The conditions of a conditional approval are written as a JSON list in a fenced block 'approval-conditions' "
+diff --git a/metrix/e1-v1/src/metrix_e1v1/leakage.py b/metrix/e1-v1/src/metrix_e1v1/leakage.py
+index 3e69369..53ee8ff 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/leakage.py
++++ b/metrix/e1-v1/src/metrix_e1v1/leakage.py
+@@ -25,7 +25,7 @@ no TEST question is instantiated). The matchers of L6 and L8 (shares_ngram, V1St
+ rules of the damage sets (damage_data.py), so L6 and L8 are 0 by construction; the checks still run (protocol 3).
+ 
+ TEST part (section 10 step 10): run_test_part(), reachable only with a TestAuthorization that verify_authorization()
+-accepts. In stage A of the Implementation Task Order no TEST path can run: verify_authorization() refuses every
++accepts; its report holds counts only for everything that concerns TEST rows (protocol 3 "只输出计数"). In stage A of the Implementation Task Order no TEST path can run: verify_authorization() refuses every
+ authorization (the step 10 driver and the content checks of the committed records are stage B). The counting
+ functions below take in-memory lists and read no file, so the same functions serve both parts.
+ 
+@@ -178,11 +178,14 @@ class V1StringMatcher:
+         return out
+ 
+ 
+-def l6_part(anchor_rows, unit_texts, n, unit_ids=None):
++def l6_part(anchor_rows, unit_texts, n, unit_ids=None, counts_only=False):
+     """L6 for one damage part: distinct word n-grams shared by the anchor texts and the unit texts; with unit_ids,
+-    the token-id n-grams of the anchor ids and the unit ids are reported too (no limit)."""
++    the token-id n-grams of the anchor ids and the unit ids are reported too (no limit). counts_only (the TEST part,
++    protocol 3 "只输出计数"): the detail holds numbers only, no shared n-gram."""
+     words = shared_ngrams([r["text"].split() for r in anchor_rows], [t.split() for t in unit_texts], n)
+-    detail = {"units": len(unit_texts), "examples": [list(g) for g in sorted(words)[:5]]}
++    detail = {"units": len(unit_texts)}
++    if not counts_only:
++        detail["examples"] = [list(g) for g in sorted(words)[:5]]
+     if unit_ids is not None:
+         detail["report_only_token_id_ngrams"] = len(shared_ngrams([r["ids"] for r in anchor_rows], unit_ids, n))
+     return len(words), detail
+@@ -207,10 +210,14 @@ def l7_pilot_disjoint(p, facts, pilot_facts):
+                                       "c_fact_ids": c[:10], "pilot_strings": len(pilot_strings)}
+ 
+ 
+-def l8_part(matcher, unit_texts):
+-    """L8 for one damage part: the number of units whose text contains a V1 string as a whole word."""
++def l8_part(matcher, unit_texts, counts_only=False):
++    """L8 for one damage part: the number of units whose text contains a V1 string as a whole word. counts_only (the
++    TEST part): the detail holds numbers only, no unit position."""
+     hit = [i for i, t in enumerate(unit_texts) if matcher.hits(t)]
+-    return len(hit), {"units": len(unit_texts), "units_hit": hit[:10]}
++    detail = {"units": len(unit_texts)}
++    if not counts_only:
++        detail["units_hit"] = hit[:10]
++    return len(hit), detail
+ 
+ 
+ # --------------------------------------------------------------------------------------------- DEV part (step 1)
+@@ -256,15 +263,15 @@ def _fact_checks(r, data):
+     return out
+ 
+ 
+-def _damage_checks(r, data, d1_rows, d2_rows, name1, name2):
+-    """L6 and L8 for a D1 file and a D2 file (DEV or TEST)."""
++def _damage_checks(r, data, d1_rows, d2_rows, name1, name2, counts_only=False):
++    """L6 and L8 for a D1 file and a D2 file (DEV, or TEST with counts_only)."""
+     matcher = V1StringMatcher(NM.strings_of(data["facts"]))
+     if len(matcher.strings) != r["l8_strings"]:
+         raise ImplementationFail("L8 names %d V1 strings, the facts have %d" % (r["l8_strings"], len(matcher.strings)))
+     d1_texts, d2_texts = [w["text"] for w in d1_rows], [x["prompt"] for x in d2_rows]
+-    v6 = {"D1": l6_part(data["anchor_text"], d1_texts, r["l6_n"], [w["ids"] for w in d1_rows]),
+-          "D2": l6_part(data["anchor_text"], d2_texts, r["l6_n"])}
+-    v8 = {"D1": l8_part(matcher, d1_texts), "D2": l8_part(matcher, d2_texts)}
++    v6 = {"D1": l6_part(data["anchor_text"], d1_texts, r["l6_n"], [w["ids"] for w in d1_rows], counts_only),
++          "D2": l6_part(data["anchor_text"], d2_texts, r["l6_n"], counts_only=counts_only)}
++    v8 = {"D1": l8_part(matcher, d1_texts, counts_only), "D2": l8_part(matcher, d2_texts, counts_only)}
+     return {"L6": ({k: v[0] for k, v in v6.items()}, {"n": r["l6_n"], "files": [name1, name2],
+                                                       "anchor_documents": len(data["anchor_text"]),
+                                                       **{k: v[1] for k, v in v6.items()}}),
+@@ -331,14 +338,16 @@ TEST_CHECKS = ("L3a", "L3b", "L4", "L5", "L6", "L8")
+ def run_test_part(fz, data, test_qa, general_test, d2_test, authorization):
+     """Section 10 step 10, after test_qa.jsonl, general_test.jsonl and d2_test.jsonl exist: L4 on the TEST questions;
+     L6 and L8 on general_test and d2_test (each counted separately; the data-auditor computes them too and the two
+-    results must be equal, ST10); L3a, L3b and L5 re-run as on DEV (interpretation B19). Returns the report."""
++    results must be equal, ST10); L3a, L3b and L5 re-run as on DEV (interpretation B19). Returns the report. Protocol
++    3 "只输出计数" and 14 (TEST files are committed as sha256 only): every detail that concerns TEST rows holds counts
++    only (no TEST question, n-gram or unit position); the L3a / L3b details name training-corpus strings only."""
+     verify_authorization(authorization, fz)
+     r = rules(fz.split_manifest)
+     out = {c: (v, dict(d, part="re-run as on DEV (B19)")) for c, (v, d) in _fact_checks(r, data).items()}
+     questions = [q["question"] for q in test_qa]
+-    total, found = substring_hits(questions, training_corpora(r, data), case_insensitive=False)
+-    out["L4"] = (total, {"part": "TEST", "questions": len(questions), "found": found})
+-    out.update(_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl"))
++    total, _ = substring_hits(questions, training_corpora(r, data), case_insensitive=False)
++    out["L4"] = (total, {"part": "TEST", "questions": len(questions)})
++    out.update(_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl", counts_only=True))
+     report = _report("test", {c: out[c] for c in TEST_CHECKS}, r)
+     report["frozen_commit"] = fz.record.commit
+     return report
+diff --git a/metrix/e1-v1/tests/test_approvals.py b/metrix/e1-v1/tests/test_approvals.py
+index 9bd57af..e187091 100644
+--- a/metrix/e1-v1/tests/test_approvals.py
++++ b/metrix/e1-v1/tests/test_approvals.py
+@@ -75,7 +75,8 @@ EV = A.EVENT_TEST_GENERATION
+ # ------------------------------------------------------------------------------------- not recorded -> refused
+ 
+ def test_no_approval_is_refused(repo):
+-    with pytest.raises(ApprovalRefused, match="ST16 -> BLOCKED: no pushed approval of test_generation"):
++    with pytest.raises(ApprovalRefused, match="^BLOCKED: approval refused \\(protocol 16; the action is not executed\\): "
++                                              "no pushed approval of test_generation"):
+         A.require(repo, EV, BRANCH)
+ 
+ 
+diff --git a/metrix/e1-v1/tests/test_damage_data.py b/metrix/e1-v1/tests/test_damage_data.py
+index 1447868..5b780e2 100644
+--- a/metrix/e1-v1/tests/test_damage_data.py
++++ b/metrix/e1-v1/tests/test_damage_data.py
+@@ -158,3 +158,29 @@ def test_d2_test_rules_on_artificial_rows(fz, tmp_path, unlocked):
+                          authorization=None)
+     with pytest.raises(DD.ST12Error, match="has 8 rows, the manifest says 9"):
+         DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_rows=9), src, dev_items, [{"text": "x"}], [], None)
++
++
++def test_test_part_report_holds_counts_only(fz, generated, unlocked):
++    """Protocol 3 ("L6、L8 的 TEST 部分 … 只输出计数") and 14 (TEST files only as sha256): the TEST-part report of the
++    leakage checks carries no TEST question, no TEST n-gram and no unit position, also when every check finds hits.
++    Artificial TEST rows (made up here) plant an L4, an L6 and an L8 hit."""
++    data = LK.load_data(generated["dir"])
++    anchor13 = " ".join(data["anchor_text"][0]["text"].split()[:13])
++    v1 = data["facts"][0]["entity"]
++    planted_q = data["train_F"][0]["text"]                       # verbatim in a training corpus -> L4
++    test_qa = [{"fact_id": "x", "template_id": "x", "question": planted_q},
++               {"fact_id": "y", "template_id": "y", "question": "An artificial question?"}]
++    general_test = [{"domain": "books", "doc_id": 1, "ids": [1, 2, 3], "text": "artificial window " + anchor13},
++                    {"domain": "c4", "doc_id": 2, "ids": [4, 5, 6], "text": "artificial window about " + v1 + "."}]
++    d2_test = [{"item": 0, "source_row": 0, "subject": "s", "prompt": "Artificial prompt " + anchor13, "answer": "A"}]
++    report = LK.run_test_part(fz, data, test_qa, general_test, d2_test, authorization=None)
++    c = report["checks"]
++    assert c["L4"]["value"] == 1 and c["L6"]["value"] == {"D1": 1, "D2": 1} and c["L8"]["value"] == {"D1": 1, "D2": 0}
++    assert report["result"] == "FAIL"
++    assert c["L4"]["detail"] == {"part": "TEST", "questions": 2}
++    assert c["L6"]["detail"]["D1"] == {"units": 2, "report_only_token_id_ngrams": 0} and c["L6"]["detail"]["D2"] == {"units": 1}
++    assert c["L8"]["detail"]["D1"] == {"units": 2} and c["L8"]["detail"]["D2"] == {"units": 1}
++    text = json.dumps(report, ensure_ascii=False)
++    for unit in [q["question"] for q in test_qa] + [w["text"] for w in general_test] + [x["prompt"] for x in d2_test]:
++        assert unit not in text
++    assert "artificial" not in text.lower() and anchor13.split()[0] + '", "' + anchor13.split()[1] not in text

@@ -1,0 +1,1136 @@
+{
+ "label": "SANDBOX：不是证据",
+ "verdict": "TRAINABLE_B",
+ "verdict_record": {
+  "word": "TRAINABLE_B",
+  "trainable": [
+   "B"
+  ],
+  "recipe": "B",
+  "by_recipe": {
+   "A": {
+    "word": "NOT_TRAINABLE",
+    "recipe": "A",
+    "passes": false,
+    "reasons": [
+     "recipe A: stage 1: max_memory_reserved 83.221 GB > 76 GB",
+     "recipe A: stage 2: max_memory_reserved 83.062 GB > 76 GB"
+    ],
+    "incomplete": []
+   },
+   "B": {
+    "word": "TRAINABLE_B",
+    "recipe": "B",
+    "passes": true,
+    "reasons": [],
+    "incomplete": []
+   },
+   "C": {
+    "word": "NOT_TRAINABLE",
+    "recipe": "C",
+    "passes": false,
+    "reasons": [
+     "recipe C: stage 1: max_memory_reserved 77.813 GB > 76 GB",
+     "recipe C: stage 2: max_memory_reserved 77.779 GB > 76 GB"
+    ],
+    "incomplete": []
+   }
+  },
+  "reasons": [
+   "recipe A: stage 1: max_memory_reserved 83.221 GB > 76 GB",
+   "recipe A: stage 2: max_memory_reserved 83.062 GB > 76 GB",
+   "recipe C: stage 1: max_memory_reserved 77.813 GB > 76 GB",
+   "recipe C: stage 2: max_memory_reserved 77.779 GB > 76 GB"
+  ],
+  "incomplete": []
+ },
+ "lines": {
+  "steps_per_stage": 10,
+  "max_memory_reserved_limit_gb": 76.0,
+  "gb": "10^9 bytes",
+  "stage2_step_seconds_limit": 20.0,
+  "stage2_step_seconds_statistic": "the slowest of the 10 steps",
+  "no_new_segment_after_seconds": 3300,
+  "hard_stop_seconds": 3600,
+  "text": "per recipe: both stages complete, max_memory_reserved <= 76 GB in both, every stage-2 step <= 20 s and bit-for-bit equal weights in the second run of stage 1: TRAINABLE_A, TRAINABLE_B or TRAINABLE_C; otherwise NOT_TRAINABLE. The run's word: the TRAINABLE words joined by '+', or NOT_TRAINABLE"
+ },
+ "recipes": {
+  "A": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "A",
+   "optimizer": "torch.optim.AdamW (defaults: amsgrad False; foreach / fused not set, so torch chooses foreach on CUDA)",
+   "optimizer_kind": "adamw",
+   "gradient_checkpointing": false,
+   "optimizer_state": "float32 (two states per parameter)"
+  },
+  "B": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "B",
+   "optimizer": "bitsandbytes.optim.AdamW8bit (the same two parameter groups, lr, betas, eps and weight decay; min_8bit_size 4096 and the blockwise 8-bit state are bitsandbytes' defaults)",
+   "optimizer_kind": "adamw8bit",
+   "gradient_checkpointing": true,
+   "gradient_checkpointing_how": "model.gradient_checkpointing_enable()",
+   "optimizer_state": "uint8 for tensors of >= 4096 elements (float32 below that), two states per parameter",
+   "differs_from_A": [
+    "gradient checkpointing",
+    "8-bit optimizer state"
+   ]
+  },
+  "C": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "C",
+   "optimizer": "torch.optim.AdamW(foreach=False): the same class, parameter groups, lr, betas, eps and weight decay as recipe A; the update runs tensor by tensor (torch's single-tensor path) instead of over all tensors at once",
+   "optimizer_kind": "adamw_foreach_false",
+   "gradient_checkpointing": false,
+   "optimizer_state": "float32 (two states per parameter)",
+   "differs_from_A": [
+    "foreach=False"
+   ]
+  }
+ },
+ "recipe_b_trigger": {
+  "holds": true,
+  "reasons": [
+   "stage 1: max_memory_reserved 83.221 GB > 76 GB",
+   "stage 2: max_memory_reserved 83.062 GB > 76 GB"
+  ],
+  "decides": "nothing (recorded only)",
+  "rule": "the first message's condition for recipe B: a stage of recipe A ended in OOM or had max_memory_reserved > 76 GB; since OWNER_MESSAGE_2.md recipes B and C run whatever it says"
+ },
+ "segments": {
+  "recipe_A": {
+   "recipe": "A",
+   "status": "DONE",
+   "why": "both stages ran 10 steps",
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      1.590442803222686,
+      0.5166688691824675,
+      0.5102217099629343,
+      0.5054930504411459,
+      0.49821944208815694,
+      0.5044505847617984,
+      0.4968190803192556,
+      0.49269402027130127,
+      0.5270919082686305,
+      0.5186842498369515
+     ],
+     "loss": [
+      7.468841075897217,
+      6.776708602905273,
+      6.808957576751709,
+      7.613440036773682,
+      7.154766082763672,
+      6.295455455780029,
+      5.819971561431885,
+      5.184051990509033,
+      5.271944522857666,
+      4.6221160888671875
+     ],
+     "max_memory_allocated_bytes": 81123798016,
+     "max_memory_reserved_bytes": 83221282816,
+     "max_memory_allocated_gb": 81.124,
+     "max_memory_reserved_gb": 83.221,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      88.04627990722656,
+      80.09521484375,
+      89.80137634277344,
+      74.89139556884766,
+      71.29015350341797,
+      56.029014587402344,
+      51.72005844116211,
+      52.197059631347656,
+      62.54087829589844
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 1.590442803222686,
+     "step_seconds_mean": 0.6160785718355328,
+     "step_seconds_median": 0.5078573802020401
+    },
+    {
+     "stage": 2,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9414660800248384,
+      0.5206479439511895,
+      0.4896605690009892,
+      0.4927551872096956,
+      0.4895775127224624,
+      0.4902607910335064,
+      0.49316182313486934,
+      0.48404686199501157,
+      0.48789298394694924,
+      0.4918184191919863
+     ],
+     "loss": [
+      4.022347450256348,
+      3.919823169708252,
+      4.120014667510986,
+      3.4243931770324707,
+      3.3696844577789307,
+      3.141629219055176,
+      3.374783754348755,
+      2.742964506149292,
+      3.2747459411621094,
+      3.2614760398864746
+     ],
+     "max_memory_allocated_bytes": 81125958656,
+     "max_memory_reserved_bytes": 83061899264,
+     "max_memory_allocated_gb": 81.126,
+     "max_memory_reserved_gb": 83.062,
+     "run": "DIRECT-s2-101",
+     "e2b_stage": "F-rep4.stage2",
+     "parts": [
+      [
+       "stage2",
+       4
+      ],
+      [
+       "replay",
+       4
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      49.50065612792969,
+      39.534854888916016,
+      42.51570129394531,
+      44.61503601074219,
+      39.5197639465332,
+      30.611164093017578,
+      38.457496643066406,
+      37.322425842285156,
+      34.36981201171875,
+      35.087921142578125
+     ],
+     "fact_tokens": [
+      131,
+      128,
+      118,
+      126,
+      129,
+      129,
+      120,
+      135,
+      127,
+      130
+     ],
+     "step_seconds_max": 0.9414660800248384,
+     "step_seconds_mean": 0.5381288172211498,
+     "step_seconds_median": 0.49103960511274636
+    }
+   ],
+   "clock_start_seconds": 2359.8215069770813,
+   "seconds": {
+    "load": 11.513618156779557,
+    "step_A_stage1": 6.160785718355328,
+    "snapshot": 39.01607305603102,
+    "step_A_stage2": 5.381288172211498
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16203381760,
+     "max_memory_reserved": 16204693504
+    },
+    "step_A_stage1": {
+     "max_memory_allocated": 81123798016,
+     "max_memory_reserved": 83221282816
+    },
+    "snapshot": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16332619776
+    },
+    "step_A_stage2": {
+     "max_memory_allocated": 81125958656,
+     "max_memory_reserved": 83061899264
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": false,
+   "passes": false,
+   "not_passing": [
+    "stage 1: max_memory_reserved 83.221 GB > 76 GB",
+    "stage 2: max_memory_reserved 83.062 GB > 76 GB"
+   ],
+   "clock_end_seconds": 2423.86398935318
+  },
+  "replay_A": {
+   "status": "NOT_RUN",
+   "recipe": "A",
+   "why": "recipe A (DONE) does not pass: nothing to run again"
+  },
+  "recipe_B": {
+   "recipe": "B",
+   "status": "DONE",
+   "why": "both stages ran 10 steps",
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9909099158830941,
+      0.7331503401510417,
+      0.6132724513299763,
+      0.6216532881371677,
+      0.632843944709748,
+      0.6265667858533561,
+      0.6302177417092025,
+      0.6274845968000591,
+      0.6349469912238419,
+      0.643762927968055
+     ],
+     "loss": [
+      7.468841075897217,
+      6.777202606201172,
+      6.7903876304626465,
+      7.604691982269287,
+      7.151472568511963,
+      6.290896415710449,
+      5.815739154815674,
+      5.184498310089111,
+      5.274588584899902,
+      4.621582508087158
+     ],
+     "max_memory_allocated_bytes": 48928785408,
+     "max_memory_reserved_bytes": 50711232512,
+     "max_memory_allocated_gb": 48.929,
+     "max_memory_reserved_gb": 50.711,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      87.97584533691406,
+      79.14542388916016,
+      89.49561309814453,
+      75.2904281616211,
+      71.36943817138672,
+      56.15364074707031,
+      51.31184005737305,
+      52.033958435058594,
+      62.754241943359375
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 0.9909099158830941,
+     "step_seconds_mean": 0.6754808983765542,
+     "step_seconds_median": 0.6315308432094753
+    },
+    {
+     "stage": 2,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9211214790120721,
+      0.7528112228028476,
+      0.6309548420831561,
+      0.6309357560239732,
+      0.6197387860156596,
+      0.6222967109642923,
+      0.62394202593714,
+      0.636155400890857,
+      0.6250190963037312,
+      0.6244303360581398
+     ],
+     "loss": [
+      4.018910884857178,
+      3.9157767295837402,
+      4.118469715118408,
+      3.422889232635498,
+      3.3758440017700195,
+      3.152272939682007,
+      3.351876974105835,
+      2.7527875900268555,
+      3.261371374130249,
+      3.2442121505737305
+     ],
+     "max_memory_allocated_bytes": 48934912512,
+     "max_memory_reserved_bytes": 50765758464,
+     "max_memory_allocated_gb": 48.935,
+     "max_memory_reserved_gb": 50.766,
+     "run": "DIRECT-s2-101",
+     "e2b_stage": "F-rep4.stage2",
+     "parts": [
+      [
+       "stage2",
+       4
+      ],
+      [
+       "replay",
+       4
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      48.910213470458984,
+      39.11543273925781,
+      42.278564453125,
+      44.796836853027344,
+      40.75314712524414,
+      30.94797706604004,
+      37.91238784790039,
+      37.187740325927734,
+      33.501583099365234,
+      34.948455810546875
+     ],
+     "fact_tokens": [
+      131,
+      128,
+      118,
+      126,
+      129,
+      129,
+      120,
+      135,
+      127,
+      130
+     ],
+     "step_seconds_max": 0.9211214790120721,
+     "step_seconds_mean": 0.6687405656091869,
+     "step_seconds_median": 0.6279774261638522
+    }
+   ],
+   "clock_start_seconds": 2428.1767189502716,
+   "seconds": {
+    "load": 12.52447689883411,
+    "step_B_stage1": 6.7548089837655425,
+    "snapshot": 38.30459599336609,
+    "step_B_stage2": 6.687405656091869
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_B_stage1": {
+     "max_memory_allocated": 48928785408,
+     "max_memory_reserved": 50711232512
+    },
+    "snapshot": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_B_stage2": {
+     "max_memory_allocated": 48934912512,
+     "max_memory_reserved": 50765758464
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": true,
+   "passes": true,
+   "not_passing": [],
+   "clock_end_seconds": 2493.743544816971
+  },
+  "replay_B": {
+   "status": "DONE",
+   "recipe": "B",
+   "why": "REPLAY_SAME",
+   "clock_start_seconds": 2495.799889087677,
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9348715720698237,
+      0.7009045220911503,
+      0.6257049101404846,
+      0.6223620749078691,
+      0.6226159338839352,
+      0.6182517120614648,
+      0.6164154587313533,
+      0.6241035088896751,
+      0.6308406246826053,
+      0.6247467529028654
+     ],
+     "loss": [
+      7.468841075897217,
+      6.777202606201172,
+      6.7903876304626465,
+      7.604691982269287,
+      7.151472568511963,
+      6.290896415710449,
+      5.815739154815674,
+      5.184498310089111,
+      5.274588584899902,
+      4.621582508087158
+     ],
+     "max_memory_allocated_bytes": 48928785408,
+     "max_memory_reserved_bytes": 50711232512,
+     "max_memory_allocated_gb": 48.929,
+     "max_memory_reserved_gb": 50.711,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      87.97584533691406,
+      79.14542388916016,
+      89.49561309814453,
+      75.2904281616211,
+      71.36943817138672,
+      56.15364074707031,
+      51.31184005737305,
+      52.033958435058594,
+      62.754241943359375
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 0.9348715720698237,
+     "step_seconds_mean": 0.6620817070361227,
+     "step_seconds_median": 0.6244251308962703
+    }
+   ],
+   "seconds": {
+    "load": 12.212568084709346,
+    "step_B_stage1": 6.620817070361227,
+    "compare": 2.130598940886557
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_B_stage1": {
+     "max_memory_allocated": 48928785408,
+     "max_memory_reserved": 50711232512
+    },
+    "compare": {
+     "max_memory_allocated": 21327720448,
+     "max_memory_reserved": 21338521600
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": true,
+   "tensors": 398,
+   "values": 4022468096,
+   "differing_tensors": 0,
+   "differing_values": 0,
+   "differing_names": [],
+   "max_abs_difference": null,
+   "identical": true,
+   "mark": "REPLAY_SAME",
+   "loss_equal_to_first_run": true,
+   "clock_end_seconds": 2517.532416343689
+  },
+  "recipe_C": {
+   "recipe": "C",
+   "status": "DONE",
+   "why": "both stages ran 10 steps",
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9487797850742936,
+      0.5455665620975196,
+      0.4692327999509871,
+      0.4746786719188094,
+      0.4630837934091687,
+      0.45800324995070696,
+      0.4591115009970963,
+      0.4488613782450557,
+      0.4747920851223171,
+      0.4528601919300854
+     ],
+     "loss": [
+      7.468841075897217,
+      6.776708602905273,
+      6.808957576751709,
+      7.613440036773682,
+      7.152783393859863,
+      6.292529106140137,
+      5.814563751220703,
+      5.183534145355225,
+      5.266350746154785,
+      4.629093170166016
+     ],
+     "max_memory_allocated_bytes": 74541474304,
+     "max_memory_reserved_bytes": 77812727808,
+     "max_memory_allocated_gb": 74.541,
+     "max_memory_reserved_gb": 77.813,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      88.04627990722656,
+      80.09521484375,
+      89.79853057861328,
+      75.11229705810547,
+      71.29723358154297,
+      55.42460250854492,
+      51.2309455871582,
+      51.828792572021484,
+      63.03593063354492
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 0.9487797850742936,
+     "step_seconds_mean": 0.519497001869604,
+     "step_seconds_median": 0.4661582966800779
+    },
+    {
+     "stage": 2,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      1.0810908451676369,
+      0.6050276909954846,
+      0.4829981131479144,
+      0.47920218389481306,
+      0.47395493695512414,
+      0.4708316461183131,
+      0.48734178487211466,
+      0.4753382857888937,
+      0.4735544612631202,
+      0.4807284213602543
+     ],
+     "loss": [
+      4.018553733825684,
+      3.918414354324341,
+      4.110788345336914,
+      3.426246166229248,
+      3.373596668243408,
+      3.152953863143921,
+      3.3510539531707764,
+      2.7479209899902344,
+      3.2656099796295166,
+      3.253232955932617
+     ],
+     "max_memory_allocated_bytes": 74586994176,
+     "max_memory_reserved_bytes": 77779173376,
+     "max_memory_allocated_gb": 74.587,
+     "max_memory_reserved_gb": 77.779,
+     "run": "DIRECT-s2-101",
+     "e2b_stage": "F-rep4.stage2",
+     "parts": [
+      [
+       "stage2",
+       4
+      ],
+      [
+       "replay",
+       4
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      48.811763763427734,
+      39.79035949707031,
+      41.98008346557617,
+      45.11298370361328,
+      39.61323928833008,
+      30.915193557739258,
+      37.381752014160156,
+      37.069427490234375,
+      33.80474853515625,
+      34.469791412353516
+     ],
+     "fact_tokens": [
+      131,
+      128,
+      118,
+      126,
+      129,
+      129,
+      120,
+      135,
+      127,
+      130
+     ],
+     "step_seconds_max": 1.0810908451676369,
+     "step_seconds_mean": 0.5510068369563669,
+     "step_seconds_median": 0.4799653026275337
+    }
+   ],
+   "clock_start_seconds": 2522.5494401454926,
+   "seconds": {
+    "load": 11.802406705915928,
+    "step_C_stage1": 5.19497001869604,
+    "snapshot": 37.79779086727649,
+    "step_C_stage2": 5.510068369563669
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_C_stage1": {
+     "max_memory_allocated": 74541474304,
+     "max_memory_reserved": 77812727808
+    },
+    "snapshot": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "step_C_stage2": {
+     "max_memory_allocated": 74586994176,
+     "max_memory_reserved": 77779173376
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": false,
+   "passes": false,
+   "not_passing": [
+    "stage 1: max_memory_reserved 77.813 GB > 76 GB",
+    "stage 2: max_memory_reserved 77.779 GB > 76 GB"
+   ],
+   "clock_end_seconds": 2584.6798481941223
+  },
+  "replay_C": {
+   "status": "NOT_RUN",
+   "recipe": "C",
+   "why": "recipe C (DONE) does not pass: nothing to run again"
+  },
+  "n_baseline": {
+   "status": "DONE",
+   "why": "written to results/n_baseline.json",
+   "clock_start_seconds": 2589.0247750282288,
+   "seconds": {
+    "load": 11.258180011063814,
+    "state_sha": 60.532439928967506,
+    "evaluation": 254.0771624832414,
+    "d2prime": 153.97977957408875,
+    "gen_gsm8k": 241.1452979547903,
+    "gen_ifeval": 185.81993415998295
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "state_sha": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16280190976
+    },
+    "evaluation": {
+     "max_memory_allocated": 38884214784,
+     "max_memory_reserved": 47475326976
+    },
+    "d2prime": {
+     "max_memory_allocated": 38561444864,
+     "max_memory_reserved": 47330623488
+    },
+    "gen_gsm8k": {
+     "max_memory_allocated": 23123536384,
+     "max_memory_reserved": 25755123712
+    },
+    "gen_ifeval": {
+     "max_memory_allocated": 22798761472,
+     "max_memory_reserved": 25721569280
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": false,
+   "file": "metrix/base4b/results/n_baseline.json",
+   "state_sha256": "dd1f10e08239268598946851b5a4b1ea9adf8d6c13f4ae9a899c49e6ef140be7",
+   "rulers": {
+    "acq1": "67/240",
+    "acq2": "67/240",
+    "d1_diff_reference_nll": 3.0678612525822118,
+    "acc_d2": "99/140",
+    "d2prime": "17/25",
+    "gsm8k": "93/100",
+    "ifeval_loose": "113/150",
+    "ifeval_strict": "109/150"
+   },
+   "rulers_float": {
+    "acq1": 0.2791666666666667,
+    "acq2": 0.2791666666666667,
+    "d1_diff_reference_nll": 3.0678612525822118,
+    "acc_d2": 0.7071428571428572,
+    "d2prime": 0.68,
+    "gsm8k": 0.93,
+    "ifeval_loose": 0.7533333333333333,
+    "ifeval_strict": 0.7266666666666667
+   },
+   "differences_4b_minus_1.7b": {
+    "d2prime": {
+     "qwen3_4b": 0.68,
+     "qwen3_1.7b_message": 0.5757,
+     "difference_vs_message": 0.10430000000000006,
+     "noise_line": 0.03,
+     "noise_line_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算",
+     "qwen3_1.7b_sb4_record": 0.5757142857142857,
+     "difference_vs_sb4_record": 0.10428571428571431
+    },
+    "gsm8k": {
+     "qwen3_4b": 0.93,
+     "qwen3_1.7b_message": 0.845,
+     "difference_vs_message": 0.08500000000000008,
+     "noise_line": 0.05,
+     "noise_line_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算",
+     "qwen3_1.7b_sb4_record": 0.845,
+     "difference_vs_sb4_record": 0.08500000000000008
+    },
+    "ifeval_loose": {
+     "qwen3_4b": 0.7533333333333333,
+     "qwen3_1.7b_message": 0.66,
+     "difference_vs_message": 0.09333333333333327,
+     "noise_line": 0.06,
+     "noise_line_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算",
+     "qwen3_1.7b_sb4_record": 0.66,
+     "difference_vs_sb4_record": 0.09333333333333327
+    }
+   },
+   "clock_end_seconds": 3497.3605184555054
+  }
+ },
+ "started_utc": "2026-12-23T04:46:06Z",
+ "model": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "dir": "/root/metrix-run/inputs/base4b/qwen3-4b",
+  "parameters": 4022468096
+ },
+ "run_commit": "94b7acb2196ca728dd43be51e91dcd3ff6dbee62",
+ "device": {
+  "name": "NVIDIA A100 80GB PCIe",
+  "total_memory": 85094825984
+ },
+ "hostname": "de3ef8ec95a0",
+ "plan_from_contract": {
+  "learning_rate_peak": 3e-05,
+  "warmup_steps": 30,
+  "weight_decay": 0.0,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-08,
+  "grad_clip_norm": 1.0,
+  "stage1_parts": [
+   [
+    "stage1",
+    8
+   ]
+  ],
+  "stage2_parts": [
+   [
+    "stage2",
+    4
+   ],
+   [
+    "replay",
+    4
+   ]
+  ]
+ },
+ "train_sentences": {
+  "batch1": 120,
+  "batch2": 120
+ },
+ "data_note": "E2B 非 TEST 文件（TRAIN、DEV），哈希等于 E2B 冻结的参考值与 E2B 第 1 步记录（metrix/e2b/results/step1_record.json）；批 1 / 批 2 sha256 16c500ac9842… / a4b3374a5039…",
+ "gpu_clock_seconds": 3499.7517886161804,
+ "written_utc": "2026-12-23T05:05:05Z",
+ "test_guard_refused": []
+}

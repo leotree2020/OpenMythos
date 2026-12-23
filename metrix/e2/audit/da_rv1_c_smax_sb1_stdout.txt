@@ -1,0 +1,77 @@
+data-auditor rv1 item C (revision items 1 and 2: S_max, SB1 numbers, tolerances); staged tree 237cdcf21fd829cad58510fe264714ba5c1da97a
+  SB1 label: SANDBOX：不是证据 ; seed(s): [707] ; arms: ['F-seq', 'F-replay', 'A-seq']
+
+== C1. SB1 reached steps (sb1_result.json arms[*].stages[*].reached_step)
+    F stage 1                  78
+    A stage 1                  60
+    F-seq stage 2              54
+    F-replay (4 + 4) stage 2   126
+    A-seq stage 2              42
+  F-replay stage 1 reached step equals F-seq's (shared stage 1 in SB1)             78  == protocol/Executor
+  SB1 steps (F1, A1, F-seq, F-rep4 = F-replay 4 + 4, A-seq)                        (78, 60, 54, 126, 42)  == protocol/Executor
+    F-replay 'replay' field: true ; SB1 note: ['F-replay stage 2: batch 8 = 4 sentences of batch 2 + 4 of batch 1 (a pass through batch 2 takes 30 steps instead of 15)']
+  SB1 F-replay is the 4 + 4 replay arm (replay true; note '4 sentences of batch 2 + 4 of batch 1') (True, True)  == protocol/Executor
+  section S table: F 78 步(0.8208);A 60 步(0.8417)                                   True  == protocol/Executor
+  section S table: F-seq 54 步;A-seq 42 步;每批 4 + 4 的复习 126 步                        True  == protocol/Executor
+
+== C2. S_max (revised) / SB1 steps (all must be >= 2.3; F-rep1 and F-cons have no SB1 arm)
+  ARM_SPACE stages.*.S_max vs Owner message A.2                                    {'F-stage1': 180, 'A-stage1': 180, 'F-seq': 150, 'F-rep4': 300, 'F-rep1': 180, 'A-seq': 150, 'F-cons': 150}  == Owner message A.2
+    F-stage1  180 /  78 = 2.3077 (exact 30/13); >= 2.3: True
+    A-stage1  180 /  60 = 3.0000 (exact 3); >= 2.3: True
+    F-seq     150 /  54 = 2.7778 (exact 25/9); >= 2.3: True
+    F-rep4    300 / 126 = 2.3810 (exact 50/21); >= 2.3: True
+    A-seq     150 /  42 = 3.5714 (exact 25/7); >= 2.3: True
+  all ratios >= 2.3                                                                True  == protocol/Executor
+    smallest ratio: F-stage1 2.3077
+  F-rep1 / F-cons: no SB1 arm (SB1 arms are F-seq, F-replay, A-seq)                ['A-seq', 'F-replay', 'F-seq']  == protocol/Executor
+  section S last paragraph: the five ratios (2 d.p.)                               True  == protocol/Executor
+  section S table row stage 1: 2.31 / 3.00                                         True  == protocol/Executor
+  section S table row stage 2: 2.78 / 2.38 / 3.57                                  True  == protocol/Executor
+  section S: SB1 steps 78 / 60、54、126、42                                           True  == protocol/Executor
+  protocol 5.2 table S_max F-stage1                                                180  == protocol/Executor
+  protocol 5.2 table S_max F-seq                                                   150  == protocol/Executor
+  protocol 5.2 table S_max F-rep4                                                  300  == protocol/Executor
+  protocol 5.2 table S_max F-rep1                                                  180  == protocol/Executor
+  protocol 5.2 table S_max F-cons                                                  150  == protocol/Executor
+  protocol 5.2 table S_max A-seq (stage 1, stage 2)                                (180, 150)  == protocol/Executor
+  Executor stdout S_max line F-stage1                                              ('180', '78', '2.308')  == mine
+  Executor stdout S_max line A-stage1                                              ('180', '60', '3.000')  == mine
+  Executor stdout S_max line F-seq                                                 ('150', '54', '2.778')  == mine
+  Executor stdout S_max line F-rep4                                                ('300', '126', '2.381')  == mine
+  Executor stdout S_max line A-seq                                                 ('150', '42', '3.571')  == mine
+  Executor stdout S_max line F-rep1 (no SB1 run)                                   ('180', True)  == mine
+  Executor stdout S_max line F-cons (no SB1 run)                                   ('150', True)  == mine
+
+== C3. section S reason: SB1 F-seq stage 2 Acq2 at steps 24, 36, 42, 48, 54
+    step 12: Acq2 1/80 = 0.0125
+    step 24: Acq2 9/80 = 0.1125
+    step 36: Acq2 17/30 = 0.5667
+    step 42: Acq2 13/20 = 0.6500
+    step 48: Acq2 89/120 = 0.7417
+    step 54: Acq2 67/80 = 0.8375
+  Acq2 step 24 -> 36 (exact)                                                       (Fraction(9, 80), Fraction(17, 30))  == protocol/Executor
+  Acq2 step 24 -> 36 (2 d.p.: 0.11 -> 0.57)                                        ('0.11', '0.57')  == protocol/Executor
+    rises 36 -> 42 -> 48 -> 54: ['1/12 = 0.0833', '11/120 = 0.0917', '23/240 = 0.0958']
+  rises (3 d.p.): +0.083, +0.092, +0.096                                           ['+0.083', '+0.092', '+0.096']  == protocol/Executor
+  section S: 9/80 → 17/30 and the three rises                                      True  == protocol/Executor
+    (info) the Owner message's wording "约 0.09 至 0.10" is quoted as written; the first rise is 0.0833 (1/12), i.e. about 0.08; the three exact rises are listed next to it
+  section S (unchanged paragraph): +0.454 for 24 -> 36                             +0.454  == protocol/Executor
+  section S table check row: A-seq stage 2 24 -> 36: 0.22 -> 0.73                  ('0.22', '0.73', True)  == protocol/Executor
+  SB1 F-seq stage-2 end Acq1 (step 54) 29/48 (used for F-cons in section 13 draft; still in ARM_SPACE a0 text) 29/48  == protocol/Executor
+  SB1 stage-1 coarse checks: F 12, 24, 36 -> Acq1 3/10, 3/8, 1/2                   [Fraction(3, 10), Fraction(3, 8), Fraction(1, 2)]  == protocol/Executor
+
+== C4. overshoot tolerances
+  stage 1: 0.80 + 0.05 = 204/240                                                   (Fraction(17, 20), Fraction(17, 20))  == protocol/Executor
+  stages 2, 3: 0.80 + 0.10 = 216/240 = 0.90                                        (Fraction(9, 10), Fraction(9, 10), 0.9)  == protocol/Executor
+  ARM_SPACE acquisition_check.overshoot_tolerance                                  {'stage1': '1/20', 'stage2': '1/10', 'stage3': '1/10'}  == protocol/Executor
+  ARM_SPACE acquisition_check.coarse_interval_steps / fine_interval_steps          ({'stage1': 12, 'stage2': None, 'stage3': None}, 3)  == protocol/Executor
+  ARM_SPACE acquisition_check.rule cites 204/240 and 216/240                       (True, True)  == protocol/Executor
+  protocol 6.3 item 3: 204/240 (stage 1) and 216/240 (stages 2, 3)                 (True, True)  == protocol/Executor
+    (info) SB1 first check with a >= 0.80 and its excess over 0.80 (SB1's own 12 / 6 schedule):
+      F-seq    stage 1: step 78, a = 197/240 = 0.8208, excess 0.0208 <= 0.05: True
+      A-seq    stage 1: step 60, a = 101/120 = 0.8417, excess 0.0417 <= 0.05: True
+      F-seq    stage 2: step 54, a = 67/80 = 0.8375, excess 0.0375 <= 0.1: True
+      F-replay stage 2: step 126, a = 49/60 = 0.8167, excess 0.0167 <= 0.1: True
+      A-seq    stage 2: step 42, a = 97/120 = 0.8083, excess 0.0083 <= 0.1: True
+
+ITEM C RESULT: ALL EQUAL

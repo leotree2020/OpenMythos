@@ -1,0 +1,18 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD ed19e5c。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/；你的脚本写在 metrix/e1-v1/audit/ 下（本轮建议前缀 ic_r2_），完整 stdout 写在 metrix/e1-v1/audit/stdout/impl_c/。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md 与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md。
+
+审查对象：暂存树 45330bd7eef11fe1fa53be230bef0a4714d968c8（阶段 C 的第一个工作提交；第 2 轮，也是本提交的最后一轮）。你第 1 轮审查的是暂存树 064ab43b3ca485356b54fa20036e0df5740fcd93，报告 metrix/e1-v1/reviews/tree-064ab43b3ca485356b54fa20036e0df5740fcd93/data-auditor_round1.md（BLOCK，只因 F-1；第 1–5 项一致）。本轮相对第 1 轮的 diff：metrix/e1-v1/reviews/tree-45330bd7eef11fe1fa53be230bef0a4714d968c8/review_input_round2_vs_round1.diff（5 个文件：新增 metrix/e1-v1/.gitignore、tests/test_termination.py 一个新测试、PROVENANCE.md 一行、reports/impl/c/provenance_check.txt 与新的原始输出 reports/impl/c/t4_wc1_round1_fix.txt）。工作区与暂存区相同；不要修改 metrix/e1-v1/audit/ 以外的任何文件，不要改动 git 索引、提交或远端。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+V1-I5 的定义（Review Gate 对阶段 A 的裁决第 2 项要求每次调用写入原文）：裁决原文「第 10 步的 L8 TEST 计数，Executor 与 data-auditor 都按 V1-I5 的定义（文本与 640 个字符串都用 str.lower()，前后字符在小写后的文本上判断）」；interpretations.py 的原文「L8 matching: the text and the 640 V1 strings are lowercased with Python str.lower(); a string matches at a position of the lowercased text whose preceding and following characters (in the lowercased text) are not in [a-z0-9] or are the text boundary; a unit counts once however many strings or positions match (the reference implementation reports/authoring/v1_data_check.py, whole_word_hits).」。本轮不涉及 L8 的计数。
+
+运行环境同第 1 轮：/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python；METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs；CPU only；不加载权重；不生成、读取或统计 TEST。
+
+第 1 轮之后的处理：你的 F-1（根目录 .gitignore 第 25 行「runs」忽略 results/runs/<run>.json）按你提出的方向修复：新增 metrix/e1-v1/.gitignore，内容为注释与一行 !results/runs/；新测试对全部记录路径运行 git check-ignore --no-index。你的 M-1 至 M-4 未改，将登记（M-3 属于第二个工作提交的 run_v1.py 范围）。
+
+请用自写脚本独立核对：(1) 在一个带本仓库真实根目录 .gitignore 与新 metrix/e1-v1/.gitignore 的临时检出中，testgate.commit_paths 能提交并推送 results/runs/<run>.json（第 1 轮的复现现在应通过），git add -A results 不再漏掉 run 记录；(2) 除 runs 之外，代码会写出并提交的其他路径（DATA_MANIFEST reported_values 的全部文件模式、TEST 标记与结果、test_details/、experiment_record_*、audit/st10_test_counts.json、audit/termination_check.*、approvals/<序号>_<事件>.md、RUNBOOK 写明的 results/command_output/ 下的命令输出）都不被忽略；(3) 新 .gitignore 没有重新纳入不该提交的东西（只影响 metrix/e1-v1/results/runs/）；(4) 第 1 轮第 1–5 项的结论在新树上是否仍然成立（diff 只有上述 5 个文件；可以只核对 diff 不触及的部分未变）。
+
+提交审查结论：每项的预期、实际与是否一致；脚本路径与完整 stdout 路径；最后附运行后的 git status --short；最后一行「结论：PASS 或 BLOCK」。只把 BLOCKER 与实质性 MAJOR 标为须修复，其余写 MINOR。

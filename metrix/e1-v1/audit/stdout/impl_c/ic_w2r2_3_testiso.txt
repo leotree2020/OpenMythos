@@ -1,0 +1,110 @@
+$ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic_w2r2_3_testiso.py /home/user/OpenMythos /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone
+(a) round-1 static checks carried over: files and functions unchanged between c4d8c691 and 036691bc
+  synthetic.py   blob r1 9e1dc77782dd r2 9e1dc77782dd same
+  testgate.py    blob r1 d40a8b577d94 r2 d40a8b577d94 same
+  record.py      blob r1 4f2218b46a8b r2 4f2218b46a8b same
+  test_data.py   blob r1 8288ab176550 r2 8288ab176550 same
+  evaluate.py    blob r1 343483af9b4d r2 343483af9b4d same
+  data.py        blob r1 1b2df6e7be29 r2 1b2df6e7be29 same
+  frozen.py      blob r1 4c51f4d62499 r2 4c51f4d62499 same
+  pipeline.py in the working tree equals the review tree's blob: True
+  pipeline.write_test_detail        ast unchanged
+  pipeline.test_result_content      ast unchanged
+  pipeline.test_details_rows        ast unchanged
+  pipeline.unit_rows                ast unchanged
+  pipeline.smoke_refusals           ast CHANGED in round 2
+  pipeline.test_evaluate            ast CHANGED in round 2
+  pipeline.run_test_evaluate        ast CHANGED in round 2
+  pipeline.model_of                 ast CHANGED in round 2
+  pipeline.final_record             ast unchanged
+  pipeline.experiment_values        ast unchanged
+  pipeline.write_experiment_record  ast unchanged
+  functions new in round 2: ['check_checkpoint_files', 'checkpoint_of', 'raised_class', 'refusal_reason']
+
+(b) pipeline.test_evaluate: statement order (line numbers of the review tree)
+  TG.authorize (TEST authorization)                              line [1220]
+  D.verify (ST12, new in round 2)                                line [1221]
+  r.device_check                                                 line [1222]
+  r.load_data (non-TEST rows)                                    line [1223]
+  FZ.read_jsonl(tdir / n) (the TEST files)                       line [1225]
+  check_checkpoint_files (new in round 2)                        line [1241]
+  r.before_run(test_look_ahead(...)) (ST7)                       line [1242]
+  TG.begin_test_evaluation (the TEST marker)                     line [1243]
+  E.evaluate_model(split='test')                                 line [1250]
+  [ok] TG.authorize < D.verify
+  [ok] D.verify < r.device_check
+  [ok] D.verify < the TEST file reads
+  [ok] D.verify < TG.begin_test_evaluation
+  [ok] the TEST file reads < check_checkpoint_files
+  [ok] check_checkpoint_files < ST7 look-ahead < TG.begin_test_evaluation
+  [ok] TG.begin_test_evaluation < E.evaluate_model
+  [ok] one call each of D.verify, check_checkpoint_files, begin_test_evaluation
+  [ok] D.verify is a statement of the function body (unconditional)
+  [ok] check_checkpoint_files is a statement of the try body (unconditional)
+  calls receiving the TEST rows `data`: [(1243, 'TG.begin_test_evaluation'), (1250, 'E.evaluate_model')]
+  attributes of the Run object assigned by test_evaluate: ['code_commit', 'device_info', 'pre']
+
+(c) the calls of check_checkpoint_files and checkpoint_of
+  check_checkpoint_files: Path, ProtocolStop, checkpoint_of, models.items, p.is_file, p.stat
+    open / read / load / hash calls: none
+  checkpoint_of: ProtocolStop, int, len, name.partition, next
+    open / read / load / hash calls: none
+
+(d) run_test_evaluate: the record written before the marker
+  except BaseException body:
+    began = not marker_before and (r.root / TG.MARKER_REL).exists()
+    code = getattr(e, 'stop', None)
+    if not began:
+        if not isinstance(e, ProtocolStop):
+            raise
+        if code is None:
+            r.log('TEST evaluation refused before it began (nothing evaluated): %s' % e)
+            return (False, e.status)
+    crash = None if isinstance(e, ProtocolStop) else e
+    status = getattr(e, 'status', None) or 'BLOCKED'
+    stop = {'code': code, 'status': status, 'message': str(e)}
+    if began:
+        actual, nxt = ({'stopped': str(e), 'test_begun': True}, 'report to the Owner (TEST counts as evaluated)')
+        r.log('STOP after the TEST marker (TEST counts as evaluated): %s' % e)
+    else:
+        actual, nxt = ({'stopped': str(e), 'test_begun': False}, 'report to the Owner (stop %s; TEST not begun)' % code)
+        r.log('STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s' % (code, e))
+  final_record calls: ["final_record(r, 'steps10-12', status, actual, nxt, stop)"]
+  names the values of actual / stop / status / code are built from: ['code', 'e', 'getattr', 'status', 'str']
+  attributes of the Run object experiment_values reads: ['approvals', 'clock', 'code_commit', 'contract', 'data_dir', 'determinism', 'device', 'device_name', 'fz', 'mode', 'model_files', 'runs', 'smoke_model_record', 'smoke_stops', 'started', 'steps']
+
+(e) the smoke log reports/impl/c/t8_smoke_r2.txt
+  find over --work for the three TEST names | wc -l -> 0
+  git status of metrix/e1-v1/results before / after the smoke: ['', '']
+  lines naming test_qa.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ 
+  lines naming general_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ 
+  lines naming d2_test.jsonl: 1
+     | $ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ 
+  lines on TEST generation / marker / evaluation: none
+
+(f) the smoke report's refusals (drill clone copy)
+  code_dirty True, code_commit 5ebe3190afff765aaa8d4a582473095cd8bddc2a, label 'SMOKE — NOT A RESULT'
+  test_generator         refused True rc 1 exception 'ImplementationFail' (auditor: 'ImplementationFail'; traceback header in the stored stderr: True) reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+      out_exists False
+      stored stdout last line 'RESULT: FAIL'
+  authorization          refused True reason 'IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32'
+  evaluate_test          refused True reason 'IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)'
+  test_evaluate_command  refused True rc 1 exception None (auditor: None; traceback header in the stored stderr: False) reason 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
+      results status before '' after ''
+      stored stdout last line 'RESULT: FAIL'
+  test_files_under_work: []
+  both TEST commands refused at the code-state check (testgate.code_commit), before the TEST authorization: True (round-1 MINOR-5; the PENDING refusal is shown by 'authorization' in process)
+
+(g) the clone's committed TEST-stage files (synthetic) carry no text / ids (V1-I30)
+  cb row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  d1 row keys: ['doc_id', 'domain', 'n_w', 'nll']
+  d2 row keys: ['correct', 'item', 'prediction', 'scores', 'top2_gap']
+  em row keys: ['em', 'fact_id', 'template_id']
+  qa row keys: ['K', 'answer_index', 'correct', 'fact_id', 'prediction', 'scores', 'template_id', 'top2_gap']
+  text / id / prompt fields present: none
+  files named like a TEST file in the clone: none
+
+RESULT TEST isolation (static, log, report, clone): 37 checks, 0 problems 
+exit=0

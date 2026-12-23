@@ -1,0 +1,84 @@
+== 1. added / removed lines of src/ and tests/ (git diff 6e4ff3038806 08ecca00538a)
+added lines 75, removed lines 3
+  + src/metrix_e1v1/train.py                 [file-access] # torch.save writes them once (a per-key copy would write the 151936 x 2048 embedding twice)
+  + tests/test_st12.py                       [TEST-name] fixture `generated` (data.generate) reads eval_sets.jsonl line by line, decodes its DEV rows and matches the
+  + tests/test_train.py                      [file-access] assert saved == want and sorted(p.name for p in tmp_path.iterdir()) == ["%s-pass%02d.pt" % (spec.name, k) for k in want]
+  + tests/test_train.py                      [file-access] sd = torch.load(info["path"], map_location="cpu", weights_only=True)["state_dict"]
+added lines with a TEST name: 1
+OK   added lines naming a TEST source are only in test_st12.py (docstring) or interpretations.py (V1-I17 text)
+OK   added lines with file access are only in train.py / test_train.py (checkpoint save; tmp_path; torch.load of the saved checkpoint)
+== 2. changed modules: functions added / removed / changed (code without docstrings)
+-- src/metrix_e1v1/train.py: added ['dose_point_handler'], removed [], code changed ['save_checkpoint'], module-level statements changed 1
+     module-level +from fractions import Fraction
+-- src/metrix_e1v1/iso.py: added [], removed [], code changed [], module-level statements changed 0
+-- src/metrix_e1v1/interpretations.py: added [], removed [], code changed [], module-level statements changed 2
+     module-level -ENTRIES = ({'id': 'V1-I1', 'status': ACCEPTED_A, 'stage': 'A', 'where': 'approvals.require, approvals.pushed_bytes, errors.ApprovalRefused', 'protocol': '16 (批准入库), 13 (ST16)', 'text': "An approval counts as '写入 approvals/ 并提交、推送' when the file approvals/<序号>_<事件>.md is in the latest commit of the  ...
+     module-level +ENTRIES = ({'id': 'V1-I1', 'status': ACCEPTED_A, 'stage': 'A', 'where': 'approvals.require, approvals.pushed_bytes, errors.ApprovalRefused', 'protocol': '16 (批准入库), 13 (ST16)', 'text': "An approval counts as '写入 approvals/ 并提交、推送' when the file approvals/<序号>_<事件>.md is in the latest commit of the  ...
+-- tests/test_train.py: added ['test_3_dose_point_handler_saves_in_place_by_6_7', 'test_full_checkpoint_stores_the_tied_embedding_once'], removed [], code changed [], module-level statements changed 0
+-- tests/test_st12.py: added [], removed [], code changed [], module-level statements changed 2
+     module-level -'Implementation Task Order V1.0 section 6, test 15: change one byte of any frozen file or data file and the run stops\nat once with ST12 (protocol v1 section 13 ST12; PROTOCOL_FROZEN).\n\nCovered, each with the message of the check that must fire:\n  - the five frozen files at the freeze commit (ra ...
+     module-level +'Implementation Task Order V1.0 section 6, test 15: change one byte of any frozen file or data file and the run stops\nat once with ST12 (protocol v1 section 13 ST12; PROTOCOL_FROZEN).\n\nCovered, each with the message of the check that must fire:\n  - the five frozen files at the freeze commit (ra ...
+OK   new or changed functions: train.dose_point_handler, train.save_checkpoint, and the two new tests in test_train.py
+== 3. calls, attributes and strings inside the new or changed functions
+-- src/metrix_e1v1/train.py :: dose_point_handler
+   calls:   ['Fraction', 'ImplementationFail', 'acqs.append', 'acquisition', 'evaluate', 'len', 'save_checkpoint', 'save_reasons', 'str']
+   names:   ['Fraction', 'ImplementationFail', 'a', 'acqs', 'acquisition', 'base_state_sha256', 'ck', 'ckpt_dir', 'contract', 'disk_check', 'ev', 'evaluate', 'event', 'handle', 'j', 'len', 'reasons', 'save_checkpoint', 'save_reasons', 'spec', 'str']
+   strings: ['%s: dose point %d evaluated out of order', 'acq', 'checkpoint', 'dose_index', 'evaluation', 'model', 'pass', 'save_reasons']
+   flagged: []
+OK   dose_point_handler: no file access of its own and no TEST name (evaluate and acquisition are given by the caller)
+-- src/metrix_e1v1/train.py :: save_checkpoint
+   calls:   ['FZ.HEX64.fullmatch', 'ImplementationFail', 'Path', 'adapter_state', 'any', 'checkpoint_name', 'd.mkdir', 'disk_check', 'info.update', 'isinstance', 'model.state_dict', 'os.replace', 'path.exists', 'path.stat', 'path.with_suffix', 'sd.values', 'state_sha256', 'str', 't.is_floating_point', 'tensors_sha256', 'time.perf_counter', 'torch.save']
+   names:   ['FZ', 'ImplementationFail', 'Path', 'adapter', 'adapter_state', 'any', 'base_state_sha256', 'checkpoint_name', 'ckpt_dir', 'd', 'disk_check', 'info', 'isinstance', 'k', 'model', 'name', 'os', 'path', 'payload', 'sd', 'spec', 'state_sha256', 'str', 't', 't0', 'tensors_sha256', 'time', 'tmp', 'torch']
+   strings: ['%s.pt', '.pt.tmp', 'L', 'a full checkpoint is float32 (protocol 6.7)', 'adapter', 'an L checkpoint needs the base state_sha256', 'base_state_sha256', 'bytes', 'checkpoint %s exists; checkpoints are not overwritten', 'full', 'kind', 'lora_adapter', 'method', 'name', 'pass', 'path', 'seconds', 'seed', 'state_dict', 'state_sha256']
+   flagged: ['Path', 'torch.save']
+OK   save_checkpoint: file access only Path(ckpt_dir) and torch.save of the checkpoint; no TEST name
+OK   save_checkpoint: the round-2 change is `sd = model.state_dict()` (no data read)
+-- tests/test_train.py :: test_3_dose_point_handler_saves_in_place_by_6_7
+   calls:   ['Fraction', 'ISO.bracket', 'M.smoke_mode', 'T.RunSpec', 'T.dose_point_handler', 'T.train_run', 'iter', 'next', 'pytest.mark.parametrize', 'set', 'small_contract', 'sorted', 'tiny_model', 'tmp_path.iterdir']
+   names:   ['Fraction', 'ISO', 'M', 'T', 'acqs', 'b', 'c', 'contract', 'd', 'data_rows', 'h', 'iter', 'k', 'method', 'next', 'p', 'pytest', 'res', 'saved', 'script', 'set', 'small_contract', 'sorted', 'spec', 't', 'tiny_model', 'tmp_path', 'tok', 'want', 'x']
+   strings: ['%s-pass%02d.pt', '0', '0.10', '0.20', '0.30', '0.40', '0.55', '0.65', '0.75', '0.85', '0.86', '0.92', '0.95', '0.99', 'A', 'F', 'L', 'checkpoint', 'cpu', 'hi', 'lo', 'method, acqs, want', 'pass', 'status', 'stub']
+   flagged: ['tmp_path.iterdir']
+OK   test_3_dose_point_handler...: evaluation is a stub, checkpoints go to tmp_path, data are the data_rows fixture; no TEST name
+OK     its only file access: tmp_path.iterdir()
+-- tests/test_train.py :: test_full_checkpoint_stores_the_tied_embedding_once
+   calls:   ['T.RunSpec', 'T.save_checkpoint', 'm.lm_head.weight.data_ptr', 'm.model.embed_tokens.weight.data_ptr', 'm.parameters', 'p.element_size', 'p.numel', "sd['lm_head.weight'].data_ptr", "sd['model.embed_tokens.weight'].data_ptr", 'sum', 'tiny_model', 'torch.load']
+   names:   ['T', 'info', 'm', 'p', 'sd', 'sum', 'tiny_model', 'tmp_path', 'torch', 'unique']
+   strings: ['Z0', 'bytes', 'cpu', 'lm_head.weight', 'model.embed_tokens.weight', 'path', 'state_dict']
+   flagged: ['torch.load']
+OK   test_full_checkpoint...: its only file access is torch.load of the checkpoint it just wrote to tmp_path; no TEST name
+the data_rows fixture (conftest.py, unchanged blob) is the set of generated non-TEST files:
+   | @pytest.fixture(scope='session')
+   | def data_rows(generated):
+   |     import json
+   |     out = {n: FZ.parse_jsonl(b) for n, b in generated['files'].items() if n.endswith('.jsonl')}
+   |     out['candidates.json'] = json.loads(generated['files']['candidates.json'])
+   |     return out
+OK   test_data_hashes.py (unchanged) asserts that no TEST file is among the generated files
+== 4. TEST refusals still in place (unchanged modules, read)
+evaluate_model first statement: if split != 'dev':     raise ImplementationFail('TEST evaluation is refused: the TEST gate (testgate.py) is wired in the second work commit of stage B')
+OK   evaluate.evaluate_model refuses every split except 'dev' before anything else
+leakage.py lines using pending_problem: ['problem = INT.pending_problem()']
+   | def verify_authorization(authorization, fz):
+   |     if not isinstance(authorization, TestAuthorization):
+   |         raise ImplementationFail('TEST paths run only in section 10 step 10 (no TestAuthorization)')
+   |     if authorization.frozen_commit != fz.record.commit:
+   |         raise ImplementationFail('TEST path refused: authorization for freeze commit %s, PROTOCOL_FROZEN names %s' % (authorization.frozen_commit, fz.record.commit))
+   |     problem = INT.pending_problem()
+   |     if problem:
+   |         raise ImplementationFail('TEST path refused: %s' % problem)
+   |     raise ImplementationFail(STAGE_A_REFUSAL)
+OK   leakage.verify_authorization (unchanged) refuses while an interpretation is PENDING (V1-I7..I17), and otherwise still refuses (STAGE_A_REFUSAL)
+OK   train.py (round 2) names no TEST file, split or gate
+== 5. test_st12.py: module docstring only
+OK   test_st12.py: ASTs without docstrings equal (no code change)
+   --- 
+   +++ 
+   @@ -12 +12,4 @@
+   -    whole-file sha256 and footer row count (Review Gate ruling on stage A, 2026-11-29, item 4);
+   +    whole-file sha256 and footer row count (Review Gate ruling on stage A, 2026-11-29, item 4); besides, the session
+   +    fixture `generated` (data.generate) reads eval_sets.jsonl line by line, decodes its DEV rows and matches the
+   +    test rows on their row-prefix bytes only, counting them (protocol 0; whether this falls under item 4 is asked of
+   +    Review Gate, reports/impl/IMPL_B_REPORT.md);
+OK   the docstring now states the row-prefix match and count of eval_sets.jsonl (round-1 MINOR-2)
+observation: reports/impl/IMPL_B_REPORT.md (named by the docstring) in the round-2 tree: False
+RESULT: PASS

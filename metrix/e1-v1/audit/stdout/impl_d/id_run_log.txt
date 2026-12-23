@@ -1,0 +1,80 @@
+# data-auditor run log (stage D patch, round 1), 2026-12-02 09:30:10 UTC; host vm (Claude Code cloud container, CPU only)
+# python: /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/venv/bin/python (3.13.18 torch 2.11.0+cu130 transformers 5.22.2 cuda available False); PYTHONDONTWRITEBYTECODE=1, -B with -I
+# review repository: HEAD fc5d050162b3a1ca014530c9dca4bab635b133c0, git write-tree fcd54380d458c996694a2fe3fc44205e7bb73230
+# --work /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/smoke_d; scratch /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/id_run; inputs /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/inputs
+# sha256 of the scripts run:
+#   fcc3becd7a0f146c063cd49b7a2fbce310aa8140b42fc53cd5ddd207a5c2e5ae  id_lib.py
+#   de98bda3fc5d7d0cbfebd5870e723669814f28b51fdaaa02d9a99b173475f986  id_0_object.py
+#   efa96a75077cbd235f2f7c074b213ec7fb907a978c849ca20b5acebbcd34e8e4  id_1_precheck.py
+#   ab52e944758862e8e06ca2c8ab58f6a28aaf3a7fa04fa48bf369943b61b23b66  id_2_d2_bitwise.py
+#   51a0778d4041279c8cdf267d71d04766a098614dcfa4104901a63d6f18963568  id_3_testload.py
+#   c44014055f0e63a4411605b60bc5e43db71bda7237b73618a77f64bf7972fe0a  id_4_memory.py
+#   98ea23bd0c0cffe5f9f3f18b26d3cb9abb0c14703a53304fe0572dc3627decbf  id_4b_preflight_record.py
+#   33d84df9b911c170799a53a4e625719e7a6473a0d5f68b06b444a6d33cfac95b  id_5_aborted.py
+#   43594900e99c17bf8e03a0eabbec9f888275706e30acc52b93967fdf60ca83c6  id_7_testiso.py
+#   0640bce13f8576247c24d91012a3e3d45003201644b6cf0b3676ba092420b78b  id_8_mutation.py
+#   71503174d81969a95670fc69e7955dba3bf80dfc95b6bfbb3caad20ea0085e54  termination_check_d.py
+#   8623ca4d5508ae600fa26adf884ebf646f353c9185447d0e4e5810da7aff4a13  ic_w2r2_4_data.py
+#   b983dd5633bd899b244aefd7b01e6c95b47ad7f4c5b9245182ea3217ce74a2dd  termination_check_c2r2.py
+#   21af2f53c0b9e40e1bee62aeee19a20525d1ea05ada796bc43983524fa935666  id_run_all.sh
+## phase 1 (before the clone): --work names and data files (item 6, item 7 (a)), the repository's results/ and aborted/ (item 5), and the checks on the scratch copy of the DEV data (items 2, 3, 4 (a)(c))
+id_1_precheck: exit=0 | RESULT precheck: 29 checks, 0 mismatches   (sha256 fa71a6d1dafb560e)
+id_5_aborted: exit=0 | RESULT item 5: 75 checks, 0 failures   (sha256 26c05f3683c2fae4)
+id_2_d2_bitwise: exit=0 | RESULT item 2: 40 checks, 0 failures   (sha256 dbb7f376f2e84877)
+id_3_testload: exit=0 | RESULT item 3: 30 checks, 0 failures   (sha256 3341d221d4e9ee14)
+id_4_memory: exit=0 | RESULT item 4 (a), (c): 35 checks, 0 failures   (sha256 3e2a6d9fa9972f02)
+## phase 2: the drill clone
+$ git clone --branch metrix-e1-v1-protocol-v1 /tmp/claude-0/-home-user/d8ae5410-1e70-53b5-b3f7-f53eca8caa41/scratchpad/smoke_d/smoke_remote/leotree2020/OpenMythos.git /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_d
+Cloning into '/home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_d'...
+done.
+exit=0
+clone HEAD cfc53a36c836618b201ee68b7a79a77d74f00e4a; 34 commits
+## phase 3 (after the clone)
+id_0_object: exit=0 | RESULT: PASS  (sha256 4f7e75973805a6ae)
+id_termination_check: exit=0 | RESULT termination check (protocol 14 (2): values recomputed from the committed per-unit values and the protocol rules): compared 27395 items, 0 mismatches; reported_values list (protocol 14 (1)): 3400 present, 0 missing TERMINATION CHECK: PASS  (sha256 54d43e6aaf217c74)
+id_termination_check repeat run (second process, same clone): stdout identical to the first: yes
+id_4b_preflight_record: exit=0 | RESULT item 4 (b): 18 checks, 0 failures   (sha256 d3de81475ba54c5b)
+id_6_data: exit=0 | RESULT data hashes: 48 comparisons, 0 mismatches   (sha256 5d7c35ed045bd138)
+id_7_testiso: exit=0 | RESULT item 7: 22 checks, 0 violations   (sha256 9b2acdfcc7139495)
+id_8_mutation: exit=0 | RESULT sensitivity: PASS (every planted change reported)  (sha256 012a66148cad7ee7)
+# git write-tree after the run: fcd54380d458c996694a2fe3fc44205e7bb73230
+# drill clone after the run: HEAD cfc53a36c836618b201ee68b7a79a77d74f00e4a, status ''
+# git status --short after the run:
+M  metrix/e1-v1/RUNBOOK_A100_V1.md
+M  metrix/e1-v1/reports/impl/PROVENANCE.md
+A  metrix/e1-v1/reports/impl/d/provenance_check.py
+A  metrix/e1-v1/reports/impl/d/provenance_check.txt
+A  metrix/e1-v1/reports/impl/d/provenance_diffs.txt
+A  metrix/e1-v1/reports/impl/d/smoke/smoke_repo.bundle
+A  metrix/e1-v1/reports/impl/d/smoke/smoke_report.json
+A  metrix/e1-v1/reports/impl/d/t0_step0.txt
+A  metrix/e1-v1/reports/impl/d/t1_pytest.txt
+A  metrix/e1-v1/reports/impl/d/t2_smoke.txt
+M  metrix/e1-v1/src/metrix_e1v1/compute.py
+M  metrix/e1-v1/src/metrix_e1v1/evaluate.py
+M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
+M  metrix/e1-v1/src/metrix_e1v1/mode.py
+M  metrix/e1-v1/src/metrix_e1v1/pipeline.py
+M  metrix/e1-v1/src/metrix_e1v1/train.py
+M  metrix/e1-v1/tests/test_damage_data.py
+M  metrix/e1-v1/tests/test_evaluate.py
+M  metrix/e1-v1/tests/test_run_v1.py
+M  metrix/e1-v1/tests/test_step11.py
+M  metrix/e1-v1/tests/test_train.py
+?? metrix/e1-v1/audit/id_0_object.py
+?? metrix/e1-v1/audit/id_1_precheck.py
+?? metrix/e1-v1/audit/id_2_d2_bitwise.py
+?? metrix/e1-v1/audit/id_2b_seq_em.py
+?? metrix/e1-v1/audit/id_3_testload.py
+?? metrix/e1-v1/audit/id_4_memory.py
+?? metrix/e1-v1/audit/id_4b_preflight_record.py
+?? metrix/e1-v1/audit/id_5_aborted.py
+?? metrix/e1-v1/audit/id_5b_runbook_numbers.py
+?? metrix/e1-v1/audit/id_7_testiso.py
+?? metrix/e1-v1/audit/id_8_mutation.py
+?? metrix/e1-v1/audit/id_lib.py
+?? metrix/e1-v1/audit/id_run_all.sh
+?? metrix/e1-v1/audit/stdout/impl_d/
+?? metrix/e1-v1/audit/termination_check_d.py
+?? metrix/e1-v1/audit/tmp_drill_clone_d/
+?? metrix/e1-v1/reviews/tree-fcd54380d458c996694a2fe3fc44205e7bb73230/

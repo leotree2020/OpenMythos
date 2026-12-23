@@ -1,0 +1,900 @@
+{
+ "label": "SANDBOX：不是证据",
+ "product": "Velquor Gate",
+ "systems": [
+  {
+   "id": "gateway",
+   "role": "secure gateway (the product being deployed)",
+   "description": "The Velquor Gate tenant and its on-site connector. These are the settings on the gateway side.",
+   "settings": [
+    {
+     "id": "gateway.connector_port",
+     "values": [
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+     ],
+     "description": "Which physical port class of the on-site connector is cabled to the uplink switch."
+    },
+    {
+     "id": "gateway.tunnel_proto",
+     "values": [
+      "ipsec_esp",
+      "gre",
+      "udp_encap",
+      "tls_wrap"
+     ],
+     "description": "Encapsulation the gateway uses for the site tunnel."
+    },
+    {
+     "id": "gateway.relay_lane",
+     "values": [
+      "amber",
+      "cobalt",
+      "slate",
+      "umber"
+     ],
+     "description": "Relay lane of the tenant: a Velquor Gate term for the family of relay nodes and transports in use."
+    },
+    {
+     "id": "gateway.steering_mode",
+     "values": [
+      "tunnel",
+      "pac",
+      "agent",
+      "dns_redirect"
+     ],
+     "description": "How user traffic is steered to the gateway: site tunnel, PAC file, endpoint agent or DNS redirection."
+    },
+    {
+     "id": "gateway.auth_method",
+     "values": [
+      "saml",
+      "oidc",
+      "ldap_bind",
+      "cert_auth"
+     ],
+     "description": "How the gateway authenticates users."
+    },
+    {
+     "id": "gateway.inspect_tier",
+     "values": [
+      "glass",
+      "frost",
+      "shade",
+      "veil"
+     ],
+     "description": "Licensed TLS inspection tier (Velquor Gate term)."
+    },
+    {
+     "id": "gateway.log_stream",
+     "values": [
+      "s_flat",
+      "s_tree",
+      "s_pack",
+      "s_line"
+     ],
+     "description": "Type of log stream the gateway emits (Velquor Gate term)."
+    },
+    {
+     "id": "gateway.seat_ring",
+     "values": [
+      "ring_a",
+      "ring_b",
+      "ring_c",
+      "ring_d"
+     ],
+     "description": "Seat ring of the tenant: a Velquor Gate term for how user seats are identified and grouped."
+    }
+   ]
+  },
+  {
+   "id": "uplink",
+   "role": "uplink switch port",
+   "description": "The switch port that the on-site connector and the site router's WAN side are cabled to.",
+   "settings": [
+    {
+     "id": "uplink.port_speed",
+     "values": [
+      "100m",
+      "1g",
+      "10g",
+      "auto"
+     ],
+     "description": "Speed setting of the switch port."
+    },
+    {
+     "id": "uplink.duplex",
+     "values": [
+      "half",
+      "full",
+      "auto"
+     ],
+     "description": "Duplex setting of the switch port."
+    },
+    {
+     "id": "uplink.media",
+     "values": [
+      "copper",
+      "fiber_sr",
+      "fiber_lr",
+      "dac"
+     ],
+     "description": "Physical medium plugged into the switch port."
+    },
+    {
+     "id": "uplink.vlan_mode",
+     "values": [
+      "access",
+      "trunk_tagged",
+      "trunk_native",
+      "double_tagged"
+     ],
+     "description": "How the port handles VLAN tags for the router's traffic."
+    },
+    {
+     "id": "uplink.frame_mtu",
+     "values": [
+      "1500",
+      "1600",
+      "9000",
+      "9216"
+     ],
+     "description": "Largest frame payload the port accepts, in bytes."
+    },
+    {
+     "id": "uplink.port_guard",
+     "values": [
+      "off",
+      "mac_limit_1",
+      "mac_limit_2",
+      "mac_limit_4"
+     ],
+     "description": "Limit on how many source hardware addresses the port accepts."
+    },
+    {
+     "id": "uplink.edge_mode",
+     "values": [
+      "normal",
+      "edge",
+      "edge_bpdu_guard",
+      "edge_bpdu_filter"
+     ],
+     "description": "Spanning-tree role of the port: ordinary port, edge port, edge port that shuts on a bridge protocol frame, or edge port that ignores such frames."
+    }
+   ]
+  },
+  {
+   "id": "router",
+   "role": "site router and tunnel endpoint",
+   "description": "The site router: its WAN interface towards the uplink switch, the tunnel to the gateway and the routes.",
+   "settings": [
+    {
+     "id": "router.wan_speed",
+     "values": [
+      "100m",
+      "1g",
+      "10g",
+      "auto"
+     ],
+     "description": "Speed setting of the WAN interface."
+    },
+    {
+     "id": "router.wan_duplex",
+     "values": [
+      "half",
+      "full",
+      "auto"
+     ],
+     "description": "Duplex setting of the WAN interface."
+    },
+    {
+     "id": "router.wan_media",
+     "values": [
+      "copper",
+      "fiber_sr",
+      "fiber_lr",
+      "dac"
+     ],
+     "description": "Physical medium of the WAN interface."
+    },
+    {
+     "id": "router.wan_tagging",
+     "values": [
+      "untagged",
+      "dot1q",
+      "dot1ad_double",
+      "priority_only"
+     ],
+     "description": "VLAN tagging the WAN interface puts on its frames."
+    },
+    {
+     "id": "router.encap",
+     "values": [
+      "ipsec_esp",
+      "gre",
+      "udp_encap",
+      "tls_wrap"
+     ],
+     "description": "Encapsulation of the tunnel to the gateway."
+    },
+    {
+     "id": "router.tunnel_mtu",
+     "values": [
+      "1380",
+      "1400",
+      "1476",
+      "1500"
+     ],
+     "description": "IP MTU configured on the tunnel interface, in bytes."
+    },
+    {
+     "id": "router.route_mode",
+     "values": [
+      "default_via_tunnel",
+      "policy_route",
+      "split_prefix",
+      "none"
+     ],
+     "description": "Which traffic the router sends into the tunnel."
+    },
+    {
+     "id": "router.peer_route",
+     "values": [
+      "static_via_wan",
+      "dynamic_via_wan",
+      "follows_default",
+      "none"
+     ],
+     "description": "How the router reaches the outer address of the tunnel peer."
+    }
+   ]
+  },
+  {
+   "id": "firewall",
+   "role": "perimeter firewall",
+   "description": "The firewall between the site and the internet.",
+   "settings": [
+    {
+     "id": "firewall.tunnel_permit",
+     "values": [
+      "ip_proto_50",
+      "ip_proto_47",
+      "udp_4500",
+      "tcp_443"
+     ],
+     "description": "What the single outbound rule reserved for the site tunnel permits."
+    },
+    {
+     "id": "firewall.relay_prefix",
+     "values": [
+      "203.0.113.0/26",
+      "203.0.113.64/26",
+      "203.0.113.128/26",
+      "203.0.113.192/26"
+     ],
+     "description": "Destination prefix the firewall permits for gateway relay traffic."
+    },
+    {
+     "id": "firewall.egress_tcp_set",
+     "values": [
+      "80_443",
+      "80_443_7443",
+      "80_443_8843",
+      "80_443_7443_8843"
+     ],
+     "description": "Outbound TCP destination ports that are permitted."
+    },
+    {
+     "id": "firewall.egress_udp_set",
+     "values": [
+      "53",
+      "53_123",
+      "53_9143",
+      "53_123_9143"
+     ],
+     "description": "Outbound UDP destination ports that are permitted."
+    },
+    {
+     "id": "firewall.state_timeout",
+     "values": [
+      "30s",
+      "120s",
+      "600s",
+      "3600s"
+     ],
+     "description": "Idle time after which the firewall forgets a connection."
+    },
+    {
+     "id": "firewall.mss_clamp",
+     "values": [
+      "1340",
+      "1360",
+      "1436",
+      "1460"
+     ],
+     "description": "Value to which the firewall rewrites the TCP maximum segment size of new connections, in bytes."
+    },
+    {
+     "id": "firewall.icmp_policy",
+     "values": [
+      "block_all",
+      "allow_echo",
+      "allow_unreachable",
+      "allow_all"
+     ],
+     "description": "Which ICMP messages the firewall lets through."
+    },
+    {
+     "id": "firewall.src_nat",
+     "values": [
+      "none",
+      "hide_pool",
+      "static_1to1",
+      "port_preserve"
+     ],
+     "description": "Source address translation applied to outbound traffic; hide_pool and port_preserve translate ports."
+    }
+   ]
+  },
+  {
+   "id": "dns",
+   "role": "DNS resolver",
+   "description": "The internal DNS resolver used by clients and servers of the site.",
+   "settings": [
+    {
+     "id": "dns.resolver_mode",
+     "values": [
+      "internal_only",
+      "forward_to_gateway",
+      "conditional_forward",
+      "public_forward"
+     ],
+     "description": "Where the resolver sends queries it cannot answer itself."
+    },
+    {
+     "id": "dns.relay_zone_rule",
+     "values": [
+      "none",
+      "forward",
+      "stub",
+      "local_override"
+     ],
+     "description": "Special handling of the zone that holds the gateway relay names; local_override means static local records."
+    },
+    {
+     "id": "dns.pac_host_record",
+     "values": [
+      "none",
+      "wpad_name",
+      "custom_name",
+      "wildcard"
+     ],
+     "description": "Which host record for PAC file delivery exists on the resolver."
+    },
+    {
+     "id": "dns.dnssec_validation",
+     "values": [
+      "off",
+      "permissive",
+      "strict",
+      "strict_local_anchor"
+     ],
+     "description": "How the resolver treats answers that fail signature validation."
+    },
+    {
+     "id": "dns.response_filter",
+     "values": [
+      "none",
+      "block_new_domains",
+      "rebind_protection",
+      "private_answer_strip"
+     ],
+     "description": "Filtering the resolver applies to answers."
+    }
+   ]
+  },
+  {
+   "id": "proxy",
+   "role": "web proxy and PAC",
+   "description": "The existing web proxy and the PAC file handed to browsers.",
+   "settings": [
+    {
+     "id": "proxy.proxy_mode",
+     "values": [
+      "explicit",
+      "transparent",
+      "chained",
+      "none"
+     ],
+     "description": "How the proxy receives traffic; chained means it forwards to the gateway as its parent."
+    },
+    {
+     "id": "proxy.pac_delivery",
+     "values": [
+      "wpad_dns",
+      "wpad_dhcp",
+      "static_url",
+      "none"
+     ],
+     "description": "How browsers find the PAC file."
+    },
+    {
+     "id": "proxy.pac_rule",
+     "values": [
+      "all_direct",
+      "all_to_gateway",
+      "gateway_except_internal",
+      "internal_only_proxy"
+     ],
+     "description": "What the PAC file tells browsers to do."
+    },
+    {
+     "id": "proxy.upstream_auth",
+     "values": [
+      "none",
+      "basic",
+      "negotiate",
+      "header_token"
+     ],
+     "description": "How the proxy authenticates users."
+    },
+    {
+     "id": "proxy.connect_ports",
+     "values": [
+      "443_only",
+      "443_7443",
+      "443_8843",
+      "any"
+     ],
+     "description": "Destination ports for which the proxy accepts CONNECT requests."
+    },
+    {
+     "id": "proxy.user_header_attr",
+     "values": [
+      "email",
+      "principal_name",
+      "short_login",
+      "employee_no"
+     ],
+     "description": "User attribute the proxy forwards in its identity header."
+    }
+   ]
+  },
+  {
+   "id": "tls",
+   "role": "TLS inspection and certificates",
+   "description": "TLS inspection of web traffic and the certificates it uses.",
+   "settings": [
+    {
+     "id": "tls.inspection",
+     "values": [
+      "off",
+      "selective",
+      "full",
+      "bypass_list"
+     ],
+     "description": "Scope of TLS inspection; bypass_list means inspection is configured but every destination is exempt."
+    },
+    {
+     "id": "tls.root_ca_deploy",
+     "values": [
+      "none",
+      "device_store",
+      "browser_only",
+      "device_and_browser"
+     ],
+     "description": "Where the inspection root certificate has been installed on clients."
+    },
+    {
+     "id": "tls.min_version",
+     "values": [
+      "tls1_0",
+      "tls1_1",
+      "tls1_2",
+      "tls1_3"
+     ],
+     "description": "Lowest protocol version accepted."
+    },
+    {
+     "id": "tls.cipher_family",
+     "values": [
+      "legacy_cbc",
+      "aead_gcm",
+      "aead_chacha",
+      "mixed"
+     ],
+     "description": "Cipher suites offered; mixed offers legacy and AEAD suites."
+    },
+    {
+     "id": "tls.cert_key_type",
+     "values": [
+      "rsa2048",
+      "rsa4096",
+      "ecdsa_p256",
+      "ecdsa_p384"
+     ],
+     "description": "Key type of the inspection issuing certificate."
+    },
+    {
+     "id": "tls.session_reuse",
+     "values": [
+      "off",
+      "session_id",
+      "tickets",
+      "tickets_shared"
+     ],
+     "description": "How TLS sessions are resumed; tickets_shared shares the ticket keys between inspection nodes."
+    },
+    {
+     "id": "tls.node_layout",
+     "values": [
+      "single",
+      "active_standby",
+      "active_active",
+      "per_site"
+     ],
+     "description": "How many inspection nodes answer clients at the same time."
+    }
+   ]
+  },
+  {
+   "id": "idp",
+   "role": "identity provider (single sign-on)",
+   "description": "The identity provider that signs users in.",
+   "settings": [
+    {
+     "id": "idp.protocol",
+     "values": [
+      "saml",
+      "oidc",
+      "ldap",
+      "cert"
+     ],
+     "description": "Sign-in protocol the identity provider offers to the gateway."
+    },
+    {
+     "id": "idp.name_id",
+     "values": [
+      "email",
+      "principal_name",
+      "short_login",
+      "employee_no"
+     ],
+     "description": "User attribute the identity provider sends as the subject."
+    },
+    {
+     "id": "idp.assertion_ttl",
+     "values": [
+      "60s",
+      "300s",
+      "900s",
+      "3600s"
+     ],
+     "description": "Validity period of a sign-in assertion."
+    },
+    {
+     "id": "idp.signing_alg",
+     "values": [
+      "rsa_sha1",
+      "rsa_sha256",
+      "ecdsa_sha256",
+      "rsa_sha512"
+     ],
+     "description": "Algorithm used to sign assertions and tokens."
+    },
+    {
+     "id": "idp.binding",
+     "values": [
+      "http_post",
+      "http_redirect",
+      "artifact",
+      "device_code"
+     ],
+     "description": "How the sign-in response is carried back."
+    },
+    {
+     "id": "idp.session_cookie",
+     "values": [
+      "none",
+      "session_only",
+      "persistent_8h",
+      "persistent_24h"
+     ],
+     "description": "Whether and how long the identity provider keeps a sign-in session."
+    }
+   ]
+  },
+  {
+   "id": "ntp",
+   "role": "time synchronization",
+   "description": "The time service that the site systems and the on-site connector synchronize to.",
+   "settings": [
+    {
+     "id": "ntp.source",
+     "values": [
+      "internal_ref",
+      "gateway_time",
+      "external_pool",
+      "local_clock"
+     ],
+     "description": "Where the time service takes its time from; gateway_time and external_pool are outside the site."
+    },
+    {
+     "id": "ntp.transport",
+     "values": [
+      "udp_123",
+      "tcp_4460_secured",
+      "broadcast",
+      "http_date"
+     ],
+     "description": "How time is requested from the source."
+    },
+    {
+     "id": "ntp.max_skew",
+     "values": [
+      "1s",
+      "30s",
+      "300s",
+      "unbounded"
+     ],
+     "description": "Largest clock offset the service tolerates before alarming."
+    },
+    {
+     "id": "ntp.auth",
+     "values": [
+      "none",
+      "symmetric_key",
+      "autokey",
+      "secured_cookie"
+     ],
+     "description": "How time replies are authenticated."
+    }
+   ]
+  },
+  {
+   "id": "directory",
+   "role": "directory and user groups",
+   "description": "The directory that holds users and groups and is synchronized to the gateway.",
+   "settings": [
+    {
+     "id": "directory.sync_protocol",
+     "values": [
+      "ldap",
+      "ldaps",
+      "scim",
+      "csv_drop"
+     ],
+     "description": "How users and groups are synchronized to the gateway."
+    },
+    {
+     "id": "directory.user_key",
+     "values": [
+      "email",
+      "principal_name",
+      "short_login",
+      "employee_no"
+     ],
+     "description": "Attribute that identifies a user in the synchronized data."
+    },
+    {
+     "id": "directory.group_scope",
+     "values": [
+      "flat",
+      "nested",
+      "dynamic",
+      "ou_based"
+     ],
+     "description": "Shape of the groups that are synchronized."
+    },
+    {
+     "id": "directory.sync_interval",
+     "values": [
+      "15m",
+      "1h",
+      "6h",
+      "24h"
+     ],
+     "description": "How often the synchronization runs."
+    },
+    {
+     "id": "directory.charset",
+     "values": [
+      "utf8",
+      "utf16",
+      "latin1",
+      "ascii_fold"
+     ],
+     "description": "Character encoding of the synchronized records."
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "role": "endpoint agent",
+   "description": "The gateway's agent program installed on user devices.",
+   "settings": [
+    {
+     "id": "agent.enroll_mode",
+     "values": [
+      "token",
+      "sso",
+      "cert",
+      "device_code"
+     ],
+     "description": "How a device enrolls its agent."
+    },
+    {
+     "id": "agent.session_mode",
+     "values": [
+      "single",
+      "resumable",
+      "mux",
+      "sticky_node"
+     ],
+     "description": "Kind of session the agent keeps with the relay (Velquor Gate term)."
+    },
+    {
+     "id": "agent.keepalive",
+     "values": [
+      "20s",
+      "60s",
+      "300s",
+      "900s"
+     ],
+     "description": "Interval between the agent's keepalive messages."
+    },
+    {
+     "id": "agent.trust_store",
+     "values": [
+      "os_store",
+      "bundled",
+      "pinned_gateway",
+      "none"
+     ],
+     "description": "Which certificate issuers the agent trusts."
+    },
+    {
+     "id": "agent.identity_attr",
+     "values": [
+      "email",
+      "principal_name",
+      "short_login",
+      "employee_no"
+     ],
+     "description": "User attribute the agent reports for the signed-in user."
+    }
+   ]
+  },
+  {
+   "id": "logs",
+   "role": "log forwarding",
+   "description": "Forwarding of gateway logs to the site's log collector.",
+   "settings": [
+    {
+     "id": "logs.transport",
+     "values": [
+      "syslog_udp_514",
+      "syslog_tcp_6514",
+      "https_443",
+      "vq_stream_9143"
+     ],
+     "description": "How log records travel to the collector; vq_stream_9143 is the Velquor Gate stream transport."
+    },
+    {
+     "id": "logs.format",
+     "values": [
+      "flat_kv",
+      "tree_json",
+      "packed_bin",
+      "line_json"
+     ],
+     "description": "Record format the collector parses."
+    },
+    {
+     "id": "logs.compression",
+     "values": [
+      "none",
+      "gzip",
+      "zstd",
+      "vq_pack"
+     ],
+     "description": "Compression of the record payload."
+    },
+    {
+     "id": "logs.ack_mode",
+     "values": [
+      "none_ack",
+      "per_record_ack",
+      "batch_ack",
+      "window_ack"
+     ],
+     "description": "How the collector acknowledges what it has received."
+    },
+    {
+     "id": "logs.time_field",
+     "values": [
+      "local",
+      "utc",
+      "epoch",
+      "none"
+     ],
+     "description": "How the record time is written."
+    }
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "link",
+   "name": "uplink link-state check",
+   "needs_system": "uplink"
+  },
+  {
+   "id": "l2",
+   "name": "uplink frame-exchange check",
+   "needs_system": "uplink"
+  },
+  {
+   "id": "path",
+   "name": "IP path check to the relay address",
+   "needs_system": "router"
+  },
+  {
+   "id": "tunnel",
+   "name": "site tunnel check",
+   "needs_system": "router"
+  },
+  {
+   "id": "dns",
+   "name": "name resolution check",
+   "needs_system": "dns"
+  },
+  {
+   "id": "time",
+   "name": "clock synchronization check",
+   "needs_system": "ntp"
+  },
+  {
+   "id": "relay",
+   "name": "relay session check",
+   "needs_system": "gateway"
+  },
+  {
+   "id": "tlsi",
+   "name": "TLS inspection trust check",
+   "needs_system": "tls"
+  },
+  {
+   "id": "web",
+   "name": "web access check through the gateway",
+   "needs_system": "gateway"
+  },
+  {
+   "id": "sso",
+   "name": "single sign-on check",
+   "needs_system": "idp"
+  },
+  {
+   "id": "dirsync",
+   "name": "directory synchronization check",
+   "needs_system": "directory"
+  },
+  {
+   "id": "policy",
+   "name": "group policy assignment check",
+   "needs_system": "gateway"
+  },
+  {
+   "id": "agent",
+   "name": "endpoint agent enrollment check",
+   "needs_system": "agent"
+  },
+  {
+   "id": "logs",
+   "name": "log delivery check",
+   "needs_system": "logs"
+  }
+ ]
+}

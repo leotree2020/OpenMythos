@@ -1,0 +1,27 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 75361f67f619326124639a4e2d2ec5a62ea77410（阶段 B 的证据提交：Owner 消息记录）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 B。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 5、6、9、10 节；阶段 B 行）与 metrix/e1-v1/tasks/IMPL_B_OWNER_MESSAGE.md（Owner 的阶段 B 消息：Review Gate 对阶段 A 的裁决第 1–5 项与阶段 B 的额外要求第 6–8 项）。上一阶段报告：metrix/e1-v1/reports/impl/IMPL_A_REPORT.md。
+
+审查对象：暂存树 6e4ff30388060905943e23aec83fdcf0c6bceb16（阶段 B 的第一个工作提交；第 1 轮）。完整 diff（= git diff --cached 75361f67）：metrix/e1-v1/reviews/tree-6e4ff30388060905943e23aec83fdcf0c6bceb16/review_input_round1.diff；文件清单：同目录 tree_round1.txt。工作区与暂存区相同。阶段 B 分两个工作提交：本提交含 contract、mode、train、evaluate、stats、iso、gate_d 与测试 2–7、10，以及 Review Gate 裁决第 1、4、5 项的改动；gate、stops、compute、testgate、record、termination 与测试 8、9、12–14 在第二个工作提交。本提交中 evaluate_model 对 split="test" 一律拒绝（TEST 闸门在第二个工作提交接入），leakage.verify_authorization 仍沿用阶段 A 的无条件拒绝。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+范围（Task Order 第 2、9 节）：相对 Pilot 来源的差异与全部新写的代码。来源与状态见 metrix/e1-v1/reports/impl/PROVENANCE.md；相对来源的统一 diff：metrix/e1-v1/reports/impl/b/provenance_diffs.txt（核对输出 reports/impl/b/provenance_check.txt）。reports/impl/b/cases/*.json 是 Executor 为 data-auditor 写的数据文件（reports/impl/b/cases.py 的输出），t*.txt 是原始命令输出；它们不是代码。
+
+本提交的内容：
+- Review Gate 裁决第 1 项：src/metrix_e1v1/interpretations.py 中 V1-I1–V1-I6 的 status 改为「ACCEPTED（Review Gate 2026-11-29）」；新出现的解释登记为 V1-I7–V1-I16（PENDING，Owner 第 8 项）。
+- 第 5 项：approvals.py 解析时强制「条件」一行，无条件写「无」；「无」当且仅当没有条件代码块（V1-I7）；approvals/TEMPLATE.md 与 approvals/01_implementation_task_order.md 同步（01 只改「条件」一行为「无」，原文字移到新行「条件说明」；原文与时间未改）。
+- 第 4 项：tests/test_st12.py 不再复制或改动 TEST 来源文件的字节（D2 TEST parquet 与 eval_sets.jsonl 都改为符号链接，篡改用例换成人造文件）。
+- 新模块：contract.py（全部冻结常量，整句匹配）、mode.py、train.py、evaluate.py（含 D2 字母打分）、stats.py、iso.py、gate_d.py；测试 tests/test_{contract,train,evaluate,stats,iso,gate_d}.py 与 conftest 的 fixture。
+- 原始输出：reports/impl/b/t0_step0.txt、t1_env.txt、t2_generate_cases.txt、t3_pytest.txt（全部 215 项测试通过；末尾是 Owner 第 7 项要求的四个字母 token id：362、425、356、422）、provenance_check.txt。
+
+请按你的定义逐项核对，并特别核对（Task Order 第 5、6 节；Owner 第 6、7 项）：
+1. 协议一致性：train.py 的学习率（第 11 节：前 30 步线性升到峰值，之后常数）、顺序（B3）、剂量点与当场评测（第 6.3 节）、第 6.7 节的保存规则与总是保存的 checkpoint、L 只存适配器（V1-I11）、Z0 与 P+ 走 F 的代码路径、ST6；iso.py 的第 6.4 节第 1–5 条、2a 的精确有理数、第 6.5 节、第 6.8 节；stats.py 的第 8 节（D1 领域内重抽与领域顺序、D2 不分层、seed-average、purpose、σ_N 的分母 B − 1、B10–B12）；gate_d.py 的第 7.5 节（Gate D 通过的定义、D2_NOT_QUALIFIED、原因）与第 7.6 节；evaluate.py 的第 0 节 D2 打分输入（只对字母这一个 token 打分）与第 5 节的 DEV 评测内容（不做 EM）。
+2. Task Order 第 3 节红线：代码里没有写死协议数值（门槛、容差、剂量阶梯、种子、ST11 常数等都经 contract.py 从冻结提交读取）；冒烟模式的缩减不能在正式模式使用（mode.py 与 tests/test_train.py::test_formal_mode_cannot_take_smoke_reductions）；不在不同学习水平之间做方法间损伤比较。
+3. 测试是否真正检验了 Task Order 第 6 节的测试 2–7、10 所要求的内容（测试 2 覆盖 F、L、A 三种方法与「评测后保存 / 不保存」两种情形，Owner 第 6 项；测试 7 的 D2_NOT_QUALIFIED 与 ST14 标志），以及 Owner 第 7 项（分词器确认四个字母各为单个 token 并贴出 id，不是即 HALTED）。
+4. 数据隔离：本提交中是否有任何代码路径会生成、读取或统计 TEST（包括测试代码打开 TEST 来源文件的内容，裁决第 4 项）。
+5. 新登记的解释 V1-I7–V1-I16 是否确有必要、表述是否与代码一致；是否还有未登记的协议解释。
+
+修改次数上限（Task Order 第 9 节）：本提交两份审查各最多 2 轮；只修 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的 MAJOR，其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

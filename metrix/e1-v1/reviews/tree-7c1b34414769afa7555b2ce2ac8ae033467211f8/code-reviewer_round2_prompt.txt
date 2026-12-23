@@ -1,0 +1,21 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD dd91cab249d0b87467be2e68af56853659fd7b30。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 A。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（阶段 A）。
+
+这是同一个工作提交的第 2 轮，也是最后一轮（Task Order 第 9 节：每个提交两份审查各最多 2 轮；第 2 轮之后无论结论如何都停止修改该提交）。第 1 轮审查的是暂存树 6f7972fd1747ff0754032df3ca998c93d6d88263，你的第 1 轮报告原文：metrix/e1-v1/reviews/tree-6f7972fd1747ff0754032df3ca998c93d6d88263/code-reviewer_round1.md（PASS；2 个 MAJOR、17 个 MINOR）。本轮的审查对象：暂存树 7c1b34414769afa7555b2ce2ac8ae033467211f8。相对第 1 轮的改动：metrix/e1-v1/reviews/tree-7c1b34414769afa7555b2ce2ac8ae033467211f8/review_fixes_round2.diff（= git diff 6f7972fd 7c1b3441）；完整 diff（= git diff --cached dd91cab）：同目录 review_input_round2.diff。工作区与暂存区相同。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+按 Task Order 第 9 节，第 1 轮只修了两条 MAJOR（TEST 隔离、协议一致性），17 条 MINOR 没有修，只会登记到 reports/DEFERRED_MINORS.md：
+- MAJOR 1（leakage.py TEST 部分的报告含 TEST 内容）：l6_part、l8_part、_damage_checks 增加 counts_only；run_test_part 以 counts_only=True 调用，L4 TEST 的 detail 只留 part 与 questions；新测试 tests/test_damage_data.py::test_test_part_report_holds_counts_only（在本进程内替换 verify_authorization 后，用人造行植入 L4、L6、L8 命中，断言报告中没有任何单位文本、n-gram 与位置）。DEV 部分不变（DEV 报告与第 1 轮逐字节相同：reports/impl/a/t6_round2_fixes.txt 第 B 部分 cmp）。
+- MAJOR 2（批准被拒记为 “ST16 -> BLOCKED” 与第 9.6 节的映射冲突）：ApprovalRefused 不再带停止条件码（stop=None，状态 BLOCKED，信息以 “approval refused (protocol 16; the action is not executed)” 开头）；V1-I1、approvals.py docstring、TEMPLATE.md、PROVENANCE.md 同步；测试的匹配同步。
+
+请核对：
+1. 两条 MAJOR 各自是否已修、修法是否正确完整（例如 TEST 报告中是否还有其它字段会带出 TEST 内容；ST16 这一编号是否还在别处被用于执行前的拒绝）。
+2. 本轮改动有没有引入新的问题（只看 review_fixes_round2.diff 的范围；第 1 轮已登记的 MINOR 不必重复）。
+3. 有无 BLOCKER。
+
+原始输出：metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt（第 A 部分 pytest 134 项；第 B 部分重新生成与 gen1 逐字节相同、DEV 泄漏报告与第 1 轮 cmp 相同；第 C 部分批准检查命令的新输出）、provenance_check.txt（第 2 轮树上重跑）。
+
+按定义的输出格式：每条问题一行（严重度 | 文件:行号 | 问题 | 证据 | 建议），并写明是否属于第 9 节须修的类别；最后一行“结论：PASS 或 BLOCK”。未实际运行的判断标注『未验证』。

@@ -1,0 +1,82 @@
+== 1. V1-I17 in interpretations.py (round-2 tree, AST)
+module string constants: {'PENDING': 'PENDING_REVIEW_GATE', 'ACCEPTED_A': 'ACCEPTED（Review Gate 2026-11-29）'}
+OK   one ENTRIES assignment
+ids: ['V1-I1', 'V1-I2', 'V1-I3', 'V1-I4', 'V1-I5', 'V1-I6', 'V1-I7', 'V1-I8', 'V1-I9', 'V1-I10', 'V1-I11', 'V1-I12', 'V1-I13', 'V1-I14', 'V1-I15', 'V1-I16', 'V1-I17']
+OK   ids V1-I1 .. V1-I17, in order, unique
+  V1-I1  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I2  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I3  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I4  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I5  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I6  stage A status ACCEPTED（Review Gate 2026-11-29）
+  V1-I7  stage B status PENDING_REVIEW_GATE
+  V1-I8  stage B status PENDING_REVIEW_GATE
+  V1-I9  stage B status PENDING_REVIEW_GATE
+  V1-I10 stage B status PENDING_REVIEW_GATE
+  V1-I11 stage B status PENDING_REVIEW_GATE
+  V1-I12 stage B status PENDING_REVIEW_GATE
+  V1-I13 stage B status PENDING_REVIEW_GATE
+  V1-I14 stage B status PENDING_REVIEW_GATE
+  V1-I15 stage B status PENDING_REVIEW_GATE
+  V1-I16 stage B status PENDING_REVIEW_GATE
+  V1-I17 stage B status PENDING_REVIEW_GATE
+OK   V1-I1..I6 ACCEPTED (stage A); V1-I7..I17 PENDING_REVIEW_GATE (stage B)
+OK   ENTRIES: round 1 had V1-I1..I16; round 2 = the same 16 entries unchanged + V1-I17 appended
+OK   interpretations.py: everything other than ENTRIES is unchanged (pending(), pending_problem(), as_records())
+V1-I17 id       V1-I17
+V1-I17 status   PENDING_REVIEW_GATE
+V1-I17 stage    B
+V1-I17 where    iso.freeze_content
+V1-I17 protocol 6.4 rule 4, 6.5 (对每个可比较的 (X, t)), 6.8 (TEST 要评测的全部 checkpoint 清单), 9.3
+V1-I17 text     The TEST checkpoint list of the selection freeze record holds the two bracket checkpoints of every seed of every (method, t) that is comparable (all 3 seeds bracketed). When a method is NOT_REACHED at t, the checkpoints of its bracketed seeds are not evaluated on TEST: by rule 4 the method takes part in no comparison at t, and 6.5 matches only comparable (X, t). TEST is evaluated once, so this cannot be extended afterwards (code-reviewer round 1 of stage B, MAJOR 3).
+OK   V1-I17: PENDING, stage B, where iso.freeze_content
+OK   pending() lists every PENDING entry (so V1-I17 keeps every TEST path refusing until ruled)
+OK   protocol 6.5 contains '对每个可比较的 (X, t)' (cited in V1-I17.protocol)
+OK   protocol 6.8 contains 'TEST 要评测的全部 checkpoint 清单' (cited in V1-I17.protocol)
+OK   protocol 6.4 rule 4 contains '3 个种子都不是 NOT_REACHED,方法 X 在 t 才可比较;否则 X 在 t 记为 NOT_REACHED,不参与 t 的任何比较'
+OK   V1-I17.protocol also cites 6.4 rule 4 and 9.3
+DOSE_SPACE iso.method_rule: a method is comparable at t only if all 3 seeds are bracketed; otherwise NOT_REACHED; no extrapolation
+OK   DOSE_SPACE iso.method_rule = 'all 3 seeds are bracketed' (V1-I17 says the same)
+OK   V1-I17 text: comparable = all 3 seeds bracketed; a NOT_REACHED method's bracketed seeds are not on the TEST list
+== 2. iso.freeze_content and iso.method_status (round-2 tree, AST)
+OK   iso.py: round-2 change is docstring only
+   | def freeze_content(points, dose, checkpoint_hashes, run_name):
+   |     """The iso part of results/selection_freeze_record.json (protocol 6.8). `points`: iso_points(); `checkpoint_hashes`:
+   |     {(method, seed): {dose index: state_sha256 of the saved checkpoint}}; run_name(method, seed) -> run name. Returns
+   |     {"iso": {method: {t: {"status", "seeds": {seed: entry}}}}, "test_checkpoints": [{run, dose_index, passes,
+   |     state_sha256}] deduplicated, in method / seed / dose order}. Only comparable (method, t) contribute to the TEST
+   |     list (interpretation V1-I17)."""
+   |     iso, want = ({}, {})
+   |     for m, by_t in points.items():
+   |         iso[m] = {}
+   |         for t, x in by_t.items():
+   |             seeds = {}
+   |             for s, b in x['seeds'].items():
+   |                 e = _jsonable(b, dose.passes, checkpoint_hashes.get((m, s), {}))
+   |                 seeds[str(s)] = e
+   |                 if x['status'] == COMPARABLE:
+   |                     for side in ('lo', 'hi'):
+   |                         want[m, s, e[side]['dose_index']] = e[side]['state_sha256']
+   |             iso[m][t] = {'status': x['status'], 'seeds': seeds}
+   |     order = {m: i for i, m in enumerate(points)}
+   |     test = [{'run': run_name(m, s), 'method': m, 'seed': s, 'dose_index': j, 'passes': dose.passes[j - 1], 'state_sha256': h} for (m, s, j), h in sorted(want.items(), key=lambda kv: (order[kv[0][0]],) + kv[0][1:])]
+   |     return {'iso': iso, 'test_checkpoints': test}
+OK   freeze_content docstring cites V1-I17
+writes into want: ["want[m, s, e[side]['dose_index']]"]
+enclosing if-tests of each write: [["x['status'] == COMPARABLE"]]
+OK   the only write into the TEST list is under `if x['status'] == COMPARABLE` (no other condition, no other write)
+OK   the TEST list is keyed (method, seed, dose index): deduplicated across t
+method calls on want: ['want.items()']
+OK   no other mutation of want (the only method call on it is the read want.items())
+OK   the list is ordered by method (order of points), seed, dose index
+OK   both bracket ends (lo, hi) of each seed
+   | def method_status(per_seed):
+   |     """Rule 4: a method is comparable at t only if every seed is BRACKETED."""
+   |     return COMPARABLE if per_seed and all((b['status'] == BRACKETED for b in per_seed.values())) else NOT_REACHED
+OK   method_status: COMPARABLE iff at least one seed and every seed given is BRACKETED
+OK   iso_points: the per-(method, t) status is method_status of its seeds
+OK   observation: neither method_status nor iso_points checks that a method has exactly 3 seeds (see MINOR in the report)
+== 3. the auditor's model of the V1-I17 TEST list (own curves; illustration)
+auditor model on 2000 own curve sets: V1-I17 list 50069 checkpoints in total, 'every bracketed seed' 71951; sets where V1-I17 leaves something out: 1973
+OK   the V1-I17 list is a subset of the 'every bracketed seed' list (by construction)
+RESULT: PASS

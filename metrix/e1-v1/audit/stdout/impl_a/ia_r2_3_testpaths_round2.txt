@@ -1,0 +1,130 @@
+git index tree 7c1b34414769afa7555b2ce2ac8ae033467211f8 (review object 7c1b34414769afa7555b2ce2ac8ae033467211f8) -> True
+  auditor helper ia_lib.py         now a3819ef25c189e637600e1a2efc3357afbfea058c4cfc672bdb7de23f3ac76d3 round 1 a3819ef25c189e637600e1a2efc3357afbfea058c4cfc672bdb7de23f3ac76d3 -> True
+  auditor helper ia_5_testpaths.py now e7ede51fc33334f9d225d60c86893545f5680798b5c5b8c7fe1158571c777947 round 1 e7ede51fc33334f9d225d60c86893545f5680798b5c5b8c7fe1158571c777947 -> True
+
+== (0) review_fixes_round2.diff vs git diff 6f7972fd 7c1b3441
+  sha256 real ba5255216e5f7e9af47d4f1727d4e6e7dc51dfc174c217b37841983309f99f96  given ba5255216e5f7e9af47d4f1727d4e6e7dc51dfc174c217b37841983309f99f96  identical True
+  changed paths: metrix/e1-v1/approvals/TEMPLATE.md, metrix/e1-v1/reports/impl/PROVENANCE.md, metrix/e1-v1/reports/impl/a/provenance_check.txt, metrix/e1-v1/reports/impl/a/provenance_diffs.txt, metrix/e1-v1/reports/impl/a/t6_round2_fixes.txt, metrix/e1-v1/src/metrix_e1v1/approvals.py, metrix/e1-v1/src/metrix_e1v1/errors.py, metrix/e1-v1/src/metrix_e1v1/interpretations.py, metrix/e1-v1/src/metrix_e1v1/leakage.py, metrix/e1-v1/tests/test_approvals.py, metrix/e1-v1/tests/test_damage_data.py
+  metrix/e1-v1/src/metrix/e1_v1/__init__.py            2b587cf2f3c5 -> 2b587cf2f3c5  same
+  metrix/e1-v1/src/metrix/e1_v1/check_leakage.py       a5497dd8c5a1 -> a5497dd8c5a1  same
+  metrix/e1-v1/src/metrix_e1v1/__init__.py             f73ccf46d775 -> f73ccf46d775  same
+  metrix/e1-v1/src/metrix_e1v1/_cli.py                 7458503748e7 -> 7458503748e7  same
+  metrix/e1-v1/src/metrix_e1v1/approvals.py            ea9178c40043 -> 684e66afde71  CHANGED
+  metrix/e1-v1/src/metrix_e1v1/damage_data.py          be426ade9885 -> be426ade9885  same
+  metrix/e1-v1/src/metrix_e1v1/data.py                 1b2df6e7be29 -> 1b2df6e7be29  same
+  metrix/e1-v1/src/metrix_e1v1/errors.py               152ecc38d8a1 -> 8c63cec7f369  CHANGED
+  metrix/e1-v1/src/metrix_e1v1/frozen.py               f9bb87b36f01 -> f9bb87b36f01  same
+  metrix/e1-v1/src/metrix_e1v1/interpretations.py      1ad243d32570 -> 4628e3973bf8  CHANGED
+  metrix/e1-v1/src/metrix_e1v1/leakage.py              3e69369bf36f -> 53ee8ffe7b39  CHANGED
+  metrix/e1-v1/src/metrix_e1v1/names.py                be12ba3e129e -> be12ba3e129e  same
+  data.py, names.py, damage_data.py, frozen.py unchanged: True
+
+== (1) TEST paths in the new tree
+  damage_data.build_d1_test: first statement `LK.verify_authorization(authorization, fz)` is verify_authorization: True
+  damage_data.build_d2_test: first statement `LK.verify_authorization(authorization, fz)` is verify_authorization: True
+  leakage.run_test_part: first statement `verify_authorization(authorization, fz)` is verify_authorization: True
+  verify_authorization line 324 If: if not isinstance(authorization, TestAuthorization):         raise ImplementationFail("TEST paths run only in section 10 step 10 (no TestAut
+  verify_authorization line 326 If: if authorization.frozen_commit != fz.record.commit:         raise ImplementationFail("TEST path refused: authorization for freeze commit %s,
+  verify_authorization line 329 Assign: problem = INT.pending_problem()
+  verify_authorization line 330 If: if problem:         raise ImplementationFail("TEST path refused: %s" % problem)
+  verify_authorization line 332 Raise: raise ImplementationFail(STAGE_A_REFUSAL)
+  verify_authorization: last statement unconditional raise True; return statements 0 -> True
+  references (call or not) to build_d1_test / build_d2_test / run_test_part outside their definitions in the staged src modules: [] -> True
+  metrix/e1_v1/check_leakage.py mentions run_test_part: False; leakage.main calls: ['ArgumentParser', 'Path', 'ST12Error', 'add_argument', 'check_data_dir', 'dumps', 'exit', 'items', 'load', 'load_data', 'parse_args', 'print', 'read_bytes', 'run_gate0', 'write_text']
+  leakage.DATA_NAMES (files load_data opens) ('facts', 'train_F', 'train_S', 'train_Y', 'dev_qa', 'anchor_text', 'general_dev', 'd2_dev'); TEST names among them: [] -> True
+  call sites of the generic readers / TEST builders / verify_authorization:
+    damage_data.build_d1_dev:210  _rows_of_split(eval_sets_path, dp.d1_dev_split)
+    damage_data.build_d1_test:233  LK.verify_authorization(authorization, fz)
+    damage_data.build_d1_test:234  _rows_of_split(eval_sets_path, dp.d1_test_split, per_domain_skip=dp.d1_test_skip)
+    damage_data.parquet_rows:268  pq.ParquetFile(str(path))
+    damage_data._read_items:273  pq.read_table(str(path), columns=["question", "subject", "choices", "answer"])
+    damage_data.build_d2_dev:304  _read_items(dev_parquet, dp.d2_dev_rows)
+    damage_data.build_d2_test:314  LK.verify_authorization(authorization, fz)
+    damage_data.build_d2_test:315  _read_items(test_parquet, dp.d2_test_rows)
+    leakage.run_test_part:344  verify_authorization(authorization, fz)
+    data.check_inputs:141  DD.parquet_rows(paths["d2_test_source"])
+    data.build_anchor:170  pq.ParquetFile(str(parquet_path))
+    data.generate:361  DD.count_rows(paths["eval_sets"])
+  calls of the TEST paths in the staged tests (read only, not run):
+    test_damage_data.test_test_builders_refuse_without_authorization(fz, tmp_path, auth):68  DD.build_d1_test(fz, dp, None, None, missing, [], [], [], auth)
+    test_damage_data.test_test_builders_refuse_without_authorization(fz, tmp_path, auth):70  DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+    test_damage_data.test_test_builders_refuse_without_authorization(fz, tmp_path, auth):72  LK.run_test_part(fz, {}, [], [], [], auth)
+    test_damage_data.test_test_builders_refuse_in_the_current_state(fz, tmp_path, monkeypatch):82  DD.build_d1_test(fz, dp, None, None, missing, [], [], [], auth)
+    test_damage_data.test_test_builders_refuse_in_the_current_state(fz, tmp_path, monkeypatch):84  DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+    test_damage_data.test_test_builders_refuse_in_the_current_state(fz, tmp_path, monkeypatch):89  DD.build_d2_test(fz, dp, missing, [], [], [], auth)
+    test_damage_data.test_d1_test_rules_on_artificial_rows(fz, tok, tmp_path, unlocked):127  DD.build_d1_test(fz, dp, tok, _Ptok(), src, dev, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    test_damage_data.test_d1_test_rules_on_artificial_rows(fz, tok, tmp_path, unlocked):132  DD.build_d1_test(fz, short, tok, _Ptok(), src, dev, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    test_damage_data.test_d2_test_rules_on_artificial_rows(fz, tmp_path, unlocked):150  DD.build_d2_test(fz, dp, src, dev_items, [{"text": "x"}], ["Zorbaxian"], authorization=None)
+    test_damage_data.test_d2_test_rules_on_artificial_rows(fz, tmp_path, unlocked):157  DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_items=5), src, dev_items, [{"text": "x"}], ["Zorbaxian"],          
+    test_damage_data.test_d2_test_rules_on_artificial_rows(fz, tmp_path, unlocked):160  DD.build_d2_test(fz, dataclasses.replace(dp, d2_test_rows=9), src, dev_items, [{"text": "x"}], [], None)
+    test_damage_data.test_test_part_report_holds_counts_only(fz, generated, unlocked):176  LK.run_test_part(fz, data, test_qa, general_test, d2_test, authorization=None)
+
+== (2) run_test_part: statements
+  parameters ['fz', 'data', 'test_qa', 'general_test', 'd2_test', 'authorization']
+  line 344: verify_authorization(authorization, fz)
+  line 345: r = rules(fz.split_manifest)
+  line 346: out = {c: (v, dict(d, part="re-run as on DEV (B19)")) for c, (v, d) in _fact_checks(r, data).items()}
+  line 347: questions = [q["question"] for q in test_qa]
+  line 348: total, _ = substring_hits(questions, training_corpora(r, data), case_insensitive=False)
+  line 349: out["L4"] = (total, {"part": "TEST", "questions": len(questions)})
+  line 350: out.update(_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl", counts_only=True))
+  line 351: report = _report("test", {c: out[c] for c in TEST_CHECKS}, r)
+  line 352: report["frozen_commit"] = fz.record.commit
+  line 353: return report
+  flow of the TEST row lists ['d2_test', 'general_test', 'test_qa'] (every statement that loads one of them or a name derived from them):
+    line 347: loads ['test_qa']; binds ['questions']; only inside len(): False
+    line 348: loads ['questions']; binds ['_', 'total']; only inside len(): False
+    line 349: loads ['questions']; binds ['out']; only inside len(): True
+    line 350: loads ['d2_test', 'general_test']; binds []; only inside len(): False
+  L4: substring_hits(...) result unpacked to (total, _), `_` never read: True; name `found` used in run_test_part: False
+  L4 detail dict keys ['part', 'questions'] values ['"TEST"', 'len(questions)'] -> True
+  `_damage_checks(r, data, general_test, d2_test, "general_test.jsonl", "d2_test.jsonl", counts_only=True)` passes counts_only=True: True
+  report: `_report("test", {c: out[c] for c in TEST_CHECKS}, r)`; TEST_CHECKS = ('L3a', 'L3b', 'L4', 'L5', 'L6', 'L8')
+  L3a / L3b / L5: `_fact_checks(r, data)` (arguments r, data only; no TEST row list) -> True
+
+== (2) _damage_checks: how counts_only reaches l6_part / l8_part
+  parameter position of counts_only: {'l6_part': 4, 'l8_part': 2}
+  line 272 `l6_part(data["anchor_text"], d1_texts, r["l6_n"], [w["ids"] for w in d1_rows], counts_only)` -> counts_only forwarded: True
+  line 273 `l6_part(data["anchor_text"], d2_texts, r["l6_n"], counts_only=counts_only)` -> counts_only forwarded: True
+  line 274 `l8_part(matcher, d1_texts, counts_only)` -> counts_only forwarded: True
+  line 274 `l8_part(matcher, d2_texts, counts_only)` -> counts_only forwarded: True
+  return: return {"L6": ({k: v[0] for k, v in v6.items()}, {"n": r["l6_n"], "files": [name1, name2],                                                       "anchor_documents": len(data["anchor_text"]),                                                       **{k: v[1] for k, v in v6.items()}}),             "L8": ({k: v[0] for k, v in v8.items()}, {"files": [name1, name2], "strings": len(matcher.strings),                                                       **{k: v[1] for k, v in v8.items()}})}
+
+== (2) l6_part
+  line 185: words = shared_ngrams([r["text"].split() for r in anchor_rows], [t.split() for t in unit_texts], n)
+  line 186: detail = {"units": len(unit_texts)}
+  line 187: if not counts_only:         detail["examples"] = [list(g) for g in sorted(words)[:5]]
+  line 189: if unit_ids is not None:         detail["report_only_token_id_ngrams"] = len(shared_ngrams([r["ids"] for r in anchor_rows], unit_ids, n))
+  line 191: return len(words), detail
+  initial detail {'units': 'len(unit_texts)'} -> True
+  assignments detail['examples']: [(188, True)] (line, inside `if not counts_only:`) -> True
+  other detail keys: [(190, 'report_only_token_id_ngrams', 'len(shared_ngrams([r["ids"] for r in anchor_rows], unit_ids, n))')] -> True
+  return return len(words), detail
+
+== (2) l8_part
+  line 216: hit = [i for i, t in enumerate(unit_texts) if matcher.hits(t)]
+  line 217: detail = {"units": len(unit_texts)}
+  line 218: if not counts_only:         detail["units_hit"] = hit[:10]
+  line 220: return len(hit), detail
+  initial detail {'units': 'len(unit_texts)'} -> True
+  assignments detail['units_hit']: [(219, True)] (line, inside `if not counts_only:`) -> True
+  other detail keys: [] -> True
+  return return len(hit), detail
+
+== (2) _report and side effects
+  line 242: out = {"part": part, "checks": {}}
+  line 243: for c, (value, detail) in values.items():         limit = r["limits"][c]         ok = all(v <= limit for v in value.values()) if isinstance(value, dict) else value <= lim
+  line 247: out["result"] = "PASS" if all(v["within_limit"] for v in out["checks"].values()) else "FAIL"
+  line 248: return out
+  run_test_part   output / file calls []; raise statements []
+  _damage_checks  output / file calls []; raise statements ['raise ImplementationFail("L8 names %d V1 strings, the facts have %d" % (r["l8_strings"], len(matcher.strings))']
+  l6_part         output / file calls []; raise statements []
+  l8_part         output / file calls []; raise statements []
+  _report         output / file calls []; raise statements []
+  _fact_checks    output / file calls []; raise statements []
+  substring_hits  output / file calls []; raise statements []
+  shared_ngrams   output / file calls []; raise statements []
+  ngram_set       output / file calls []; raise statements []
+  word_ngrams     output / file calls []; raise statements []
+
+RESULT: PASS; problems: []

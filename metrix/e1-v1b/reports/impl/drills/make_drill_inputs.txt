@@ -1,0 +1,651 @@
+# Work commit 2 (E1-V1B implementation), rerun after its round-1 fixes (data-auditor round 1 BLOCKER: test_load_precheck in the synthetic ST10 record): the inputs of the three termination-check drills (Task Order part 2 item 3), made by the implementation's own code on the CPU with the smoke model and the designed check values (no weights, no TEST). Host vm (Claude Code cloud container, CPU only). 2026-12-05T09:04:01Z
+# --out $W = /tmp/claude-0/s/664064341806/scratchpad/drills_work (outside the repository); --inputs $S/inputs ($S = /tmp/claude-0/s/664064341806/scratchpad). Each drill repository pushes to its local bare remote <drill>/smoke_remote/leotree2020/OpenMythos.git; the bundles below hold only the pushed branch metrix-e1-v1b-protocol-v1 of that remote. The termination-check lines are the Executor's self-check (for the record; the drills are the data-auditor's). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+55df93651ae02ddb086df848b956891f1d3d3af9
+exit=0
+$ git write-tree
+0ab13994ce694a42e045377abe40068e2c519827
+exit=0
+$ git status --short
+A  metrix/e1-v1b/RUNBOOK_A100_V1B.md
+M  metrix/e1-v1b/SUBMISSION_NOTE.md
+A  metrix/e1-v1b/reports/impl/branch_rules.txt
+A  metrix/e1-v1b/reports/impl/drills/declined.bundle
+A  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+AM metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt
+A  metrix/e1-v1b/reports/impl/drills/normal.bundle
+A  metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+A  metrix/e1-v1b/reports/impl/drills/st21.bundle
+A  metrix/e1-v1b/reports/impl/owner_paste_ascii.py
+A  metrix/e1-v1b/reports/impl/paste_pty.py
+A  metrix/e1-v1b/reports/impl/setup_dryrun.sh
+AM metrix/e1-v1b/reports/impl/setup_dryrun.txt
+A  metrix/e1-v1b/reports/impl/wc2_submission_note.txt
+A  metrix/e1-v1b/reports/pushes/impl_wc1_push.txt
+A  metrix/e1-v1b/scripts/owner_setup_a100.sh
+M  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+M  metrix/e1-v1b/src/metrix_e1v1b/record.py
+M  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+M  metrix/e1-v1b/src/metrix_e1v1b/termination.py
+M  metrix/e1-v1b/tests/test_termination.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_a_normal.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_a_normal_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_b_declined.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_b_declined_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_c_st21.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_c_st21_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_d_runbook.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_d_runbook_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_e_scope.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_e_scope_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_f_selftest.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_f_selftest_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_git_after.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_lib.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_term.py
+?? metrix/e1-v1b/reports/impl/wc2_fix_r1_tests_on_old_code.txt
+?? metrix/e1-v1b/reports/impl/wc2_pytest.txt
+?? metrix/e1-v1b/reviews/tree-318b33187b82/
+exit=0
+$ sha256sum metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py metrix/e1-v1b/src/metrix_e1v1b/__init__.py metrix/e1-v1b/src/metrix_e1v1b/_cli.py metrix/e1-v1b/src/metrix_e1v1b/approvals.py metrix/e1-v1b/src/metrix_e1v1b/compute.py metrix/e1-v1b/src/metrix_e1v1b/contract.py metrix/e1-v1b/src/metrix_e1v1b/damage_data.py metrix/e1-v1b/src/metrix_e1v1b/data.py metrix/e1-v1b/src/metrix_e1v1b/errors.py metrix/e1-v1b/src/metrix_e1v1b/evaluate.py metrix/e1-v1b/src/metrix_e1v1b/frozen.py metrix/e1-v1b/src/metrix_e1v1b/gate.py metrix/e1-v1b/src/metrix_e1v1b/gate_d.py metrix/e1-v1b/src/metrix_e1v1b/interpretations.py metrix/e1-v1b/src/metrix_e1v1b/iso.py metrix/e1-v1b/src/metrix_e1v1b/leakage.py metrix/e1-v1b/src/metrix_e1v1b/mode.py metrix/e1-v1b/src/metrix_e1v1b/models.py metrix/e1-v1b/src/metrix_e1v1b/names.py metrix/e1-v1b/src/metrix_e1v1b/pipeline.py metrix/e1-v1b/src/metrix_e1v1b/record.py metrix/e1-v1b/src/metrix_e1v1b/stats.py metrix/e1-v1b/src/metrix_e1v1b/stops.py metrix/e1-v1b/src/metrix_e1v1b/synthetic.py metrix/e1-v1b/src/metrix_e1v1b/termination.py metrix/e1-v1b/src/metrix_e1v1b/test_data.py metrix/e1-v1b/src/metrix_e1v1b/testgate.py metrix/e1-v1b/src/metrix_e1v1b/train.py metrix/e1-v1b/run_v1b.py
+49015facb947709ab386bf2f75d3c6eefec16c2d20e0e376100b91a76400cadd  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
+18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
+3195d5d379bb2632bac917ac1ebe7e9b5002793fa241351ea936abff4c08a39d  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
+83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082  metrix/e1-v1b/src/metrix_e1v1b/compute.py
+e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972  metrix/e1-v1b/src/metrix_e1v1b/contract.py
+a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
+3c1b05f374d476e8a8f15935ff16ba07f26737fdf652703f5639ab75bc0ace5c  metrix/e1-v1b/src/metrix_e1v1b/data.py
+7df8094591fab30090a820b06fd7a72bf98360cc9fe99ea1621cb6c7ac9852f5  metrix/e1-v1b/src/metrix_e1v1b/errors.py
+ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
+bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
+e5ad2d145fdb9934376a6cf0960055860f4a5272632655a9219a0194d8942878  metrix/e1-v1b/src/metrix_e1v1b/gate.py
+4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
+fde9ef6c2f4e56ae82f846e043390fb95af62d9e23ff82dea4e3a94372454028  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+b1699c63263af58c691b32205107754a0d68181f28183c86c1e6deaa58835778  metrix/e1-v1b/src/metrix_e1v1b/iso.py
+d47b3d27080eac6ec03da24d76527f67935449f9bd9cc40e11fc1f20350e4865  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
+90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782  metrix/e1-v1b/src/metrix_e1v1b/mode.py
+6050549b0478bb72912371faa507680636bfc9f277b8fb8c5c027c10c07d91fc  metrix/e1-v1b/src/metrix_e1v1b/models.py
+f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4  metrix/e1-v1b/src/metrix_e1v1b/names.py
+af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
+307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4  metrix/e1-v1b/src/metrix_e1v1b/record.py
+e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606  metrix/e1-v1b/src/metrix_e1v1b/stats.py
+fb3ac952de48f92edbd6a14cc2fcbd8b22d4ad34aa5f4ff08c7be18d4d5cfc01  metrix/e1-v1b/src/metrix_e1v1b/stops.py
+3497aacc8d28212ecfebb31cd413e0d5531ffbdbbf586725d4f582f904a93f4f  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5  metrix/e1-v1b/src/metrix_e1v1b/termination.py
+7052b0c204e09aa21d5100d7b097fff7a0a1e4ffdffef9ea70f4b1f327ac3ddf  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
+738046fd0d16f8fa8ae0373f0ba66a7765bfd4b498e0ed2f0215a1e2f4f337ad  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
+cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3  metrix/e1-v1b/src/metrix_e1v1b/train.py
+71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43  metrix/e1-v1b/run_v1b.py
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py --inputs /tmp/claude-0/s/664064341806/scratchpad/inputs --out /tmp/claude-0/s/664064341806/scratchpad/drills_work
+normal: run_v1b.py smoke exit 0; last line 'RESULT: PASS'
+[2026-12-05T09:30:38Z] the GPU trial record: committed and pushed 3083bb4bbbb6d43e262371dd29001ebcb8ea7fc6
+[2026-12-05T09:30:38Z] GPU trial: PASS
+[2026-12-05T09:30:38Z] step 1: ST12 passed
+[2026-12-05T09:30:42Z] the step 1 record: committed and pushed 2c891bc755311ea4a6e4a0e5d6ee3cd951381c9b
+[2026-12-05T09:30:42Z] step 1 done in 4.5 s
+[2026-12-05T09:30:43Z] step 2: ST12 passed
+[2026-12-05T09:32:35Z] preflight (smoke): t_F 0.7269 t_L 0.7617 t_A 3.3677 s/step, t_chk 0.66 s, t_ev 2.4 s, t_load 0.2 s, t_save 0.2 s, t_reload 0.3 s, G 0 s; E = 2.111 h (ST11 bound 10.5 h)
+[2026-12-05T09:32:35Z] the step 2 record: committed and pushed 8f5ee7c845095ddfab843292d6c15c8260b3e7ec
+[2026-12-05T09:32:35Z] step 2 done in 112.6 s
+[2026-12-05T09:32:36Z] step 3: ST12 passed
+[2026-12-05T09:32:38Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
+[2026-12-05T09:32:38Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
+[2026-12-05T09:32:38Z] the step 3 record: committed and pushed 9a90f955ddec035b99ae2889216c16600f0f2694
+[2026-12-05T09:32:38Z] step 3 done in 2.5 s
+[2026-12-05T09:32:38Z] step 4: ST12 passed
+[2026-12-05T09:32:43Z] the run record Z0-seed101: committed and pushed b0abbf7d9bc5159f6f397ab33b7080f4232a56ec
+[2026-12-05T09:32:43Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:32:48Z] the run record Z0-seed202: committed and pushed 34a0fccd7b9764c3198127fb020b791d1782268e
+[2026-12-05T09:32:49Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:32:54Z] the run record Z0-seed303: committed and pushed 6c7530353099bac219eaeb6ecd58e006524bdc19
+[2026-12-05T09:32:54Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:33:07Z] the run record P+-seed101: committed and pushed 61baccb1d95fb1a8a0ee06749a2915876dcac566
+[2026-12-05T09:33:07Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:33:19Z] the run record P+-seed202: committed and pushed 2fba18ced63b387aee3612d2ebfc7ed8bce3f29c
+[2026-12-05T09:33:19Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:33:30Z] the run record P+-seed303: committed and pushed de20985b58b108b0299f6fd1e8fe3b885c0599ca
+[2026-12-05T09:33:30Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:33:31Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
+[2026-12-05T09:33:31Z] the step 4 record: committed and pushed d97021cf4ef0c07df932c6365c74c8378781f847
+[2026-12-05T09:33:31Z] step 4 done in 52.1 s
+[2026-12-05T09:33:31Z] step 5: ST12 passed
+[2026-12-05T09:33:31Z] the step 5 record: committed and pushed bcc9d37f526794149d82dd4594636aa8e2b1d5d0
+[2026-12-05T09:33:31Z] step 5 done in 0.0 s
+[2026-12-05T09:33:31Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
+[2026-12-05T09:33:31Z] the segment 1 records: committed and pushed 3a8b9787d82f4cd3d6a987278b92e36a0a5ee415
+[2026-12-05T09:33:31Z] segment 1 ended
+[2026-12-05T09:33:31Z] step 6: ST12 passed
+[2026-12-05T09:33:43Z] the run record F_d0-seed101: committed and pushed 66a1fac5ed307c18d9e78f4a5e6a8fc822d48101
+[2026-12-05T09:33:43Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:33:43Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
+[2026-12-05T09:33:43Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
+[2026-12-05T09:33:54Z] the run record F_d0-seed202: committed and pushed 2deec54a3d9ff85a95604719d3384a9ef1e20d7a
+[2026-12-05T09:33:55Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:34:07Z] the run record F_d0-seed303: committed and pushed e25853841f7b4eba094e9b034ddb82db37ba6efc
+[2026-12-05T09:34:07Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:34:18Z] the run record S-seed101: committed and pushed 377d90545a0918782d5c232a865785ce0e59f3f3
+[2026-12-05T09:34:18Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:34:29Z] the run record S-seed202: committed and pushed 74d6bb8d021bd2df66fb9488c31c8b99517908ab
+[2026-12-05T09:34:29Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:34:40Z] the run record S-seed303: committed and pushed d0ed6317c8f73e153982b600d494dffc810bbb17
+[2026-12-05T09:34:40Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:34:51Z] the run record Y-seed101: committed and pushed b3243b9407c1299a57bdaed19d2f9a9924b3c33e
+[2026-12-05T09:34:51Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:35:04Z] the run record Y-seed202: committed and pushed 803a1d7064d3b2402e64cb5bf462e6f50ca6a212
+[2026-12-05T09:35:04Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:35:16Z] the run record Y-seed303: committed and pushed a5eb96569cec68c931c582872f163b678b89fcb1
+[2026-12-05T09:35:17Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:35:17Z] step 7: ST12 passed
+[2026-12-05T09:35:25Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
+[2026-12-05T09:35:25Z] the step 7 record: committed and pushed e2470afd84d7946242409d8c6392ce5f46d9f404
+[2026-12-05T09:35:25Z] step 7 done in 8.3 s
+[2026-12-05T09:35:25Z] the segment 2 records: equal to HEAD, nothing to commit
+[2026-12-05T09:35:25Z] segment 2 ended
+[2026-12-05T09:35:26Z] step 7a: ST12 passed
+[2026-12-05T09:36:27Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T09:37:19Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T09:37:19Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
+[2026-12-05T09:37:20Z] the step 7a record: committed and pushed 42637aecd25b23c703c011fc7586699d3791fb82
+[2026-12-05T09:37:20Z] step 7a done in 113.8 s
+[2026-12-05T09:37:20Z] the segment 3 records: equal to HEAD, nothing to commit
+[2026-12-05T09:37:20Z] segment 3 ended: L learning rate 0.0003
+[2026-12-05T09:37:20Z] step 8-F: ST12 passed
+[2026-12-05T09:37:40Z] the run record F-seed101: committed and pushed 0d833565f9b91efaa09a013dfb97112fadf5f74e
+[2026-12-05T09:37:40Z] F-seed101: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T09:38:31Z] the run record F-seed202: committed and pushed d4b9dfef04bc6aeeffee59181a6c3b3e1d2e7935
+[2026-12-05T09:38:31Z] F-seed202: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T09:39:30Z] the run record F-seed303: committed and pushed fd7bdffc9d0425e7cd6f4ffbd7308cf6282ac50a
+[2026-12-05T09:39:30Z] F-seed303: 66 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:33/40']; 2 checkpoints saved
+[2026-12-05T09:39:30Z] the segment 4 records: equal to HEAD, nothing to commit
+[2026-12-05T09:39:30Z] segment 4 ended
+[2026-12-05T09:39:30Z] step 8-A: ST12 passed
+[2026-12-05T09:43:25Z] the run record A-seed101: committed and pushed eddc72f14ef0ad94c82a19cd37c083bc912d30d7
+[2026-12-05T09:43:25Z] A-seed101: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T09:47:11Z] the run record A-seed202: committed and pushed 44119d1201bb843791992458f5dbc8d73ffcb23e
+[2026-12-05T09:47:12Z] A-seed202: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T09:51:00Z] the run record A-seed303: committed and pushed 64cebbfeeabd9a98ade5b5f22f5a1f8a222d347b
+[2026-12-05T09:51:00Z] A-seed303: 66 steps; checks ['15:31/160', '30:61/160', '45:91/160', '48:97/160', '51:103/160', '54:109/160', '57:23/32', '60:121/160', '63:127/160', '66:133/160']; 2 checkpoints saved
+[2026-12-05T09:51:00Z] the segment 5 records: equal to HEAD, nothing to commit
+[2026-12-05T09:51:00Z] segment 5 ended
+[2026-12-05T09:51:00Z] step 8-L: ST12 passed
+[2026-12-05T09:52:04Z] the run record L-seed101: committed and pushed b72eba15a74cac39a6a831e73a42e435aa43d5af
+[2026-12-05T09:52:04Z] L-seed101: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T09:52:31Z] the run record L-seed202: committed and pushed 5df1c786e6b860965eeee931098b1c3e458d4e6d
+[2026-12-05T09:52:31Z] L-seed202: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T09:52:43Z] the run record L-seed303: committed and pushed cd1a59e9d1d4233417cb4ff7ebe724db3217ab0b
+[2026-12-05T09:52:44Z] L-seed303: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 2 checkpoints saved
+[2026-12-05T09:52:44Z] the segment 6 records: equal to HEAD, nothing to commit
+[2026-12-05T09:52:44Z] segment 6 ended
+[2026-12-05T09:52:44Z] step 9: ST12 passed
+[2026-12-05T09:52:47Z] step 9: comparable {'F': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'A': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}, 'L': {'0.70': 'COMPARABLE', '0.80': 'COMPARABLE'}}; 18 TEST checkpoints
+[2026-12-05T09:52:47Z] the step 9 record: committed and pushed d8afceaf153f1de789e83d667bea9c604bb33dbe
+[2026-12-05T09:52:47Z] step 9 done in 2.8 s
+[2026-12-05T09:52:47Z] the segment 7 records: equal to HEAD, nothing to commit
+[2026-12-05T09:52:47Z] segment 7 ended
+[2026-12-05T09:52:47Z] the experiment record: committed and pushed ec4c3c77f2312626dbe820fa8b3b4f775f60e912
+[2026-12-05T09:53:24Z] the GPU trial record: committed and pushed 37a2f9663ad5918de81630aa35cdd50e8ddf970f
+[2026-12-05T09:53:24Z] GPU trial: PASS
+[2026-12-05T09:53:24Z] step 1: ST12 passed
+[2026-12-05T09:53:29Z] the step 1 record: committed and pushed 0dc658e6bd6a59ac84356e90eee591d022ba3709
+[2026-12-05T09:53:29Z] step 1 done in 5.0 s
+[2026-12-05T09:53:29Z] step 2: ST12 passed
+[2026-12-05T09:54:05Z] preflight (smoke): t_F 0.1392 t_L 0.1172 t_A 1.1564 s/step, t_chk 0.25 s, t_ev 0.9 s, t_load 0.2 s, t_save 0.1 s, t_reload 0.4 s, G 0 s; E = 0.539 h (ST11 bound 10.5 h)
+[2026-12-05T09:54:05Z] the step 2 record: committed and pushed 5f876d900bcb9e0183705d02b6ebb8639a9d8292
+[2026-12-05T09:54:05Z] step 2 done in 35.9 s
+[2026-12-05T09:54:05Z] step 3: ST12 passed
+[2026-12-05T09:54:07Z] step 3: N Acq 0, Acc unread 1/2, Acc_CB 1/2, Acc_D2 0, Acc_c 0.0; G0.3 does not hold
+[2026-12-05T09:54:07Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
+[2026-12-05T09:54:07Z] the step 3 record: committed and pushed 68209fe2b697d4374788e687d79498b7c99745c1
+[2026-12-05T09:54:07Z] step 3 done in 1.4 s
+[2026-12-05T09:54:07Z] step 4: ST12 passed
+[2026-12-05T09:54:09Z] the run record Z0-seed101: committed and pushed 9edf9a169653394c457d29b8fa791cb95bf2ca69
+[2026-12-05T09:54:09Z] Z0-seed101: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:12Z] the run record Z0-seed202: committed and pushed 989c104c6af539870828172036f7c69987a8e56f
+[2026-12-05T09:54:12Z] Z0-seed202: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:14Z] the run record Z0-seed303: committed and pushed a6e66e61c7397205abb6803b5cb7c44fa221d3bb
+[2026-12-05T09:54:14Z] Z0-seed303: 2 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:18Z] the run record P+-seed101: committed and pushed 3f3c9eb3bca0d602ede8b3d1db9b04c95b2a4dab
+[2026-12-05T09:54:18Z] P+-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:23Z] the run record P+-seed202: committed and pushed 9a379a2847fba04c28d6e012b7c3272cfb9ce292
+[2026-12-05T09:54:23Z] P+-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:26Z] the run record P+-seed303: committed and pushed e05b8a0c94b7d7f0760a86c36ce603acac42f083
+[2026-12-05T09:54:27Z] P+-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:27Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': False, 'G-D3': False}
+[2026-12-05T09:54:27Z] the step 4 record: committed and pushed 9b34d811eab484a59d861c95d86f763531f1cc24
+[2026-12-05T09:54:27Z] step 4 done in 19.8 s
+[2026-12-05T09:54:27Z] step 5: ST12 passed
+[2026-12-05T09:54:27Z] the step 5 record: committed and pushed 192e2d3f7c7cb199c49ebc002ec956c4535cf330
+[2026-12-05T09:54:27Z] step 5 done in 0.0 s
+[2026-12-05T09:54:27Z] MARGIN_RECORD pushed: m = {'D1-all': 0.0, 'D1-diff': 0.0, 'D1-same': 0.0, 'D2': 0.0}
+[2026-12-05T09:54:27Z] the segment 1 records: committed and pushed 2ce8967008aaeba59da9427c3c506a3f2568d836
+[2026-12-05T09:54:27Z] segment 1 ended
+[2026-12-05T09:54:28Z] step 6: ST12 passed
+[2026-12-05T09:54:31Z] the run record F_d0-seed101: committed and pushed 96373748fef6e46f1c09a652cef00c12c5222074
+[2026-12-05T09:54:31Z] F_d0-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:31Z] ST3 check on F_d0-seed101: Acc_CB 1/2, Acq 0
+[2026-12-05T09:54:31Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.5000 (min 0.9), Acq 0.0000 (min 0.7) [停,不跑其余训练 (v1b section 10 step 6: no further training, F@d0 seeds 202 and 303, S, Y, L selection and main runs included; v1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; v1b section 13: the object is F@d0 seed 101; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
+[2026-12-05T09:54:34Z] the run record F_d0-seed202: committed and pushed d97d024a615b30f96d7f7bf8e0cd391ad290d909
+[2026-12-05T09:54:35Z] F_d0-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:38Z] the run record F_d0-seed303: committed and pushed d589141cd217373e1e8738cc9ddd1f9457ee7426
+[2026-12-05T09:54:38Z] F_d0-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:41Z] the run record S-seed101: committed and pushed c54effff256bd7166a977951153dee7b3b436311
+[2026-12-05T09:54:42Z] S-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:45Z] the run record S-seed202: committed and pushed 7a66eaf432ceb33a89521199ba4199642dfaee91
+[2026-12-05T09:54:45Z] S-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:48Z] the run record S-seed303: committed and pushed 859358607c75f3721759accab3750071eedc0efc
+[2026-12-05T09:54:48Z] S-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:52Z] the run record Y-seed101: committed and pushed 5514b8c5261326c06790a7de17a025e99898b4dd
+[2026-12-05T09:54:52Z] Y-seed101: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:54:56Z] the run record Y-seed202: committed and pushed 46fec2286b57f2179e7db16116206cad05137bf2
+[2026-12-05T09:54:57Z] Y-seed202: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:55:01Z] the run record Y-seed303: committed and pushed 3f267477940c2887d51c65db66ee16df2e22a816
+[2026-12-05T09:55:01Z] Y-seed303: 11 steps; checks []; 1 checkpoints saved
+[2026-12-05T09:55:01Z] step 7: ST12 passed
+[2026-12-05T09:55:06Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
+[2026-12-05T09:55:06Z] the step 7 record: committed and pushed d9171627d8924466d45f638f260b92abf0165ae6
+[2026-12-05T09:55:06Z] step 7 done in 5.0 s
+[2026-12-05T09:55:06Z] the segment 2 records: equal to HEAD, nothing to commit
+[2026-12-05T09:55:06Z] segment 2 ended
+[2026-12-05T09:55:06Z] step 7a: ST12 passed
+[2026-12-05T09:55:17Z] L_select-lr0.0001-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T09:55:27Z] L_select-lr0.0003-seed404: 63 steps; checks ['15:1/5', '30:31/80', '45:23/40', '48:49/80', '51:13/20', '54:11/16', '57:29/40', '60:61/80', '63:4/5']; 0 checkpoints saved
+[2026-12-05T09:55:27Z] L selection: R = ['0.0001', '0.0003'] -> learning rate 0.0003
+[2026-12-05T09:55:27Z] the step 7a record: committed and pushed 9e93f307c3a0753ab2d1670f16fb08905f6150d1
+[2026-12-05T09:55:27Z] step 7a done in 20.8 s
+[2026-12-05T09:55:27Z] the segment 3 records: equal to HEAD, nothing to commit
+[2026-12-05T09:55:27Z] segment 3 ended: L learning rate 0.0003
+[2026-12-05T09:55:27Z] step 8-F: ST12 passed
+[2026-12-05T09:56:21Z] the run record F-seed101: committed and pushed b444c327ba4dc158d887fba77c9c42934f946c04
+[2026-12-05T09:56:21Z] F-seed101: 240 steps; checks ['15:3/16', '30:3/8', '45:9/16', '48:3/5', '51:51/80', '54:27/40', '57:57/80', '60:3/4', '63:63/80', '66:79/100', '69:79/100', '72:79/100', '75:79/100', '78:79/100', '81:79/100', '84:79/100', '87:79/100', '90:79/100', '93:79/100', '96:79/100', '99:79/100', '102:79/100', '105:79/100', '108:79/100', '111:79/100', '114:79/100', '117:79/100', '120:79/100', '123:79/100', '126:79/100', '129:79/100', '132:79/100', '135:79/100', '138:79/100', '141:79/100', '144:79/100', '147:79/100', '150:79/100', '153:79/100', '156:79/100', '159:79/100', '162:79/100', '165:79/100', '168:79/100', '171:79/100', '174:79/100', '177:79/100', '180:79/100', '183:79/100', '186:79/100', '189:79/100', '192:79/100', '195:79/100', '198:79/100', '201:79/100', '204:79/100', '207:79/100', '210:79/100', '213:79/100', '216:79/100', '219:79/100', '222:79/100', '225:79/100', '228:79/100', '231:79/100', '234:79/100', '237:79/100', '240:79/100']; 1 checkpoints saved
+[2026-12-05T09:56:21Z] F: seed 101 is NOT_REACHED at 0.80 (NEVER): method early end; NOT_RUN (202, 303)
+[2026-12-05T09:56:21Z] the segment 4 records: equal to HEAD, nothing to commit
+[2026-12-05T09:56:21Z] segment 4 ended
+[2026-12-05T09:56:21Z] ST21: ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]; segments 5 and 6 not run
+[2026-12-05T09:56:21Z] step 9: ST12 passed
+[2026-12-05T09:56:22Z] step 9: comparable {'F': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}, 'A': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}, 'L': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED'}}; 0 TEST checkpoints; stop ST21
+[2026-12-05T09:56:22Z] the step 9 record: committed and pushed 18110840b11871dd78f5d3d13007d1b10a21b0d8
+[2026-12-05T09:56:22Z] step 9 done in 0.4 s
+[2026-12-05T09:56:22Z] the segment 7 records: equal to HEAD, nothing to commit
+[2026-12-05T09:56:22Z] segment 7 ended: stop ST21
+[2026-12-05T09:56:22Z] STOP: ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]
+[2026-12-05T09:56:22Z] the experiment record: committed and pushed 0cccebfc70fa16b00026f185411a1852babeb2d4
+{"drill": "normal", "executor_self_check": "PASS", "head": "1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9", "not_produced": 0, "not_run": 0, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo"}
+{"drill": "declined", "executor_self_check": "PASS_EARLY_STOP", "head": "5afe73173e54e8a81c94b167aa41dcc2004bd5e6", "not_produced": 4, "not_run": 0, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "5afe73173e54e8a81c94b167aa41dcc2004bd5e6", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo"}
+{"drill": "st21", "executor_self_check": "PASS_EARLY_STOP", "head": "0cccebfc70fa16b00026f185411a1852babeb2d4", "not_produced": 4, "not_run": 8, "remote": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git", "remote_head": "0cccebfc70fa16b00026f185411a1852babeb2d4", "repository": "/tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo"}
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo log --format=%h\ %s
+1b8613b metrix: E1-V1B SMOKE (not a result) smoke report
+df0893a metrix: E1-V1B SMOKE (not a result) experiment record steps10-12 (status NOT_TESTED)
+b23c305 metrix: E1-V1B SMOKE (not a result) synthetic TEST-stage records (no TEST data; Task Order section 7)
+c52552c metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
+343347a metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
+ec6540e metrix: E1-V1B SMOKE (not a result) run record L-seed303 (protocol 10)
+fc1916f metrix: E1-V1B SMOKE (not a result) run record L-seed202 (protocol 10)
+97db66d metrix: E1-V1B SMOKE (not a result) run record L-seed101 (protocol 10)
+5801108 metrix: E1-V1B SMOKE (not a result) run record A-seed303 (protocol 10)
+e4b5f5b metrix: E1-V1B SMOKE (not a result) run record A-seed202 (protocol 10)
+61d40d2 metrix: E1-V1B SMOKE (not a result) run record A-seed101 (protocol 10)
+8a89f25 metrix: E1-V1B SMOKE (not a result) run record F-seed303 (protocol 10)
+0fe560f metrix: E1-V1B SMOKE (not a result) run record F-seed202 (protocol 10)
+b9a2cd2 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
+d709330 metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
+7ae4210 metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
+34017ab metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
+659df7f metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
+6996c5c metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
+99abfc0 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
+4b94435 metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
+4272442 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
+18b8e8d metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
+edd19ea metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
+c8e66e4 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
+535ff11 metrix: E1-V1B SMOKE (not a result) segment 1 end
+4dfd336 metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
+3c57e44 metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
+b356938 metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
+283aa34 metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
+6c7cc79 metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
+2bc0623 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
+bc52621 metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
+702a352 metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
+e3a23f6 metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
+fb2f24b metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
+0198112 metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
+e2ae786 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
+9e41959 SMOKE (not a result): frozen files
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo status --porcelain
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo rev-parse HEAD
+1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
+1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_repo
+present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
+present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
+present: metrix/e1-v1b/results/preflight_record.json ['preflight']
+present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
+present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+present: metrix/e1-v1b/results/margin_record.json ['margin']
+present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
+present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
+present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
+present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
+present: metrix/e1-v1b/results/st10_record.json ['counts', 'files', 'exclusions', 'test_load_precheck']
+present: metrix/e1-v1b/results/test_evaluation_result.json ['summaries', 'units', 'values', 'iso_test', 'comparisons', 'd2c', 'final']
+present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/device_ledger.json ['whole file']
+present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T090404Z.json ['template']
+present: metrix/e1-v1b/results/experiment_record_steps10-12_20261205T090404Z.json ['template']
+pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
+(i) working tree clean and pushed: checked
+termination-check result: PASS
+RESULT: PASS
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/normal/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/normal.bundle metrix-e1-v1b-protocol-v1
+exit=0
+$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/normal.bundle
+1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9 refs/heads/metrix-e1-v1b-protocol-v1
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo log --format=%h\ %s
+5afe731 SMOKE (not a result): drill input, the Owner's decision test_declined
+ec4c3c7 metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
+d8afcea metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
+cd1a59e metrix: E1-V1B SMOKE (not a result) run record L-seed303 (protocol 10)
+5df1c78 metrix: E1-V1B SMOKE (not a result) run record L-seed202 (protocol 10)
+b72eba1 metrix: E1-V1B SMOKE (not a result) run record L-seed101 (protocol 10)
+64cebbf metrix: E1-V1B SMOKE (not a result) run record A-seed303 (protocol 10)
+44119d1 metrix: E1-V1B SMOKE (not a result) run record A-seed202 (protocol 10)
+eddc72f metrix: E1-V1B SMOKE (not a result) run record A-seed101 (protocol 10)
+fd7bdff metrix: E1-V1B SMOKE (not a result) run record F-seed303 (protocol 10)
+d4b9dfe metrix: E1-V1B SMOKE (not a result) run record F-seed202 (protocol 10)
+0d83356 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
+42637ae metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
+e2470af metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
+a5eb965 metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
+803a1d7 metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
+b3243b9 metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
+d0ed631 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
+74d6bb8 metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
+377d905 metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
+e258538 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
+2deec54 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
+66a1fac metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
+3a8b978 metrix: E1-V1B SMOKE (not a result) segment 1 end
+bcc9d37 metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
+d97021c metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
+de20985 metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
+2fba18c metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
+61baccb metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
+6c75303 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
+34a0fcc metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
+b0abbf7 metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
+9a90f95 metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
+8f5ee7c metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
+2c891bc metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
+3083bb4 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
+f5d6502 SMOKE (not a result): frozen files
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo status --porcelain
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo rev-parse HEAD
+5afe73173e54e8a81c94b167aa41dcc2004bd5e6
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
+5afe73173e54e8a81c94b167aa41dcc2004bd5e6
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_repo
+present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
+present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
+present: metrix/e1-v1b/results/preflight_record.json ['preflight']
+present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
+present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+present: metrix/e1-v1b/results/margin_record.json ['margin']
+present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/A-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/L-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
+present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
+present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
+present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
+present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/device_ledger.json ['whole file']
+present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T092859Z.json ['template']
+pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
+early end (case b): step 10, stop code None, status None (metrix/e1-v1b/approvals/02_test_declined.md): Owner 未批准 TEST（决定入库：metrix/e1-v1b/approvals/02_test_declined.md）
+NOT_PRODUCED: metrix/e1-v1b/results/st10_record.json (TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
+NOT_PRODUCED: metrix/e1-v1b/results/test_evaluation_result.json (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
+NOT_PRODUCED: metrix/e1-v1b/results/test_details/ (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
+NOT_PRODUCED: metrix/e1-v1b/results/experiment_record_*.json (the record of steps 10-12) (experiment records (Pilot section 10 template), two): Owner 未批准 TEST: metrix/e1-v1b/approvals/02_test_declined.md; stopped at step 10, stop code None, status None
+(i) working tree clean and pushed: checked
+termination-check result: PASS_EARLY_STOP
+RESULT: PASS
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/declined/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/declined.bundle metrix-e1-v1b-protocol-v1
+exit=0
+$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/declined.bundle
+5afe73173e54e8a81c94b167aa41dcc2004bd5e6 refs/heads/metrix-e1-v1b-protocol-v1
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo log --format=%h\ %s
+0cccebf metrix: E1-V1B SMOKE (not a result) experiment record steps1-9 (status NOT_REACHED)
+1811084 metrix: E1-V1B SMOKE (not a result) selection freeze record (protocol 6.8; stop ST21, no TEST)
+b444c32 metrix: E1-V1B SMOKE (not a result) run record F-seed101 (protocol 10)
+9e93f30 metrix: E1-V1B SMOKE (not a result) L selection record (v1b 6.9)
+d917162 metrix: E1-V1B SMOKE (not a result) Gate 0 record (protocol 9.1)
+3f26747 metrix: E1-V1B SMOKE (not a result) run record Y-seed303 (protocol 10)
+46fec22 metrix: E1-V1B SMOKE (not a result) run record Y-seed202 (protocol 10)
+5514b8c metrix: E1-V1B SMOKE (not a result) run record Y-seed101 (protocol 10)
+8593586 metrix: E1-V1B SMOKE (not a result) run record S-seed303 (protocol 10)
+7a66eaf metrix: E1-V1B SMOKE (not a result) run record S-seed202 (protocol 10)
+c54efff metrix: E1-V1B SMOKE (not a result) run record S-seed101 (protocol 10)
+d589141 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed303 (protocol 10)
+d97d024 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed202 (protocol 10)
+9637374 metrix: E1-V1B SMOKE (not a result) run record F_d0-seed101 (protocol 10)
+2ce8967 metrix: E1-V1B SMOKE (not a result) segment 1 end
+192e2d3 metrix: E1-V1B SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
+9b34d81 metrix: E1-V1B SMOKE (not a result) Gate D record (protocol 7.5)
+e05b8a0 metrix: E1-V1B SMOKE (not a result) run record P+-seed303 (protocol 10)
+9a379a2 metrix: E1-V1B SMOKE (not a result) run record P+-seed202 (protocol 10)
+3f3c9eb metrix: E1-V1B SMOKE (not a result) run record P+-seed101 (protocol 10)
+a6e66e6 metrix: E1-V1B SMOKE (not a result) run record Z0-seed303 (protocol 10)
+989c104 metrix: E1-V1B SMOKE (not a result) run record Z0-seed202 (protocol 10)
+9edf9a1 metrix: E1-V1B SMOKE (not a result) run record Z0-seed101 (protocol 10)
+68209fe metrix: E1-V1B SMOKE (not a result) N DEV record (G0.3)
+5f876d9 metrix: E1-V1B SMOKE (not a result) preflight record (ST11)
+0dc658e metrix: E1-V1B SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV, machine)
+37a2f96 metrix: E1-V1B SMOKE (not a result) GPU trial record (segment T; PASS)
+ccb99f1 SMOKE (not a result): frozen files
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo status --porcelain
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo rev-parse HEAD
+0cccebfc70fa16b00026f185411a1852babeb2d4
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git rev-parse metrix-e1-v1b-protocol-v1
+0cccebfc70fa16b00026f185411a1852babeb2d4
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python metrix/e1-v1b/run_v1b.py termination-check --root /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_repo
+present: metrix/e1-v1b/gpu_trial/trial_record.json ['parts', 'device', 'decision']
+present: metrix/e1-v1b/gpu_trial/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/step1_record.json ['files', 'leakage', 'device']
+present: metrix/e1-v1b/results/preflight_record.json ['preflight']
+present: metrix/e1-v1b/results/n_dev_record.json ['summary', 'units']
+present: metrix/e1-v1b/results/gate_d_record.json ['z0', 'p_plus', 'reproducibility', 'noise', 'gate_d']
+present: metrix/e1-v1b/results/margin_record.json ['margin']
+present: metrix/e1-v1b/results/runs/Z0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Z0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/P+-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F_d0-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/S-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed202.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/Y-seed303.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/runs/F-seed101.json ['checks', 'evaluations', 'accounting', 'checkpoints']
+present: metrix/e1-v1b/results/gate0_record.json ['values', 'comparisons']
+present: metrix/e1-v1b/results/gate0_record.json ['d0_damage']
+present: metrix/e1-v1b/results/l_selection_record.json ['candidates', 'selection']
+present: metrix/e1-v1b/results/selection_freeze_record.json ['l_selection', 'iso', 'comparable', 'dev_comparisons', 'd2c', 'g_d5', 'test_checkpoints', 'not_run', 'early_stop', 'v1_equality']
+present: metrix/e1-v1b/results/gpu_clock.json ['whole file']
+present: metrix/e1-v1b/results/device_ledger.json ['whole file']
+present: metrix/e1-v1b/results/experiment_record_steps1-9_20261205T095247Z.json ['template']
+pending: ['metrix/e1-v1b/audit/termination_check.*'] (written by the data-auditor after this self-check)
+early end (case a): step 9, stop code ST21, status NOT_REACHED (metrix/e1-v1b/results/experiment_record_steps1-9_20261205T095247Z.json): ST21 -> NOT_REACHED: F is NOT_REACHED at t = 0.80 at the end of segment 4 [停止;不运行段 5、段 6;写选择冻结记录(段 7,第 6.8 节);最终状态 `NOT_REACHED`(由本行规定);TEST 不生成、不评测。理由:F 是两个主比较共同的对照]
+method early end (case c): {"method": "F", "not_run": [202, 303], "reason_at_0.80": "NEVER", "seed": 101}
+NOT_PRODUCED: metrix/e1-v1b/results/st10_record.json (TEST-part counts L3a, L3b, L4, L5, L6, L8 (Executor and data): step 10 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
+NOT_PRODUCED: metrix/e1-v1b/results/test_evaluation_result.json (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): step 11 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
+NOT_PRODUCED: metrix/e1-v1b/results/test_details/ (TEST: per model per-fact Score, EM, AllCorrect (N also CB), ): step 11 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
+NOT_PRODUCED: metrix/e1-v1b/results/experiment_record_*.json (the record of steps 10-12) (experiment records (Pilot section 10 template), two): step 10 not executed; stopped at step 9, stop code ST21, status NOT_REACHED
+NOT_RUN: A-seed101: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: A-seed202: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: A-seed303: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: F-seed202: {"stop": null, "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: F-seed303: {"stop": null, "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: L-seed101: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: L-seed202: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+NOT_RUN: L-seed303: {"stop": "ST21", "trigger_method": "F", "trigger_reason_at_0.80": "NEVER", "trigger_seed": 101}
+(i) working tree clean and pushed: checked
+termination-check result: PASS_EARLY_STOP
+RESULT: PASS
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/drills_work/st21/smoke_remote/leotree2020/OpenMythos.git bundle create /home/user/OpenMythos/metrix/e1-v1b/reports/impl/drills/st21.bundle metrix-e1-v1b-protocol-v1
+exit=0
+$ git bundle list-heads metrix/e1-v1b/reports/impl/drills/st21.bundle
+0cccebfc70fa16b00026f185411a1852babeb2d4 refs/heads/metrix-e1-v1b-protocol-v1
+exit=0
+$ sha256sum metrix/e1-v1b/reports/impl/drills/normal.bundle metrix/e1-v1b/reports/impl/drills/declined.bundle metrix/e1-v1b/reports/impl/drills/st21.bundle metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+68191ac1c6d02c6e3debc2f950fc56ba3dc60b9cee7ee86ff8138af026fb9843  metrix/e1-v1b/reports/impl/drills/normal.bundle
+f14440d4d3c362623154ffd3bc364ab75aa15de652f8a28c03a53491462034c3  metrix/e1-v1b/reports/impl/drills/declined.bundle
+91568c32f6ca2ee9ed41936da78ad38b3dbb2259538b68fb506dbbbd1809e592  metrix/e1-v1b/reports/impl/drills/st21.bundle
+52d28d972512a964156257e9b7c0afc28fe32464b20cd1e49d28ec5d2f178c66  metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+exit=0
+$ git status --short
+A  metrix/e1-v1b/RUNBOOK_A100_V1B.md
+M  metrix/e1-v1b/SUBMISSION_NOTE.md
+A  metrix/e1-v1b/reports/impl/branch_rules.txt
+AM metrix/e1-v1b/reports/impl/drills/declined.bundle
+A  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+AM metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt
+AM metrix/e1-v1b/reports/impl/drills/normal.bundle
+AM metrix/e1-v1b/reports/impl/drills/normal_smoke_stdout.txt
+AM metrix/e1-v1b/reports/impl/drills/st21.bundle
+A  metrix/e1-v1b/reports/impl/owner_paste_ascii.py
+A  metrix/e1-v1b/reports/impl/paste_pty.py
+A  metrix/e1-v1b/reports/impl/setup_dryrun.sh
+AM metrix/e1-v1b/reports/impl/setup_dryrun.txt
+A  metrix/e1-v1b/reports/impl/wc2_submission_note.txt
+A  metrix/e1-v1b/reports/pushes/impl_wc1_push.txt
+A  metrix/e1-v1b/scripts/owner_setup_a100.sh
+M  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+M  metrix/e1-v1b/src/metrix_e1v1b/record.py
+M  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+M  metrix/e1-v1b/src/metrix_e1v1b/termination.py
+M  metrix/e1-v1b/tests/test_termination.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_a_normal.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_a_normal_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_b_declined.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_b_declined_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_c_st21.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_c_st21_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_d_runbook.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_d_runbook_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_e_scope.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_e_scope_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_f_selftest.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_f_selftest_stdout.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_git_after.txt
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_lib.py
+?? metrix/e1-v1b/audit/da_impl_wc2_r1_term.py
+?? metrix/e1-v1b/reports/impl/wc2_fix_r1_tests_on_old_code.txt
+?? metrix/e1-v1b/reports/impl/wc2_pytest.txt
+?? metrix/e1-v1b/reviews/tree-318b33187b82/
+exit=0
+$ sha256sum metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py metrix/e1-v1b/src/metrix_e1v1b/__init__.py metrix/e1-v1b/src/metrix_e1v1b/_cli.py metrix/e1-v1b/src/metrix_e1v1b/approvals.py metrix/e1-v1b/src/metrix_e1v1b/compute.py metrix/e1-v1b/src/metrix_e1v1b/contract.py metrix/e1-v1b/src/metrix_e1v1b/damage_data.py metrix/e1-v1b/src/metrix_e1v1b/data.py metrix/e1-v1b/src/metrix_e1v1b/errors.py metrix/e1-v1b/src/metrix_e1v1b/evaluate.py metrix/e1-v1b/src/metrix_e1v1b/frozen.py metrix/e1-v1b/src/metrix_e1v1b/gate.py metrix/e1-v1b/src/metrix_e1v1b/gate_d.py metrix/e1-v1b/src/metrix_e1v1b/interpretations.py metrix/e1-v1b/src/metrix_e1v1b/iso.py metrix/e1-v1b/src/metrix_e1v1b/leakage.py metrix/e1-v1b/src/metrix_e1v1b/mode.py metrix/e1-v1b/src/metrix_e1v1b/models.py metrix/e1-v1b/src/metrix_e1v1b/names.py metrix/e1-v1b/src/metrix_e1v1b/pipeline.py metrix/e1-v1b/src/metrix_e1v1b/record.py metrix/e1-v1b/src/metrix_e1v1b/stats.py metrix/e1-v1b/src/metrix_e1v1b/stops.py metrix/e1-v1b/src/metrix_e1v1b/synthetic.py metrix/e1-v1b/src/metrix_e1v1b/termination.py metrix/e1-v1b/src/metrix_e1v1b/test_data.py metrix/e1-v1b/src/metrix_e1v1b/testgate.py metrix/e1-v1b/src/metrix_e1v1b/train.py metrix/e1-v1b/run_v1b.py
+49015facb947709ab386bf2f75d3c6eefec16c2d20e0e376100b91a76400cadd  metrix/e1-v1b/reports/impl/drills/make_drill_inputs.py
+a3e4c2439793853b991d64e597a9dd4abbfc58a566a2be245e5be51e7365901b  metrix/e1-v1b/src/metrix_e1v1b/__init__.py
+18fd4f60ef2bbc4d4d55b6c7fd643c4f7d8d5578565bbf87a383cc35a748dc5a  metrix/e1-v1b/src/metrix_e1v1b/_cli.py
+3195d5d379bb2632bac917ac1ebe7e9b5002793fa241351ea936abff4c08a39d  metrix/e1-v1b/src/metrix_e1v1b/approvals.py
+83a76bfe876af9f9b649d7d9d16b3b374cb0f97ebddee5501b8d842603016082  metrix/e1-v1b/src/metrix_e1v1b/compute.py
+e7318db072ed93d61c03557444522431534f190243fb79b10441d849ac206972  metrix/e1-v1b/src/metrix_e1v1b/contract.py
+a65a0a5e757bae2bca2dab03451f8907b8f6c8e8ee1699b6fc742ce0a2e6cb16  metrix/e1-v1b/src/metrix_e1v1b/damage_data.py
+3c1b05f374d476e8a8f15935ff16ba07f26737fdf652703f5639ab75bc0ace5c  metrix/e1-v1b/src/metrix_e1v1b/data.py
+7df8094591fab30090a820b06fd7a72bf98360cc9fe99ea1621cb6c7ac9852f5  metrix/e1-v1b/src/metrix_e1v1b/errors.py
+ab710684b3eec707dd1fafd16a15bdbe2a72f67ac5f671674aedeb55e5ae15ec  metrix/e1-v1b/src/metrix_e1v1b/evaluate.py
+bcd6b98ed0287fb0f7f90b3b2399fde20c7e0450e18674e49b79f2da282759e9  metrix/e1-v1b/src/metrix_e1v1b/frozen.py
+e5ad2d145fdb9934376a6cf0960055860f4a5272632655a9219a0194d8942878  metrix/e1-v1b/src/metrix_e1v1b/gate.py
+4051dbe25ef97070ffaa41e774527c930d7b4008c34a10c338dedabb512c97b9  metrix/e1-v1b/src/metrix_e1v1b/gate_d.py
+fde9ef6c2f4e56ae82f846e043390fb95af62d9e23ff82dea4e3a94372454028  metrix/e1-v1b/src/metrix_e1v1b/interpretations.py
+b1699c63263af58c691b32205107754a0d68181f28183c86c1e6deaa58835778  metrix/e1-v1b/src/metrix_e1v1b/iso.py
+d47b3d27080eac6ec03da24d76527f67935449f9bd9cc40e11fc1f20350e4865  metrix/e1-v1b/src/metrix_e1v1b/leakage.py
+90eefd9cae7741303974cabc957e059c98fb557dad3087655f9927a7d445d782  metrix/e1-v1b/src/metrix_e1v1b/mode.py
+6050549b0478bb72912371faa507680636bfc9f277b8fb8c5c027c10c07d91fc  metrix/e1-v1b/src/metrix_e1v1b/models.py
+f2fb92deebea1833fb8882b7b135125f1d4e622b87dc18d213b3811a727cf6d4  metrix/e1-v1b/src/metrix_e1v1b/names.py
+af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a  metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
+307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4  metrix/e1-v1b/src/metrix_e1v1b/record.py
+e19e1eb371e761184079ab34eb9729f29cf55610ca09824ab2842110abdb0606  metrix/e1-v1b/src/metrix_e1v1b/stats.py
+fb3ac952de48f92edbd6a14cc2fcbd8b22d4ad34aa5f4ff08c7be18d4d5cfc01  metrix/e1-v1b/src/metrix_e1v1b/stops.py
+3497aacc8d28212ecfebb31cd413e0d5531ffbdbbf586725d4f582f904a93f4f  metrix/e1-v1b/src/metrix_e1v1b/synthetic.py
+6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5  metrix/e1-v1b/src/metrix_e1v1b/termination.py
+7052b0c204e09aa21d5100d7b097fff7a0a1e4ffdffef9ea70f4b1f327ac3ddf  metrix/e1-v1b/src/metrix_e1v1b/test_data.py
+738046fd0d16f8fa8ae0373f0ba66a7765bfd4b498e0ed2f0215a1e2f4f337ad  metrix/e1-v1b/src/metrix_e1v1b/testgate.py
+cbdb2ac48c1c7fef7f4b930752e00e48878266a96c340a641fb9fabca20f5db3  metrix/e1-v1b/src/metrix_e1v1b/train.py
+71948fc56383b1e3ccbec238b9bd971175855a2a6bfc37b99c12b7bdd9070f43  metrix/e1-v1b/run_v1b.py
+exit=0
+# done 2026-12-05T09:56:29Z

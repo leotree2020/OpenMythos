@@ -1,0 +1,144 @@
+data-auditor rv3 item R2 (completeness of ruling A2); TREE 2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c
+host vm ; python 3.13.18 ; CPU only; no model, no tokenizer, no TEST data
+
+== R2.1 each place listed in ruling A2
+  ruling A2 (verbatim): 2. D1 TEST 的排除规则（消除 code-reviewer 两轮的 MAJOR）：每个领域，test 划分第 125–199 行按文件顺序取窗口（窗口同 v1），依次排除触发 L8（640 个 E2 字符串）的窗口、触发 L6 的窗口，保留其余全部；不重抽、不补充。记录每个领域的排除数与被排除行的位置。任一领域保留的窗口数 < 60：ST10。保留的窗口上 L6、L8 的 TEST 计数须为 0（Executor 与 data-auditor 各自计算，两者一致；不为 0 或不一致：ST10）。D1 的各项数值在保留的窗口上按原公式计算，报告中写明每个领域的窗口数。据此同步改：协议第 4.2 节 D1 TEST 一行与「需要排除的条目」一句、第 3 节 L6 与 L8 两行涉及 D1 TEST 之处、第 11.2 节 ST10 中「窗口数不是 75」（改为「< 60」）、DAMAGE_MANIFEST.json 的 d1.test（rule、per_domain、windows 的写法）、DATA_MANIFEST.json 中 general_test.jsonl 的 content、协议与 JSON 中其余写「共 300」之处（改为「每个领域 60 至 75，共 240 至 300」）、ARM_SPACE.json 中与 ST10 记录有关的字段。理由写入第 17 节：一个次要指标的评测集里有一个窗口命中，不应使主比较族没有结果；排除规则只读文本，在生成 TEST 时确定，不依赖任何模型输出；v1 第 7.2 节对 D1 原本就有同样的排除。
+  protocol: exactly one line starts with '| D1 TEST `general_test.jsonl`'                          1  == expected
+  4.2 D1 TEST row: required elements missing                                                       []  == expected
+  4.2 D1 TEST row: '触发 L8' comes before '触发 L6'                                                    True  == expected
+  4.2 D1 TEST row: '**全部使用**' no longer present                                                    False  == expected
+  4.2 D1 TEST row: last column                                                                     '每个领域 60 至 75,共 240 至 300(保留的窗口;< 60 → ST10)'  == expected
+  protocol: exactly one line starts with '需要排除的条目'                                                 1  == expected
+  4.2 'need to exclude' sentence: required elements missing                                        []  == expected
+  4.2 sentence: '触发 L8' comes before '触发 L6'                                                       True  == expected
+  protocol: exactly one line starts with '| L6 |'                                                  1  == expected
+  3 L6 row: required elements missing                                                              []  == expected
+  3 L6 row: limit column                                                                           '0'  == expected
+  protocol: exactly one line starts with '| L8 |'                                                  1  == expected
+  3 L8 row: required elements missing                                                              []  == expected
+  3 L8 row: limit column                                                                           '0'  == expected
+  protocol: exactly one line starts with '- ST10:'                                                 1  == expected
+  11.2 ST10: required elements missing                                                             []  == expected
+  11.2 ST10: '不是 75' no longer present                                                             False  == expected
+  protocol: exactly one line starts with '**规模**'                                                  1  == expected
+  4.2 scale paragraph: required elements missing                                                   []  == expected
+  protocol: exactly one line starts with '- **耗时常数**'                                              1  == expected
+  13 time constants: required elements missing                                                     []  == expected
+  protocol: exactly one line starts with '磁盘(建议 ≥ 250 GB)只是租用建议'                                   1  == expected
+  15 'all other values': required elements missing                                                 []  == expected
+  DAMAGE d1.test.rule: required elements missing                                                   []  == expected
+  DAMAGE d1.test.rule: 'all used (no exclusion' no longer present                                  False  == expected
+  DAMAGE d1.test.per_domain: required elements missing                                             []  == expected
+  DAMAGE d1.test.windows: required elements missing                                                []  == expected
+  DAMAGE d1.test.pool_positions (unchanged)                                                        [125, 199]  == expected
+  DAMAGE d1.scale_reason: required elements missing                                                []  == expected
+  DATA files.general_test.jsonl.content: required elements missing                                 []  == expected
+  ARM reported_values[7] (the ST10 record): required elements missing                              []  == expected
+  ARM reported_values[7].file                                                                      'metrix/e2/results/st10_record.json'  == expected
+  ARM reported_values[8] (report states windows per domain): required elements missing             []  == expected
+  JSON strings naming ST10 (all checked above or in R2.2):
+    ARM_SPACE.json ('stop_codes', 'inherited')
+    ARM_SPACE.json ('segments', 'TEST')
+    ARM_SPACE.json ('reported_values', 7, 'value')
+    DATA_MANIFEST.json ('files', 'general_test.jsonl', 'content')
+    SPLIT_MANIFEST.json ('leakage_checks', 'timing')
+    DAMAGE_MANIFEST.json ('excluded_units', 'v1b_test', 'rows')
+    DAMAGE_MANIFEST.json ('d1', 'free_rows_per_domain', 'test')
+    DAMAGE_MANIFEST.json ('d1', 'test', 'per_domain')
+    DAMAGE_MANIFEST.json ('d1', 'test', 'rule')
+    DAMAGE_MANIFEST.json ('d1', 'scale_reason')
+    DAMAGE_MANIFEST.json ('d2', 'test', 'rule')
+
+== R2.2 residual scan for the old rule
+  protocol line 22: '300'  ctx='eq 150(SB1 步数的 2.78 倍)、F-rep4 300(2.38 倍)、A-seq 150(3.57 倍);F-r'  -> S_max of F-rep4 (unrelated)
+  protocol line 32: '300'  ctx='A 相同);阶段 2 为 F-seq 150、F-rep4 300、F-rep1 180、A-seq 150;F-cons 的'  -> S_max of F-rep4 (unrelated)
+  protocol line 32: '300'  ctx='0 / 60 = 3.00,150 / 54 = 2.78,300 / 126 = 2.38,150 / 42 = 3.57)'  -> S_max of F-rep4 (unrelated)
+  protocol line 134: '不排除'  ctx='MESSAGE.md` A 部分第 2 项)。D1 DEV 不排除、不重抽,直接沿用 v1b 的 D1 DEV(DEV 可以重'  -> D1 DEV (not D1 TEST)
+  protocol line 139: '每个领域 75'  ctx='没有排除时即第 25–124 行);第 125–199 行(每个领域 75 行)从未被任何 TEST 或 DEV 使用 | 第 10 '  -> available rows (the 75 never-used rows at positions 125-199, not the window count)
+  protocol line 139: '全部使用'  ctx='停点 1 的裁决 A 部分第 2 项;取代修订第 4 项的「全部使用、不排除」)。记录每个领域的排除数与被排除行的位置(`res'  -> quoted as replaced (4.2 row)
+  protocol line 139: '不排除'  ctx='的裁决 A 部分第 2 项;取代修订第 4 项的「全部使用、不排除」)。记录每个领域的排除数与被排除行的位置(`results'  -> quoted as replaced (4.2 row)
+  protocol line 139: '300'  ctx='领域的窗口数 | 每个领域 60 至 75,共 240 至 300(保留的窗口;< 60 → ST10) |'  -> new range 240 to 300
+  protocol line 143: '每个领域 75'  ctx='的 400 个窗口(每个领域 100);D1 TEST 只剩每个领域 75 行没有用过,依次排除触发 L8、L6 的窗口后保留其余全部'  -> available rows (the 75 never-used rows at positions 125-199, not the window count)
+  protocol line 143: '300'  ctx='口后保留其余全部(每个领域 60 至 75,共 240 至 300;v1b 为 100;任一领域 < 60 → ST10)。D'  -> new range 240 to 300
+  protocol line 164: '300'  ctx='句批 1;到 Acq2 ≥ 0.80 即停,S_max = 300 | — | 阶段 2 的停止点 |'  -> S_max of F-rep4 (unrelated)
+  protocol line 169: '300'  ctx='12 与 3 的倍数,阶段 2、3 的 S_max(150、300、180)是 3 的倍数;训练到 S_max 时该步总是检查'  -> S_max of F-rep4 (unrelated)
+  protocol line 357: '300'  ctx='ST 的 D1 为每个领域 60 至 75、共 240 至 300 个窗口(第 4.2 节),D2 700 题。TEST 的完'  -> new range 240 to 300
+  protocol line 362: '300'  ctx='查次数 S_max/3(180 → 60、150 → 50、300 → 100);Z 30 步 3 次检查(第 8 节);做法'  -> S_max of F-rep4 (unrelated)
+  protocol line 394: '300'  ctx='为 180,阶段 2 为 F-seq 150、F-rep4 300、F-rep1 180、A-seq 150,F-cons 的'  -> S_max of F-rep4 (unrelated)
+  protocol line 394: '300'  ctx='、D1 TEST 每个领域 60 至 75、共 240 至 300(保留的窗口;< 60 → ST10)、D2 DEV 700'  -> new range 240 to 300
+  protocol line 398: '全部使用'  ctx=' 的 D1 DEV,D1 TEST 取第 125–199 行全部使用(修订第 4 项)。'  -> section 15 ruling record item 1 (superseded per section 17 supplementary row; REVISION_CHANGES 4.0)
+  protocol line 416: '全部使用'  ctx=' 的 D1 DEV,D1 TEST 为第 125–199 行全部使用);算力与 H = 11.0 小时;方向依据的出处;冻结状态'  -> section 17 'e2' row (record; superseded per section 17 supplementary row)
+  protocol line 420: '全部使用'  ctx='领域的窗口数。本条取代修订第 4 项中 D1 TEST 的「全部使用、不排除」(第 15 节表后裁决第 1 条与上面“e2”一行'  -> section 17 new rows quoting the replaced words
+  protocol line 420: '不排除'  ctx='数。本条取代修订第 4 项中 D1 TEST 的「全部使用、不排除」(第 15 节表后裁决第 1 条与上面“e2”一行中的这几'  -> section 17 new rows quoting the replaced words
+  protocol line 420: '全部使用'  ctx='前一记录 A 部分第 4 项(Review Gate 写了「全部使用」,去掉了 v1 原有的排除规则),不是 Executor '  -> section 17 new rows quoting the replaced words
+  protocol: unclassified hits of the old D1 TEST rule                                              []  == expected
+  ARM_SPACE.json ('stages', 'F-rep4.stage2', 'S_max') = 300 -> S_max of F-rep4 (unrelated)
+  ARM_SPACE.json ('metrics', 'primary_family', 'interval'): '75' ctx='98.75% (Bonferroni over 4; percentiles 0.625 ' -> 98.75% interval (unrelated)
+  ARM_SPACE.json ('compute', 'upper_rule'): '300' ctx='S_max / 3 checks (180 -> 60, 150 -> 50, 300 -> 100); Z 30 steps, 3 checks' -> S_max of F-rep4 (unrelated)
+  ARM_SPACE.json ('reported_values', 8, 'value'): '75' ctx='-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or s' -> 98.75% interval (unrelated)
+  DATA_MANIFEST.json ('files', 'general_test.jsonl', 'content'): '75 per domain' ctx='hen L6 excluded, all others kept; 60 to 75 per domain, 240 to 300 in all; fewer than 60 in a ' -> new range / available rows
+  DATA_MANIFEST.json ('files', 'general_test.jsonl', 'content'): '300' ctx='thers kept; 60 to 75 per domain, 240 to 300 in all; fewer than 60 in a domain -> ST' -> new range 240 to 300
+  DAMAGE_MANIFEST.json ('d1', 'free_rows_per_domain', 'test'): '75' ctx='75 (positions 125-199); disjointness from ' -> available rows at positions 125-199 (not the D1 TEST window count)
+  DAMAGE_MANIFEST.json ('d1', 'test', 'per_domain'): '75' ctx='60 to 75 (the windows kept after the exclusions,' -> new range / available rows
+  DAMAGE_MANIFEST.json ('d1', 'test', 'per_domain'): '75' ctx='s kept after the exclusions, out of the 75 rows at positions 125-199); fewer than ' -> new range / available rows
+  DAMAGE_MANIFEST.json ('d1', 'test', 'windows'): '300' ctx='240 to 300 (the kept windows of the four domains, ' -> new range 240 to 300
+  DAMAGE_MANIFEST.json ('d1', 'test', 'windows'): '75' ctx='kept windows of the four domains, 60 to 75 each; the number per domain is recorded' -> new range / available rows
+  DAMAGE_MANIFEST.json ('d1', 'test', 'rule'): 'all used' ctx="-1 ruling part A item 2, replacing the 'all used' of revision item 4); record per domain" -> quoted as replaced
+  DAMAGE_MANIFEST.json ('d1', 'scale_reason'): '75' ctx=' v1b 400 windows (100 per domain); only 75 never-used test rows per domain remain;' -> available rows (scale_reason)
+  DAMAGE_MANIFEST.json ('d1', 'scale_reason'): '75 per domain' ctx='except those triggering L8 or L6 (60 to 75 per domain, 240 to 300 in all; fewer than 60 in a ' -> new range / available rows
+  DAMAGE_MANIFEST.json ('d1', 'scale_reason'): '300' ctx='g L8 or L6 (60 to 75 per domain, 240 to 300 in all; fewer than 60 in a domain -> ST' -> new range 240 to 300
+  JSON: unclassified hits of the old D1 TEST rule                                                  []  == expected
+
+== R2.3 REVISION_CHANGES.md 4.0 notes (places not changed)
+  protocol: exactly one line starts with '1. 第 0 节与第 4.2 节的 E2 DEV 池'                              1  == expected
+  15 ruling item 1 still reads 'D1 TEST 取第 125–199 行全部使用(修订第 4 项)'                                 True  == expected
+  15: that item sits under the heading of Review Gate rulings (a decision record)                  1  == expected
+  17 supplementary row says it supersedes 'all used' of revision item 4 and names both old places  True  == expected
+  4.2 row also says it replaces 'all used, no exclusion' of revision item 4                        True  == expected
+  ruling A2's list of places does not name section 15 item 1 or the section 17 'e2' row (so 'not listed -> not changed') (False, False)  == expected
+  protocol: exactly one line starts with '| Task ID |'                                             1  == expected
+  Task ID line unchanged BASE -> TREE                                                              True  == expected
+  SPLIT L6 rule counts on general_test (= the kept windows after A2)                               True  == expected
+  SPLIT L8 rule: 640 E2 strings on the E2 damage sets                                              'v1 L8 with the 640 E2 strings, on the E2 damage sets'  == expected
+  SPLIT timing: Executor and data-auditor separately, counts only, must agree (ST10)               True  == expected
+  SPLIT_MANIFEST: only 'frozen' changed BASE -> TREE                                               {'frozen'}  == expected
+  DATA general_test content says only kept windows are in the file ('all others kept')             True  == expected
+  DAMAGE free_rows_per_domain.test (available rows, unchanged)                                     '75 (positions 125-199); disjointness from the v1b TEST rows checked at step 10 (ST10)'  == expected
+  ARM_SPACE.json frozen.received_utc / received_jst = first record; second record time in approval_record ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00', True)  == expected
+  DATA_MANIFEST.json frozen.received_utc / received_jst = first record; second record time in approval_record ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00', True)  == expected
+  SPLIT_MANIFEST.json frozen.received_utc / received_jst = first record; second record time in approval_record ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00', True)  == expected
+  DAMAGE_MANIFEST.json frozen.received_utc / received_jst = first record; second record time in approval_record ('2026-12-06T06:58:33Z', '2026-12-06T15:58:33+09:00', True)  == expected
+  my round-1 row-prefix count (rows at test positions 125-199 per domain; the round-1 lines comparing with the
+  then protocol / DAMAGE values 75 and 300 are history and are not printed):
+    books     75
+    c4        75
+    fineweb   75
+    wikitext  75
+  rows at test positions 125-199 per domain (my round-1 prefix count)                              {'books': 75, 'c4': 75, 'fineweb': 75, 'wikitext': 75}  == expected
+
+== R2.4 arithmetic and inherited formulas
+  positions 125..199 inclusive                                                                     75  == expected
+  4 x 60, 4 x 75                                                                                   (240, 300)  == expected
+  largest number of excluded windows per domain without ST10                                       15  == expected
+  v1 7.1: D1-all = mean over the 4 domains of each domain's window mean (defined for unequal counts) True  == expected
+  v1 8: D1 bootstrap draws k = the domain's window count (works for 60-75 per domain)              True  == expected
+  v1 7.2 D1 TEST: excludes L8, L6 (and DEV-identical windows; the last dropped in E2, RV-CR1-m4, ruled not fixed) True  == expected
+
+== R2.5 section 17 supplementary row vs the ruling text
+  the three reasons (normalised punctuation) appear verbatim in the row                            True  == expected
+  the cause sentence of the ruling appears (原消息 -> 前一记录)                                           True  == expected
+  17 row contains '依次排除触发 L8(640 个 E2 字符串)的窗口、触发 L6 的窗口,保留其余全部'...                                 True  == expected
+  17 row contains '不重抽、不补充'...                                                                     True  == expected
+  17 row contains '记录每个领域的排除数与被排除行的位置'...                                                          True  == expected
+  17 row contains '任一领域保留的窗口数 < 60 → ST10'...                                                      True  == expected
+  17 row contains '保留的窗口上 L6、L8 的 TEST 计数须为 0(Executor 与 data-auditor'...                          True  == expected
+  17 row contains 'D1 的各项数值在保留的窗口上按原公式计算,报告中写明每个领域的窗口数'...                                         True  == expected
+  (source) ruling A2 contains '依次排除触发 L8（640 个 E2 字符串）的窗口、触发 L6 的窗口'                               True  == expected
+  (source) ruling A2 contains '不重抽、不补充'                                                            True  == expected
+  (source) ruling A2 contains '< 60：ST10'                                                          True  == expected
+  (source) ruling A2 contains 'Executor 与 data-auditor 各自计算，两者一致；不为 0 或'                           True  == expected
+  (source) ruling A2 contains '报告中写明每个领域的窗口数'                                                      True  == expected
+
+== summary
+  FAILS: []
+  R2: consistent

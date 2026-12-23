@@ -1,0 +1,66 @@
+2026-12-07T15:50:09Z
+host: vm (Claude Code cloud container, CPU only)
+$ git rev-parse HEAD origin/metrix-e2
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+dd23a4ec1a9c3d1068b02e9213eff8a7bbde8f35
+$ git write-tree (staged tree under review: the work commit of the implementation-ruling patch, round 1)
+604bb9a33a2531252cae117a5b95e19c8bc15d90
+$ git diff --quiet (working tree = index for tracked files)
+exit=0
+$ git diff --cached --stat 45b50f6a73ce397ba0dcb554d62f0936b8359e79 -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests (part A item 4: only interpretations.py and the test expectations)
+ metrix/e2b/src/metrix_e2b/interpretations.py | 39 +++++++++++++++++++++++-----
+ metrix/e2b/tests/test_testgate.py            | 27 ++++++++++---------
+ 2 files changed, 46 insertions(+), 20 deletions(-)
+$ git diff --cached --name-only 45b50f6a73ce397ba0dcb554d62f0936b8359e79 -- . ":(exclude)metrix/e2b" (outside metrix/e2b)
+(end of list)
+$ code subtrees: the reviewed tree vs the trees the evidence recorded (ruling_pytest.txt, ruling_smoke.txt and func_identity_stdout.txt: 9d3c1afd9de1948513f30acdd48f46fa0b749a72)
+604bb9a33a2531252cae117a5b95e19c8bc15d90 metrix/e2b/src 89d89005dd119bcf14226b9761e75982bf6d8d0a
+604bb9a33a2531252cae117a5b95e19c8bc15d90 metrix/e2b/tests 78bc4c89d3b63c44f9011ec6dcc2f4af467f00a7
+604bb9a33a2531252cae117a5b95e19c8bc15d90 metrix/e2b/run_e2b.py cb6c9f54dd8eccbe8c7cf1a41c044eab1ce5f57f
+604bb9a33a2531252cae117a5b95e19c8bc15d90 metrix/e2b/.gitignore d3e62e270eea72675160a4f671426cf99bab4b9e
+9d3c1afd9de1948513f30acdd48f46fa0b749a72 metrix/e2b/src 89d89005dd119bcf14226b9761e75982bf6d8d0a
+9d3c1afd9de1948513f30acdd48f46fa0b749a72 metrix/e2b/tests 78bc4c89d3b63c44f9011ec6dcc2f4af467f00a7
+9d3c1afd9de1948513f30acdd48f46fa0b749a72 metrix/e2b/run_e2b.py cb6c9f54dd8eccbe8c7cf1a41c044eab1ce5f57f
+9d3c1afd9de1948513f30acdd48f46fa0b749a72 metrix/e2b/.gitignore d3e62e270eea72675160a4f671426cf99bab4b9e
+$ git diff --stat 9d3c1afd9de1948513f30acdd48f46fa0b749a72 604bb9a33a2531252cae117a5b95e19c8bc15d90 (the evidence tree -> the reviewed tree: only the evidence files added)
+ metrix/e2b/reports/ruling/entry_fields.py          |   31 +
+ metrix/e2b/reports/ruling/entry_fields.txt         |   28 +
+ metrix/e2b/reports/ruling/func_identity_stdout.txt | 3883 ++++++++++++++++++++
+ metrix/e2b/reports/ruling/ruling_pytest.txt        |  157 +
+ metrix/e2b/reports/ruling/ruling_smoke.txt         |  144 +
+ metrix/e2b/reports/ruling/smoke/smoke_repo.bundle  |  Bin 0 -> 340013 bytes
+ metrix/e2b/reports/ruling/smoke/smoke_report.json  | 1036 ++++++
+ 7 files changed, 5279 insertions(+)
+$ git status --short --untracked-files=all | grep -v "^[AM] " (untracked: this review directory only)
+?? metrix/e2b/reviews/tree-604bb9a33a25/extract_final.py
+?? metrix/e2b/reviews/tree-604bb9a33a25/prompt_eq.py
+?? metrix/e2b/reviews/tree-604bb9a33a25/review_input_code.diff
+?? metrix/e2b/reviews/tree-604bb9a33a25/review_input_other.txt
+?? metrix/e2b/reviews/tree-604bb9a33a25/step0_tools.txt
+$ grep -n "^tools:" (repo and ~/.claude)
+.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+/root/.claude/agents/code-reviewer.md:4:tools: Read, Grep, Glob
+/root/.claude/agents/data-auditor.md:4:tools: Read, Grep, Glob, Write, Bash
+tools lines: identical (repository = loaded) for both agents
+loaded agent types in this session (from the Agent tool list): code-reviewer (Tools: Read, Grep, Glob); data-auditor (Tools: Read, Grep, Glob, Write, Bash)
+$ sha256sum .claude/agents/*.md
+d86e55157e17b96e4ef4a3831a6f47ef6e68a916729335578826f41c71458d42  .claude/agents/code-reviewer.md
+5a38f86a095a8abb0a333212a42a5003ac77ad1b5984019b8338ce00ba05d421  .claude/agents/data-auditor.md
+$ git diff --stat 7c697d660dba0c1f9b090220a77802ec235f2cde HEAD -- .claude/agents (unchanged)
+exit=0
+$ review inputs: wc -l; sha256sum
+  141 metrix/e2b/reviews/tree-604bb9a33a25/review_input_code.diff
+   95 metrix/e2b/reviews/tree-604bb9a33a25/review_input_other.txt
+  236 total
+7a0f0ab40870c0ed3a014ea65fcb78432db5c82b46fded5654f92487ae71c3ef  metrix/e2b/reviews/tree-604bb9a33a25/review_input_code.diff
+b0229e8be14bf3d6fffafdd9e144d3395dab349cc9a7156d5e67976b2ab8406b  metrix/e2b/reviews/tree-604bb9a33a25/review_input_other.txt
+$ sha256sum (the five frozen files and PROTOCOL_FROZEN, working tree)
+7a5901456ea977130cbba5b36cf34d185bdb4812c129db8b2ff8acc1e8cec6ef  metrix/e2b/METRIX_E2B_PROTOCOL.md
+03bcdc21b38bd28c1c2e249a3ee46da82bf11276789173d71ad3278532b1454b  metrix/e2b/DATA_MANIFEST.json
+ad05c99f56273de061ee692c3f45db7b7f1e163219c40d8bb0e566d864bdeae7  metrix/e2b/SPLIT_MANIFEST.json
+339f708f8a11109d1c15fbb47388fd212e8b2c8625b177de1899151f7ac6f9d2  metrix/e2b/DAMAGE_MANIFEST.json
+961ef33265e3a5be9278eb8a7b6fb6c1c8d211f40b54800b8fb4d3a0fc0a01e7  metrix/e2b/ARM_SPACE.json
+1fa6e5645ad0040456fef1de0e4ee823d10b0ea92f56eae8b2a4cda89349727f  metrix/e2b/PROTOCOL_FROZEN
+$ git diff --cached --stat 89c64b089e7917541cfb36f6dc6daad5dfad1f1d -- (the five frozen files); git diff --cached --stat c97a87e2337c29aba19e254612f5462a8d43fae8 -- metrix/e2b/PROTOCOL_FROZEN
+exit=0 (empty: unchanged)

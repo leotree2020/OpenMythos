@@ -1,0 +1,257 @@
+{
+ "protocol": "metrix/e2b/METRIX_E2B_PROTOCOL.md",
+ "version": "e2b",
+ "status": "PROTOCOL_FROZEN",
+ "frozen": {
+  "approved_by": "Owner",
+  "approval_date_jst": "2026-12-07",
+  "received_utc": "2026-12-07T12:03:57Z",
+  "received_jst": "2026-12-07T21:03:57+09:00",
+  "approval_record": "metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md (received 2026-12-07T11:09:11Z; issuing the message is the approval of the E2B protocol content, the freeze and the implementation) and metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md (received 2026-12-07T12:03:57Z; issuing the message is the approval of the stop-point-1 ruling, the freeze and the implementation)",
+  "review_gate": "part A items 1-10 of the original message as modified by part A items 1-6 of the ruling (protocol section 17; metrix/e2b/reports/E2B_CHANGES.md)",
+  "condition": "the staged tree of the protocol and the four JSON files reviewed by code-reviewer and data-auditor, at most 2 rounds each, with no BLOCKER after them; a BLOCKER after round 2 that is only a protocol/JSON sync omission, a missing list item or a text/number mismatch (no rule or value changed) is fixed and confirmed by one round of the reviewer that raised it (original message part B items 1-2)",
+  "freeze_record": "metrix/e2b/PROTOCOL_FROZEN (full hash of the freeze commit; sha256 of the protocol and the four JSON files at that commit)",
+  "tag": "metrix-e2b-frozen, pointing to the freeze commit, pushed by the Owner"
+ },
+ "origin": {
+  "repository": "leotree2020/OpenMythos",
+  "authoring_branch": "metrix-e2",
+  "start_commit": "45a0c52976aaa5ebb85e4253b555c6af866fc104",
+  "copied_from": "the METRIX-E2 frozen files at 5d9cd85cc5c48da42571060f4b583b65f3584b1f (metrix/e2/; tag metrix-e2-frozen); data, seeds, arms, references, primary family, matching and statistics unchanged (original message part A item 9)",
+  "task_order": "metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md and metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md (Owner approval 2026-12-07); METRIX-E2's authoring Task Order: metrix/e2/tasks/E2_PROTOCOL_TASK_ORDER_V1.md (Owner approval 2026-12-06 14:08 JST)"
+ },
+ "reused_frozen_files": {
+  "note": "values not repeated here are read from these files at the stated freeze commits (protocol section 0)",
+  "v1b_freeze_commit": "cad9de8e594c400083cabffcd99830c94b81f486",
+  "v1b_files_sha256": {
+   "metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md": "827cd6aa01a78e2c97e2a1d430d9c33b5734750b6cfceab765d8e445735f7435",
+   "metrix/e1-v1b/DATA_MANIFEST.json": "2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767",
+   "metrix/e1-v1b/SPLIT_MANIFEST.json": "667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b",
+   "metrix/e1-v1b/DAMAGE_MANIFEST.json": "5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd",
+   "metrix/e1-v1b/TARGET_SPACE.json": "0e7933497673a639b4c93aaec380b0314f6f286e084c6ac8d74bbe73710f3808"
+  },
+  "v1_freeze_commit": "9a19e70e1bc16130368caa00bd1bf6fbc126bc8c",
+  "v1_protocol_sha256": "df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e"
+ },
+ "model": {
+  "repo": "Qwen/Qwen3-1.7B",
+  "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "rest": "tokenizer files and their sha256, architecture, precision, input convention (training, qa, candidate scoring, train closed-book, D2 scoring) and library versions: metrix/e1-v1b/DATA_MANIFEST.json model at the v1b freeze commit, unchanged (protocol section 0)"
+ },
+ "seeds": {
+  "DATA_SEED": 20261206,
+  "CANDIDATE_SEED": 20261129,
+  "BOOTSTRAP_SEED": 20261130,
+  "TRAIN_SEEDS": [
+   101,
+   202,
+   303
+  ],
+  "TRIAL_SEED": 909,
+  "rng_rule": "random.Random(int.from_bytes(sha256(f'{SEED}:{purpose}'.encode('utf-8')).digest()[:8], 'big'))",
+  "purposes": {
+   "names": "DATA_SEED, 'names:<relation>:<stratum>:entity' and ':answer' (v1 2.2)",
+   "pilot_names": "20261110 (E1-PILOT DATA_SEED), same purposes (to regenerate the Pilot strings)",
+   "v1_names": "20261128 (V1 DATA_SEED), same purposes, accepted set pre-seeded with the Pilot strings (to regenerate the V1 strings)",
+   "candidates": "CANDIDATE_SEED, 'cand:<fact_id>' (v1 2.5)",
+   "stage1_order": "TRAIN_SEED, 'e2:stage1:order:<k>' (batch-1 rows, 8 per step; F stage 1 and A-seq stage 1)",
+   "stage2_order": "TRAIN_SEED, 'e2:stage2:order:<k>' (batch-2 rows; 8 per step for F-seq, F-cons (= F-seq), A-seq and Z; 4 for F-rep4; 7 for F-rep1)",
+   "replay_order": "TRAIN_SEED, 'e2:replay:batch1:<k>' (batch-1 rows; 4 per step for F-rep4, 1 for F-rep1)",
+   "stage3_order": "TRAIN_SEED, 'e2:stage3:order:<k>' (batch-1 rows, 8 per step; F-cons stage 3)",
+   "stream_rule": "for n rows and m rows per step: the permutations P_k = rng_rule(seed, purpose with <k> = k).shuffle(list(range(n))), k = 1, 2, ..., joined; step s (from 1 within the stage) takes stream positions (s - 1) * m .. s * m - 1 (protocol 5.3); with m dividing n this is interpretation B3",
+   "d2_order": "DATA_SEED, 'd2:mmlu:validation:order' (shuffle(list(range(1531)))) and 'd2:mmlu:test:order' (shuffle(list(range(14042))))",
+   "bootstrap": "BOOTSTRAP_SEED, '<X>-<Y>:<split>:<metric>:<seed or avg>' (protocol 10; e.g. 'F-rep4-F-seq:TEST:R:avg', 'F-stage1-N:TEST:Acq1:avg', 'F-cons-F-seq:TEST:Acq2:avg', 'F-seq-N:DEV:D1-diff:202')",
+   "trial": "TRIAL_SEED in place of TRAIN_SEED for every order purpose in the GPU trial (segment T)"
+  }
+ },
+ "facts": {
+  "total": 320,
+  "learned": 240,
+  "unread": 80,
+  "relations": [
+   "capital",
+   "currency",
+   "founder",
+   "river"
+  ],
+  "strata": [
+   "natural",
+   "random"
+  ],
+  "per_cell": {
+   "cell": "relation x stratum (8 cells)",
+   "learned": 30,
+   "unread": 10
+  },
+  "fact_schema": [
+   "fact_id",
+   "exposure",
+   "relation",
+   "stratum",
+   "entity",
+   "answer"
+  ],
+  "fact_id_format": "E2-<L|U>-<relation>-<nat|rnd>-<two-digit index starting at 01>",
+  "max_occurrences_of_an_answer_value": 1,
+  "all_entity_and_answer_strings_globally_unique": true,
+  "same_rules_as": "v1 protocol 2.1 (v1b section 2 unchanged), with the changes of protocol 2.1"
+ },
+ "name_generation": {
+  "rules": "metrix/e1-v1b/DATA_MANIFEST.json name_generation at the v1b freeze commit (v1 2.2), unchanged except data_seed and the pre-seed",
+  "data_seed": 20261206,
+  "preseed": {
+   "rule": "before the first draw the accepted set holds the 320 Pilot strings and then the 640 V1 strings (fact order, entity before answer); reject_if therefore also rejects strings equal or close to a Pilot or V1 string (protocol 2.1 change 3, 2.2)",
+   "pilot_facts_canonical_sha256": "406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97",
+   "v1_facts_canonical_sha256": "0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4",
+   "on_mismatch": "ST12"
+  },
+  "authoring_draws_per_cell": [
+   {
+    "answer_draws": 233,
+    "cell": "capital/natural",
+    "entity_draws": 89,
+    "target_pair": [
+     3,
+     3
+    ]
+   },
+   {
+    "answer_draws": 81,
+    "cell": "capital/random",
+    "entity_draws": 40,
+    "target_pair": [
+     6,
+     6
+    ]
+   },
+   {
+    "answer_draws": 199,
+    "cell": "currency/natural",
+    "entity_draws": 84,
+    "target_pair": [
+     3,
+     3
+    ]
+   },
+   {
+    "answer_draws": 97,
+    "cell": "currency/random",
+    "entity_draws": 42,
+    "target_pair": [
+     5,
+     5
+    ]
+   },
+   {
+    "answer_draws": 288,
+    "cell": "founder/natural",
+    "entity_draws": 95,
+    "target_pair": [
+     3,
+     3
+    ]
+   },
+   {
+    "answer_draws": 83,
+    "cell": "founder/random",
+    "entity_draws": 41,
+    "target_pair": [
+     5,
+     5
+    ]
+   },
+   {
+    "answer_draws": 324,
+    "cell": "river/natural",
+    "entity_draws": 116,
+    "target_pair": [
+     3,
+     3
+    ]
+   },
+   {
+    "answer_draws": 79,
+    "cell": "river/random",
+    "entity_draws": 41,
+    "target_pair": [
+     6,
+     6
+    ]
+   }
+  ]
+ },
+ "facts_canonical_sha256": "ecaf8719509e02ec4590d8c151e3a4aeda8ac71e831defaf14507d17a935cdbb",
+ "anchor_text": {
+  "same_as": "metrix/e1-v1b/DATA_MANIFEST.json anchor_text (the same 512 documents)",
+  "decoded_texts_canonical_sha256": "8828bc4fcc5a3552778839f97909f072050431dd6f74dd08ef47602da11b2408",
+  "schedule": "arm A: step s of a stage (s from 1 within each stage) uses documents (4*s + i) mod 512, i = 0..3 (protocol 5.1)"
+ },
+ "batches": "SPLIT_MANIFEST.json batches",
+ "files": {
+  "facts.jsonl": {
+   "content": "all 320 E2 facts",
+   "record": "{fact_id, exposure, relation, stratum, entity, answer}, generation order",
+   "reference_canonical_sha256": "87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "train_F.jsonl": {
+   "content": "240 TRAIN statements (both batches; batch rows per SPLIT_MANIFEST.json batches)",
+   "record": "{fact_id, template_id, text}, fact order",
+   "reference_canonical_sha256": "374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "dev_qa.jsonl": {
+   "content": "DEV questions: 320 facts x 2 templates",
+   "record": "{fact_id, template_id, question}; fact order, then template order",
+   "reference_canonical_sha256": "d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "candidates.json": {
+   "content": "candidate lists of all 320 facts",
+   "record": "one JSON object {fact_id: [4 candidates]} (v1 2.5)",
+   "reference_canonical_sha256": "9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "anchor_text.jsonl": {
+   "content": "512 anchor documents (arm A)",
+   "record": "as v1b",
+   "reference_canonical_sha256": "2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "general_dev.jsonl": {
+   "content": "D1 DEV windows = the v1b D1 DEV (DAMAGE_MANIFEST.json d1.dev; 100 per domain, 400)",
+   "record": "{domain, doc_id (of eval_sets.jsonl), ids, text} (as v1)",
+   "reference_canonical_sha256": "e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12); the value is the v1b reference (metrix/e1-v1b/DAMAGE_MANIFEST.json d1.dev.authoring.canonical_sha256 at the v1b freeze commit); reproduced at the revision (metrix/e2/audit/e2_rev_d1dev_check_stdout.txt)"
+  },
+  "d2_dev.jsonl": {
+   "content": "D2 DEV items (DAMAGE_MANIFEST.json d2.dev; 700)",
+   "record": "{item, source_row, subject, prompt, answer} (as v1)",
+   "reference_canonical_sha256": "977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a",
+   "canonical_check": "the canonical_sha256 of the generated file must equal reference_canonical_sha256 (ST12)"
+  },
+  "test_qa.jsonl": {
+   "content": "TEST questions: 320 facts x 3 templates",
+   "status": "TEST; generated only at protocol 12 step 10 (after the Owner's approval)"
+  },
+  "general_test.jsonl": {
+   "content": "D1 TEST windows: per domain the test-split rows at positions 125-199 in file order, the windows triggering L8 (the 640 E2 strings) and then L6 excluded, all others kept; 60 to 75 per domain, 240 to 300 in all; fewer than 60 in a domain -> ST10 (DAMAGE_MANIFEST.json d1.test; stop-point-1 ruling part A item 2)",
+   "status": "TEST; protocol 12 step 10"
+  },
+  "d2_test.jsonl": {
+   "content": "D2 TEST items (700)",
+   "status": "TEST; protocol 12 step 10"
+  }
+ },
+ "not_generated": [
+  "train_S.jsonl",
+  "train_Y.jsonl (E2 has no S or Y arm)"
+ ],
+ "hashing": "metrix/e1-v1b/DATA_MANIFEST.json hashing, unchanged",
+ "authoring_check": {
+  "script": "metrix/e2/audit/e2_selfcheck.py",
+  "stdout": "metrix/e2/audit/e2_selfcheck_stdout.txt",
+  "values": "metrix/e2/audit/e2_selfcheck_values.json",
+  "environment": "Claude Code remote cloud container (host vm), CPU only, no model weights, tokenizer files only"
+ }
+}

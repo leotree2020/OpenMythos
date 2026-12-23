@@ -1,0 +1,33 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD 27cdce75836273864775c50b3a5f449bc03287ef（阶段 C 的第二个工作提交，已推送）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 C。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/E1V1_IMPLEMENTATION_TASK_ORDER_V1.md（第 8、9 节）与 metrix/e1-v1/tasks/IMPL_C_OWNER_MESSAGE.md（第 13 项 (a)–(d)；Review Gate 对阶段 B 的裁决第 1、3 项）。底本：metrix/e1-pilot/RUNBOOK_A100.md。
+
+审查对象：暂存树 cfed0824d926e6fd32f8d6662e89611af3a87dc9（阶段 C 的纯文档提交 metrix/e1-v1/RUNBOOK_A100_V1.md；第 2 轮，也是本提交的最后一轮）。第 1 轮的暂存树是 635342cfb027ac1a7dd7537b5ac565339f5ea71c；第 1 轮的报告：metrix/e1-v1/reviews/tree-635342cfb027ac1a7dd7537b5ac565339f5ea71c/code-reviewer_round1.md（你的，结论 PASS；4 个 MAJOR、14 个 MINOR）。本轮相对第 1 轮的 diff：metrix/e1-v1/reviews/tree-cfed0824d926e6fd32f8d6662e89611af3a87dc9/review_input_round2_vs_round1.diff；相对 HEAD 的完整 diff：同目录 review_input_round2.diff；文件清单 tree_round2.txt。工作区中该文件与暂存区相同。纯文档提交只送 code-reviewer。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+第 1 轮之后的处理（只改了你第 1 轮的 4 个 MAJOR；14 个 MINOR 都没有改，将登记到 reports/DEFERRED_MINORS.md 第 7 节）：
+- MAJOR 1（有条件批准中的计数条件会让 ST10 不留实验记录）：
+  - test_evaluation 的推荐条件只保留两个 file_pushed（results/st10_record.json、audit/st10_test_counts.json），并写明计数不写成条件的理由。
+  - 第 3.8 节第 4 项写明 ST10 由 test-evaluate 在写标记之前判定并写记录，且 test-generate 在计数超限时并不停止。
+  - 新的第 5 项：Executor 对照两份计数并报告 Owner。计数超限或不同时，有批准就照常执行第 3.9 节，取得 ST10 的 BLOCKED 记录；Owner 不批准则没有记录，手写记录的做法交 Review Gate。
+  - 停止表的 ST10 行同步。
+- MAJOR 2（开始前没有要求无 PENDING 的解释）：开头新增一段前提，写明不满足就不租卡，并给出理由。第 3.1 节加核对命令：用系统 python3 打印 pending_problem()，必须是 pending: None。
+- MAJOR 3（formal 期间入库批准）：删去“(或期间)”。改为只在 formal 开始之前或结束之后入库，并写明 formal 运行期间不在本克隆做任何 git 操作及其原因。
+- MAJOR 4（正式终止前核对的文件名与演练脚本冲突）：
+  - 第 6 节第 2 项规定正式核对的文件名：termination_check.formal.py、.txt、.md、.json，都匹配冻结路径 audit/termination_check.*。
+  - 写明 result 字段所在的 JSON 与它的最少内容，并写明不用会被忽略的扩展名。
+  - 写明演练脚本 audit/termination_check.py 不是正式核对，不得覆盖；--include-auditor 会把它算作已存在，所以只看 termination_check.formal.json 的 result。
+  - 第 3 项随之改为只 git add audit/termination_check.formal.*，提交前做 check-ignore。
+  - 补充：演练脚本 audit/termination_check.py 将随阶段 C 的报告提交入库（data-auditor 的脚本须入库，metrix/CLAUDE.md 第 9 节）。
+
+请核对：(1) 4 个 MAJOR 的修改是否正确、完整，是否与代码一致。重点看：
+  - begin_test_evaluation 中批准核对与 st10_check 的先后，以及只用 file_pushed 条件时 ST10 是否一定带停止码、能写记录；
+  - interpretations.py 是否只用标准库，系统 python3 的核对命令能否运行；
+  - fnmatch 下 termination_check.* 是否匹配 termination_check.formal.json；
+  - termination.check 对 audit 文件的处理。
+(2) 第 2 轮的改动是否引入新问题。(3) 第 1 轮其余结论是否仍然成立。
+
+修改次数上限（Task Order 第 9 节）：本轮是本提交 code-reviewer 的最后一轮；第 2 轮之后无论结论如何都停止修改本提交，提交现状与审查原文，交 Review Gate。只把 BLOCKER 与影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离的实质性 MAJOR 标为须修复，其余写 MINOR，并在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

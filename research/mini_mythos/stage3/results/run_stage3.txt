@@ -1,0 +1,621 @@
+== setup Mon Nov  9 08:21:44 UTC 2026
+Mon Nov  9 08:21:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.91.07              Driver Version: 595.91.07      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-80GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   33C    P0             69W /  500W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+2.11.0+cu128 True NVIDIA A100-SXM4-80GB
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+== data (Stage 1 r1, sha256-checked) Mon Nov  9 08:23:09 UTC 2026
+rebuilding the training corpus from the locked source
+DATA IDENTICAL TO STAGE 1 (train corpus + eval sets verified by sha256)
+== tests (CPU, tiny model) Mon Nov  9 08:23:41 UTC 2026
+test_batched_cpu_seeded_eval_matches_stage1_single_window_scoring (test_stage2.ModelTests.test_batched_cpu_seeded_eval_matches_stage1_single_window_scoring) ... ok
+test_lora_starts_identical_to_native (test_stage2.ModelTests.test_lora_starts_identical_to_native) ... ok
+test_train_resume_evaluate_and_report (test_stage2.ModelTests.test_train_resume_evaluate_and_report) ... ok
+test_best_fit_rows (test_stage2.PackingTests.test_best_fit_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 21.389s
+
+OK
+test_causal (test_stage3.ModelTests.test_causal) ... ok
+test_end_to_end (test_stage3.ModelTests.test_end_to_end) ... ok
+test_gate_zero_is_bitwise_native_and_count (test_stage3.ModelTests.test_gate_zero_is_bitwise_native_and_count) ... ok
+test_matches_independent_reference (test_stage3.ModelTests.test_matches_independent_reference) ... hooked-vs-reference max |diff| 1.07e-06, vs native 1.34e+00
+ok
+test_writes_from_no_grad_steps_get_gradient (test_stage3.ModelTests.test_writes_from_no_grad_steps_get_gradient) ... ok
+test_rules (test_stage3.VerdictTests.test_rules) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 42.600s
+
+OK
+== native GPU evaluation, agreement with Stage 1, MoDA-P at init == native Mon Nov  9 08:24:49 UTC 2026
+{
+ "all": {
+  "windows": 400,
+  "mean_abs": 2.904503490391841e-07,
+  "max_abs": 9.939719078921883e-07,
+  "mean_signed": -1.2810246922678736e-08
+ },
+ "by_domain": {
+  "fineweb": {
+   "windows": 100,
+   "mean_abs": 2.902831327267208e-07,
+   "max_abs": 9.89585443811336e-07,
+   "mean_signed": 1.607718833174232e-08
+  },
+  "c4": {
+   "windows": 100,
+   "mean_abs": 2.8836651481123356e-07,
+   "max_abs": 7.835145612311578e-07,
+   "mean_signed": -7.4101565750162025e-09
+  },
+  "wikitext": {
+   "windows": 100,
+   "mean_abs": 2.700697030011412e-07,
+   "max_abs": 7.120330218768345e-07,
+   "mean_signed": -7.144135106607053e-08
+  },
+  "books": {
+   "windows": 100,
+   "mean_abs": 3.1308204561764086e-07,
+   "max_abs": 9.939719078921883e-07,
+   "mean_signed": 1.153333161862946e-08
+  }
+ },
+ "bf16_minus_fp32": {
+  "fineweb": {
+   "windows": 100,
+   "mean_abs": 0.0012894942033592892,
+   "max_abs": 0.004152784277668076,
+   "mean_signed": 6.869617564696507e-05
+  },
+  "c4": {
+   "windows": 100,
+   "mean_abs": 0.0011275379356501492,
+   "max_abs": 0.004111100806199808,
+   "mean_signed": 0.0002606876100695321
+  },
+  "wikitext": {
+   "windows": 100,
+   "mean_abs": 0.0013739421068035495,
+   "max_abs": 0.003816682943454719,
+   "mean_signed": 0.0007249551437625845
+  },
+  "books": {
+   "windows": 100,
+   "mean_abs": 0.0012119336895166511,
+   "max_abs": 0.004014141207139499,
+   "mean_signed": 0.00030107530883275666
+  }
+ },
+ "eval_tokens_per_s_fp32": 27633.733949391215,
+ "eval_tokens_per_s_bf16": 56477.44032560709,
+ "device": "NVIDIA A100-SXM4-80GB",
+ "state_check": {
+  "entries": 63,
+  "missing": [],
+  "unexpected": [],
+  "unequal": [],
+  "all_equal": true
+ },
+ "native_dev_domain_mean_nll": {
+  "books": 3.7654876415333316,
+  "c4": 3.323733032589843,
+  "fineweb": 2.879887486077188,
+  "wikitext": 3.2267654535586496
+ },
+ "pass": true
+}
+{
+ "what": "moda at initialisation",
+ "split": "dev",
+ "depth": 8,
+ "windows": 400,
+ "seconds": 8.820516586303711,
+ "domain_mean_nll": {
+  "books": 3.7654876415333316,
+  "c4": 3.323733032589843,
+  "fineweb": 2.879887486077188,
+  "wikitext": 3.2267654535586496
+ },
+ "moda_stats": {
+  "reads": 750,
+  "mean_depth_attention_entropy": 1.3668039896289508,
+  "mean_depth_to_attention_norm_ratio": 0.0,
+  "gate_abs_mean": {
+   "gate.0": 0.0,
+   "gate.1": 0.0
+  }
+ },
+ "compare": {
+  "against": "/workspace/mythos3/native/native_dev.csv",
+  "max_abs_diff": 4.99736318992916e-07,
+  "pass": true
+ }
+}
+corpus 50000362 tokens; one-pass budget 23986176 tokens (48.0%)
+training token budget per run: 23986176
+== train lora_lr1e-4_s0 Mon Nov  9 08:25:34 UTC 2026 (spent so far $0.04)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 2.78e-06 23477 tok/s
+step 51/732 loss 2.9449 lr 9.99e-05 47972 tok/s
+step 101/732 loss 2.8784 lr 9.81e-05 47899 tok/s
+step 151/732 loss 2.8968 lr 9.42e-05 47971 tok/s
+step 201/732 loss 2.8902 lr 8.82e-05 47825 tok/s
+step 251/732 loss 2.9486 lr 8.06e-05 47887 tok/s
+step 301/732 loss 2.9586 lr 7.17e-05 47913 tok/s
+step 351/732 loss 2.9807 lr 6.19e-05 47961 tok/s
+step 401/732 loss 2.9869 lr 5.18e-05 47884 tok/s
+step 451/732 loss 2.9104 lr 4.18e-05 47973 tok/s
+step 501/732 loss 3.0541 lr 3.25e-05 47926 tok/s
+step 551/732 loss 2.9844 lr 2.43e-05 47953 tok/s
+step 601/732 loss 3.0074 lr 1.78e-05 47606 tok/s
+step 651/732 loss 2.8887 lr 1.30e-05 48030 tok/s
+step 701/732 loss 2.9538 lr 1.05e-05 47940 tok/s
+step 732/732 loss 2.8746 lr 1.00e-05 48010 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 501.24225330352783,
+ "peak_memory_gib": 8.295944213867188,
+ "trainable_params": 2325624,
+ "eval_seconds": 8.016846418380737,
+ "dev_domain_mean_nll": {
+  "books": 3.7667761281342176,
+  "c4": 3.3223344148702973,
+  "fineweb": 2.880152306822211,
+  "wikitext": 3.226919965157202
+ }
+}
+== train moda_lr1e-4_s0 Mon Nov  9 08:34:17 UTC 2026 (spent so far $0.14)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 2.78e-06 29826 tok/s
+step 51/732 loss 2.9454 lr 9.99e-05 47169 tok/s
+step 101/732 loss 2.8795 lr 9.81e-05 47101 tok/s
+step 151/732 loss 2.8979 lr 9.42e-05 47148 tok/s
+step 201/732 loss 2.8911 lr 8.82e-05 47103 tok/s
+step 251/732 loss 2.9503 lr 8.06e-05 47160 tok/s
+step 301/732 loss 2.9593 lr 7.17e-05 47092 tok/s
+step 351/732 loss 2.9826 lr 6.19e-05 47175 tok/s
+step 401/732 loss 2.9894 lr 5.18e-05 47133 tok/s
+step 451/732 loss 2.9117 lr 4.18e-05 47162 tok/s
+step 501/732 loss 3.0558 lr 3.25e-05 47092 tok/s
+step 551/732 loss 2.9857 lr 2.43e-05 47166 tok/s
+step 601/732 loss 3.0086 lr 1.78e-05 47141 tok/s
+step 651/732 loss 2.8905 lr 1.30e-05 47148 tok/s
+step 701/732 loss 2.9550 lr 1.05e-05 47089 tok/s
+step 732/732 loss 2.8750 lr 1.00e-05 47168 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 509.2035572528839,
+ "peak_memory_gib": 9.426133632659912,
+ "trainable_params": 2359308,
+ "eval_seconds": 8.527621507644653,
+ "moda_stats_dev": {
+  "reads": 750,
+  "mean_depth_attention_entropy": 1.4833967523177465,
+  "mean_depth_to_attention_norm_ratio": 0.014007213563347855,
+  "gate_abs_mean": {
+   "gate.0": 0.006027448922395706,
+   "gate.1": 0.0027496579568833113
+  }
+ },
+ "dev_domain_mean_nll": {
+  "books": 3.7645989430644278,
+  "c4": 3.3225522824312437,
+  "fineweb": 2.8802867090739976,
+  "wikitext": 3.227063537814538
+ }
+}
+== train lora_lr3e-4_s0 Mon Nov  9 08:43:08 UTC 2026 (spent so far $0.25)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 8.33e-06 29562 tok/s
+step 51/732 loss 2.9447 lr 3.00e-04 47895 tok/s
+step 101/732 loss 2.8792 lr 2.94e-04 48035 tok/s
+step 151/732 loss 2.8981 lr 2.83e-04 47777 tok/s
+step 201/732 loss 2.8915 lr 2.65e-04 47786 tok/s
+step 251/732 loss 2.9493 lr 2.42e-04 47964 tok/s
+step 301/732 loss 2.9598 lr 2.15e-04 47953 tok/s
+step 351/732 loss 2.9817 lr 1.86e-04 47977 tok/s
+step 401/732 loss 2.9876 lr 1.55e-04 47939 tok/s
+step 451/732 loss 2.9114 lr 1.25e-04 47973 tok/s
+step 501/732 loss 3.0546 lr 9.75e-05 47932 tok/s
+step 551/732 loss 2.9851 lr 7.30e-05 47934 tok/s
+step 601/732 loss 3.0078 lr 5.33e-05 47963 tok/s
+step 651/732 loss 2.8889 lr 3.91e-05 47987 tok/s
+step 701/732 loss 2.9539 lr 3.14e-05 48030 tok/s
+step 732/732 loss 2.8747 lr 3.00e-05 48115 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 500.6922380924225,
+ "peak_memory_gib": 8.295944213867188,
+ "trainable_params": 2325624,
+ "eval_seconds": 8.027465105056763,
+ "dev_domain_mean_nll": {
+  "books": 3.7672534849236268,
+  "c4": 3.323538221316369,
+  "fineweb": 2.8807468419553213,
+  "wikitext": 3.227473117907173
+ }
+}
+== train moda_lr3e-4_s0 Mon Nov  9 08:51:51 UTC 2026 (spent so far $0.35)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 8.33e-06 29258 tok/s
+step 51/732 loss 2.9451 lr 3.00e-04 47184 tok/s
+step 101/732 loss 2.8794 lr 2.94e-04 47075 tok/s
+step 151/732 loss 2.8976 lr 2.83e-04 47223 tok/s
+step 201/732 loss 2.8909 lr 2.65e-04 47110 tok/s
+step 251/732 loss 2.9494 lr 2.42e-04 47197 tok/s
+step 301/732 loss 2.9589 lr 2.15e-04 47077 tok/s
+step 351/732 loss 2.9820 lr 1.86e-04 47205 tok/s
+step 401/732 loss 2.9891 lr 1.55e-04 47070 tok/s
+step 451/732 loss 2.9115 lr 1.25e-04 47157 tok/s
+step 501/732 loss 3.0557 lr 9.75e-05 47089 tok/s
+step 551/732 loss 2.9854 lr 7.30e-05 47130 tok/s
+step 601/732 loss 3.0081 lr 5.33e-05 47075 tok/s
+step 651/732 loss 2.8904 lr 3.91e-05 47143 tok/s
+step 701/732 loss 2.9544 lr 3.14e-05 47107 tok/s
+step 732/732 loss 2.8747 lr 3.00e-05 47159 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 509.270982503891,
+ "peak_memory_gib": 9.426133632659912,
+ "trainable_params": 2359308,
+ "eval_seconds": 8.562126398086548,
+ "moda_stats_dev": {
+  "reads": 750,
+  "mean_depth_attention_entropy": 1.5133888532320658,
+  "mean_depth_to_attention_norm_ratio": 0.015135239251578848,
+  "gate_abs_mean": {
+   "gate.0": 0.005724520888179541,
+   "gate.1": 0.002619028091430664
+  }
+ },
+ "dev_domain_mean_nll": {
+  "books": 3.7641671565026225,
+  "c4": 3.322493341176598,
+  "fineweb": 2.880211204704752,
+  "wikitext": 3.2270547545622206
+ }
+}
+== train lora_lr1e-3_s0 Mon Nov  9 09:00:41 UTC 2026 (spent so far $0.45)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 2.78e-05 30158 tok/s
+step 51/732 loss 2.9478 lr 9.99e-04 48003 tok/s
+step 101/732 loss 2.8858 lr 9.81e-04 47821 tok/s
+step 151/732 loss 2.9053 lr 9.42e-04 47989 tok/s
+step 201/732 loss 2.8995 lr 8.82e-04 47850 tok/s
+step 251/732 loss 2.9562 lr 8.06e-04 48007 tok/s
+step 301/732 loss 2.9684 lr 7.17e-04 47973 tok/s
+step 351/732 loss 2.9871 lr 6.19e-04 48094 tok/s
+step 401/732 loss 2.9934 lr 5.18e-04 47957 tok/s
+step 451/732 loss 2.9169 lr 4.18e-04 48020 tok/s
+step 501/732 loss 3.0592 lr 3.25e-04 47998 tok/s
+step 551/732 loss 2.9895 lr 2.43e-04 48036 tok/s
+step 601/732 loss 3.0109 lr 1.78e-04 48020 tok/s
+step 651/732 loss 2.8903 lr 1.30e-04 47995 tok/s
+step 701/732 loss 2.9556 lr 1.05e-04 48031 tok/s
+step 732/732 loss 2.8768 lr 1.00e-04 48097 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 500.325767993927,
+ "peak_memory_gib": 8.295944213867188,
+ "trainable_params": 2325624,
+ "eval_seconds": 7.9834980964660645,
+ "dev_domain_mean_nll": {
+  "books": 3.76980766359712,
+  "c4": 3.326606521208952,
+  "fineweb": 2.8822684237521177,
+  "wikitext": 3.229627436408972
+ }
+}
+== train moda_lr1e-3_s0 Mon Nov  9 09:09:22 UTC 2026 (spent so far $0.55)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 2.8301 lr 2.78e-05 28384 tok/s
+step 51/732 loss 2.9451 lr 9.99e-04 47116 tok/s
+step 101/732 loss 2.8791 lr 9.81e-04 47111 tok/s
+step 151/732 loss 2.8973 lr 9.42e-04 47104 tok/s
+step 201/732 loss 2.8909 lr 8.82e-04 46930 tok/s
+step 251/732 loss 2.9491 lr 8.06e-04 47056 tok/s
+step 301/732 loss 2.9587 lr 7.17e-04 47086 tok/s
+step 351/732 loss 2.9820 lr 6.19e-04 47188 tok/s
+step 401/732 loss 2.9885 lr 5.18e-04 47138 tok/s
+step 451/732 loss 2.9111 lr 4.18e-04 47169 tok/s
+step 501/732 loss 3.0555 lr 3.25e-04 47073 tok/s
+step 551/732 loss 2.9851 lr 2.43e-04 47122 tok/s
+step 601/732 loss 3.0080 lr 1.78e-04 47062 tok/s
+step 651/732 loss 2.8900 lr 1.30e-04 47131 tok/s
+step 701/732 loss 2.9543 lr 1.05e-04 47098 tok/s
+step 732/732 loss 2.8743 lr 1.00e-04 47163 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 509.5544743537903,
+ "peak_memory_gib": 9.426133632659912,
+ "trainable_params": 2359308,
+ "eval_seconds": 8.690582990646362,
+ "moda_stats_dev": {
+  "reads": 750,
+  "mean_depth_attention_entropy": 1.4819755886395771,
+  "mean_depth_to_attention_norm_ratio": 0.01158499615204831,
+  "gate_abs_mean": {
+   "gate.0": 0.0026448434218764305,
+   "gate.1": 0.0016223726561293006
+  }
+ },
+ "dev_domain_mean_nll": {
+  "books": 3.764327483322623,
+  "c4": 3.322992927508023,
+  "fineweb": 2.8799018133228094,
+  "wikitext": 3.2267863372006906
+ }
+}
+chosen LR: C-LoRA-r28 1e-4, MoDA-P 3e-4
+== train lora_lr1e-4_s1 Mon Nov  9 09:18:14 UTC 2026 (spent so far $0.65)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 3.0027 lr 2.78e-06 28722 tok/s
+step 51/732 loss 2.9165 lr 9.99e-05 47928 tok/s
+step 101/732 loss 3.0031 lr 9.81e-05 47986 tok/s
+step 151/732 loss 2.9907 lr 9.42e-05 48047 tok/s
+step 201/732 loss 2.9932 lr 8.82e-05 47930 tok/s
+step 251/732 loss 3.0009 lr 8.06e-05 48012 tok/s
+step 301/732 loss 2.9191 lr 7.17e-05 47994 tok/s
+step 351/732 loss 2.8482 lr 6.19e-05 48057 tok/s
+step 401/732 loss 2.9904 lr 5.18e-05 47968 tok/s
+step 451/732 loss 2.9877 lr 4.18e-05 48072 tok/s
+step 501/732 loss 2.8958 lr 3.25e-05 47995 tok/s
+step 551/732 loss 2.9932 lr 2.43e-05 48065 tok/s
+step 601/732 loss 2.9502 lr 1.78e-05 47983 tok/s
+step 651/732 loss 2.8339 lr 1.30e-05 48091 tok/s
+step 701/732 loss 2.9891 lr 1.05e-05 47986 tok/s
+step 732/732 loss 3.0379 lr 1.00e-05 48002 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 500.29562878608704,
+ "peak_memory_gib": 8.295944213867188,
+ "trainable_params": 2325624,
+ "eval_seconds": 8.322669267654419,
+ "dev_domain_mean_nll": {
+  "books": 3.7667584591725,
+  "c4": 3.3224036349543757,
+  "fineweb": 2.879646270855576,
+  "wikitext": 3.2260867787008447
+ }
+}
+== train moda_lr3e-4_s1 Mon Nov  9 09:26:56 UTC 2026 (spent so far $0.75)
+/workspace/mythos3/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Flash Attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:124.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/mythos3/repo/research/mini_mythos/stage3/train.py:154: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total_loss += float(loss) / accum
+step 1/732 loss 3.0027 lr 8.33e-06 29802 tok/s
+step 51/732 loss 2.9168 lr 3.00e-04 47173 tok/s
+step 101/732 loss 3.0040 lr 2.94e-04 47075 tok/s
+step 151/732 loss 2.9916 lr 2.83e-04 47165 tok/s
+step 201/732 loss 2.9938 lr 2.65e-04 47031 tok/s
+step 251/732 loss 3.0021 lr 2.42e-04 47039 tok/s
+step 301/732 loss 2.9197 lr 2.15e-04 47048 tok/s
+step 351/732 loss 2.8481 lr 1.86e-04 47072 tok/s
+step 401/732 loss 2.9907 lr 1.55e-04 47116 tok/s
+step 451/732 loss 2.9896 lr 1.25e-04 47184 tok/s
+step 501/732 loss 2.8968 lr 9.75e-05 47083 tok/s
+step 551/732 loss 2.9941 lr 7.30e-05 47130 tok/s
+step 601/732 loss 2.9509 lr 5.33e-05 47097 tok/s
+step 651/732 loss 2.8352 lr 3.91e-05 47176 tok/s
+step 701/732 loss 2.9898 lr 3.14e-05 47109 tok/s
+step 732/732 loss 3.0376 lr 3.00e-05 47187 tok/s
+{
+ "steps": 732,
+ "train_seconds_this_process": 509.4728310108185,
+ "peak_memory_gib": 9.426133632659912,
+ "trainable_params": 2359308,
+ "eval_seconds": 8.505833387374878,
+ "moda_stats_dev": {
+  "reads": 750,
+  "mean_depth_attention_entropy": 1.5039839317798616,
+  "mean_depth_to_attention_norm_ratio": 0.014935092031334838,
+  "gate_abs_mean": {
+   "gate.0": 0.004878194537013769,
+   "gate.1": 0.0037342142313718796
+  }
+ },
+ "dev_domain_mean_nll": {
+  "books": 3.764068872158603,
+  "c4": 3.3225318301646927,
+  "fineweb": 2.880124929270867,
+  "wikitext": 3.2273516967721405
+ }
+}
+== dev gate Mon Nov  9 09:35:48 UTC 2026
+{
+ "rule": "both seeds: mean OOD dev NLL (books, c4, wikitext) of MoDA < C-LoRA-r28",
+ "seeds": {
+  "0": {
+   "moda_ood": 3.43790508408048,
+   "lora_ood": 3.4386768360539057,
+   "moda_minus_lora": -0.0007717519734256051,
+   "pass": true
+  },
+  "1": {
+   "moda_ood": 3.437984133031812,
+   "lora_ood": 3.4384162909425733,
+   "moda_minus_lora": -0.0004321579107613438,
+   "pass": true
+  }
+ },
+ "complete": true,
+ "pass": true
+}
+== dev gate passed: test set, frozen candidates only Mon Nov  9 09:35:48 UTC 2026
+{
+ "what": "run lora_lr1e-4_s0",
+ "split": "test",
+ "depth": 8,
+ "windows": 800,
+ "seconds": 14.98720908164978,
+ "domain_mean_nll": {
+  "books": 3.6996086812507047,
+  "c4": 3.3507998271647805,
+  "fineweb": 2.9986282278193137,
+  "wikitext": 3.2620341757432603
+ }
+}
+{
+ "what": "run moda_lr3e-4_s0",
+ "split": "test",
+ "depth": 8,
+ "windows": 800,
+ "seconds": 16.752496004104614,
+ "domain_mean_nll": {
+  "books": 3.698347383735168,
+  "c4": 3.3510896889576314,
+  "fineweb": 2.9987094493358186,
+  "wikitext": 3.262423604370392
+ },
+ "moda_stats": {
+  "reads": 1500,
+  "mean_depth_attention_entropy": 1.5137867132226626,
+  "mean_depth_to_attention_norm_ratio": 0.015124973920484383,
+  "gate_abs_mean": {
+   "gate.0": 0.005724520888179541,
+   "gate.1": 0.002619028091430664
+  }
+ }
+}
+== depth 16 on dev (report only) Mon Nov  9 09:36:39 UTC 2026
+{
+ "what": "native",
+ "split": "dev",
+ "depth": 16,
+ "windows": 400,
+ "seconds": 11.20710277557373,
+ "domain_mean_nll": {
+  "books": 3.7641011621212477,
+  "c4": 3.321251783256283,
+  "fineweb": 2.878977173420601,
+  "wikitext": 3.2245712760358556
+ }
+}
+{
+ "what": "run lora_lr1e-4_s0",
+ "split": "dev",
+ "depth": 16,
+ "windows": 400,
+ "seconds": 12.50601840019226,
+ "domain_mean_nll": {
+  "books": 3.765609462094566,
+  "c4": 3.319722913753032,
+  "fineweb": 2.8790768941216465,
+  "wikitext": 3.224597198245289
+ }
+}
+{
+ "what": "run moda_lr3e-4_s0",
+ "split": "dev",
+ "depth": 16,
+ "windows": 400,
+ "seconds": 14.97049593925476,
+ "domain_mean_nll": {
+  "books": 3.763097178774324,
+  "c4": 3.3199929416457876,
+  "fineweb": 2.8793403704429057,
+  "wikitext": 3.22487846330975
+ },
+ "moda_stats": {
+  "reads": 1550,
+  "mean_depth_attention_entropy": 2.1545745576581647,
+  "mean_depth_to_attention_norm_ratio": 0.01534995881269776,
+  "gate_abs_mean": {
+   "gate.0": 0.005724520888179541,
+   "gate.1": 0.002619028091430664
+  }
+ }
+}
+== summary Mon Nov  9 09:37:45 UTC 2026
+# Stage 3a (MoDA-P) summary
+
+**Status: FAIL**
+
+- lora: chosen LR 0.0001 (sweep mean dev NLL: 0.0001 -> 3.2990, 0.0003 -> 3.2998, 0.001 -> 3.3021)
+- moda: chosen LR 0.0003 (sweep mean dev NLL: 0.0001 -> 3.2986, 0.0003 -> 3.2985, 0.001 -> 3.2985)
+
+Dev, change vs native (nats/token, mean [95% CI]):
+
+| run | trainable | tok/s | loss first->last | books | c4 | fineweb | wikitext |
+|---|---:|---:|---|---:|---:|---:|---:|
+| lora_lr1e-3_s0 | 2325624 | 48009 | 2.830->2.877 | +0.0043 [+0.0023,+0.0064] | +0.0029 [+0.0011,+0.0047] | +0.0024 [+0.0005,+0.0043] | +0.0029 [+0.0005,+0.0051] |
+| lora_lr1e-4_s0 | 2325624 | 47987 | 2.830->2.875 | +0.0013 [-0.0001,+0.0026] | -0.0014 [-0.0022,-0.0006] | +0.0003 [-0.0006,+0.0012] | +0.0002 [-0.0007,+0.0010] |
+| lora_lr1e-4_s1 | 2325624 | 48045 | 3.003->3.038 | +0.0013 [+0.0001,+0.0025] | -0.0013 [-0.0022,-0.0005] | -0.0002 [-0.0011,+0.0006] | -0.0007 [-0.0015,+0.0002] |
+| lora_lr3e-4_s0 | 2325624 | 47984 | 2.830->2.875 | +0.0018 [+0.0002,+0.0034] | -0.0002 [-0.0012,+0.0008] | +0.0009 [-0.0003,+0.0020] | +0.0007 [-0.0005,+0.0019] |
+| moda_lr1e-3_s0 | 2359308 | 47149 | 2.830->2.874 | -0.0012 [-0.0017,-0.0006] | -0.0007 [-0.0012,-0.0003] | +0.0000 [-0.0004,+0.0004] | +0.0000 [-0.0004,+0.0004] |
+| moda_lr1e-4_s0 | 2359308 | 47168 | 2.830->2.875 | -0.0009 [-0.0020,-0.0000] | -0.0012 [-0.0018,-0.0006] | +0.0004 [-0.0002,+0.0010] | +0.0003 [-0.0004,+0.0009] |
+| moda_lr3e-4_s0 | 2359308 | 47163 | 2.830->2.875 | -0.0013 [-0.0022,-0.0005] | -0.0012 [-0.0019,-0.0006] | +0.0003 [-0.0002,+0.0009] | +0.0003 [-0.0003,+0.0009] |
+| moda_lr3e-4_s1 | 2359308 | 47141 | 3.003->3.038 | -0.0014 [-0.0023,-0.0007] | -0.0012 [-0.0018,-0.0006] | +0.0002 [-0.0003,+0.0008] | +0.0006 [-0.0000,+0.0012] |
+
+Dev gate (both seeds: mean OOD dev NLL (books, c4, wikitext) of MoDA < C-LoRA-r28): PASS
+- seed 0: MoDA 3.4379 vs C-LoRA 3.4387 (diff -0.0008)
+- seed 1: MoDA 3.4380 vs C-LoRA 3.4384 (diff -0.0004)
+- training noise floor (max over arms of |seed1-seed0|, OOD dev mean): 0.0003
+
+Test set (moda_lr3e-4_s0 vs lora_lr1e-4_s0), mean [95% CI]:
+
+| comparison | books | c4 | fineweb | wikitext |
+|---|---:|---:|---:|---:|
+| moda_minus_lora | -0.0013 [-0.0021,-0.0005] | +0.0003 [-0.0002,+0.0008] | +0.0001 [-0.0004,+0.0006] | +0.0004 [-0.0001,+0.0009] |
+| moda_minus_native | -0.0011 [-0.0015,-0.0007] | -0.0008 [-0.0012,-0.0004] | -0.0001 [-0.0005,+0.0003] | +0.0003 [-0.0002,+0.0007] |
+| lora_minus_native | +0.0002 [-0.0006,+0.0010] | -0.0011 [-0.0017,-0.0004] | -0.0002 [-0.0008,+0.0004] | -0.0001 [-0.0007,+0.0006] |
+
+Criteria:
+- 1_two_of_three_ood_improved: FAIL {"domains": []}
+- 2_mean_ood_delta: FAIL {"value": -0.0001939949999999909}
+- 3_no_domain_clearly_worse: PASS {"domains": []}
+- 4_beyond_training_noise: PASS {"dev_deltas": [-0.0007717519734256051, -0.0004321579107613438], "noise_floor": 0.0002605451113324442}
+
+Depth 16, dev domain mean NLL (report only): {"native": {"books": 3.7641011621212477, "c4": 3.321251783256283, "fineweb": 2.878977173420601, "wikitext": 3.2245712760358556}, "moda": {"books": 3.763097178774324, "c4": 3.3199929416457876, "fineweb": 2.8793403704429057, "wikitext": 3.22487846330975}, "lora": {"books": 3.765609462094566, "c4": 3.319722913753032, "fineweb": 2.8790768941216465, "wikitext": 3.224597198245289}}
+
+Cost: {"price_per_hour": 0.69, "wall_hours": 1.2669, "usd": 0.8741609999999999}
+DONE: spent about $0.87. Stop the pod now.

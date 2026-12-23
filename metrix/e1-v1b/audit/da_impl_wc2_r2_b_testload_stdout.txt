@@ -1,0 +1,345 @@
+# data-auditor da_impl_wc2_r2_b_testload.py; host vm; 2026-12-05T10:08:04Z; Python 3.13.18
+# environment: Claude Code cloud container (host vm; CPU only, no GPU, no model weights, no TEST data)
+# audited object: staged tree e197efb038eff51ceaa99cb2ca4370ae5660d68d (HEAD 55df93651ae02ddb086df848b956891f1d3d3af9); protocol v1b, freeze commit cad9de8e594c400083cabffcd99830c94b81f486
+# independent: no Executor code imported, called or copied; standard library only
+
+== B1 (a): the formal layout from the source text of tree e197efb038eff51ceaa99cb2ca4370ae5660d68d ==
+  --- evaluate.part_batch_sizes ---
+  | def part_batch_sizes(batch_size=BATCH_SIZE):
+  |     """The batch size of each evaluation part of evaluate_model: QA and CB batch_size, D1 batch_size // 4, D2 and EM
+  |     batch_size // 2 (at least 1)."""
+  |     return {"qa": batch_size, "cb": batch_size, "d1": max(1, batch_size // 4), "d2": max(1, batch_size // 2),
+  |             "em": max(1, batch_size // 2)}
+  --- evaluate.test_load_check ---
+  | def test_load_check(tok, data, ev, batch_size=BATCH_SIZE):
+  |     """Review Gate ruling 2026-12-02, item 5 (V1-I35), on the CPU before the TEST marker: for QA, D1 and D2 the
+  |     largest batch (batch_token_load: batch size x longest sequence, with the batches and batch sizes of evaluate_model)
+  |     of TEST and of DEV, both computed here from `data` (the data directory's rows and the TEST rows) in the same way.
+  |     Returns {part: {"batch_size", "dev", "test", "over"}}; "over" is TEST > 1.5 x DEV (exact). Only counts; nothing
+  |     of a TEST row is returned."""
+  |     bs = part_batch_sizes(batch_size)
+  |     out = {}
+  |     for part in TEST_LOAD_PARTS:
+  |         dev = batch_token_load(part_sequences(tok, data, "dev", part, ev), bs[part])
+  |         test = batch_token_load(part_sequences(tok, data, "test", part, ev), bs[part])
+  |         out[part] = {"batch_size": bs[part], "dev": dev, "test": test, "over": test > TEST_LOAD_RATIO * dev}
+  |     return out
+  --- test_data.test_load_values ---
+  | def test_load_values(fz, tok, data_dir, test_rows):
+  |     """The TEST memory pre-check values recorded in the ST10 record (TARGET_SPACE.json reported_values; V1B-I19):
+  |     evaluate.test_load_check on the data directory's rows and the TEST rows just generated, on the CPU, as test-evaluate
+  |     computes them before the TEST marker (V1-I35; the check that decides is that one, at step 11). Only counts."""
+  |     d = Path(data_dir)
+  |     rows = {n: (json.loads((d / n).read_bytes()) if n.endswith(".json") else FZ.read_jsonl(d / n)) for n in D.DATA_FILES}
+  |     rows.update(test_rows)
+  |     load = E.test_load_check(tok, rows, C.load(fz).evaluation)
+  |     return {"parts": load, "ratio": str(E.TEST_LOAD_RATIO),
+  |             "note": "computed at step 10; step 11 computes it again before the TEST marker and stops when a TEST value "
+  |                     "exceeds the ratio x DEV (V1-I35)"}
+  --- testgate.st10_record ---
+  | def st10_record(fz, authorization, report, test_files, exclusions, repo_root, test_load=None):
+  |     """The ST10 record: raw counts of the TEST part (only checks[c]["value"] of leakage.run_test_part), TEST file
+  |     sha256 ({name: bytes as written}), exclusion counts, code commit, authorization; `test_load`: the TEST memory
+  |     pre-check values computed at step 10 (evaluate.test_load_check: per part the batch size and the largest batch
+  |     token load of TEST and DEV; TARGET_SPACE.json reported_values; V1B-I19). Only counts."""
+  |     if sorted(report["checks"]) != sorted(LK.TEST_CHECKS):
+  |         raise ImplementationFail("TEST part checks %s, expected %s" % (sorted(report["checks"]), sorted(LK.TEST_CHECKS)))
+  |     counts = {c: report["checks"][c]["value"] for c in LK.TEST_CHECKS}
+  |     if not _counts_ok(counts):
+  |         raise ImplementationFail("TEST part counts are not non-negative integers: %r" % (counts,))
+  |     if sorted(test_files) != sorted(TEST_FILES):
+  |         raise ImplementationFail("TEST files %s, expected %s" % (sorted(test_files), sorted(TEST_FILES)))
+  |     return {"kind": "st10", "mode": "formal", "label": None, "frozen_commit": authorization.frozen_commit,
+  |             "authorization": auth_fields(authorization), "files": {n: FZ.sha256_hex(test_files[n]) for n in TEST_FILES},
+  |             "exclusions": exclusions, "code_commit": code_commit(repo_root), "counts": counts,
+  |             "test_load_precheck": test_load}
+  --- testgate.write_st10_record ---
+  | def write_st10_record(fz, authorization, report, test_files, exclusions, repo_root, test_load=None):
+  |     rec = st10_record(fz, authorization, report, test_files, exclusions, repo_root, test_load)
+  |     path = Path(repo_root) / ST10_RECORD_REL
+  |     if path.exists():
+  |         raise ImplementationFail("%s exists; TEST is generated once" % ST10_RECORD_REL)
+  |     path.parent.mkdir(parents=True, exist_ok=True)
+  |     path.write_text(json.dumps(rec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+  |     return path, rec
+  --- synthetic.synthetic_test_load ---
+  | def synthetic_test_load():
+  |     """Made-up TEST memory pre-check values for the smoke's ST10 record (module docstring, part 2; V1B-I19), in the
+  |     layout of test_data.test_load_values: {"parts": {part: {"batch_size", "dev", "test", "over"}}, "ratio", "note"}."""
+  |     r = rng("test-stage:load")
+  |     bs = E.part_batch_sizes(E.BATCH_SIZE)
+  |     parts = {}
+  |     for part in E.TEST_LOAD_PARTS:
+  |         dev = r.randrange(1000, 5000)
+  |         test = r.randrange(dev // 2, dev + 1)
+  |         parts[part] = {"batch_size": bs[part], "dev": dev, "test": test, "over": test > E.TEST_LOAD_RATIO * dev}
+  |     return {"parts": parts, "ratio": str(E.TEST_LOAD_RATIO), "synthetic": SYNTHETIC_NOTE,
+  |             "note": "made-up values in the layout of test_data.test_load_values (no TEST data)"}
+  OK    evaluate.BATCH_SIZE = ['64']
+  OK    part_batch_sizes: qa batch_size, d1 max(1, batch_size // 4), d2 max(1, batch_size // 2)
+  OK    batch sizes from the source {'qa': 64, 'd1': 16, 'd2': 32} == auditor's TEST_LOAD_BATCH {'qa': 64, 'd1': 16, 'd2': 32}
+  OK    evaluate.TEST_LOAD_PARTS = ("qa", "d1", "d2") == auditor's ('qa', 'd1', 'd2')
+  OK    evaluate.TEST_LOAD_RATIO = Fraction('3', '2') == auditor's 3/2
+  OK    str(Fraction(3, 2)) = '3/2' (test_load_values: str(E.TEST_LOAD_RATIO))
+  OK    test_load_check: out[part] = {batch_size: bs[part], dev, test, over: test > TEST_LOAD_RATIO * dev}
+  OK    part keys == auditor's ('batch_size', 'dev', 'over', 'test')
+  OK    test_load_check loops over TEST_LOAD_PARTS with part_batch_sizes(batch_size), default BATCH_SIZE
+  OK    dev / test = batch_token_load: max over batches of len(batch) x longest sequence (Python int, >= 0)
+  OK    test_data.test_load_values returns {parts: test_load_check(...), ratio: str(TEST_LOAD_RATIO), note}
+  OK    test_data.generate_test passes the values to testgate.write_st10_record
+  OK    testgate.st10_record stores them as "test_load_precheck"
+  OK    write_st10_record writes st10_record(...) with json.dumps(sort_keys=True): over is a JSON boolean
+  calls / definitions of write_st10_record in test_data, testgate, pipeline, synthetic: 2 (1 definition + 1 call expected)
+  OK    write_st10_record has one caller (test_data.generate_test), which passes the values
+
+== B1 (b): the synthetic writer (smoke) ==
+  OK    synthetic_test_load: same part layout and ratio as test_load_check / test_load_values
+  OK    synthetic TEST <= DEV, so over is False
+  OK    synthetic.test_stage writes it into the smoke's ST10 record
+  NOTE  top-level keys: formal {parts, ratio, note}; synthetic {parts, ratio, synthetic, note} (the extra 'synthetic' marker as in the other synthetic records)
+
+== B1 (c): the value in a fresh clone of the normal drill bundle ==
+bundle metrix/e1-v1b/reports/impl/drills/normal.bundle: tree blob sha256 68191ac1c6d02c6e3debc2f950fc56ba3dc60b9cee7ee86ff8138af026fb9843; working-tree file equal: True; sha256 in metrix/e1-v1b/reports/impl/drills/make_drill_inputs.txt: ['68191ac1c6d02c6e3debc2f950fc56ba3dc60b9cee7ee86ff8138af026fb9843'] -> equal: True
+$ git clone -q -b metrix-e1-v1b-protocol-v1 /tmp/da_impl_wc2_r2_normal_e197efb0_hoohsntu/normal.bundle /tmp/da_impl_wc2_r2_normal_e197efb0_hoohsntu/clone
+(empty)
+$ git bundle list-heads /tmp/da_impl_wc2_r2_normal_e197efb0_hoohsntu/normal.bundle
+1b8613bc3f0a3a7e0fdc3c87106bd63902344dc9 refs/heads/metrix-e1-v1b-protocol-v1
+  results/st10_record.json test_load_precheck (raw JSON):
+    {
+      "note": "made-up values in the layout of test_data.test_load_values (no TEST data)",
+      "parts": {
+       "d1": {
+        "batch_size": 16,
+        "dev": 1858,
+        "over": false,
+        "test": 1038
+       },
+       "d2": {
+        "batch_size": 32,
+        "dev": 2560,
+        "over": false,
+        "test": 2267
+       },
+       "qa": {
+        "batch_size": 64,
+        "dev": 4093,
+        "over": false,
+        "test": 3706
+       }
+      },
+      "ratio": "3/2",
+      "synthetic": "SYNTHETIC — made-up per-unit values of the smoke test (Implementation Task Order section 2); no TEST data exists or was read; not a result"
+     }
+  OK    test_load_precheck is an object
+  OK    parts: ['d1', 'd2', 'qa']
+  OK    qa: keys ['batch_size', 'dev', 'over', 'test']
+  OK    qa: batch_size 64 == part_batch_sizes(64)[qa] = 64
+  OK    qa: dev 4093, test 3706 integers >= 0
+  OK    qa: over False == (test 3706 > 3/2 x dev 4093 = 12279/2) -> False
+  OK    qa: over is a JSON boolean literal in the file
+  OK    qa: synthetic TEST 3706 <= DEV 4093
+  OK    d1: keys ['batch_size', 'dev', 'over', 'test']
+  OK    d1: batch_size 16 == part_batch_sizes(64)[d1] = 16
+  OK    d1: dev 1858, test 1038 integers >= 0
+  OK    d1: over False == (test 1038 > 3/2 x dev 1858 = 2787) -> False
+  OK    d1: over is a JSON boolean literal in the file
+  OK    d1: synthetic TEST 1038 <= DEV 1858
+  OK    d2: keys ['batch_size', 'dev', 'over', 'test']
+  OK    d2: batch_size 32 == part_batch_sizes(64)[d2] = 32
+  OK    d2: dev 2560, test 2267 integers >= 0
+  OK    d2: over False == (test 2267 > 3/2 x dev 2560 = 3840) -> False
+  OK    d2: over is a JSON boolean literal in the file
+  OK    d2: synthetic TEST 2267 <= DEV 2560
+  OK    ratio '3/2'
+  top-level keys of test_load_precheck: ['note', 'parts', 'ratio', 'synthetic']
+
+== B2: planted errors in copies of the clone (the auditor's own termination check) ==
+baseline (unchanged clone): conclusion PASS; mismatches 0; missing 0
+  OK    baseline PASS
+ 1 field removed                                -> conclusion FAIL; (i) satisfied True; mismatches 18, missing 14; judged as: missing+mismatch
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck missing
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/qa/batch_size missing
+     st10:test_load | results/st10_record.json:test_load_precheck is an object | expected True | recorded False
+     st10:test_load | results/st10_record.json:test_load_precheck/parts keys | expected ['d1', 'd2', 'qa'] | recorded '<absent>'
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa keys | expected ['batch_size', 'dev', 'over', 'test'] | recorded '<absent>'
+  OK    case 1 (field removed; B3 case 1): FAIL with a line naming 'test_load_precheck'
+ 2 field null                                   -> conclusion FAIL; (i) satisfied True; mismatches 18, missing 13; judged as: missing+mismatch
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/qa/batch_size missing
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/qa/dev missing
+     st10:test_load | results/st10_record.json:test_load_precheck is an object | expected True | recorded False
+     st10:test_load | results/st10_record.json:test_load_precheck/parts keys | expected ['d1', 'd2', 'qa'] | recorded '<absent>'
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa keys | expected ['batch_size', 'dev', 'over', 'test'] | recorded '<absent>'
+  OK    case 2 (field null; B3 case 2): FAIL with a line naming 'test_load_precheck'
+ 3 part d2 missing                              -> conclusion FAIL; (i) satisfied True; mismatches 6, missing 4; judged as: missing+mismatch
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/d2/batch_size missing
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/d2/dev missing
+     st10:test_load | results/st10_record.json:test_load_precheck/parts keys | expected ['d1', 'd2', 'qa'] | recorded ['d1', 'qa']
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d2 keys | expected ['batch_size', 'dev', 'over', 'test'] | recorded '<absent>'
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d2/batch_size | expected 32 | recorded '<absent>'
+  OK    case 3 (part d2 missing; B3 case 3): FAIL with a line naming 'parts/d2'
+ 4 qa over = 0 (not a boolean)                  -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa/over | expected False | recorded 0
+  OK    case 4 (qa over = 0 (not a boolean); B3 case 4): FAIL with a line naming 'parts/qa/over'
+ 5 qa over = "false" (string)                   -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa/over | expected False | recorded 'false'
+  OK    case 5 (qa over = "false" (string); B3 case 4): FAIL with a line naming 'parts/qa/over'
+ 6 d1 over = true while TEST <= 3/2 x DEV       -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d1/over | expected False | recorded True
+  OK    case 6 (d1 over = true while TEST <= 3/2 x DEV; extra): FAIL with a line naming 'parts/d1/over'
+ 7 d1 batch_size 64 (expected 16)               -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d1/batch_size | expected 16 | recorded 64
+  OK    case 7 (d1 batch_size 64 (expected 16); extra): FAIL with a line naming 'parts/d1/batch_size'
+ 8 ratio "1.5"                                  -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/ratio | expected '3/2' | recorded '1.5'
+  OK    case 8 (ratio "1.5"; extra): FAIL with a line naming 'ratio'
+ 9 d2 dev = -1                                  -> conclusion FAIL; (i) satisfied True; mismatches 3, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d2/dev is an integer >= 0 | expected True | recorded False
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d2/over | expected True | recorded False
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/d2: synthetic TEST <= DEV (synthetic.synthetic_test_load) | expected True | recorded False
+  OK    case 9 (d2 dev = -1; extra): FAIL with a line naming 'parts/d2/dev'
+10 qa test as a float                           -> conclusion FAIL; (i) satisfied True; mismatches 2, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa/test is an integer >= 0 | expected True | recorded False
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa/over: dev and test integers, so over is computable | expected True | recorded False
+  OK    case 10 (qa test as a float; extra): FAIL with a line naming 'parts/qa/test'
+11 extra key qa/seconds                         -> conclusion FAIL; (i) satisfied True; mismatches 1, missing 0; judged as: mismatch
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa keys | expected ['batch_size', 'dev', 'over', 'test'] | recorded ['batch_size', 'dev', 'over', 'seconds', 'test']
+  OK    case 11 (extra key qa/seconds; extra): FAIL with a line naming 'parts/qa keys'
+12 no parts at all                              -> conclusion FAIL; (i) satisfied True; mismatches 16, missing 12; judged as: missing+mismatch
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/qa/batch_size missing
+     metrix/e1-v1b/results/st10_record.json: test_load_precheck/parts/qa/dev missing
+     st10:test_load | results/st10_record.json:test_load_precheck/parts keys | expected ['d1', 'd2', 'qa'] | recorded '<absent>'
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa keys | expected ['batch_size', 'dev', 'over', 'test'] | recorded '<absent>'
+     st10:test_load | results/st10_record.json:test_load_precheck/parts/qa/batch_size | expected 64 | recorded '<absent>'
+  OK    case 12 (no parts at all; extra): FAIL with a line naming 'test_load_precheck/parts'
+
+== B3: the Executor's termination.py / record.py of tree e197efb038eff51ceaa99cb2ca4370ae5660d68d (read only; not imported, not run) ==
+  OK    record.ADDED_FIELDS = {results/st10_record.json: ('test_load_precheck',)}
+  --- record.reported_entries ---
+  | def reported_entries(fz):
+  |     """TARGET_SPACE.json reported_values as [{"value", "files": [repository patterns], "fields": [...]}]: 'A and B'
+  |     names two paths; fields are comma separated; the fields of ADDED_FIELDS follow those of the list."""
+  |     out = []
+  |     for e in fz.target_space["reported_values"]:
+  |         files = [f.strip() for f in e["file"].split(" and ")]
+  |         for f in files:
+  |             if not f.startswith(FZ.V1B_REL + "/"):
+  |                 raise ImplementationFail("reported_values file %r is not under %s" % (f, FZ.V1B_REL))
+  |         fields = [x.strip() for x in e["field"].split(",")]
+  |         for f in files:
+  |             fields += [x for x in ADDED_FIELDS.get(f, ()) if x not in fields]
+  |         out.append({"value": e["value"], "files": files, "fields": fields})
+  |     return out
+  OK    reported_entries appends ADDED_FIELDS to the st10 entry's fields
+  --- record.test_load_problems ---
+  | def test_load_problems(value):
+  |     """The layout of the TEST memory pre-check values in the ST10 record (V1B-I19; test_data.test_load_values):
+  |     {"parts": {qa, d1, d2: {"batch_size", "dev", "test": integers >= 0, "over": bool}}, "ratio": "3/2", ...}.
+  |     Returns the problems (none when the layout holds); the values themselves are not judged here."""
+  |     if not isinstance(value, dict):
+  |         return ["is %s, not the pre-check values" % ("null" if value is None else type(value).__name__)]
+  |     parts = value.get("parts")
+  |     if not isinstance(parts, dict) or sorted(parts) != sorted(TEST_LOAD_PARTS):
+  |         return ["parts %r, expected %s" % (sorted(parts) if isinstance(parts, dict) else parts, list(TEST_LOAD_PARTS))]
+  |     out = []
+  |     for k in TEST_LOAD_PARTS:
+  |         x = parts[k]
+  |         if not isinstance(x, dict) or sorted(x) != sorted(TEST_LOAD_KEYS):
+  |             out.append("part %s: keys %r, expected %s" % (k, sorted(x) if isinstance(x, dict) else x,
+  |                                                           list(TEST_LOAD_KEYS)))
+  |         elif not (all(type(x[n]) is int and x[n] >= 0 for n in ("batch_size", "dev", "test"))
+  |                   and type(x["over"]) is bool):
+  |             out.append("part %s: values %r" % (k, x))
+  |     if value.get("ratio") != TEST_LOAD_RATIO:
+  |         out.append("ratio %r, expected %r" % (value.get("ratio"), TEST_LOAD_RATIO))
+  |     return out
+  record.py constants: [('PARTS', '("qa", "d1", "d2")'), ('KEYS', '("batch_size", "dev", "over", "test")'), ('RATIO', '"3/2"')]
+  OK    record.TEST_LOAD_PARTS / KEYS / RATIO equal the evaluate.py layout
+  --- termination.test_load_precheck_problems ---
+  | def test_load_precheck_problems(st10_path):
+  |     """V1B-I19: test_load_precheck of the ST10 record has the layout of test_data.test_load_values
+  |     (record.test_load_problems). A record without the field is reported by the field check of reported_values."""
+  |     rec = _json(st10_path)
+  |     if not isinstance(rec, dict) or "test_load_precheck" not in rec:
+  |         return []
+  |     return [{"value": TEST_LOAD_VALUE, "problem": "%s: test_load_precheck %s" % (st10_path.name, p)}
+  |             for p in R.test_load_problems(rec["test_load_precheck"])]
+  OK    termination.check calls test_load_precheck_problems when the ST10 record exists
+  OK    termination.check reports reported fields not in the file ('lacks the fields')
+  OK    termination.check: any problem -> result FAIL
+
+  The Executor's judgement in each case, read from the code above (not run), against the auditor's (B2):
+  OK    test_load_problems states that it does not judge the values
+  OK    test_load_problems: batch_size, dev, test int >= 0; over bool
+  OK    test_load_problems: null -> problem
+  OK    test_load_problems: parts == qa, d1, d2
+  OK    test_load_problems: ratio == '3/2'
+    field removed                                auditor FAIL (missing+mismatch) | Executor FAIL: field check of reported_values, 'results/st10_record.json lacks the fields [\'test_load_precheck\']' (test_load_precheck_problems returns [] when the key is absent)
+    field null                                   auditor FAIL (missing+mismatch) | Executor FAIL: key present -> field check passes; test_load_problems(None) -> 'is null, not the pre-check values'
+    part d2 missing                              auditor FAIL (missing+mismatch) | Executor FAIL: test_load_problems -> "parts ['d1', 'qa'], expected ['qa', 'd1', 'd2']"
+    qa over = 0 (not a boolean)                  auditor FAIL (mismatch) | Executor FAIL: type(x['over']) is bool is False -> 'part qa: values {...}'
+    qa over = "false" (string)                   auditor FAIL (mismatch) | Executor FAIL: type(x['over']) is bool is False -> 'part qa: values {...}'
+    d1 over = true while TEST <= 3/2 x DEV       auditor FAIL (mismatch) | Executor PASS: test_load_problems checks the layout only ('the values themselves are not judged here')
+    d1 batch_size 64 (expected 16)               auditor FAIL (mismatch) | Executor PASS: batch_size is only required to be an integer >= 0
+    ratio "1.5"                                  auditor FAIL (mismatch) | Executor FAIL: "ratio '1.5', expected '3/2'"
+    d2 dev = -1                                  auditor FAIL (mismatch) | Executor FAIL: x[n] >= 0 fails -> 'part d2: values {...}'
+    qa test as a float                           auditor FAIL (mismatch) | Executor FAIL: type(x['test']) is int fails -> 'part qa: values {...}'
+    extra key qa/seconds                         auditor FAIL (mismatch) | Executor FAIL: sorted(x) != sorted(TEST_LOAD_KEYS) -> 'part qa: keys [...]'
+    no parts at all                              auditor FAIL (missing+mismatch) | Executor FAIL: parts not a dict -> 'parts None, expected [...]'
+  same conclusion in 10 of 12 cases; different in ['d1 over = true while TEST <= 3/2 x DEV', 'd1 batch_size 64 (expected 16)']
+  OK    the four cases of the instruction (removed, null, a part missing, over not a boolean): auditor and Executor both FAIL
+  NOTE  the Executor's self-check does not compare over with TEST > 3/2 x DEV, nor batch_size with part_batch_sizes; the auditor's check does (B2 cases 6, 7). In the formal path both values are computed by evaluate.test_load_check in the same call, and test-evaluate computes the pre-check again before the TEST marker and decides on that one (V1-I35), so the recorded values do not decide anything.
+
+  the new test tests/test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values:
+  --- test_14 (tree e197efb038ef) ---
+  | def test_14_the_st10_record_needs_the_test_load_precheck_values(fz, contract, generated, tok, data_rows, tmp_path):
+  |     """V1B-I19 (data-auditor, work commit 2, round 1, BLOCKER): the value of the st10 entry of reported_values names the
+  |     TEST memory pre-check values (V1-I35), which are test_load_precheck of the ST10 record; the check requires the field
+  |     and its layout. The formal values (test_data.test_load_values) and the smoke's made-up ones have that layout."""
+  |     from metrix_e1v1b import evaluate as E
+  |     from metrix_e1v1b import synthetic as SY
+  |     from metrix_e1v1b import test_data as TD
+  |     from test_evaluate import _made_up_test_rows
+  |     res = _tree(fz, contract, tmp_path)
+  |     p = res / "st10_record.json"
+  |     good = json.loads(p.read_text(encoding="utf-8"))
+  |     assert TM.check(fz, tmp_path)["result"] == "PASS"
+  |     _write(tmp_path, RES + "/st10_record.json", {k: v for k, v in good.items() if k != "test_load_precheck"})
+  |     out = TM.check(fz, tmp_path)
+  |     assert out["result"] == "FAIL" and any("lacks the fields ['test_load_precheck']" in x["problem"]
+  |                                            for x in out["problems"]), out
+  |     bad_parts = dict(LOAD, parts={k: v for k, v in LOAD["parts"].items() if k != "d2"})
+  |     bad_over = dict(LOAD, parts=dict(LOAD["parts"], qa=dict(LOAD["parts"]["qa"], over=0)))
+  |     for value, want in ((None, "test_load_precheck is null"), (bad_parts, "parts ['d1', 'qa'], expected"),
+  |                         (bad_over, "part qa: values"), (dict(LOAD, ratio="1.5"), "ratio '1.5', expected '3/2'")):
+  |         _write(tmp_path, RES + "/st10_record.json", dict(good, test_load_precheck=value))
+  |         out = TM.check(fz, tmp_path)
+  |         assert out["result"] == "FAIL" and any(want in x["problem"] for x in out["problems"]), (want, out["problems"])
+  |     assert R.TEST_LOAD_PARTS == E.TEST_LOAD_PARTS and R.TEST_LOAD_RATIO == str(E.TEST_LOAD_RATIO)
+  |     assert "test_load_precheck" in R.required_fields(fz, "st10")
+  |     formal = TD.test_load_values(fz, tok, generated["dir"], _made_up_test_rows(data_rows))
+  |     assert R.test_load_problems(json.loads(json.dumps(formal))) == [] and formal["parts"]
+  |     assert R.test_load_problems(json.loads(json.dumps(SY.synthetic_test_load()))) == []
+  OK    test_14 asserts a problem "lacks the fields ['test_load_precheck']"
+  OK    test_14 asserts a problem 'test_load_precheck is null'
+  OK    test_14 asserts a problem "parts ['d1', 'qa'], expected"
+  OK    test_14 asserts a problem 'part qa: values'
+  OK    test_14 asserts a problem "ratio '1.5', expected '3/2'"
+  OK    test_14's over case uses over=0 (int, not bool)
+  OK    test_14 checks the formal test_load_values and the synthetic values against the layout
+
+  reports/impl/wc2_fix_r1_tests_on_old_code.txt:
+  OK    two parts: (a) round-1 code with the new test; (b) the fixed tree
+  OK    (a) round-1 code: record.py sha256 0f5777809cf19d987bc3303044938ade7b921df7417b722b78a335938ed59381 == blob of tree 318b33187b82 0f5777809cf19d987bc3303044938ade7b921df7417b722b78a335938ed59381
+  OK    (a) round-1 code: termination.py sha256 adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e == blob of tree 318b33187b82 adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e
+  OK    (a) round-1 code: synthetic.py sha256 61161e3b416a368a0deae0fd9389ea5c2e6e7d8f6f7e4cd402fa30aaf711ccbe == blob of tree 318b33187b82 61161e3b416a368a0deae0fd9389ea5c2e6e7d8f6f7e4cd402fa30aaf711ccbe
+  OK    (a) round-1 code: tests/test_termination.py 4a5a51c70278a98567a50268e0a3199541904f5a0b87a17aaf10a6650f182293 == blob of tree e197efb038ef
+  OK    (b) fixed code: record.py sha256 307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4 == blob of tree e197efb038ef 307b2f15391bc9e1f301f70f5286a29b4612e82219d387690c3a2d893d9506c4
+  OK    (b) fixed code: termination.py sha256 6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5 == blob of tree e197efb038ef 6daae45c572a5a4a0ee018ecab7d2d533d961055690bb786755845652c1781a5
+  OK    (b) fixed code: synthetic.py sha256 3497aacc8d28212ecfebb31cd413e0d5531ffbdbbf586725d4f582f904a93f4f == blob of tree e197efb038ef 3497aacc8d28212ecfebb31cd413e0d5531ffbdbbf586725d4f582f904a93f4f
+  OK    (b) fixed code: tests/test_termination.py 4a5a51c70278a98567a50268e0a3199541904f5a0b87a17aaf10a6650f182293 == blob of tree e197efb038ef
+  OK    (a) the new test fails on the round-1 code (its check returned PASS for a record without the field)
+  OK    (b) the new test passes on the fixed code
+  reports/impl/wc2_pytest.txt: ['422 passed in 2901.41s (0:48:21)']; write-tree ['0ab13994ce694a42e045377abe40068e2c519827']
+
+SUMMARY: 82 checks, 0 failed
+RESULT: PASS

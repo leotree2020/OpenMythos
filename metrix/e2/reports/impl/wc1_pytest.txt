@@ -1,0 +1,61 @@
+# Work commit 1 (E2 implementation), round 2 (after the round-1 fixes): the whole test suite on the staged tree, and pyflakes over the staged code. Host vm (Claude Code cloud container, CPU only; random-initialisation small models only, no weights, no TEST). 2026-12-06T10:38:26Z
+# Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited. 'git diff --stat' over the code (working tree vs index) is empty: the tests ran on the staged content. A first run of this suite (started 10:31 UTC, before the scenario test was updated for begin_segment("1")) had 1 failure: wc1_r2_first_attempt.txt.
+$ git rev-parse HEAD
+98d254d02605569577537b9a5763de4ecbce0018
+exit=0
+$ git write-tree
+227588d78fed65a7ef425925f85bfb1fdd437234
+exit=0
+$ git diff --stat -- metrix/e2/src metrix/e2/run_e2.py metrix/e2/tests metrix/e2/.gitignore
+exit=0
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -m pytest -v -p no:cacheprovider metrix/e2/tests
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python
+rootdir: /home/user/OpenMythos
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+metrix/e2/tests/test_equality.py::test_e1_with_checks_equals_without_checks PASSED [  2%]
+metrix/e2/tests/test_equality.py::test_e2_reload_equals_saved PASSED     [  5%]
+metrix/e2/tests/test_equality.py::test_e4_shared_stage1_checkpoint_equals_from_scratch[F-seq.stage2] PASSED [  7%]
+metrix/e2/tests/test_equality.py::test_e4_shared_stage1_checkpoint_equals_from_scratch[F-rep4.stage2] PASSED [ 10%]
+metrix/e2/tests/test_equality.py::test_z_learning_rate_zero_leaves_the_start PASSED [ 13%]
+metrix/e2/tests/test_metrics_not_reached.py::test_not_reached_on_dev_and_test PASSED [ 15%]
+metrix/e2/tests/test_metrics_not_reached.py::test_termination_flags_a_not_reached_test_comparison PASSED [ 18%]
+metrix/e2/tests/test_metrics_not_reached.py::test_statistical_plan_is_e2s PASSED [ 21%]
+metrix/e2/tests/test_rag_and_d1_test.py::test_rag_retrieval_is_deterministic PASSED [ 23%]
+metrix/e2/tests/test_rag_and_d1_test.py::test_rag_refuses_test_outside_formal PASSED [ 26%]
+metrix/e2/tests/test_rag_and_d1_test.py::test_d1_test_one_l8_window_excluded_run_continues PASSED [ 28%]
+metrix/e2/tests/test_rag_and_d1_test.py::test_d1_test_termination_check_flags_inconsistent_exclusions PASSED [ 31%]
+metrix/e2/tests/test_rag_and_d1_test.py::test_d1_test_domain_below_60_kept_is_st10 PASSED [ 34%]
+metrix/e2/tests/test_scenarios.py::test_scenario_01_five_arms_reached PASSED [ 36%]
+metrix/e2/tests/test_scenarios.py::test_scenario_02_f_stage1_seed_never_st23 PASSED [ 39%]
+metrix/e2/tests/test_scenarios.py::test_scenario_03_z_equality_fails_st24[i-202] PASSED [ 42%]
+metrix/e2/tests/test_scenarios.py::test_scenario_03_z_equality_fails_st24[ii-101] PASSED [ 44%]
+metrix/e2/tests/test_scenarios.py::test_scenario_04_no_forgetting_st25 PASSED [ 47%]
+metrix/e2/tests/test_scenarios.py::test_scenario_05_f_seq_overshoot_st26 PASSED [ 50%]
+metrix/e2/tests/test_scenarios.py::test_scenario_06_f_rep1_middle_seed_never PASSED [ 52%]
+metrix/e2/tests/test_scenarios.py::test_scenario_07_f_cons_stage3_a0_at_least_080_zero_steps PASSED [ 55%]
+metrix/e2/tests/test_scenarios.py::test_scenario_08_f_cons_stage3_never PASSED [ 57%]
+metrix/e2/tests/test_scenarios.py::test_scenario_09_a_stage1_seed_not_reached PASSED [ 60%]
+metrix/e2/tests/test_testgate.py::test_current_state_refuses_every_test_path PASSED [ 63%]
+metrix/e2/tests/test_testgate.py::test_current_state_commands_refuse_and_write_nothing PASSED [ 65%]
+metrix/e2/tests/test_testgate.py::test_authorization_needs_the_pushed_selection_record_and_approval PASSED [ 68%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST23-test_list0-the run stopped with 'ST23'] PASSED [ 71%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST24-test_list1-the run stopped with 'ST24'] PASSED [ 73%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST25-test_list2-the run stopped with 'ST25'] PASSED [ 76%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST26-test_list3-the run stopped with 'ST26'] PASSED [ 78%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST27-test_list4-the run stopped with 'ST27'] PASSED [ 81%]
+metrix/e2/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[None-test_list5-the TEST list is empty] PASSED [ 84%]
+metrix/e2/tests/test_testgate.py::test_st10_record_once_marker_and_evaluated_once PASSED [ 86%]
+metrix/e2/tests/test_testgate.py::test_ib47_n_hash_must_be_the_pushed_n_dev_record PASSED [ 89%]
+metrix/e2/tests/test_testgate.py::test_ib24_nothing_fetches_between_the_marker_and_the_result PASSED [ 92%]
+metrix/e2/tests/test_testgate.py::test_a_marker_without_result_is_blocked PASSED [ 94%]
+metrix/e2/tests/test_testgate.py::test_checkout_must_be_the_remote_tip PASSED [ 97%]
+metrix/e2/tests/test_testgate.py::test_counts_layout PASSED              [100%]
+
+======================== 38 passed in 149.79s (0:02:29) ========================
+exit=0
+$ /tmp/claude-0/s/126974184287/scratchpad/venv/bin/python -m pyflakes metrix/e2/src metrix/e2/run_e2.py metrix/e2/tests metrix/e2/reports/impl/make_submission_note.py metrix/e2/reports/impl/drills/make_drill_inputs.py
+exit=0

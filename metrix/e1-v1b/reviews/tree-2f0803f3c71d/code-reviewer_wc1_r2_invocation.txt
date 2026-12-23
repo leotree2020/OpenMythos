@@ -1,0 +1,20 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 实现阶段的工作提交 1（代码与测试）的第 2 轮代码审查（每个工作提交最多送审 2 轮；这是最后一轮：本轮仍有 BLOCKER 即停止，交 Review Gate）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486；沿用的 v1 条文在 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Implementation Task Order V1.0（E1-V1B），原文 metrix/e1-v1b/tasks/E1V1B_IMPLEMENTATION_TASK_ORDER_V1.md（以下称「Task Order」；第四部分第 2 项：Executor 只修 BLOCKER 与实质性 MAJOR，其余登记）。第 1 轮审查的是暂存树 4f87f0848f8389511d3826d68aced6ceecde08c7，你的第 1 轮报告原文：metrix/e1-v1b/reviews/tree-4f87f0848f83/code-reviewer_wc1_r1.md（结论 PASS；MAJOR 2 条，MINOR 8 条）；同一棵树的 data-auditor 第 1 轮报告：同目录 data-auditor_wc1_r1.md（结论 PASS，MINOR 4 条）。本轮被审查的是暂存树 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f（git write-tree；HEAD 7f87b2d673a2c963581105fe0e87620b92a73801 不变）。这棵树审查通过后将原样（加上两轮的审查记录与 data-auditor 的 audit 文件）作为工作提交 1。
+
+本轮的改动（相对 4f87f084 的完整 diff：metrix/e1-v1b/reviews/tree-2f0803f3c71d/review_input_r1_to_r2.diff）：
+1. 你的 MAJOR 1（termination.py:402，方法内提前结束由最后一个种子触发时没有 NOT_RUN，结论给出 PASS）：termination.py 新增 method_early_ends，从选择冻结记录的 early_stop.method_early_end 与实验记录 Actual 的 method_early_end 读取方法内提前结束；非空时结论为 PASS_EARLY_STOP（情形 (c)），也要求 (i)；输出与打印中列出；模块 docstring 与 V1B-I16 的文字相应改写。新测试 tests/test_termination.py::test_early_end_case_c_by_the_last_seed。
+2. 你的 MAJOR 2（第 1 步机器不一致时，step_start 先于 require_trial_machine，使一条不带停止码的停止被提交入库，之后的终止前核对必然 FAIL）：pipeline.step1 改为先调用 require_trial_machine、再调用 r.step_start(1)，机器不一致按“第 1 步开始之前的停止”处理（实验记录只写在 <work>，不入库）；require_trial_machine 与 step1 的 docstring、V1B-I18 的文字与理由相应改写。新测试 tests/test_gpu_trial.py::test_step1_a_different_machine_stops_before_step_1_begins。
+3. 两条新测试在第 1 轮代码上失败、在修正后的代码上通过的原始记录：metrix/e1-v1b/reports/impl/wc1_fix_r1_tests_on_old_code.txt（在一个临时克隆中运行，不碰工作区）。
+4. SUBMISSION_NOTE.md 由 make_submission_note.py 重新生成（sha256 列随文件变化），生成记录 reports/impl/wc1_submission_note.txt。
+5. 修正之后重跑的完整测试与冒烟（原始输出，覆盖第 1 轮的同名记录）：reports/impl/wc1_pytest.txt、reports/impl/wc1_smoke.txt、reports/impl/wc1_smoke/（两个 bundle 与 smoke_report.json）。两份记录头中的 write-tree 与本轮暂存树的关系：metrix/e1-v1b/reviews/tree-2f0803f3c71d/tested_vs_reviewed_tree.txt。
+其余 MINOR（你的 8 条与 data-auditor 的 4 条）按 Task Order 第四部分第 2 项不修，登记在之后报告提交的 reports/DEFERRED_MINORS.md 新一节。你的 MAJOR 2 中“交 Review Gate 定级”的部分：Executor 采用了你建议的第一种修改（把机器核对移到第 1 步开始之前），因此不再登记后果。
+
+请审查：(a) 两条 MAJOR 是否已按协议（第 10 节第 1 步“不同 → 不执行本步……重做通过之后再执行本步”；第 10 节 g 款；第 14 节情形 (c) 与 PASS 的条件）修正，修改有没有引入新问题（例如 require_trial_machine 在 step_start 之前调用时所依赖的状态；停止记录的 step 字段为 None 时 final_record 与 termination 的处理；method_early_ends 对缺字段或格式不对的记录的处理；正常运行（没有提前结束）时结论仍为 PASS）；(b) 新测试是否真正覆盖了这两个问题；(c) 修正后重跑的测试与冒烟记录是否全部通过、是否就是本轮暂存树的代码；(d) diff 中有没有超出上述改动的内容。
+
+防范对象（metrix/e1-pilot/tasks/IMPL_C1_RULING.md 第 5 行原文，按此范围判定）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+严重度：BLOCKER（使正式运行得出错误结果、违反冻结协议的数值或规则、TEST 防线失效，或正式运行无法完成）；MAJOR（实质性的错误或与协议不一致，但有限制）；MINOR（其余）。每条发现请写明：严重度、文件:行号、问题、为何是该严重度、建议的修改；并逐条写明第 1 轮的 MAJOR 1、MAJOR 2 是否已解决。最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。

@@ -1,0 +1,131 @@
+# data-auditor da_impl_wc1_r1_f_compute.py; host vm; 2026-12-05T07:27:20Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 4f87f0848f8389511d3826d68aced6ceecde08c7 (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+  TARGET_SPACE.json in the audited tree == freeze blob                   same
+== F1. the frozen formula and its constants
+  protocol: exactly one formula line '  E = [ '                          same
+  protocol line: E = [ G + 31·t_load + 4860·t_F + 1200·t_L + 720·t_A + 836·t_chk + 38·t_ev + 33·t_save + 34·t_reload + 19 × 1.26·t_ev + 9 × 0.53·t_ev ] / 3600
+  auditor's parse: [('1', 'G'), ('31', 't_load'), ('4860', 't_F'), ('1200', 't_L'), ('720', 't_A'), ('836', 't_chk'), ('38', 't_ev'), ('33', 't_save'), ('34', 't_reload'), ('1197/50', 't_ev'), ('477/100', 't_ev')]
+  formula terms == instruction list (31, 4860, 1200, 720, 836, 38, 33, 34, 19x1.26, 9x0.53)        same
+  protocol 12: 'ST7 = 12 小时;ST11 的界限 = 0.875 × 12 = 10.5 小时'                                       ok
+  protocol 12: 'E 不乘安全系数;E > 0.875 × H → ST11'                                                     ok
+  protocol 13 ST11: '界限为 0.875 × H = 0.875 × 12 = 10.5 小时'                                         ok
+  bound 0.875 x 12 (exact)                                               same
+  protocol bullet present: 31 次 base 加载:N 1、Z0 3、P+ 3、F@d0 3、S/Y 6、L 选择...                         ok
+    31 == the sum of its parts (31)                                                                same
+  protocol bullet present: 4860 步按 t_F:Z0 3 × 60 + P+ 3 × 330 + F@d0 3 ...                         ok
+    4860 == the sum of its parts (4860)                                                            same
+  protocol bullet present: 1200 步按 t_L:L 选择 2 × 240 + 主实验 L 3 × 240...                             ok
+    1200 == the sum of its parts (1200)                                                            same
+  protocol bullet present: 720 步按 t_A:主实验 A 3 × 240...                                             ok
+    720 == the sum of its parts (720)                                                              same
+  protocol bullet present: 836 次学习量检查:(主实验 9 + L 选择 2)× 76;每次训练的检查次数上限 ...                         ok
+    836 == the sum of its parts (836)                                                              same
+  protocol bullet present: 38 次完整 DEV 评测:N 1、Z0 3、P+ 3、G-D4 1、F@d0 3、S/...                         ok
+    38 == the sum of its parts (38)                                                                same
+  protocol bullet present: 33 次保存:F@d0、S、Y、P+、Z0 各 3(15)与 s_t 18...                                ok
+    33 == the sum of its parts (33)                                                                same
+  protocol bullet present: 34 次重载:G-D1 3、G-D4 1、G0.8 3、TEST 的 F@d0、S、Y ...                         ok
+    34 == the sum of its parts (34)                                                                same
+  protocol bullet present: 19 次完整 TEST 评测(N 与 TEST 清单中最多 18 个 s_t check...                         ok
+    19 == the sum of its parts (19)                                                                same
+  fine checks per run: len([15] + range(18, 241, 3)) == 76                                         same
+  TARGET_SPACE gpu.gpu_hours_limit / st7                                                           same
+  TARGET_SPACE gpu.st11_bound                                                                      same
+  TARGET_SPACE gpu.st11_estimate terms == protocol formula                                         same
+  TARGET_SPACE counts: checks/run 76, checks 836, DEV evals 38, TEST list 18                       same
+  contract.py line 766: want-list [('1', 'G'), ('31', 't_load'), ('4860', 't_F'), ('1200', 't_L'), ('720', 't_A'), ('836', 't_chk'), ('38', 't_ev'), ('33', 't_save'), ('34', 't_reload'), ('1197/50', 't_ev'), ('477/100', 't_ev')]
+  contract._compute hard-coded want-list == protocol formula (as exact values)                     same
+  contract._compute reads the formula from the protocol line '  E = [ '                            ok
+  contract._compute: coefficient = Fraction(n) * Fraction(r), kept as float(coef)                  ok
+  contract._compute: terms == want else ImplementationFail (_eq)                                   ok
+  contract._compute: TARGET_SPACE st11_estimate matched by regex                                   ok
+  contract._compute: 38 t_ev and 836 t_chk vs TARGET_SPACE counts                                  ok
+  contract._compute: bound = fraction x H checked; H from TARGET_SPACE gpu_hours_limit             ok
+  compute.st11_estimate: terms = coefficient x measured, E = sum / 3600                            ok
+  compute.st11_estimate: bound = st11_fraction x gpu_hours_limit; exceeds = E > bound              ok
+  compute.st11_estimate: a missing measured quantity raises                                        ok
+  compute.step_seconds: per-step from cumulative seconds; t_X = mean of steps 2..n                 ok
+
+== F2. E with the planning constants (v1 rerun preflight; G = G_v1 + 3 t_chk; t_chk = 25 s)
+  metrix/e1-v1/results/preflight_record.json preflight.measured_seconds: {'G': 630.2777845859528, 't_A': 0.4595520872696254, 't_F': 0.26087932095029637, 't_L': 0.24230303774636827, 't_ev': 113.69252410298213, 't_load': 6.3275599321350455, 't_reload': 23.46296851686202, 't_save': 21.036936952965334}
+  protocol 12: 'G 取 v1 的 G 加预检中 3 次检查'                                                             ok
+  token-share t_chk: v1 tokens QA 78032, closed-book 13288, D1 99557, D2 107377 x 13/10; learned QA 58524; share 0.177095; t_chk = share x t_ev = 20.134353 s
+  token-share t_chk to 0.01 s == 20.13 (compute_estimate_v1b.txt, protocol 12)                     same
+  compute_estimate_v1b.txt: 't_chk = share x t_ev = 20.13 s'                                       ok
+  t_chk 15.00  (15.000000 s): auditor E = 24377.334922 s = 6.771482 h (exact from the decimals 6.771481923 h); compute_estimate_v1b.txt: 24377.3 s = 6.771 h
+    t_chk 15.00: E (s, 0.1) and E (h, 0.001) vs compute_estimate_v1b.txt                           same
+    t_chk 15.00: TARGET_SPACE gpu.estimate_hours                                                   same
+  t_chk 20.13  (20.134353 s): auditor E = 28685.057176 s = 7.968071 h (exact from the decimals 7.968071438 h); compute_estimate_v1b.txt: 28685.1 s = 7.968 h
+    t_chk 20.13: E (s, 0.1) and E (h, 0.001) vs compute_estimate_v1b.txt                           same
+    t_chk 20.13: TARGET_SPACE gpu.estimate_hours                                                   same
+  t_chk 25.00  (25.000000 s): auditor E = 32767.334922 s = 9.102037 h (exact from the decimals 9.102037478 h); compute_estimate_v1b.txt: 32767.3 s = 9.102 h
+    t_chk 25.00: E (s, 0.1) and E (h, 0.001) vs compute_estimate_v1b.txt                           same
+    t_chk 25.00: TARGET_SPACE gpu.estimate_hours                                                   same
+  t_chk 30.00  (30.000000 s): auditor E = 36962.334922 s = 10.267315 h (exact from the decimals 10.267315256 h); compute_estimate_v1b.txt: 36962.3 s = 10.267 h
+    t_chk 30.00: E (s, 0.1) and E (h, 0.001) vs compute_estimate_v1b.txt                           same
+    t_chk 30.00: TARGET_SPACE gpu.estimate_hours                                                   same
+  E(25 s) in hours, 3 decimals == 9.102 (instruction, protocol 12 'H 的确定')                         same
+  E(25 s) = 9.102037 h <= 10.5 h                                                                   ok
+  terms at t_chk = 25 s (auditor):
+        1.00 x G           705.278 s =     705.3 s
+       31.00 x t_load        6.328 s =     196.2 s
+     4860.00 x t_F           0.261 s =    1267.9 s
+     1200.00 x t_L           0.242 s =     290.8 s
+      720.00 x t_A           0.460 s =     330.9 s
+      836.00 x t_chk        25.000 s =   20900.0 s
+       38.00 x t_ev        113.693 s =    4320.3 s
+       33.00 x t_save       21.037 s =     694.2 s
+       34.00 x t_reload     23.463 s =     797.7 s
+       23.94 x t_ev        113.693 s =    2721.8 s
+        4.77 x t_ev        113.693 s =     542.3 s
+    compute_estimate_v1b.txt 'terms at t_chk = 25.0 s' table == auditor (printed precision)        same
+  exact t_chk at E = 10.5 h: 41612264124221673/1342400000000000 = 30.998408913 s (coefficient of t_chk 839 = 836 + 3 in G)
+    exact t_chk at the bound vs compute_estimate_v1b.txt / TARGET_SPACE st11_t_chk_at_bound        same
+    TARGET_SPACE st11_t_chk_at_bound contains 41612264124221673/1342400000000000                   ok
+    rounded down to 0.01 s                                                                         same
+    E(30.99 s) <= 10.5 h and E(31.00 s) > 10.5 h                                                   same
+    E(30.99 s), E(31.00 s) to 6 decimals (truncated) vs compute_estimate_v1b.txt                   same
+    H = 10.5 h (revision 1 suggestion): t_chk at the bound 9.1875 h, 6 decimals truncated          same
+    protocol 12 table: t_chk 15.0 -> E 6.77 h                                                      same
+    protocol 12 table: t_chk 20.13 -> E 7.97 h                                                     same
+    protocol 12 table: t_chk 25.0 -> E 9.10 h                                                      same
+    protocol 12 table: t_chk 30.0 -> E 10.27 h                                                     same
+
+== F3. the smoke preflight record recomputed
+bundle smoke  tree blob sha256 dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7; working tree equal True; wc1_smoke.txt sha256 ['dc3d13757c972fa8296ded22263e3f577fec37648e9802379153918edd9c36d7'] -> True
+  cloned to /tmp/da_impl_wc1_r1/smoke; HEAD d38256bd088d57dd5aea70d4c8d2e4ed3293d101 (expected prefix d38256b: True)
+bundle trial  tree blob sha256 34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471; working tree equal True; wc1_smoke.txt sha256 ['34bd554c3bf92973678e47d322e42efb83fbd0336dbca90c27ee59114a991471'] -> True
+  cloned to /tmp/da_impl_wc1_r1/trial; HEAD 9d9393818bec521c3b575c6c98540c3e971bd3d4 (expected prefix 9d93938: True)
+
+  record label / mode                                                                              same
+  t_F = mean(per_step_seconds[1:]) over 19 steps (steps 2..20)                                     same
+  runs.F.mean_seconds_steps_2_on == measured t_F                                                   same
+  runs.F: 20 steps, check after step 20, event seconds == t_chk.F                                  same
+  runs.F.learning_rate (F 3e-5, L 1e-4 = preflight L rate, A 1e-4)                                 same
+  t_L = mean(per_step_seconds[1:]) over 19 steps (steps 2..20)                                     same
+  runs.L.mean_seconds_steps_2_on == measured t_L                                                   same
+  runs.L: 20 steps, check after step 20, event seconds == t_chk.L                                  same
+  runs.L.learning_rate (F 3e-5, L 1e-4 = preflight L rate, A 1e-4)                                 same
+  t_A = mean(per_step_seconds[1:]) over 19 steps (steps 2..20)                                     same
+  runs.A.mean_seconds_steps_2_on == measured t_A                                                   same
+  runs.A: 20 steps, check after step 20, event seconds == t_chk.A                                  same
+  runs.A.learning_rate (F 3e-5, L 1e-4 = preflight L rate, A 1e-4)                                 same
+  t_chk = max of the three check seconds                                                           same
+  t_chk.max == measured t_chk                                                                      same
+  t_save == preflight checkpoint seconds                                                           same
+  measured quantities = the nine of the formula                                                    same
+  G = 0.0 in smoke (no GPU clock: r.clock is None in smoke)                                        same
+  estimate.measured == measured_seconds                                                            same
+  estimate.terms == auditor's [coefficient, quantity, coefficient x measured] (floats, formula order) same
+  auditor: E = 1.8113656638565785 h (float, formula order); exact from the recorded decimals 1.811365663856578 h
+  estimate_hours == auditor's E (float)                                                            same
+  |estimate_hours - exact| < 1e-12 h                                                               ok
+  bound_hours / st11_bound_hours == 10.5; exceeds == (E > 10.5) == False; st11 'within bound'      same
+  wc1_smoke.txt: ['[2026-12-05T06:50:09Z] preflight (smoke): t_F 0.6384 t_L 0.6676 t_A 2.9285 s/step, t_chk 0.39 s, t_ev 2.4 s, t_load 0.2 s, t_save 0.1 s, t_reload 0.4 s, G 0 s; E = 1.811 h (ST11 bound 10.5 h)']
+  wc1_smoke.txt preflight line E = 1.811 h                                                         same
+  preflight checkpoint: F seed 101 step 20                                                         same
+
+PART F: comparisons 90, differences 0
+RESULT: PASS

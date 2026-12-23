@@ -1,0 +1,3 @@
+- 补充修订之后的审查(暂存树 `2cb3988e4968d2e3886718b9e3ab00c63f8ffc7c`,后一记录 B 部分第 1 项):code-reviewer 第 3 轮,结论 PASS(`metrix/e2/reviews/tree-2cb3988e4968/code-reviewer_r3.md`);data-auditor 第 3 轮,结论 BLOCK,两条都是报告清单缺项,不改变任何规则与数值(`metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3.md`;脚本与 stdout `metrix/e2/audit/da_rv3_*`)。
+- 修正(后一记录 B 部分第 2 项):`metrix/e2/audit/e2_b2_fix.py`(stdout `metrix/e2/audit/e2_b2_fix_stdout.txt`):`ARM_SPACE.json` `reported_values` 的 11 项各加 `field`,并加入两份实验记录一项;协议第 17 节插入 1 行;`metrix/e2/reports/REVISION_CHANGES.md` 第 5 部分。
+- 确认轮(暂存树 `0542dce829e6986331e030f4dd09073a2c5f7b0a`;冻结提交下协议与四个 JSON 的 blob 与这棵树相同):data-auditor 第 4 轮,结论 PASS(`metrix/e2/reviews/tree-0542dce829e6/data-auditor_r4.md`;脚本与 stdout `metrix/e2/audit/da_rv4_*`)。冻结之后没有 BLOCKER。

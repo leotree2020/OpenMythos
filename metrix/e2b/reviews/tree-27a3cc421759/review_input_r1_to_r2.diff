@@ -1,0 +1,312 @@
+diff --git a/metrix/e2b/ARM_SPACE.json b/metrix/e2b/ARM_SPACE.json
+index 03da5a9..14454d0 100644
+--- a/metrix/e2b/ARM_SPACE.json
++++ b/metrix/e2b/ARM_SPACE.json
+@@ -390,10 +390,10 @@
+  "compute": {
+   "constants_seconds": {
+    "source": "t_coarse: metrix/sandbox/sb2/results/sb2_result.json, the maximum of the 76 coarse checks; t_fine: the same file, the mean of the 152 target-batch checks (also for the other-batch scoring); the others: metrix/e2/results/preflight_record.json preflight.measured_seconds (E2 formal preflight)",
+-   "t_F": 0.21046235,
+-   "t_A": 0.35336377,
+-   "t_coarse": 16.43229,
+-   "t_fine": 8.078,
++   "t_F": 0.21046184,
++   "t_A": 0.35336449,
++   "t_coarse": 16.43225,
++   "t_fine": 8.07804,
+    "t_ev": 113.09563,
+    "t_load": 5.26229,
+    "t_save": 18.77927,
+@@ -458,7 +458,7 @@
+   "upper_rule": "U1 (ruling item 4): every training run trains to S_max with a per-step check at every step from step 1 (T <= a0 < 0.80 is possible at every stage start) and one other-batch scoring; no coarse check; Z 30 steps, 3 coarse checks",
+   "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H, also with both check times x 1.15 (original message part A item 7): 9.088 / 0.875 = 10.386 -> 10.5; with both x 1.15 upper 10.081 h / 0.875 = 11.521 -> 12.0; H = 12.0 h (Owner limit 12 h; F-rep1 130 not needed, ruling item 4)",
+   "margin_hours": {
+-   "checks_x_1_15": 0.42,
++   "checks_x_1_15": 0.419,
+    "measured": 1.412
+   },
+   "check_time_factor_reaching_the_ST11_bound": 1.213,
+diff --git a/metrix/e2b/METRIX_E2B_PROTOCOL.md b/metrix/e2b/METRIX_E2B_PROTOCOL.md
+index 74b6335..bf6dedf 100644
+--- a/metrix/e2b/METRIX_E2B_PROTOCOL.md
++++ b/metrix/e2b/METRIX_E2B_PROTOCOL.md
+@@ -361,7 +361,7 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用
+ | 停止码 | 触发需要的条件 | 实测中最接近的值与样本数 | 估计 |
+ |---|---|---|---|
+ | ST23(F 阶段 1 某种子不是 REACHED) | (a) COARSE_JUMP:粗检区内(a_0 与此前各次粗检都 < 0.40)一次 6 步上升 ≥ 97/240 = 0.4042(从 ≤ 95/240 到 ≥ 192/240);(b) NEVER:160 步内没有 a ≥ 0.80 | (a) SB2 阶段 1 从 < T 起的 6 步上升(含 a_0 到第 6 步)19 个,最大 0.1000(F-stage1-909 第 24 → 30 步);两个 6 步之和的上界(12 步上升,从 < T 起):E2 正式 F-stage1-101 0.1958(第 24 → 36 步)、SB1 A 0.1583;第一次粗检从 a_0 = 0.2292 起需上升 0.5708。(b) 第一次检查到 a ≥ 0.80 的步数最大 75(同一份数据,6 个运行);SB1 78 | 样本:F 阶段 1 在同一份数据上 5 个运行(SB2 3、E2 正式 2),另一份数据 1 个(SB1),0 次触发,不能给出 ≤ 5% 的上界(n = 6 时 0.39)。触发所需的量:(a) 为实测 6 步最大值的 4.04 倍、12 步最大值的 2.06 倍;(b) 为 2.13 倍(SB1 2.05 倍)。METRIX-E2 正式运行的 F-stage1-202(OVERSHOOT)按本协议的规则为 REACHED(s\* ∈ {67, 68, 69},第 S 节脚本第 4 部分) |
+-| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。两批各自成组的打分在 GPU 上的相等性由段 T 的 Z 部分(第 6、12 步)先行核对 |
++| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。段 T 的 Z 部分(第 6、12 步的粗检)在 GPU 上先行核对的,是 Z 的粗检与试跑中 F 阶段 1 终点之间的相等性;试跑中 F 阶段 1 的终点是第 12 步的粗检(两批各一组,第 12 节段 T),所以比较的是粗检对粗检。阶段 1 终点由 s\* 的逐步检查与另一批的打分组成时,它与 Z 的粗检之间的相等性在 GPU 上第一次比较是段 2 的正式运行(不等即 ST24);另一批的打分在试跑与预检中都不执行 |
+ | ST25(F-seq 三种子平均遗忘量 < 0.10) | 平均 [Acq1(F 阶段 1 终点检查) − Acq1(F-seq 终点检查)] < 0.10 | F-seq:SB1 0.2167(v1b 数据,第 54 步)、SB2 0.1750(第 48 步的粗检;本协议下 SB2 的 s\* 在第 31–48 步之间,更早到达时遗忘可能更小),n = 2;补充(A-seq,不属 ST25):SB1 0.2458、SB2 0.4125 | 样本 2 个,0 次触发,不能给出上界(n = 2 时 0.78)。触发需要平均遗忘量低于实测最小值 0.1750 的 0.57 倍 |
+ | ST26(F-seq 不可比较) | (a) COARSE_JUMP:阶段 2 粗检区内(a_0 与此前各次粗检都 < 0.20)一次 6 步上升 ≥ 145/240 = 0.6042(从 ≤ 47/240 到 ≥ 192/240);(b) NEVER:120 步内没有 Acq2 ≥ 0.80 | (a) SB2 阶段 2 从 < T 起的 6 步上升 21 个,最大 0.3125(A-seq-707 第 24 → 30 步);F-seq 自己 5 个,最大 0.1083;两个 6 步之和的上界(SB1 12 步上升,从 < T 起)F-seq 0.4542;(b) 第一次检查到 a ≥ 0.80 的步数最大 48(同一份数据);SB1 54 | 样本 2 个(F-seq:SB2、SB1),0 次触发,不能给出上界。触发所需的量:(a) 为实测 6 步最大值的 1.93 倍(F-seq 自己的 5.58 倍)、SB1 12 步上升的 1.33 倍;(b) 为 2.50 倍(SB1 2.22 倍) |
+ 
+@@ -406,7 +406,7 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用
+   | 合计(计入 H) | **9.088** | **10.081** | **4.004** |
+ 
+   上限中学习量检查占 72.8%。各阶段(3 个种子)对上限的贡献:F 阶段 1 1.112 小时、A 阶段 1 1.131、F-seq 0.836、A-seq 0.850、F-rep1 1.043、F-rep4 1.388、F-cons 0.421(两种检查 × 1.15 时 1.274、1.293、0.958、0.972、1.195、1.591、0.483)。
+-- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.420 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
++- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
+ - **P1 对检查耗时的影响**(推算,依据为 SB2 的实测,不是 P1 本身的实测;第 6 部分):粗检在 METRIX-E2 与 SB2 中是 480 问交错成批,平均 15.67 秒、最大 16.43 秒;P1 下为两组各 240 问,按 SB2 单独打一批的平均耗时推算为 8.08 + 7.86 = 15.93 秒(比交错成批的平均多 1.7%,比 t_coarse 少 3.0%),t_coarse 仍取 16.43 秒。逐步检查不变(目标批一组)。另一批的打分每个以 s\* 到达的阶段一次,正式运行至多 21 次,按 t_fine 共 169.6 秒(0.047 小时),已计入上限。
+ - **GPU 试跑(段 T)**:按 METRIX-E2 的试跑内容另加 35 次强制逐步检查(7 个部分 × 第 7–11 步;第 12 节段 T):按上面的常数估计 0.442 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次粗检、35 次逐步检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径评测);以 METRIX-E2 试跑的实测 1,082.1 秒(`metrix/e2/gpu_trial/redo_01/trial_record.json: gpu_seconds`)加 35 × t_fine 为 0.379 小时;不计入 H,上限 0.5 小时(ST20)。
+ - **磁盘**:checkpoint 的个数与 METRIX-E2 相同(COARSE_JUMP 照常保存,与 METRIX-E2 的 OVERSHOOT 相同):完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A-seq 各 3)、预检 1 个、试跑 3 个,共 172.0 GB;建议租用 **≥ 250 GB**(× 1.2,向上取到 50 GB)。ST18 不变。
+@@ -419,7 +419,7 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用
+ 
+ | # | 字段 | 冻结值 | 出处 |
+ |---|---|---|---|
+-| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.420 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.419 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
+ | 2 | D1 DEV `general_dev.jsonl` 的参考哈希 | 沿用 METRIX-E2 的冻结值:v1b 的 `e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281`(第 4.2 节) | METRIX-E2 修订第 4 项(`metrix/e2/METRIX_E2_PROTOCOL.md` 第 15 节) |
+ 
+ 磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛。其余数值都已给出:DATA_SEED 20261206;两批的规则与清单;检查:从第 6 步起每 6 步粗检(两批各一组),转逐步的门槛 T 阶段 1 为 0.40(96/240)、阶段 2、3 为 0.20(48/240),逐步检查每 1 步(目标批一组),s\* 之后另一批打分一次;停止水平 0.80;不设超调上限;COARSE_JUMP;S_max:阶段 1 为 160(F 与 A),阶段 2 为 F-seq 120、F-rep4 200、F-rep1 150、A-seq 120,F-cons 的阶段 3 为 60;复习比例 4 + 4、7 + 1;Z 的 30 步(第 6、12、18 步粗检);m_R 0.05;匹配容差 0.05;98.75% 与 95% 区间;阳性对照界限 0.10;T1 下界 0.30;PN / T3 的范围;损伤评测集的规模(D1 DEV 400、D1 TEST 每个领域 60 至 75、共 240 至 300(保留的窗口;< 60 → ST10)、D2 DEV 700、D2 TEST 700);试跑上限 0.5 小时与显存判定线 0.80。
+diff --git a/metrix/e2b/audit/e2b_protocol_apply.py b/metrix/e2b/audit/e2b_protocol_apply.py
+index 76a7c44..7dbf669 100644
+--- a/metrix/e2b/audit/e2b_protocol_apply.py
++++ b/metrix/e2b/audit/e2b_protocol_apply.py
+@@ -243,7 +243,7 @@ P_TABLE = """### 11.4 「即停」规则的触发概率(原消息 A 部分第 5
+ | 停止码 | 触发需要的条件 | 实测中最接近的值与样本数 | 估计 |
+ |---|---|---|---|
+ | ST23(F 阶段 1 某种子不是 REACHED) | (a) COARSE_JUMP:粗检区内(a_0 与此前各次粗检都 < 0.40)一次 6 步上升 ≥ 97/240 = 0.4042(从 ≤ 95/240 到 ≥ 192/240);(b) NEVER:160 步内没有 a ≥ 0.80 | (a) SB2 阶段 1 从 < T 起的 6 步上升(含 a_0 到第 6 步)19 个,最大 0.1000(F-stage1-909 第 24 → 30 步);两个 6 步之和的上界(12 步上升,从 < T 起):E2 正式 F-stage1-101 0.1958(第 24 → 36 步)、SB1 A 0.1583;第一次粗检从 a_0 = 0.2292 起需上升 0.5708。(b) 第一次检查到 a ≥ 0.80 的步数最大 75(同一份数据,6 个运行);SB1 78 | 样本:F 阶段 1 在同一份数据上 5 个运行(SB2 3、E2 正式 2),另一份数据 1 个(SB1),0 次触发,不能给出 ≤ 5% 的上界(n = 6 时 0.39)。触发所需的量:(a) 为实测 6 步最大值的 4.04 倍、12 步最大值的 2.06 倍;(b) 为 2.13 倍(SB1 2.05 倍)。METRIX-E2 正式运行的 F-stage1-202(OVERSHOOT)按本协议的规则为 REACHED(s\\* ∈ {67, 68, 69},第 S 节脚本第 4 部分) |
+-| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。两批各自成组的打分在 GPU 上的相等性由段 T 的 Z 部分(第 6、12 步)先行核对 |
++| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。段 T 的 Z 部分(第 6、12 步的粗检)在 GPU 上先行核对的,是 Z 的粗检与试跑中 F 阶段 1 终点之间的相等性;试跑中 F 阶段 1 的终点是第 12 步的粗检(两批各一组,第 12 节段 T),所以比较的是粗检对粗检。阶段 1 终点由 s\\* 的逐步检查与另一批的打分组成时,它与 Z 的粗检之间的相等性在 GPU 上第一次比较是段 2 的正式运行(不等即 ST24);另一批的打分在试跑与预检中都不执行 |
+ | ST25(F-seq 三种子平均遗忘量 < 0.10) | 平均 [Acq1(F 阶段 1 终点检查) − Acq1(F-seq 终点检查)] < 0.10 | F-seq:SB1 0.2167(v1b 数据,第 54 步)、SB2 0.1750(第 48 步的粗检;本协议下 SB2 的 s\\* 在第 31–48 步之间,更早到达时遗忘可能更小),n = 2;补充(A-seq,不属 ST25):SB1 0.2458、SB2 0.4125 | 样本 2 个,0 次触发,不能给出上界(n = 2 时 0.78)。触发需要平均遗忘量低于实测最小值 0.1750 的 0.57 倍 |
+ | ST26(F-seq 不可比较) | (a) COARSE_JUMP:阶段 2 粗检区内(a_0 与此前各次粗检都 < 0.20)一次 6 步上升 ≥ 145/240 = 0.6042(从 ≤ 47/240 到 ≥ 192/240);(b) NEVER:120 步内没有 Acq2 ≥ 0.80 | (a) SB2 阶段 2 从 < T 起的 6 步上升 21 个,最大 0.3125(A-seq-707 第 24 → 30 步);F-seq 自己 5 个,最大 0.1083;两个 6 步之和的上界(SB1 12 步上升,从 < T 起)F-seq 0.4542;(b) 第一次检查到 a ≥ 0.80 的步数最大 48(同一份数据);SB1 54 | 样本 2 个(F-seq:SB2、SB1),0 次触发,不能给出上界。触发所需的量:(a) 为实测 6 步最大值的 1.93 倍(F-seq 自己的 5.58 倍)、SB1 12 步上升的 1.33 倍;(b) 为 2.50 倍(SB1 2.22 倍) |"""
+ E("原 2、5", "第 11.3 节 NOT_REACHED 的含义(OVERSHOOT → COARSE_JUMP);其后加入第 11.4 节(触发概率)", L(337),
+@@ -290,7 +290,7 @@ S13 = """## 13. 算力、H 与磁盘(原消息 A 部分第 7 项;裁决消息 A
+   | 合计(计入 H) | **9.088** | **10.081** | **4.004** |
+ 
+   上限中学习量检查占 72.8%。各阶段(3 个种子)对上限的贡献:F 阶段 1 1.112 小时、A 阶段 1 1.131、F-seq 0.836、A-seq 0.850、F-rep1 1.043、F-rep4 1.388、F-cons 0.421(两种检查 × 1.15 时 1.274、1.293、0.958、0.972、1.195、1.591、0.483)。
+-- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.420 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
++- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
+ - **P1 对检查耗时的影响**(推算,依据为 SB2 的实测,不是 P1 本身的实测;第 6 部分):粗检在 METRIX-E2 与 SB2 中是 480 问交错成批,平均 15.67 秒、最大 16.43 秒;P1 下为两组各 240 问,按 SB2 单独打一批的平均耗时推算为 8.08 + 7.86 = 15.93 秒(比交错成批的平均多 1.7%,比 t_coarse 少 3.0%),t_coarse 仍取 16.43 秒。逐步检查不变(目标批一组)。另一批的打分每个以 s\\* 到达的阶段一次,正式运行至多 21 次,按 t_fine 共 169.6 秒(0.047 小时),已计入上限。
+ - **GPU 试跑(段 T)**:按 METRIX-E2 的试跑内容另加 35 次强制逐步检查(7 个部分 × 第 7–11 步;第 12 节段 T):按上面的常数估计 0.442 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次粗检、35 次逐步检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径评测);以 METRIX-E2 试跑的实测 1,082.1 秒(`metrix/e2/gpu_trial/redo_01/trial_record.json: gpu_seconds`)加 35 × t_fine 为 0.379 小时;不计入 H,上限 0.5 小时(ST20)。
+ - **磁盘**:checkpoint 的个数与 METRIX-E2 相同(COARSE_JUMP 照常保存,与 METRIX-E2 的 OVERSHOOT 相同):完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A-seq 各 3)、预检 1 个、试跑 3 个,共 172.0 GB;建议租用 **≥ 250 GB**(× 1.2,向上取到 50 GB)。ST18 不变。"""
+@@ -306,7 +306,7 @@ S15 = """## 15. 待决字段(全部已定)
+ 
+ | # | 字段 | 冻结值 | 出处 |
+ |---|---|---|---|
+-| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.420 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.419 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
+ | 2 | D1 DEV `general_dev.jsonl` 的参考哈希 | 沿用 METRIX-E2 的冻结值:v1b 的 `e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281`(第 4.2 节) | METRIX-E2 修订第 4 项(`metrix/e2/METRIX_E2_PROTOCOL.md` 第 15 节) |
+ 
+ 磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛。其余数值都已给出:DATA_SEED 20261206;两批的规则与清单;检查:从第 6 步起每 6 步粗检(两批各一组),转逐步的门槛 T 阶段 1 为 0.40(96/240)、阶段 2、3 为 0.20(48/240),逐步检查每 1 步(目标批一组),s\\* 之后另一批打分一次;停止水平 0.80;不设超调上限;COARSE_JUMP;S_max:阶段 1 为 160(F 与 A),阶段 2 为 F-seq 120、F-rep4 200、F-rep1 150、A-seq 120,F-cons 的阶段 3 为 60;复习比例 4 + 4、7 + 1;Z 的 30 步(第 6、12、18 步粗检);m_R 0.05;匹配容差 0.05;98.75% 与 95% 区间;阳性对照界限 0.10;T1 下界 0.30;PN / T3 的范围;损伤评测集的规模(D1 DEV 400、D1 TEST 每个领域 60 至 75、共 240 至 300(保留的窗口;< 60 → ST10)、D2 DEV 700、D2 TEST 700);试跑上限 0.5 小时与显存判定线 0.80。
+@@ -590,7 +590,7 @@ def arm_space(d):
+                       "t_fine: the same file, the mean of the 152 target-batch checks (also for the other-batch "
+                       "scoring); the others: metrix/e2/results/preflight_record.json preflight.measured_seconds (E2 "
+                       "formal preflight)",
+-            "t_F": 0.21046235, "t_A": 0.35336377, "t_coarse": 16.43229, "t_fine": 8.07800, "t_ev": 113.09563,
++            "t_F": 0.21046184, "t_A": 0.35336449, "t_coarse": 16.43225, "t_fine": 8.07804, "t_ev": 113.09563,
+             "t_load": 5.26229, "t_save": 18.77927, "t_reload": 20.15947, "G": 482.55116},
+         "kappa_rag": 2.759685,
+         "test_ratio": 1.26,
+@@ -616,7 +616,7 @@ def arm_space(d):
+         "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H, also with both check times x 1.15 (original "
+                   "message part A item 7): 9.088 / 0.875 = 10.386 -> 10.5; with both x 1.15 upper 10.081 h / 0.875 = "
+                   "11.521 -> 12.0; H = 12.0 h (Owner limit 12 h; F-rep1 130 not needed, ruling item 4)",
+-        "margin_hours": {"checks_x_1_15": 0.42, "measured": 1.412},
++        "margin_hours": {"checks_x_1_15": 0.419, "measured": 1.412},
+         "check_time_factor_reaching_the_ST11_bound": 1.213,
+         "p1_effect": "inference from SB2: a coarse check as two groups of 240 is about 8.08 + 7.86 = 15.93 s (mixed "
+                      "480 mean 15.67 s, max 16.43 s; t_coarse kept at 16.43 s); per-step checks unchanged; at most 21 "
+@@ -721,6 +721,11 @@ EXTRA_LINES = {  # lines about checks in general that no keyword above catches:
+     281: "不改:GPU 秒数含该阶段的全部检查(两种检查与另一批的打分)",
+     297: "不改:停止判定只用检查值 a_q(粗检与逐步检查都给出 a)",
+     349: "不改:选择冻结记录的内容;停止步与检查值按第 6 节",
++    # added after code-reviewer round 1 (MAJOR-1: the list missed these lines)
++    242: "第 9 节完整评测的时机:按第 1 部分的改动(COARSE_JUMP 的停止处也做完整评测)",
++    316: "不改:ST20 的定义不变;「E1 不相等」的核对内容由第 7 节规定(E1 覆盖逐步检查,第 7 节已改)",
++    380: "第 13 节段 T 的估计(检查次数与小时数):按第 1 部分的改动(整节替换)",
++    381: "第 13 节磁盘(checkpoint 个数):按第 1 部分的改动(整节替换);个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个)",
+ }
+ 
+ 
+@@ -789,8 +794,26 @@ CATS_JSON = {  # the JSON files are in English: the same categories, matched on
+ }
+ 
+ 
++EXTRA_FIELDS = {  # fields no keyword above catches, listed with their reason (code-reviewer round 1, MAJOR-1)
++    "evaluation.when": "不改:完整评测在每个 a ≥ 0.80 的停止处;COARSE_JUMP 也是 a ≥ 0.80 的停止(第 6.3 节第 3 条),文字已覆盖",
++    "stop_codes.ST20": "不改:ST20 的定义不变;E1 的核对内容按第 7 节(覆盖逐步检查;sharing.E1 已改)",
++    "compute.disk": "不改:checkpoint 个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个;第 13 节磁盘一条)",
++    "compute.kappa_rag": "不改:RAG 评测的耗时倍数,与检查无关(第 13 节)",
++    "compute.test_ratio": "不改:TEST 评测的耗时倍数,与检查无关(第 13 节)",
++    "compute.rag_test_ratio": "不改:RAG TEST 评测的耗时倍数,与检查无关(第 13 节)",
++}
++
++
++def extra_field(path):
++    for k in EXTRA_FIELDS:
++        if path == k or path.startswith(k + "."):
++            return k
++    return None
++
++
+ def json_inventory(old, new):
+-    """Every leaf field of the old or the new JSON whose path or value falls into a category; new-only fields too."""
++    """Every leaf field of the old or the new JSON whose path or value falls into a category, or listed in EXTRA_FIELDS;
++    new-only fields too."""
+     rows = []
+ 
+     def leaf(o):
+@@ -809,6 +832,9 @@ def json_inventory(old, new):
+             return
+         text = ".".join(path) + " " + leaf(o) + " " + leaf(n)
+         cats = [c for c, pat in CATS_JSON.items() if re.search(pat, text)]
++        xf = extra_field(".".join(path))
++        if not cats and xf:
++            cats = ["检查(其它)"]
+         if not cats:
+             return
+         if o == "<absent>":
+@@ -820,6 +846,8 @@ def json_inventory(old, new):
+         top = path[0]
+         reason = JSON_REASON.get(top, "不改:与检查、上限、耗时、计数无关(元数据或数据)") if ch != "不改" or top in JSON_REASON \
+             else "不改:关键词误中或与检查无关(元数据或数据)"
++        if xf and ch == "不改":
++            reason = EXTRA_FIELDS[xf]
+         rows.append((".".join(path), "、".join(cats), ch, reason))
+     walk(old, new, [])
+     return rows
+@@ -909,7 +937,9 @@ def write_changes(spans, recs, kept, olds, news):
+         out.append("| %d | %s | %s | %s | %s | %s |" % (n, sec, cats, changed, reason, text))
+     out += ["", "说明:段 T 的试跑、预检、停止码表、终止前核对的清单分别在第 12 节(段 T、段 1 第 2 步)、第 11.2 节与第 14 节"
+             "(沿用 v1b 第 14 节的终止前核对;报告清单为 `ARM_SPACE.json: reported_values`),逐处见上表与第 1 部分。", "",
+-            "### 4.2 四个 JSON(字段)", "", "| 文件 | 字段 | 类别 | 改或不改 | 理由 |", "|---|---|---|---|---|"]
++            "### 4.2 四个 JSON(字段)", "", "按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 %d 个字段"
++            "(及其子字段;类别记为「检查(其它)」)。" % len(EXTRA_FIELDS), "",
++            "| 文件 | 字段 | 类别 | 改或不改 | 理由 |", "|---|---|---|---|---|"]
+     for src in olds:
+         for field, cats, ch, reason in json_inventory(olds[src], news[src]):
+             out.append("| %s | `%s` | %s | %s | %s |" % (src, field, cats, ch, reason))
+diff --git a/metrix/e2b/reports/E2B_CHANGES.md b/metrix/e2b/reports/E2B_CHANGES.md
+index d8479bb..c46efa0 100644
+--- a/metrix/e2b/reports/E2B_CHANGES.md
++++ b/metrix/e2b/reports/E2B_CHANGES.md
+@@ -634,7 +634,7 @@ F-cons 的阶段 3 为 NEVER 或 COARSE_JUMP 时
+ | 停止码 | 触发需要的条件 | 实测中最接近的值与样本数 | 估计 |
+ |---|---|---|---|
+ | ST23(F 阶段 1 某种子不是 REACHED) | (a) COARSE_JUMP:粗检区内(a_0 与此前各次粗检都 < 0.40)一次 6 步上升 ≥ 97/240 = 0.4042(从 ≤ 95/240 到 ≥ 192/240);(b) NEVER:160 步内没有 a ≥ 0.80 | (a) SB2 阶段 1 从 < T 起的 6 步上升(含 a_0 到第 6 步)19 个,最大 0.1000(F-stage1-909 第 24 → 30 步);两个 6 步之和的上界(12 步上升,从 < T 起):E2 正式 F-stage1-101 0.1958(第 24 → 36 步)、SB1 A 0.1583;第一次粗检从 a_0 = 0.2292 起需上升 0.5708。(b) 第一次检查到 a ≥ 0.80 的步数最大 75(同一份数据,6 个运行);SB1 78 | 样本:F 阶段 1 在同一份数据上 5 个运行(SB2 3、E2 正式 2),另一份数据 1 个(SB1),0 次触发,不能给出 ≤ 5% 的上界(n = 6 时 0.39)。触发所需的量:(a) 为实测 6 步最大值的 4.04 倍、12 步最大值的 2.06 倍;(b) 为 2.13 倍(SB1 2.05 倍)。METRIX-E2 正式运行的 F-stage1-202(OVERSHOOT)按本协议的规则为 REACHED(s\* ∈ {67, 68, 69},第 S 节脚本第 4 部分) |
+-| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。两批各自成组的打分在 GPU 上的相等性由段 T 的 Z 部分(第 6、12 步)先行核对 |
++| ST24(Z 的条件不满足) | 任一参数张量不等,或三次粗检中任一候选分数不 `==`(没有容差) | 同一打分路径的比较:E2 正式 Z-101 3 次检查 × 480 问,最大差 0.0;E2 试跑 Z 2 次检查,0 不等;v1b G0.8 3 个 checkpoint,最大差 0.0。两批各自成组(第 6.1 节)使 Z 的粗检与阶段 1 终点检查的对应组是同一计算;停点 1 报告所列不同成批方式的差(9 / 9 个运行不为 0,最大 1.71e-4)不出现 | 样本 8 次比较,0 次触发,不能给出上界(门槛为 0,倍数不适用)。段 T 的 Z 部分(第 6、12 步的粗检)在 GPU 上先行核对的,是 Z 的粗检与试跑中 F 阶段 1 终点之间的相等性;试跑中 F 阶段 1 的终点是第 12 步的粗检(两批各一组,第 12 节段 T),所以比较的是粗检对粗检。阶段 1 终点由 s\* 的逐步检查与另一批的打分组成时,它与 Z 的粗检之间的相等性在 GPU 上第一次比较是段 2 的正式运行(不等即 ST24);另一批的打分在试跑与预检中都不执行 |
+ | ST25(F-seq 三种子平均遗忘量 < 0.10) | 平均 [Acq1(F 阶段 1 终点检查) − Acq1(F-seq 终点检查)] < 0.10 | F-seq:SB1 0.2167(v1b 数据,第 54 步)、SB2 0.1750(第 48 步的粗检;本协议下 SB2 的 s\* 在第 31–48 步之间,更早到达时遗忘可能更小),n = 2;补充(A-seq,不属 ST25):SB1 0.2458、SB2 0.4125 | 样本 2 个,0 次触发,不能给出上界(n = 2 时 0.78)。触发需要平均遗忘量低于实测最小值 0.1750 的 0.57 倍 |
+ | ST26(F-seq 不可比较) | (a) COARSE_JUMP:阶段 2 粗检区内(a_0 与此前各次粗检都 < 0.20)一次 6 步上升 ≥ 145/240 = 0.6042(从 ≤ 47/240 到 ≥ 192/240);(b) NEVER:120 步内没有 Acq2 ≥ 0.80 | (a) SB2 阶段 2 从 < T 起的 6 步上升 21 个,最大 0.3125(A-seq-707 第 24 → 30 步);F-seq 自己 5 个,最大 0.1083;两个 6 步之和的上界(SB1 12 步上升,从 < T 起)F-seq 0.4542;(b) 第一次检查到 a ≥ 0.80 的步数最大 48(同一份数据);SB1 54 | 样本 2 个(F-seq:SB2、SB1),0 次触发,不能给出上界。触发所需的量:(a) 为实测 6 步最大值的 1.93 倍(F-seq 自己的 5.58 倍)、SB1 12 步上升的 1.33 倍;(b) 为 2.50 倍(SB1 2.22 倍) |
+ ```
+@@ -745,7 +745,7 @@ F 与 A 各一次粗检与一次逐步检查(两种检查各自实测;ST11 的
+   | 合计(计入 H) | **9.088** | **10.081** | **4.004** |
+ 
+   上限中学习量检查占 72.8%。各阶段(3 个种子)对上限的贡献:F 阶段 1 1.112 小时、A 阶段 1 1.131、F-seq 0.836、A-seq 0.850、F-rep1 1.043、F-rep4 1.388、F-cons 0.421(两种检查 × 1.15 时 1.274、1.293、0.958、0.972、1.195、1.591、0.483)。
+-- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.420 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
++- **H**(原消息 A 部分第 7 项的取法,不变):取使上限估算 ≤ 0.875 × H、且两种检查的耗时各乘 1.15 时仍满足的最小值,向上取到 0.5 小时。上限 9.088 小时 / 0.875 = 10.386 → 10.5;两种检查 × 1.15 时上限 10.081 小时 / 0.875 = 11.521 → 12.0。**H = 12.0 小时**(不超过 Owner 批准的 12 小时;F-rep1 的上限不必降到 130,裁决消息 A 部分第 4 项);ST7 = 12.0 小时;ST11 界限 = 0.875 × 12.0 = 10.5 小时。**余量**(裁决消息 A 部分第 4 项):0.875 × H − 两种检查各乘 1.15 时的上限 = 10.500 − 10.081 = 0.419 小时(1,510 秒);按实测常数为 1.412 小时;其它常数如上时,两种检查的耗时同为 1.213 倍(t_coarse 19.94 秒、t_fine 9.80 秒)时上限达到界限。
+ - **P1 对检查耗时的影响**(推算,依据为 SB2 的实测,不是 P1 本身的实测;第 6 部分):粗检在 METRIX-E2 与 SB2 中是 480 问交错成批,平均 15.67 秒、最大 16.43 秒;P1 下为两组各 240 问,按 SB2 单独打一批的平均耗时推算为 8.08 + 7.86 = 15.93 秒(比交错成批的平均多 1.7%,比 t_coarse 少 3.0%),t_coarse 仍取 16.43 秒。逐步检查不变(目标批一组)。另一批的打分每个以 s\* 到达的阶段一次,正式运行至多 21 次,按 t_fine 共 169.6 秒(0.047 小时),已计入上限。
+ - **GPU 试跑(段 T)**:按 METRIX-E2 的试跑内容另加 35 次强制逐步检查(7 个部分 × 第 7–11 步;第 12 节段 T):按上面的常数估计 0.442 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次粗检、35 次逐步检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG DEV 评测、1 次 TEST 代码路径评测);以 METRIX-E2 试跑的实测 1,082.1 秒(`metrix/e2/gpu_trial/redo_01/trial_record.json: gpu_seconds`)加 35 × t_fine 为 0.379 小时;不计入 H,上限 0.5 小时(ST20)。
+ - **磁盘**:checkpoint 的个数与 METRIX-E2 相同(COARSE_JUMP 照常保存,与 METRIX-E2 的 OVERSHOOT 相同):完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F-rep1、F-cons、A 阶段 1、A-seq 各 3)、预检 1 个、试跑 3 个,共 172.0 GB;建议租用 **≥ 250 GB**(× 1.2,向上取到 50 GB)。ST18 不变。
+@@ -795,7 +795,7 @@ F 与 A 各一次粗检与一次逐步检查(两种检查各自实测;ST11 的
+ 
+ | # | 字段 | 冻结值 | 出处 |
+ |---|---|---|---|
+-| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.420 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
++| 1 | GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) | **H = 12.0 小时**;ST7 = 12.0 小时;ST11 界限 10.5 小时(第 13 节:上限 9.088 小时,两种检查 × 1.15 时 10.081 小时,预期 4.004 小时;余量 0.419 小时) | 原消息 A 部分第 7 项的规则;裁决消息 A 部分第 4 项(上限按 U1 读;H ≤ 12 小时则写入协议);Owner 批准(2026-12-07;H 不超过 12 小时) |
+ | 2 | D1 DEV `general_dev.jsonl` 的参考哈希 | 沿用 METRIX-E2 的冻结值:v1b 的 `e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281`(第 4.2 节) | METRIX-E2 修订第 4 项(`metrix/e2/METRIX_E2_PROTOCOL.md` 第 15 节) |
+ 
+ 磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛。其余数值都已给出:DATA_SEED 20261206;两批的规则与清单;检查:从第 6 步起每 6 步粗检(两批各一组),转逐步的门槛 T 阶段 1 为 0.40(96/240)、阶段 2、3 为 0.20(48/240),逐步检查每 1 步(目标批一组),s\* 之后另一批打分一次;停止水平 0.80;不设超调上限;COARSE_JUMP;S_max:阶段 1 为 160(F 与 A),阶段 2 为 F-seq 120、F-rep4 200、F-rep1 150、A-seq 120,F-cons 的阶段 3 为 60;复习比例 4 + 4、7 + 1;Z 的 30 步(第 6、12、18 步粗检);m_R 0.05;匹配容差 0.05;98.75% 与 95% 区间;阳性对照界限 0.10;T1 下界 0.30;PN / T3 的范围;损伤评测集的规模(D1 DEV 400、D1 TEST 每个领域 60 至 75、共 240 至 300(保留的窗口;< 60 → ST10)、D2 DEV 700、D2 TEST 700);试跑上限 0.5 小时与显存判定线 0.80。
+@@ -1872,10 +1872,10 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ {
+  "constants_seconds": {
+   "source": "t_coarse: metrix/sandbox/sb2/results/sb2_result.json, the maximum of the 76 coarse checks; t_fine: the same file, the mean of the 152 target-batch checks (also for the other-batch scoring); the others: metrix/e2/results/preflight_record.json preflight.measured_seconds (E2 formal preflight)",
+-  "t_F": 0.21046235,
+-  "t_A": 0.35336377,
+-  "t_coarse": 16.43229,
+-  "t_fine": 8.078,
++  "t_F": 0.21046184,
++  "t_A": 0.35336449,
++  "t_coarse": 16.43225,
++  "t_fine": 8.07804,
+   "t_ev": 113.09563,
+   "t_load": 5.26229,
+   "t_save": 18.77927,
+@@ -1940,7 +1940,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+  "upper_rule": "U1 (ruling item 4): every training run trains to S_max with a per-step check at every step from step 1 (T <= a0 < 0.80 is possible at every stage start) and one other-batch scoring; no coarse check; Z 30 steps, 3 coarse checks",
+  "H_rule": "smallest multiple of 0.5 h with upper <= 0.875 x H, also with both check times x 1.15 (original message part A item 7): 9.088 / 0.875 = 10.386 -> 10.5; with both x 1.15 upper 10.081 h / 0.875 = 11.521 -> 12.0; H = 12.0 h (Owner limit 12 h; F-rep1 130 not needed, ruling item 4)",
+  "margin_hours": {
+-  "checks_x_1_15": 0.42,
++  "checks_x_1_15": 0.419,
+   "measured": 1.412
+  },
+  "check_time_factor_reaching_the_ST11_bound": 1.213,
+@@ -2212,7 +2212,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ 
+ ## 4. `metrix/CLAUDE.md` 第 12 节第 4 条的清单(原消息 A 第 8 项)
+ 
+-列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值」出现的全部位置(按关键词匹配,偏多:含不相关的同形字符串;另加关键词没有匹配、但关于检查的执行、保存与记录的 10 行,类别记为「检查(其它)」),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的改动;理由按所在的节。
++列出 E2 冻结协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」与「读另一批的检查值」出现的全部位置(按关键词匹配,偏多:含不相关的同形字符串;另加关键词没有匹配、但关于检查的执行、保存与记录的 14 行,类别记为「检查(其它)」),逐一写明改或不改及理由。「改」后的括号为第 1 部分中覆盖该行的改动;理由按所在的节。
+ 
+ ### 4.1 协议(E2 冻结协议的行号)
+ 
+@@ -2259,12 +2259,14 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | 231 | 8 | 另一批 | 不改 | 不改:RAG 的检索库与撰写时的检索统计,与检查无关 |   - 检索库:`train_F.jsonl` 的全部 240 句(两批),库序号 = 行号。 |
+ | 236 | 8 | 另一批 | 不改 | 不改:RAG 的检索库与撰写时的检索统计,与检查无关 |   - 撰写时(只检索,不用模型;自查第 8 部分):DEV 的 480 个 learned 问句中,本 fact 的训练句排第 1 的 480 个、在前 4 句中的 480 个; |
+ | 237 | 8 | 间隔、另一批 | 改(第 8 节 Z 的依据(打分路径); 第 8 节 Z 的检查步) | 改:Z 的检查步与依据(原消息 A 第 6 项;裁决 A 第 1、5 项 c);条件 (i)(ii) 的判定内容不改 | - **Z(阴性对照,不进任何比较)**:每个种子,从 F 阶段 1 的 checkpoint 出发(重载,核对 E2),按 F-seq 阶段 2 的流程(新优化器、warmup、 |
++| 242 | 9 | 检查(其它) | 改(第 9 节 完整评测的时机(COARSE_JUMP 的完整评测)) | 改:完整评测的时机加上第 6.3 节第 3 条(COARSE_JUMP 照常评测,裁决 A 第 5 项 b);其余不改 | - **时机**:N(段 1);每个种子 F 的阶段 1 终点与 A 的阶段 1 终点(各一次,第 6.3 节第 1 条当场);每个终点(F-seq、F-rep4、F-rep1 的 |
+ | 244 | 9 | 检查(其它) | 不改 | 不改:不可比较做法(含 COARSE_JUMP)的 checkpoint 不列入,规则不变 | - **TEST 清单**(写入选择冻结记录):N;RAG;F 的 3 个阶段 1 checkpoint;每个可比较做法的 3 个终点 checkpoint;A-seq 可比较时另 |
+ | 267 | 10.2 | 超调、计数 | 改(第 10.2 节 F-cons 不可比较的原因) | 改(10.2 的 OVERSHOOT → COARSE_JUMP)或不改(指标与匹配不变,原消息 A 第 9 项) | - 一方不可比较的比较记为 NOT_REACHED:只报告已有的 DEV 值(NOT_RUN 的种子没有值),TEST 值列为 NOT_PRODUCED(不可比较做法的 check |
+ | 272 | 10.3 | 计数 | 不改 | 不改:学习量匹配(≤ 0.05)不变(原消息 A 第 2 项 d) | - X ∈ {F-rep4, F-rep1, A-seq}:`\|Acq2_TEST(X) − Acq2_TEST(F-seq)\| > 0.05`(seed-average,精确有理 |
+ | 281 | 10.5 | 检查(其它) | 不改 | 不改:GPU 秒数含该阶段的全部检查(两种检查与另一批的打分) | 每个 (做法, 种子):阶段 2 的步数(F-cons 另加阶段 3 的步数);处理的训练句数(步数 × 8,F-rep 另分新句与复习句);GPU 秒数(该阶段的训练与检查,另列 |
+ | 297 | 11 | 检查(其它) | 不改 | 不改:停止判定只用检查值 a_q(粗检与逐步检查都给出 a) | 全部停止判定是事先写定的数值判定,由程序执行;第 11.2 节的判定只用 DEV(检查值 a_q),不看任何损伤数值。 |
+ | 312 | 11.2 | 计数 | 改(第 11.2 节 ST7、ST11) | 改:ST7、ST11 的 H 与预检的检查耗时;ST23、ST26 的 OVERSHOOT → COARSE_JUMP;ST25 的文字不改(终点检查按第 6.1 节有两批的值,裁决 A 第 1 项) | - ST7:上限为 H = 11.0 小时(第 13、15 节)。ST11:界限为 0.875 × H = 9.625 小时,估算按第 13 节的公式(正式运行以预检实测值代入)。 |
++| 316 | 11.2 | 检查(其它) | 不改 | 不改:ST20 的定义不变;「E1 不相等」的核对内容由第 7 节规定(E1 覆盖逐步检查,第 7 节已改) | - ST20:第 12 节段 T 的判定不通过(沿用 v1b ST20,另加:E1 不相等)。 |
+ | 322 | 11.2 | 超调 | 改(第 11.2 节 ST23 的事件) | 改:ST7、ST11 的 H 与预检的检查耗时;ST23、ST26 的 OVERSHOOT → COARSE_JUMP;ST25 的文字不改(终点检查按第 6.1 节有两批的值,裁决 A 第 1 项) | \| ST23 \| 段 2 中 F 的阶段 1 有种子不是 REACHED(NEVER 或 OVERSHOOT) \| 停;F 的其余种子与段 3–7 不运行;写选择冻结记录;最终状态 |
+ | 324 | 11.2 | 另一批 | 不改 | 不改:ST25 的定义不变(终点检查按第 6.1 节有两批的值,裁决 A 第 1 项) | \| ST25 \| 段 3 结束时(F-seq 三个种子都为 REACHED),阳性对照:F-seq 三个种子平均的 DEV 遗忘量 `(1/3) Σ_s [Acq1(F 阶段 1  |
+ | 325 | 11.2 | 超调 | 改(第 11.2 节 ST26 的事件) | 改:ST7、ST11 的 H 与预检的检查耗时;ST23、ST26 的 OVERSHOOT → COARSE_JUMP;ST25 的文字不改(终点检查按第 6.1 节有两批的值,裁决 A 第 1 项) | \| ST26 \| F-seq 不可比较(某种子的阶段 2 为 NEVER 或 OVERSHOOT) \| 停;F-seq 的其余种子与段 4–7 不运行;写选择冻结记录;最终状态 ` |
+@@ -2281,6 +2283,8 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | 376 | 13 | 计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   \| 合计(计入 H) \| **8.487** \| **4.592** \| |
+ | 378 | 13 | 间隔、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |   上限中学习量检查占 67.7%。预期值 4.59 小时(撰写时 4.07 小时;阶段 2 改为从第 3 步起每 3 步检查,检查次数增加)。 |
+ | 379 | 13 | 间隔、耗时、计数 | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **H**(Review Gate 2026-12-06,修订第 5 项;Owner 批准的 H 不超过 12 小时):取使上限估算 ≤ 0.875 × H、且把 t_chk  |
++| 380 | 13 | 检查(其它) | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **GPU 试跑(段 T)**:估计 0.380 小时(5 次加载、84 个 F 步与 24 个 A 步、16 次检查、3 次保存、7 次重载、3 次完整评测、1 次 RAG  |
++| 381 | 13 | 检查(其它) | 改(第 13 节(整节替换)) | 改:整节替换(原消息 A 第 7 项;裁决 A 第 1–4 项) | - **磁盘**:完整 FP32 checkpoint(每个 6.88 GB,v1b 第 12 节)最多 25 个:正式运行 21 个(F 阶段 1、F-seq、F-rep4、F- |
+ | 385 | 14 | 另一批 | 改(第 14 节逐单位值中的检查 Score) | 改:逐单位值中的检查 Score;其余沿用 | 沿用 v1b 第 14 节(入库要求、报告清单、终止前核对、提前结束与 PASS_EARLY_STOP),改动:报告清单为 `ARM_SPACE.json: reported_va |
+ | 391 | 15 | 计数 | 改(第 15 节(整节替换)) | 改:整节替换(原消息 A 第 10 项) | \| 1 \| GPU 累计时间上限 H(ST7 = H;ST11 界限 = 0.875 × H) \| **H = 11.0 小时**;ST7 = 11.0 小时;ST11 界限 9. |
+ | 394 | 15 | 间隔、门槛、超调、上限、另一批 | 改(第 15 节(整节替换)) | 改:整节替换(原消息 A 第 10 项) | 磁盘(建议 ≥ 250 GB)只是租用建议,不是门槛。其余数值都已给出:DATA_SEED 20261206;两批的规则与清单;检查间隔:阶段 1 为 12 / 3、转入界限 0. |
+@@ -2295,6 +2299,8 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ 
+ ### 4.2 四个 JSON(字段)
+ 
++按同样的类别匹配字段路径与新旧值;另加关键词没有匹配、但与检查的结果或估算有关的 6 个字段(及其子字段;类别记为「检查(其它)」)。
++
+ | 文件 | 字段 | 类别 | 改或不改 | 理由 |
+ |---|---|---|---|---|
+ | DATA_MANIFEST.json | `anchor_text.schedule` | 间隔 | 不改 | 不改:关键词误中或与检查无关(元数据或数据) |
+@@ -2352,6 +2358,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | ARM_SPACE.json | `references.Z.conditions.1` | 间隔、另一批 | 不改 | Z:checks、check_kind、basis 改;conditions 的判定内容不改(原消息 A 第 6 项);N、RAG 不改 |
+ | ARM_SPACE.json | `references.Z.basis` | 间隔、另一批 | 改 | Z:checks、check_kind、basis 改;conditions 的判定内容不改(原消息 A 第 6 项);N、RAG 不改 |
+ | ARM_SPACE.json | `references.Z.check_kind` | 间隔 | 新加 | Z:checks、check_kind、basis 改;conditions 的判定内容不改(原消息 A 第 6 项);N、RAG 不改 |
++| ARM_SPACE.json | `evaluation.when` | 检查(其它) | 不改 | 不改:完整评测在每个 a ≥ 0.80 的停止处;COARSE_JUMP 也是 a ≥ 0.80 的停止(第 6.3 节第 3 条),文字已覆盖 |
+ | ARM_SPACE.json | `evaluation.test` | 间隔 | 不改 | 不改:完整评测在每个 a ≥ 0.80 的停止处(REACHED 与 COARSE_JUMP) |
+ | ARM_SPACE.json | `evaluation.test_list` | 另一批 | 不改 | 不改:完整评测在每个 a ≥ 0.80 的停止处(REACHED 与 COARSE_JUMP) |
+ | ARM_SPACE.json | `metrics.R` | 另一批 | 不改 | status_words.NOT_REACHED 改(COARSE_JUMP);指标、匹配、比较不改(原消息 A 第 9 项) |
+@@ -2378,6 +2385,7 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | ARM_SPACE.json | `stop_codes.ST26` | 超调 | 改 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
+ | ARM_SPACE.json | `stop_codes.ST27` | 间隔 | 不改 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
+ | ARM_SPACE.json | `stop_codes.dev_only` | 间隔 | 不改 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
++| ARM_SPACE.json | `stop_codes.ST20` | 检查(其它) | 不改 | 不改:ST20 的定义不变;E1 的核对内容按第 7 节(覆盖逐步检查;sharing.E1 已改) |
+ | ARM_SPACE.json | `stop_codes.trigger_estimates.method` | 计数 | 新加 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
+ | ARM_SPACE.json | `stop_codes.trigger_estimates.ST23` | 间隔、门槛、超调、计数 | 新加 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
+ | ARM_SPACE.json | `stop_codes.trigger_estimates.ST24` | 计数 | 新加 | ST7、ST11、ST23、ST26 改;trigger_estimates 新加(原消息 A 第 5 项);ST25 不改(终点检查有两批的值);其余不改 |
+@@ -2398,6 +2406,9 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | ARM_SPACE.json | `compute.constants_seconds.G` | 耗时 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.constants_seconds.t_coarse` | 间隔、耗时 | 新加 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.constants_seconds.t_fine` | 耗时 | 新加 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
++| ARM_SPACE.json | `compute.kappa_rag` | 检查(其它) | 不改 | 不改:RAG 评测的耗时倍数,与检查无关(第 13 节) |
++| ARM_SPACE.json | `compute.test_ratio` | 检查(其它) | 不改 | 不改:TEST 评测的耗时倍数,与检查无关(第 13 节) |
++| ARM_SPACE.json | `compute.rag_test_ratio` | 检查(其它) | 不改 | 不改:RAG TEST 评测的耗时倍数,与检查无关(第 13 节) |
+ | ARM_SPACE.json | `compute.formula_hours` | 间隔、耗时、计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.upper_counts.G` | 计数 | 不改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.upper_counts.load` | 计数 | 不改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+@@ -2434,6 +2445,10 @@ DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json 只改元数据(
+ | ARM_SPACE.json | `compute.expected_hours.total` | 计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.expected_basis` | 间隔、门槛、计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.trial_hours` | 计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
++| ARM_SPACE.json | `compute.disk.checkpoints` | 检查(其它) | 不改 | 不改:checkpoint 个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个;第 13 节磁盘一条) |
++| ARM_SPACE.json | `compute.disk.gb_each` | 检查(其它) | 不改 | 不改:checkpoint 个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个;第 13 节磁盘一条) |
++| ARM_SPACE.json | `compute.disk.total_gb` | 检查(其它) | 不改 | 不改:checkpoint 个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个;第 13 节磁盘一条) |
++| ARM_SPACE.json | `compute.disk.suggestion_gb` | 检查(其它) | 不改 | 不改:checkpoint 个数不变(COARSE_JUMP 的保存取代 s* 的保存,每个阶段至多一个;第 13 节磁盘一条) |
+ | ARM_SPACE.json | `compute.upper_rule` | 间隔、上限、计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.H_rule` | 间隔、耗时、计数 | 改 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |
+ | ARM_SPACE.json | `compute.t_chk_reaching_the_ST11_bound_seconds` | 耗时、计数 | 删除 | 整项替换(原消息 A 第 7 项;裁决 A 第 1–4 项) |

@@ -1,0 +1,153 @@
+# Work commit 1 (E2B implementation), round 2 (after the round-1 fixes: reviews/tree-8e2790a14e1d/R1_HANDLING.md): the whole test suite on the staged tree (original message C4: E2's 55 tests adapted plus the 15 new ones; the replay outputs of (5) and (6) are in the captured stdout under PASSES), and pyflakes over the staged code. Host vm (Claude Code cloud container, CPU only; random-initialisation small models only, no weights, no TEST). 2026-12-07T14:32:41Z
+# Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh (used unchanged); stdout+stderr merged, unedited. 'git diff --stat' over the code (working tree vs index) is empty: the tests ran on the staged content. $S = /tmp/claude-0/s/448800666423/scratchpad (outside the repository).
+$ git rev-parse HEAD
+8537c59df6a79dcbc889a03f4b74dfb32c43d9ba
+exit=0
+$ git write-tree
+49680a37a2144bd668db8e99031fe3c030d7d2b8
+exit=0
+$ git diff --stat -- metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/.gitignore metrix/e2b/reports/impl
+ metrix/e2b/reports/impl/wc1_pytest.txt | 146 +--------------------------------
+ 1 file changed, 2 insertions(+), 144 deletions(-)
+exit=0
+$ /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python -m pyflakes metrix/e2b/src metrix/e2b/run_e2b.py metrix/e2b/tests metrix/e2b/reports/impl
+exit=0
+$ /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python -B -m pytest -v -rP -p no:cacheprovider metrix/e2b/tests
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-0/s/448800666423/scratchpad/venv/bin/python
+rootdir: /home/user/OpenMythos
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 70 items
+
+metrix/e2b/tests/test_e2b_rules.py::test_1a_coarse_check_at_or_above_t_switches_for_good PASSED [  1%]
+metrix/e2b/tests/test_e2b_rules.py::test_1b_start_at_or_above_t_is_per_step_from_step_1 PASSED [  2%]
+metrix/e2b/tests/test_e2b_rules.py::test_1c_start_at_or_above_080_is_zero_steps PASSED [  4%]
+metrix/e2b/tests/test_e2b_rules.py::test_2a_coarse_jump PASSED           [  5%]
+metrix/e2b/tests/test_e2b_rules.py::test_2b_reached_and_never PASSED     [  7%]
+metrix/e2b/tests/test_e2b_rules.py::test_2c_checks_after_step_events PASSED [  8%]
+metrix/e2b/tests/test_e2b_rules.py::test_3_target_alone_equals_its_group_in_the_coarse_check PASSED [ 10%]
+metrix/e2b/tests/test_e2b_rules.py::test_5_sb2_replay PASSED             [ 11%]
+metrix/e2b/tests/test_e2b_rules.py::test_6_e2_formal_f_stage1_202_replay PASSED [ 12%]
+metrix/e2b/tests/test_equality.py::test_e1_with_checks_equals_without_checks PASSED [ 14%]
+metrix/e2b/tests/test_equality.py::test_e2_reload_equals_saved PASSED    [ 15%]
+metrix/e2b/tests/test_equality.py::test_e4_shared_stage1_checkpoint_equals_from_scratch[F-seq.stage2] PASSED [ 17%]
+metrix/e2b/tests/test_equality.py::test_e4_shared_stage1_checkpoint_equals_from_scratch[F-rep4.stage2] PASSED [ 18%]
+metrix/e2b/tests/test_equality.py::test_z_learning_rate_zero_leaves_the_start PASSED [ 20%]
+metrix/e2b/tests/test_equality.py::test_c4_4a_switch_and_per_step_checks_equal_no_checks PASSED [ 21%]
+metrix/e2b/tests/test_equality.py::test_c4_4b_per_step_from_step_1_to_s_max_equal_no_checks PASSED [ 22%]
+metrix/e2b/tests/test_equality.py::test_c4_4c_trial_forced_per_step_checks_equal_e1_rerun PASSED [ 24%]
+metrix/e2b/tests/test_metrics_not_reached.py::test_not_reached_on_dev_and_test PASSED [ 25%]
+metrix/e2b/tests/test_metrics_not_reached.py::test_termination_flags_a_not_reached_test_comparison PASSED [ 27%]
+metrix/e2b/tests/test_metrics_not_reached.py::test_statistical_plan_is_e2s PASSED [ 28%]
+metrix/e2b/tests/test_rag_and_d1_test.py::test_rag_retrieval_is_deterministic PASSED [ 30%]
+metrix/e2b/tests/test_rag_and_d1_test.py::test_rag_refuses_test_outside_formal PASSED [ 31%]
+metrix/e2b/tests/test_rag_and_d1_test.py::test_d1_test_one_l8_window_excluded_run_continues PASSED [ 32%]
+metrix/e2b/tests/test_rag_and_d1_test.py::test_d1_test_termination_check_flags_inconsistent_exclusions PASSED [ 34%]
+metrix/e2b/tests/test_rag_and_d1_test.py::test_d1_test_domain_below_60_kept_is_st10 PASSED [ 35%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_01_five_arms_reached PASSED [ 37%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_02_f_stage1_seed_never_st23 PASSED [ 38%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_03_z_equality_fails_st24[i-202] PASSED [ 40%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_03_z_equality_fails_st24[ii-101] PASSED [ 41%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_04_no_forgetting_st25 PASSED [ 42%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_05_f_seq_coarse_jump_st26 PASSED [ 44%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_06_f_rep1_middle_seed_never PASSED [ 45%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_07_f_cons_stage3_a0_at_least_080_zero_steps PASSED [ 47%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_08_f_cons_stage3_never PASSED [ 48%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_09_a_stage1_seed_not_reached PASSED [ 50%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_10_f_stage1_coarse_jump_st23 PASSED [ 51%]
+metrix/e2b/tests/test_scenarios.py::test_scenario_11_f_rep4_middle_seed_coarse_jump_early_end PASSED [ 52%]
+metrix/e2b/tests/test_testgate.py::test_current_state_refuses_every_test_path PASSED [ 54%]
+metrix/e2b/tests/test_testgate.py::test_current_state_commands_refuse_and_write_nothing PASSED [ 55%]
+metrix/e2b/tests/test_testgate.py::test_authorization_needs_the_pushed_selection_record_and_approval PASSED [ 57%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST23-test_list0-the run stopped with 'ST23'] PASSED [ 58%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST24-test_list1-the run stopped with 'ST24'] PASSED [ 60%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST25-test_list2-the run stopped with 'ST25'] PASSED [ 61%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST26-test_list3-the run stopped with 'ST26'] PASSED [ 62%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[ST27-test_list4-the run stopped with 'ST27'] PASSED [ 64%]
+metrix/e2b/tests/test_testgate.py::test_no_test_after_st23_to_st27_or_with_an_empty_list[None-test_list5-the TEST list is empty] PASSED [ 65%]
+metrix/e2b/tests/test_testgate.py::test_st10_record_once_marker_and_evaluated_once PASSED [ 67%]
+metrix/e2b/tests/test_testgate.py::test_ib47_n_hash_must_be_the_pushed_n_dev_record PASSED [ 68%]
+metrix/e2b/tests/test_testgate.py::test_ib24_nothing_fetches_between_the_marker_and_the_result PASSED [ 70%]
+metrix/e2b/tests/test_testgate.py::test_a_marker_without_result_is_blocked PASSED [ 71%]
+metrix/e2b/tests/test_testgate.py::test_checkout_must_be_the_remote_tip PASSED [ 72%]
+metrix/e2b/tests/test_testgate.py::test_counts_layout PASSED             [ 74%]
+metrix/e2b/tests/test_testgate.py::test_missing_not_reached_dev_value_refused_before_the_marker PASSED [ 75%]
+metrix/e2b/tests/test_testgate.py::test_complete_record_passes_the_check_before_the_marker PASSED [ 77%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-statuses.F-rep4.comparable missing] PASSED [ 78%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-test_checkpoints[0] (F-stage1-101@33): state_sha256 missing] PASSED [ 80%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[_cut_use-the uses miss [('F-cons', 202)] and add []] PASSED [ 81%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-checkpoint path missing] PASSED [ 82%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-checkpoint bytes missing] PASSED [ 84%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-draws.202 missing (F-rep1 seed 202 is in the TEST list)] PASSED [ 85%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[_cut_fact-draws.101 lacks 1 facts of batch 1 (first f2)] PASSED [ 87%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-cost.F-seq.seeds.303 lacks the numbers ['gpu_seconds_save']] PASSED [ 88%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-cost.F-rep1 lacks seeds [101] (the arm is comparable)] PASSED [ 90%]
+metrix/e2b/tests/test_testgate.py::test_each_missing_item_is_named[f-dev_values.comparisons missing] PASSED [ 91%]
+metrix/e2b/tests/test_testgate.py::test_d1_test_stop_writes_only_the_stop_record_and_refuses_a_second_generation PASSED [ 92%]
+metrix/e2b/tests/test_trial_memory.py::test_release_once_after_every_batch PASSED [ 94%]
+metrix/e2b/tests/test_trial_memory.py::test_scores_equal_to_the_code_of_a35dff1 PASSED [ 95%]
+metrix/e2b/tests/test_trial_memory.py::test_memory_reserved_at_start_is_a_record_field_only PASSED [ 97%]
+metrix/e2b/tests/test_trial_memory.py::test_first_e2b_trial_needs_no_redo_approval PASSED [ 98%]
+metrix/e2b/tests/test_trial_memory.py::test_trial_target_after_the_blocked_trial PASSED [100%]
+
+==================================== PASSES ====================================
+___________ test_3_target_alone_equals_its_group_in_the_coarse_check ___________
+----------------------------- Captured stdout call -----------------------------
+(3) per-step check and other-batch scoring == the batch's group of the coarse check (rows, scores, a)
+______________________________ test_5_sb2_replay _______________________________
+----------------------------- Captured stdout call -----------------------------
+(5) SB2 replay with the exact T (stage 1 2/5, stage 2 1/5, stage 3 1/5; s_max {'F-stage1': 160, 'F-seq.stage2': 120, 'F-rep4.stage2': 200, 'F-rep1.stage2': 150, 'F-cons.stage3': 60, 'A-stage1': 160, 'A-seq.stage2': 120}):
+  F-stage1-707  switch at coarse check 5 (step 30); s* 75, stop value 13/16 = 0.8125: equal to SB2's (step 75, 13/16); per-step steps without a record (between recorded values below 0.80): 25
+  F-seq-707     switch at coarse check 5 (step 30) (SB2: a coarse check crossed 0.80 at step 48, 199/240); s* under E2B in 43..48 (not recorded; no equality asserted)
+  F-cons-707    switch at the start (a_0 >= T), per step from step 1; s* 12, stop value 97/120 = 0.8083: equal to SB2's (step 12, 97/120); per-step steps without a record (between recorded values below 0.80): 5
+  F-rep4-707    switch at coarse check 6 (step 36); s* 69, stop value 4/5 = 0.8000: equal to SB2's (step 69, 4/5); per-step steps without a record (between recorded values below 0.80): 25
+  F-rep1-707    switch at coarse check 5 (step 30); s* 55, stop value 13/16 = 0.8125: equal to SB2's (step 55, 13/16); per-step steps without a record (between recorded values below 0.80): 20
+  F-stage1-808  switch at coarse check 5 (step 30); s* 67, stop value 4/5 = 0.8000: equal to SB2's (step 67, 4/5); per-step steps without a record (between recorded values below 0.80): 30
+  A-stage1-707  switch at coarse check 4 (step 24); s* 52, stop value 197/240 = 0.8208: equal to SB2's (step 52, 197/240); per-step steps without a record (between recorded values below 0.80): 20
+  A-seq-707     switch at coarse check 5 (step 30) (SB2: a coarse check crossed 0.80 at step 48, 203/240); s* under E2B in 43..48 (not recorded; no equality asserted)
+  F-stage1-909  switch at coarse check 5 (step 30); s* 65, stop value 193/240 = 0.8042: equal to SB2's (step 65, 193/240); per-step steps without a record (between recorded values below 0.80): 25
+  the 7 runs with a per-step first a >= 0.80: s* and stop value equal SB2's: 7 / 7
+_____________________ test_6_e2_formal_f_stage1_202_replay _____________________
+----------------------------- Captured stdout call -----------------------------
+(6) E2 formal F-stage1-202 (E2: checks every 12 steps, every 3 after a >= 0.50; OVERSHOOT at step 69, a 209/240):
+  E2B: a_0 11/48 < T 2/5; recorded coarse steps 12 (13/48), 24 (1/3), 36 (39/80); step 30 not recorded -> the switch is at coarse check 5 (step 30) or 6 (step 36)
+  per-step checks from step 31 or 37; recorded below 0.80 up to step 66 (47/60 = 0.7833), step 69 209/240 = 0.8708; s* in [67, 68, 69]; outcome REACHED (no overshoot limit); COARSE_JUMP impossible (every recorded coarse value < 0.80); stop value 209/240 if s* = 69, otherwise unrecorded (>= 0.80; the record bounds it no further)
+  schedules the record allows: 6
+__________________ test_trial_target_after_the_blocked_trial ___________________
+----------------------------- Captured stdout call -----------------------------
+committed trial records: ['metrix/e2b/gpu_trial/trial_record.json'] (decision BLOCKED, ST20; host 24561603b642, NVIDIA A100 80GB PCIe)
+trial_target on the same machine (24561603b642):
+  refused (ProtocolStop): BLOCKED: a GPU trial already ran on this machine (NVIDIA A100 80GB PCIe, 24561603b642): one trial per machine; no redo on the same machine (E2B 12 segment T, ST20)
+trial_target on another machine (another-pod), no approval of gpu_trial_redo:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 0 pushed approvals of gpu_trial_redo at 34b7f60cb2c16290ffbb722d46bd0a8df512fa27; 1 needed (one per redo)
+the approval file metrix/e2b/approvals/05_gpu_trial_redo.md (format of approvals/TEMPLATE.md):
+  | # 05_gpu_trial_redo
+  | 
+  | | 项 | 值 |
+  | |---|---|
+  | | 序号 | 05 |
+  | | 事件 | gpu_trial_redo(换机器后重做段 T) |
+  | | 收到时间(UTC) | 2026-12-07 01:02:03 UTC |
+  | | 收到时间(JST) | 2026-12-07 10:02:03 JST |
+  | | 条件 | 无 |
+  | 
+  | =====
+  | 
+  | Owner: 批准在另一台机器上重做 GPU 试跑。
+  | 
+  | =====
+trial_target on another-pod, the approval committed but not pushed:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 0 pushed approvals of gpu_trial_redo at 34b7f60cb2c16290ffbb722d46bd0a8df512fa27; 1 needed (one per redo)
+trial_target on another-pod, the approval pushed: target metrix/e2b/gpu_trial/redo_01, redo 1
+require_trial_machine (step 1) on another-pod before any passing trial:
+  refused (ProtocolStop): BLOCKED: no passing GPU trial record is committed: step 1 needs segment T first (E2B 12 segment T)
+require_trial_machine on another-pod after a passing redo_01 there (made up): accepted, record metrix/e2b/gpu_trial/redo_01/trial_record.json
+require_trial_machine on 24561603b642 after the passing redo_01 on another-pod:
+  refused (ProtocolStop): BLOCKED: this machine (NVIDIA A100 80GB PCIe, 24561603b642) is not the one of the last passing GPU trial metrix/e2b/gpu_trial/redo_01/trial_record.json (NVIDIA A100 80GB PCIe, another-pod): redo segment T here (approval gpu_trial_redo), then step 1
+trial_target on another-pod again:
+  refused (ProtocolStop): BLOCKED: a GPU trial already ran on this machine (NVIDIA A100 80GB PCIe, another-pod): one trial per machine; no redo on the same machine (E2B 12 segment T, ST20)
+trial_target on a third machine (third-pod) with one pushed approval:
+  refused (ApprovalRefused): BLOCKED: approval refused (protocol 16; the action is not executed): 1 pushed approvals of gpu_trial_redo at 6157489829c3a8f2d935e267febdce8b1ed1f21e; 2 needed (one per redo)
+======================== 70 passed in 109.33s (0:01:49) ========================
+exit=0

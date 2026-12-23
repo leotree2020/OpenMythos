@@ -1,0 +1,88 @@
+# Work commit 1, round-1 fixes (code-reviewer round 1, MAJOR 1 and 2): the two new tests fail on the round-1 code and pass on the fixed code. Host vm (Claude Code cloud container, CPU only). 2026-12-05T07:35:04Z
+# A throw-away clone $C = /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone of this repository at HEAD; its metrix/e1-v1b/ is replaced first by the round-1 tree 4f87f0848f8389511d3826d68aced6ceecde08c7 with only tests/test_termination.py and tests/test_gpu_trial.py of the staged (fixed) tree, then by the whole staged tree. Recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+7f87b2d673a2c963581105fe0e87620b92a73801
+exit=0
+$ git write-tree
+83e4e92fda76e89da1ceead773155be5a30b6941
+exit=0
+$ git clone -q /home/user/OpenMythos /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone
+exit=0
+$ git -C /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone checkout -q 7f87b2d673a2c963581105fe0e87620b92a73801
+exit=0
+$ sha256sum /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/pipeline.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_gpu_trial.py
+03174af64cb979c1765430d7cecc99e2430eac50883dfd9d1ec7640774722473  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
+0ca0e89205163c405e78b67eeaec24e04d475916567d9355d48a73237bf1ccda  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/termination.py
+b301b1a285f7498106067798c9a283db4a22df030d36e014705ac4954c57aa71  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_termination.py
+3b2308aba7480a7ed9d5b378be22f9ac60803ab5d724a3af4f87d3d4ef9d60c0  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_gpu_trial.py
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python -m pytest test_termination.py::test_early_end_case_c_by_the_last_seed test_gpu_trial.py::test_step1_a_different_machine_stops_before_step_1_begins -q -p no:cacheprovider
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_early_end_case_c_by_the_last_seed ____________________
+
+box = (PosixPath('/tmp/pytest-of-root/pytest-33/test_early_end_case_c_by_the_l0/work'), Frozen(repo_root=PosixPath('/tmp/pyt...50431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'}))
+fz = Frozen(repo_root=PosixPath('/tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone'), record=FrozenRecord(version='v1b...050431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'})
+contract = Contract(training=Training(betas=(0.9, 0.999), eps=1e-08, steps_per_pass=30, order_purpose='order:<k>', warmup_steps=3...UTC+9)。该节由提交 `8ce8c896` 加入,提交时间 2026-11-12 15:25:19 UTC,即 2026-11-13 00:25:19 JST。本表的时间都是 UTC。\n', too_hard_below=0.4))
+
+    def test_early_end_case_c_by_the_last_seed(box, fz, contract):
+        """Case (c) (v1b 10 c; V1B-I16; work commit 1, code-reviewer round 1, MAJOR 1): A-seed303, the last seed, ended A
+        early, so no seed is NOT_RUN; every step ran (TEST included): PASS_EARLY_STOP, not PASS, with the early end listed;
+        (i) is required (outside a git working tree: FAIL). The same tree without the early end: PASS."""
+        root, fzb = box
+        end = [{"method": "A", "seed": 303, "reason_at_0.80": "NOT_REACHED(OVERSHOOT)", "not_run": []}]
+        early = {"method_early_end": end, "stop": None, "final_status": None, "final": None, "message": None}
+        _tree(fzb, contract, root, mode=M.FORMAL_MODE, sel_extra={"early_stop": early})
+        _push(root)
+        out = TM.check(fz, root)
+>       assert out["result"] == TM.PASS_EARLY_STOP, out["problems"]
+E       AssertionError: []
+E       assert 'PASS' == 'PASS_EARLY_STOP'
+E         
+E         - PASS_EARLY_STOP
+E         + PASS
+
+test_termination.py:480: AssertionError
+__________ test_step1_a_different_machine_stops_before_step_1_begins ___________
+
+box = (PosixPath('/tmp/pytest-of-root/pytest-33/test_step1_a_different_machine0/work'), Frozen(repo_root=PosixPath('/tmp/pyt...50431dd6f74dd08ef47602da11b2408', 'template_set': '2b52411326c218e9c51d947b2f4e0d77b0cdd5d6237f9ce25b57a872c48ce28f'}))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f4308bea8b0>
+
+    def test_step1_a_different_machine_stops_before_step_1_begins(box, monkeypatch):
+        """V1B-I18 (work commit 1, code-reviewer round 1, MAJOR 2): the machine check runs before step 1 begins, so a
+        formal run on another machine stops before anything is written (step_start is not called: step1_started stays
+        False and final_record keeps the experiment record in <work>)."""
+        root, fzb = box
+        started = []
+        r = SimpleNamespace(out_root=root, root=root, fz=fzb, mode=M.FORMAL_MODE, step_start=started.append)
+        monkeypatch.setattr(P, "this_machine", lambda r_: dict(HERE))
+        put(root, P.TRIAL_REL + "/trial_record.json", _trial(OTHER, "PASS"))
+        with pytest.raises(ProtocolStop, match="is not the one of the last passing GPU trial") as e:
+            P.step1(r)
+>       assert e.value.stop is None and e.value.status == "BLOCKED" and started == []
+E       AssertionError: assert (None is None and 'BLOCKED' == 'BLOCKED'
+E        +  where None = ProtocolStop('BLOCKED: this machine (NVIDIA A100-SXM4-80GB, host-a) is not the one of the last passing GPU trial metri..._record.json (NVIDIA A100-SXM4-80GB, host-b): redo step T here (approval gpu_trial_redo), then step 1 (v1b 10 step 1)').stop
+E        +    where ProtocolStop('BLOCKED: this machine (NVIDIA A100-SXM4-80GB, host-a) is not the one of the last passing GPU trial metri..._record.json (NVIDIA A100-SXM4-80GB, host-b): redo step T here (approval gpu_trial_redo), then step 1 (v1b 10 step 1)') = <ExceptionInfo ProtocolStop('BLOCKED: this machine (NVIDIA A100-SXM4-80GB, host-a) is not the one of the last passing ...son (NVIDIA A100-SXM4-80GB, host-b): redo step T here (approval gpu_trial_redo), then step 1 (v1b 10 step 1)') tblen=3>.value
+E         
+E           BLOCKED and [1] == []
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff)
+
+test_gpu_trial.py:105: AssertionError
+=========================== short test summary info ============================
+FAILED test_termination.py::test_early_end_case_c_by_the_last_seed - Assertio...
+FAILED test_gpu_trial.py::test_step1_a_different_machine_stops_before_step_1_begins
+2 failed in 15.12s
+exit=1
+$ sha256sum /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/pipeline.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_termination.py /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_gpu_trial.py
+af1629206d2bb882b19330a1a4d5c5e800f359a2d18df7a36d32117ed2c8890a  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/pipeline.py
+adff82e92f31dbca0b59f07251e0b6156762d62d2f682f43953f7f994ded4f6e  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/src/metrix_e1v1b/termination.py
+b301b1a285f7498106067798c9a283db4a22df030d36e014705ac4954c57aa71  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_termination.py
+3b2308aba7480a7ed9d5b378be22f9ac60803ab5d724a3af4f87d3d4ef9d60c0  /tmp/claude-0/s/664064341806/scratchpad/fixcheck_clone/metrix/e1-v1b/tests/test_gpu_trial.py
+exit=0
+$ /tmp/claude-0/s/664064341806/scratchpad/venv/bin/python -m pytest test_termination.py::test_early_end_case_c_by_the_last_seed test_gpu_trial.py::test_step1_a_different_machine_stops_before_step_1_begins -q -p no:cacheprovider
+..                                                                       [100%]
+2 passed in 3.70s
+exit=0
+# done 2026-12-05T07:35:28Z

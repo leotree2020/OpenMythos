@@ -1,0 +1,28 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 协议草案的第 1 轮审查（共最多 2 轮）。当前阶段 E1-V1B，目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（草案，未冻结，没有 PROTOCOL_FROZEN）。仓库根目录 /home/user/OpenMythos，分支 metrix-e1-v1b-protocol-v1。本轮只写协议与配套 JSON，没有实现代码、没有训练或评测。
+
+本次待提交的改动（暂存区，git write-tree = 15a3ed20a498a3a086315547a836dc5bff70beb2；全部为新文件，都在 metrix/e1-v1b/ 下）：
+- metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（协议草案，写成对 v1 协议的修订）
+- metrix/e1-v1b/TARGET_SPACE.json（取代 v1 的 DOSE_SPACE.json）
+- metrix/e1-v1b/DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json（声称与 v1 逐字节相同）
+- metrix/e1-v1b/audit/v1_curves_selfcheck.py 与 .txt（Task Order 第四部分第 1、2 项的自查脚本与输出）
+- metrix/e1-v1b/reports/authoring/compute_estimate_v1b.py 与 .txt（GPU 时间估算）
+- metrix/e1-v1b/reports/authoring/copied_json_sha256.txt（三个 JSON 的 sha256 对照）
+- metrix/e1-v1b/reports/authoring/v1_quote_check.py 与 .txt（被替换的 v1 原句是否逐字出现在 v1 中）
+已提交、不在本次改动内但作为依据：metrix/e1-v1b/tasks/E1V1B_PROTOCOL_TASK_ORDER_V1.md（Owner 批准的 Task Order 原文，规定了范围）、metrix/e1-v1b/reports/step0_compare.txt。
+
+依据文件（只读）：
+- Task Order 原文：metrix/e1-v1b/tasks/E1V1B_PROTOCOL_TASK_ORDER_V1.md（第二部分写法规则；第三部分 9 项修订；第四部分自查；第五部分限制）
+- v1 协议：metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与 metrix/e1-v1/DOSE_SPACE.json、DATA_MANIFEST.json、DAMAGE_MANIFEST.json
+- v1 记录：metrix/e1-v1/results/selection_freeze_record.json、metrix/e1-v1/results/runs/*.json、metrix/e1-v1/results/preflight_record.json、metrix/e1-v1/audit/termination_check_steps1-9.md、metrix/e1-v1/tasks/E1V1_RERUN_STOP_OWNER_MESSAGE.md、metrix/e1-v1/reports/authoring/compute_estimate.txt
+- 解释 V1-I33 的原文：metrix/e1-v1/src/metrix_e1v1/interpretations.py（搜索 V1-I33）
+
+请按你的定义检查，重点包括：
+1. 协议一致性：草案相对 v1 的每一处改动是否都对应 Task Order 第三部分的 9 项之一；草案第 R 节的修订总表是否完整、准确；是否有「改为…」而没写明被替换原句的地方；被引为「v1 原句」的句子是否确实是 v1 中的原句；是否有未列入 9 项却改动了的内容（多出的改动请逐条列出）。
+2. 9 项各自的条文是否与 Task Order 一致（特别是第 2 项 a–h 的 iso 规则、OVERSHOOT/NEVER、S_max、无插值；第 3 项 L 选择规则与 EXCLUDED；第 4 项 D2c 的定义；第 5 项最终状态；第 6 项算力公式与待决的 H；第 7 项 GPU 试跑；第 8 项终止前核对与 PASS_EARLY_STOP；第 9 项停点）。
+3. 内部一致性：协议各节之间、协议与 TARGET_SPACE.json 之间的数值与规则是否一致；沿用的 v1 条文在新规则下是否留下矛盾或悬空的引用；有无没有数值的门槛。
+4. 三个脚本的正确性与可读性（bug、死代码、数字是否与 .txt 输出及协议中引用的数字一致）。
+5. 第 12 节估算公式中的计数（31、5580、2400、1440、1760、47、42、43、28、9）是否与第 10、11 节的流程一致。
+
+输出按你定义中的格式。

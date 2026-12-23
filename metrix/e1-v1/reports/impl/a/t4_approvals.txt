@@ -1,0 +1,22 @@
+# Stage A raw output: the approvals check command (protocol section 16) on this repository: the pushed approval files of the remote branch, then the refusal of an event without an approval (test_generation). Host vm (CPU only). Sun Nov 29 05:14:03 UTC 2026
+# cwd /home/user/OpenMythos. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh. Exit 1 of the second command is the expected refusal (ST16 -> BLOCKED).
+$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.approvals check
+remote branch origin/metrix-e1-v1-protocol-v1 latest commit dd91cab249d0b87467be2e68af56853659fd7b30
+metrix/e1-v1/approvals/01_implementation_task_order.md: 序号 01, 事件 implementation_task_order, UTC 2026-11-29 04:44:43 UTC, JST 2026-11-29 13:44:43 JST, conditions 0, sha256 2dec7dba3b53051da19069d593ec1275c9758666b2fa524884eb9bf3627e7324
+RESULT: PASS
+exit=0
+$ /tmp/claude-0/-home-user-OpenMythos/f18fe690-a61b-5ff9-ae8e-2ef1e980ae8e/scratchpad/venv/bin/python -m metrix_e1v1.approvals check --event test_generation
+remote branch origin/metrix-e1-v1-protocol-v1 latest commit dd91cab249d0b87467be2e68af56853659fd7b30
+metrix/e1-v1/approvals/01_implementation_task_order.md: 序号 01, 事件 implementation_task_order, UTC 2026-11-29 04:44:43 UTC, JST 2026-11-29 13:44:43 JST, conditions 0, sha256 2dec7dba3b53051da19069d593ec1275c9758666b2fa524884eb9bf3627e7324
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/approvals.py", line 261, in main
+    x = require(fz.repo_root, a.event, fz.branch, a.remote)
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/approvals.py", line 229, in require
+    raise ApprovalRefused("no pushed approval of %s in %s at %s%s" % (
+        event, APPROVALS_REL, remote_commit, " (not pushed: %s)" % ", ".join(local) if local else ""))
+metrix_e1v1.errors.ApprovalRefused: ST16 -> BLOCKED: no pushed approval of test_generation in metrix/e1-v1/approvals at dd91cab249d0b87467be2e68af56853659fd7b30
+RESULT: FAIL
+exit=1

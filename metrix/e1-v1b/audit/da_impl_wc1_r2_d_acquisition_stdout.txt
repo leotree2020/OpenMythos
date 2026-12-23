@@ -1,0 +1,668 @@
+# data-auditor da_impl_wc1_r2_d_acquisition.py; host vm; 2026-12-05T08:00:48Z; Python 3.13.18
+# environment: Claude Code cloud container (CPU only, no GPU, no model weights); audited tree 2f0803f3c71d0d9f1c0396a0dd755bb70979ab6f (HEAD 7f87b2d673a2c963581105fe0e87620b92a73801)
+# independent: no Executor code imported, called or copied; standard library only
+
+== D0a. static reading: evaluate.py acquisition_check and smoke_subset, mode.py (audited tree)
+  evaluate.py:456-475 acquisition_check; evaluate.py:366-393 smoke_subset
+  acquisition_check code after the docstring:
+    |     from . import stats as S
+    |     require_gpu(mode, device)
+    |     data = smoke_subset(data, mode, ev)
+    |     facts = data["facts.jsonl"]
+    |     learned = [f["fact_id"] for f in facts if f["exposure"] == "learned"]
+    |     keep = set(learned)
+    |     questions = [q for q in data["dev_qa.jsonl"] if q["fact_id"] in keep]
+    |     release_device_cache(device)
+    |     rows = score_qa(model, tok, questions, data["candidates.json"], facts, ev, device, part_batch_sizes(batch_size)["qa"])
+    |     release_device_cache(device)
+    |     scores = S.fact_scores(rows)
+    |     return {"qa": rows, "fact_scores": scores, "a_q": S.acc(scores, learned)}
+    | 
+    | 
+  reduces only through smoke_subset                                                          ok
+  learned = facts with exposure == 'learned'                                                 ok
+  questions = dev_qa.jsonl rows whose fact is learned                                        ok
+  scored with score_qa only (4 candidates of candidates.json)                                ok
+  a_q = S.acc(scores, learned) (mean of per-fact Score over the learned facts)               ok
+  no score_cb / general_nll / score_d2 / em / score_s_mapping call                           ok
+  no other data file read                                                                    ok
+  smoke_subset first lines:
+    |     if not mode.smoke or mode.eval_units is None:
+    |         return data
+    |     n = mode.eval_units
+    |     keep, seen = set(), {}
+  smoke_subset returns data unchanged unless mode.smoke and eval_units is not None           ok
+  smoke_subset keeps the first n facts of each (exposure, stratum) in file order             ok
+  mode.py RunMode.__post_init__ (formal mode refuses steps_per_pass / eval_units):
+    | def __post_init__(self):
+    |         given = {k: v for k, v in (("steps_per_pass", self.steps_per_pass), ("eval_units", self.eval_units),
+    |                                    ("preflight_steps", self.preflight_steps)) if v is not None}
+    |         if self.name == FORMAL:
+    |             if given:
+    |                 raise ValueError("formal mode takes no reduction (got %r)" % (given,))
+    |         elif self.name == SMOKE:
+    |             if set(given) - {"steps_per_pass", "eval_units", "preflight_steps"} or "steps_per_pass" not in given:
+    |                 raise ValueError("smoke mode takes steps_per_pass and optionally eval_units and (its step 2) "
+    |                                  "preflight_steps (got %r)" % (given,))
+  formal mode: no smoke reduction accepted (given -> ValueError)                             ok
+  stats.acc = exact sum of Fraction(Score) / number of facts                                 ok
+  stats.fact_scores = correct questions / questions per fact (Fraction)                      ok
+  pipeline Run.acquisition_check: designed a_q only when smoke_acq is set, refused outside smoke mode ok
+
+== D0b. the auditor's own learned set (manifests at the freeze commit; smoke <work>/data)
+  DATA_MANIFEST facts: total 320, learned 240, unread 80; SPLIT_MANIFEST fact_ids.learned: E1V1-L-*: 240 facts, each with exactly one TRAIN statement
+  learned by fact_id prefix E1V1-L- == learned by exposure field                             same
+  learned facts: 240                                                                         same
+  each learned fact has exactly one train_F statement; no other fact has one                 ok
+  DEV-QA learned questions: 480 (2 per learned fact, DEV templates)                          same
+  candidates per learned fact: 4, the answer among them (480 x 4 = 1920 scored inputs)       same
+  excluded from the check: unread facts 80 (DEV-QA unread questions 160), TRAIN closed book, D1, D2, EM
+  smoke reduction (eval_units 1; first fact of each exposure x stratum group, file order): [('E1V1-L-capital-nat-01', 'learned', 'natural'), ('E1V1-U-capital-nat-01', 'unread', 'natural'), ('E1V1-L-capital-rnd-01', 'learned', 'random'), ('E1V1-U-capital-rnd-01', 'unread', 'random')]
+  -> the learned facts a smoke check scores: ['E1V1-L-capital-nat-01', 'E1V1-L-capital-rnd-01']
+
+bundle smoke  tree blob sha256 bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a; working tree equal True; wc1_smoke.txt sha256 ['bab56ddceccb96f6ca18895f53a5541bcd563d0b1ea8cc1254bbdc0e32cea28a'] -> True
+  cloned to /tmp/da_impl_wc1_r2/smoke; HEAD da0ae8fee184f005ebdc14b9400f4376259a12b7 (expected prefix da0ae8f: True)
+bundle trial  tree blob sha256 36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b; working tree equal True; wc1_smoke.txt sha256 ['36fcb1d4e1dc826cca44d4b2559b8e580f1ea6541f6b3b4396df7ab15e7d9a5b'] -> True
+  cloned to /tmp/da_impl_wc1_r2/trial; HEAD 422d8489ed2b6da89703bc82d01cd74c9d656d94 (expected prefix 422d848: True)
+
+== D1-D3. smoke main runs (results/runs/<run>.json)
+ F-seed101 (learning rate 3e-05, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    F-seed101 q=15  fact_scores facts == smoke learned subset              same
+    F-seed101 q=15  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=15  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=15  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=30  fact_scores facts == smoke learned subset              same
+    F-seed101 q=30  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=30  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=30  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=45  fact_scores facts == smoke learned subset              same
+    F-seed101 q=45  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=45  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=45  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=48  fact_scores facts == smoke learned subset              same
+    F-seed101 q=48  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=48  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=48  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=51  fact_scores facts == smoke learned subset              same
+    F-seed101 q=51  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=51  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=51  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=54  fact_scores facts == smoke learned subset              same
+    F-seed101 q=54  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=54  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=54  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=57  fact_scores facts == smoke learned subset              same
+    F-seed101 q=57  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=57  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=57  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=60  fact_scores facts == smoke learned subset              same
+    F-seed101 q=60  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=60  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=60  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=63  fact_scores facts == smoke learned subset              same
+    F-seed101 q=63  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=63  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=63  designed a_q == min(480, 6q+0)/480                     same
+    F-seed101 q=66  fact_scores facts == smoke learned subset              same
+    F-seed101 q=66  every Score in {0, 1/2, 1}                             ok
+    F-seed101 q=66  a_q_measured == mean(Score) = 0                        same
+    F-seed101 q=66  designed a_q == min(480, 6q+0)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    F-seed101 two-stage schedule (ok)                                      ok
+    F-seed101 q0 / stop step vs record                                     same
+    F-seed101 steps_run == stop step                                       same
+    F-seed101 stop_reason                                                  same
+ F-seed202 (learning rate 3e-05, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    F-seed202 q=15  fact_scores facts == smoke learned subset              same
+    F-seed202 q=15  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=15  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=15  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=30  fact_scores facts == smoke learned subset              same
+    F-seed202 q=30  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=30  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=30  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=45  fact_scores facts == smoke learned subset              same
+    F-seed202 q=45  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=45  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=45  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=48  fact_scores facts == smoke learned subset              same
+    F-seed202 q=48  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=48  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=48  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=51  fact_scores facts == smoke learned subset              same
+    F-seed202 q=51  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=51  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=51  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=54  fact_scores facts == smoke learned subset              same
+    F-seed202 q=54  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=54  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=54  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=57  fact_scores facts == smoke learned subset              same
+    F-seed202 q=57  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=57  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=57  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=60  fact_scores facts == smoke learned subset              same
+    F-seed202 q=60  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=60  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=60  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=63  fact_scores facts == smoke learned subset              same
+    F-seed202 q=63  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=63  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=63  designed a_q == min(480, 6q+0)/480                     same
+    F-seed202 q=66  fact_scores facts == smoke learned subset              same
+    F-seed202 q=66  every Score in {0, 1/2, 1}                             ok
+    F-seed202 q=66  a_q_measured == mean(Score) = 0                        same
+    F-seed202 q=66  designed a_q == min(480, 6q+0)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    F-seed202 two-stage schedule (ok)                                      ok
+    F-seed202 q0 / stop step vs record                                     same
+    F-seed202 steps_run == stop step                                       same
+    F-seed202 stop_reason                                                  same
+ F-seed303 (learning rate 3e-05, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    F-seed303 q=15  fact_scores facts == smoke learned subset              same
+    F-seed303 q=15  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=15  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=15  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=30  fact_scores facts == smoke learned subset              same
+    F-seed303 q=30  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=30  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=30  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=45  fact_scores facts == smoke learned subset              same
+    F-seed303 q=45  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=45  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=45  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=48  fact_scores facts == smoke learned subset              same
+    F-seed303 q=48  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=48  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=48  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=51  fact_scores facts == smoke learned subset              same
+    F-seed303 q=51  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=51  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=51  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=54  fact_scores facts == smoke learned subset              same
+    F-seed303 q=54  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=54  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=54  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=57  fact_scores facts == smoke learned subset              same
+    F-seed303 q=57  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=57  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=57  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=60  fact_scores facts == smoke learned subset              same
+    F-seed303 q=60  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=60  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=60  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=63  fact_scores facts == smoke learned subset              same
+    F-seed303 q=63  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=63  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=63  designed a_q == min(480, 6q+0)/480                     same
+    F-seed303 q=66  fact_scores facts == smoke learned subset              same
+    F-seed303 q=66  every Score in {0, 1/2, 1}                             ok
+    F-seed303 q=66  a_q_measured == mean(Score) = 0                        same
+    F-seed303 q=66  designed a_q == min(480, 6q+0)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    F-seed303 two-stage schedule (ok)                                      ok
+    F-seed303 q0 / stop step vs record                                     same
+    F-seed303 steps_run == stop step                                       same
+    F-seed303 stop_reason                                                  same
+ A-seed101 (learning rate 0.0001, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    A-seed101 q=15  fact_scores facts == smoke learned subset              same
+    A-seed101 q=15  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=15  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=15  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=30  fact_scores facts == smoke learned subset              same
+    A-seed101 q=30  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=30  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=30  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=45  fact_scores facts == smoke learned subset              same
+    A-seed101 q=45  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=45  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=45  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=48  fact_scores facts == smoke learned subset              same
+    A-seed101 q=48  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=48  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=48  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=51  fact_scores facts == smoke learned subset              same
+    A-seed101 q=51  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=51  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=51  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=54  fact_scores facts == smoke learned subset              same
+    A-seed101 q=54  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=54  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=54  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=57  fact_scores facts == smoke learned subset              same
+    A-seed101 q=57  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=57  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=57  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=60  fact_scores facts == smoke learned subset              same
+    A-seed101 q=60  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=60  a_q_measured == mean(Score) = 0                        same
+    A-seed101 q=60  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=63  fact_scores facts == smoke learned subset              same
+    A-seed101 q=63  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=63  a_q_measured == mean(Score) = 1/4                      same
+    A-seed101 q=63  designed a_q == min(480, 6q+3)/480                     same
+    A-seed101 q=66  fact_scores facts == smoke learned subset              same
+    A-seed101 q=66  every Score in {0, 1/2, 1}                             ok
+    A-seed101 q=66  a_q_measured == mean(Score) = 1/4                      same
+    A-seed101 q=66  designed a_q == min(480, 6q+3)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    A-seed101 two-stage schedule (ok)                                      ok
+    A-seed101 q0 / stop step vs record                                     same
+    A-seed101 steps_run == stop step                                       same
+    A-seed101 stop_reason                                                  same
+ A-seed202 (learning rate 0.0001, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    A-seed202 q=15  fact_scores facts == smoke learned subset              same
+    A-seed202 q=15  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=15  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=15  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=30  fact_scores facts == smoke learned subset              same
+    A-seed202 q=30  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=30  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=30  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=45  fact_scores facts == smoke learned subset              same
+    A-seed202 q=45  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=45  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=45  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=48  fact_scores facts == smoke learned subset              same
+    A-seed202 q=48  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=48  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=48  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=51  fact_scores facts == smoke learned subset              same
+    A-seed202 q=51  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=51  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=51  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=54  fact_scores facts == smoke learned subset              same
+    A-seed202 q=54  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=54  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=54  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=57  fact_scores facts == smoke learned subset              same
+    A-seed202 q=57  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=57  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=57  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=60  fact_scores facts == smoke learned subset              same
+    A-seed202 q=60  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=60  a_q_measured == mean(Score) = 0                        same
+    A-seed202 q=60  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=63  fact_scores facts == smoke learned subset              same
+    A-seed202 q=63  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=63  a_q_measured == mean(Score) = 1/4                      same
+    A-seed202 q=63  designed a_q == min(480, 6q+3)/480                     same
+    A-seed202 q=66  fact_scores facts == smoke learned subset              same
+    A-seed202 q=66  every Score in {0, 1/2, 1}                             ok
+    A-seed202 q=66  a_q_measured == mean(Score) = 1/4                      same
+    A-seed202 q=66  designed a_q == min(480, 6q+3)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    A-seed202 two-stage schedule (ok)                                      ok
+    A-seed202 q0 / stop step vs record                                     same
+    A-seed202 steps_run == stop step                                       same
+    A-seed202 stop_reason                                                  same
+ A-seed303 (learning rate 0.0001, steps_run 66, q0 45, stop_step 66, stop_reason 'a_q >= 0.80')
+    A-seed303 q=15  fact_scores facts == smoke learned subset              same
+    A-seed303 q=15  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=15  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=15  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=30  fact_scores facts == smoke learned subset              same
+    A-seed303 q=30  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=30  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=30  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=45  fact_scores facts == smoke learned subset              same
+    A-seed303 q=45  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=45  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=45  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=48  fact_scores facts == smoke learned subset              same
+    A-seed303 q=48  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=48  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=48  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=51  fact_scores facts == smoke learned subset              same
+    A-seed303 q=51  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=51  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=51  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=54  fact_scores facts == smoke learned subset              same
+    A-seed303 q=54  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=54  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=54  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=57  fact_scores facts == smoke learned subset              same
+    A-seed303 q=57  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=57  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=57  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=60  fact_scores facts == smoke learned subset              same
+    A-seed303 q=60  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=60  a_q_measured == mean(Score) = 0                        same
+    A-seed303 q=60  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=63  fact_scores facts == smoke learned subset              same
+    A-seed303 q=63  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=63  a_q_measured == mean(Score) = 1/4                      same
+    A-seed303 q=63  designed a_q == min(480, 6q+3)/480                     same
+    A-seed303 q=66  fact_scores facts == smoke learned subset              same
+    A-seed303 q=66  every Score in {0, 1/2, 1}                             ok
+    A-seed303 q=66  a_q_measured == mean(Score) = 1/4                      same
+    A-seed303 q=66  designed a_q == min(480, 6q+3)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63, 66]
+    A-seed303 two-stage schedule (ok)                                      ok
+    A-seed303 q0 / stop step vs record                                     same
+    A-seed303 steps_run == stop step                                       same
+    A-seed303 stop_reason                                                  same
+ L-seed101 (learning rate 0.0003, steps_run 63, q0 45, stop_step 63, stop_reason 'a_q >= 0.80')
+    L-seed101 q=15  fact_scores facts == smoke learned subset              same
+    L-seed101 q=15  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=15  a_q_measured == mean(Score) = 0                        same
+    L-seed101 q=15  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=30  fact_scores facts == smoke learned subset              same
+    L-seed101 q=30  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=30  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=30  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=45  fact_scores facts == smoke learned subset              same
+    L-seed101 q=45  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=45  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=45  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=48  fact_scores facts == smoke learned subset              same
+    L-seed101 q=48  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=48  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=48  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=51  fact_scores facts == smoke learned subset              same
+    L-seed101 q=51  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=51  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=51  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=54  fact_scores facts == smoke learned subset              same
+    L-seed101 q=54  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=54  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=54  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=57  fact_scores facts == smoke learned subset              same
+    L-seed101 q=57  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=57  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=57  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=60  fact_scores facts == smoke learned subset              same
+    L-seed101 q=60  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=60  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=60  designed a_q == min(480, 6q+6)/480                     same
+    L-seed101 q=63  fact_scores facts == smoke learned subset              same
+    L-seed101 q=63  every Score in {0, 1/2, 1}                             ok
+    L-seed101 q=63  a_q_measured == mean(Score) = 1/4                      same
+    L-seed101 q=63  designed a_q == min(480, 6q+6)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63]
+    L-seed101 two-stage schedule (ok)                                      ok
+    L-seed101 q0 / stop step vs record                                     same
+    L-seed101 steps_run == stop step                                       same
+    L-seed101 stop_reason                                                  same
+ L-seed202 (learning rate 0.0003, steps_run 63, q0 45, stop_step 63, stop_reason 'a_q >= 0.80')
+    L-seed202 q=15  fact_scores facts == smoke learned subset              same
+    L-seed202 q=15  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=15  a_q_measured == mean(Score) = 0                        same
+    L-seed202 q=15  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=30  fact_scores facts == smoke learned subset              same
+    L-seed202 q=30  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=30  a_q_measured == mean(Score) = 0                        same
+    L-seed202 q=30  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=45  fact_scores facts == smoke learned subset              same
+    L-seed202 q=45  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=45  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=45  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=48  fact_scores facts == smoke learned subset              same
+    L-seed202 q=48  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=48  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=48  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=51  fact_scores facts == smoke learned subset              same
+    L-seed202 q=51  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=51  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=51  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=54  fact_scores facts == smoke learned subset              same
+    L-seed202 q=54  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=54  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=54  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=57  fact_scores facts == smoke learned subset              same
+    L-seed202 q=57  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=57  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=57  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=60  fact_scores facts == smoke learned subset              same
+    L-seed202 q=60  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=60  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=60  designed a_q == min(480, 6q+6)/480                     same
+    L-seed202 q=63  fact_scores facts == smoke learned subset              same
+    L-seed202 q=63  every Score in {0, 1/2, 1}                             ok
+    L-seed202 q=63  a_q_measured == mean(Score) = 1/4                      same
+    L-seed202 q=63  designed a_q == min(480, 6q+6)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63]
+    L-seed202 two-stage schedule (ok)                                      ok
+    L-seed202 q0 / stop step vs record                                     same
+    L-seed202 steps_run == stop step                                       same
+    L-seed202 stop_reason                                                  same
+ L-seed303 (learning rate 0.0003, steps_run 63, q0 45, stop_step 63, stop_reason 'a_q >= 0.80')
+    L-seed303 q=15  fact_scores facts == smoke learned subset              same
+    L-seed303 q=15  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=15  a_q_measured == mean(Score) = 0                        same
+    L-seed303 q=15  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=30  fact_scores facts == smoke learned subset              same
+    L-seed303 q=30  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=30  a_q_measured == mean(Score) = 0                        same
+    L-seed303 q=30  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=45  fact_scores facts == smoke learned subset              same
+    L-seed303 q=45  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=45  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=45  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=48  fact_scores facts == smoke learned subset              same
+    L-seed303 q=48  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=48  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=48  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=51  fact_scores facts == smoke learned subset              same
+    L-seed303 q=51  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=51  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=51  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=54  fact_scores facts == smoke learned subset              same
+    L-seed303 q=54  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=54  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=54  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=57  fact_scores facts == smoke learned subset              same
+    L-seed303 q=57  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=57  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=57  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=60  fact_scores facts == smoke learned subset              same
+    L-seed303 q=60  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=60  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=60  designed a_q == min(480, 6q+6)/480                     same
+    L-seed303 q=63  fact_scores facts == smoke learned subset              same
+    L-seed303 q=63  every Score in {0, 1/2, 1}                             ok
+    L-seed303 q=63  a_q_measured == mean(Score) = 1/4                      same
+    L-seed303 q=63  designed a_q == min(480, 6q+6)/480                     same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63]
+    L-seed303 two-stage schedule (ok)                                      ok
+    L-seed303 q0 / stop step vs record                                     same
+    L-seed303 steps_run == stop step                                       same
+    L-seed303 stop_reason                                                  same
+
+== D1-D3. smoke L selection (results/l_selection_record.json)
+ L_select lr 0.0001: keys ['accounting', 'finite', 'frozen_sha256_after', 'frozen_sha256_before', 'learning_rate', 'notes', 'params_forward', 'q0', 'run', 'seed', 'status_0.80', 'stop_reason', 'stop_step', 'trainable']
+    L_select lr 0.0001 q=15  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=15  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=15  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=15  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=30  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=30  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=30  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=30  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=45  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=45  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=45  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=45  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=48  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=48  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=48  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=48  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=51  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=51  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=51  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=51  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=54  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=54  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=54  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=54  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=57  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=57  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=57  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=57  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=60  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=60  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=60  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=60  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0001 q=63  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0001 q=63  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0001 q=63  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0001 q=63  designed a_q == min(480, 6q+6)/480            same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63]
+    L_select lr 0.0001 two-stage schedule (ok)                             ok
+    L_select lr 0.0001 q0 / stop step vs record                            same
+    L_select lr 0.0001 learning rate                                       same
+ L_select lr 0.0003: keys ['accounting', 'finite', 'frozen_sha256_after', 'frozen_sha256_before', 'learning_rate', 'notes', 'params_forward', 'q0', 'run', 'seed', 'status_0.80', 'stop_reason', 'stop_step', 'trainable']
+    L_select lr 0.0003 q=15  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=15  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=15  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0003 q=15  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=30  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=30  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=30  a_q_measured == mean(Score) = 0               same
+    L_select lr 0.0003 q=30  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=45  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=45  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=45  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=45  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=48  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=48  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=48  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=48  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=51  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=51  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=51  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=51  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=54  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=54  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=54  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=54  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=57  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=57  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=57  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=57  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=60  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=60  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=60  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=60  designed a_q == min(480, 6q+6)/480            same
+    L_select lr 0.0003 q=63  fact_scores facts == smoke learned subset     same
+    L_select lr 0.0003 q=63  every Score in {0, 1/2, 1}                    ok
+    L_select lr 0.0003 q=63  a_q_measured == mean(Score) = 1/4             same
+    L_select lr 0.0003 q=63  designed a_q == min(480, 6q+6)/480            same
+    steps [15, 30, 45, 48, 51, 54, 57, 60, 63]
+    L_select lr 0.0003 two-stage schedule (ok)                             ok
+    L_select lr 0.0003 q0 / stop step vs record                            same
+    L_select lr 0.0003 learning rate                                       same
+
+== D1-D2. GPU trial checks (fixed steps 3, 6, 9, 12; measured a_q, no designed value)
+    smoke trial_A-seed909 q=3   fact_scores facts == smoke learned subset  same
+    smoke trial_A-seed909 q=3   every Score in {0, 1/2, 1}                 ok
+    smoke trial_A-seed909 q=3   a_q == mean(Score) = 0                     same
+    smoke trial_A-seed909 q=6   fact_scores facts == smoke learned subset  same
+    smoke trial_A-seed909 q=6   every Score in {0, 1/2, 1}                 ok
+    smoke trial_A-seed909 q=6   a_q == mean(Score) = 0                     same
+    smoke trial_A-seed909 q=9   fact_scores facts == smoke learned subset  same
+    smoke trial_A-seed909 q=9   every Score in {0, 1/2, 1}                 ok
+    smoke trial_A-seed909 q=9   a_q == mean(Score) = 0                     same
+    smoke trial_A-seed909 q=12  fact_scores facts == smoke learned subset  same
+    smoke trial_A-seed909 q=12  every Score in {0, 1/2, 1}                 ok
+    smoke trial_A-seed909 q=12  a_q == mean(Score) = 0                     same
+    smoke trial_A-seed909: no designed value in the trial                  ok
+    smoke trial_F-seed909 q=3   fact_scores facts == smoke learned subset  same
+    smoke trial_F-seed909 q=3   every Score in {0, 1/2, 1}                 ok
+    smoke trial_F-seed909 q=3   a_q == mean(Score) = 0                     same
+    smoke trial_F-seed909 q=6   fact_scores facts == smoke learned subset  same
+    smoke trial_F-seed909 q=6   every Score in {0, 1/2, 1}                 ok
+    smoke trial_F-seed909 q=6   a_q == mean(Score) = 0                     same
+    smoke trial_F-seed909 q=9   fact_scores facts == smoke learned subset  same
+    smoke trial_F-seed909 q=9   every Score in {0, 1/2, 1}                 ok
+    smoke trial_F-seed909 q=9   a_q == mean(Score) = 0                     same
+    smoke trial_F-seed909 q=12  fact_scores facts == smoke learned subset  same
+    smoke trial_F-seed909 q=12  every Score in {0, 1/2, 1}                 ok
+    smoke trial_F-seed909 q=12  a_q == mean(Score) = 0                     same
+    smoke trial_F-seed909: no designed value in the trial                  ok
+    smoke trial_L-lr0.0001-seed909 q=3   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0001-seed909 q=3   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0001-seed909 q=3   a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0001-seed909 q=6   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0001-seed909 q=6   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0001-seed909 q=6   a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0001-seed909 q=9   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0001-seed909 q=9   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0001-seed909 q=9   a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0001-seed909 q=12  fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0001-seed909 q=12  every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0001-seed909 q=12  a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0001-seed909: no designed value in the trial         ok
+    smoke trial_L-lr0.0003-seed909 q=3   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0003-seed909 q=3   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0003-seed909 q=3   a_q == mean(Score) = 1/4          same
+    smoke trial_L-lr0.0003-seed909 q=6   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0003-seed909 q=6   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0003-seed909 q=6   a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0003-seed909 q=9   fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0003-seed909 q=9   every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0003-seed909 q=9   a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0003-seed909 q=12  fact_scores facts == smoke learned subset same
+    smoke trial_L-lr0.0003-seed909 q=12  every Score in {0, 1/2, 1}        ok
+    smoke trial_L-lr0.0003-seed909 q=12  a_q == mean(Score) = 0            same
+    smoke trial_L-lr0.0003-seed909: no designed value in the trial         ok
+    trial trial_A-seed909 q=3   fact_scores facts == smoke learned subset  same
+    trial trial_A-seed909 q=3   every Score in {0, 1/2, 1}                 ok
+    trial trial_A-seed909 q=3   a_q == mean(Score) = 0                     same
+    trial trial_A-seed909 q=6   fact_scores facts == smoke learned subset  same
+    trial trial_A-seed909 q=6   every Score in {0, 1/2, 1}                 ok
+    trial trial_A-seed909 q=6   a_q == mean(Score) = 0                     same
+    trial trial_A-seed909 q=9   fact_scores facts == smoke learned subset  same
+    trial trial_A-seed909 q=9   every Score in {0, 1/2, 1}                 ok
+    trial trial_A-seed909 q=9   a_q == mean(Score) = 0                     same
+    trial trial_A-seed909 q=12  fact_scores facts == smoke learned subset  same
+    trial trial_A-seed909 q=12  every Score in {0, 1/2, 1}                 ok
+    trial trial_A-seed909 q=12  a_q == mean(Score) = 0                     same
+    trial trial_A-seed909: no designed value in the trial                  ok
+    trial trial_F-seed909 q=3   fact_scores facts == smoke learned subset  same
+    trial trial_F-seed909 q=3   every Score in {0, 1/2, 1}                 ok
+    trial trial_F-seed909 q=3   a_q == mean(Score) = 0                     same
+    trial trial_F-seed909 q=6   fact_scores facts == smoke learned subset  same
+    trial trial_F-seed909 q=6   every Score in {0, 1/2, 1}                 ok
+    trial trial_F-seed909 q=6   a_q == mean(Score) = 0                     same
+    trial trial_F-seed909 q=9   fact_scores facts == smoke learned subset  same
+    trial trial_F-seed909 q=9   every Score in {0, 1/2, 1}                 ok
+    trial trial_F-seed909 q=9   a_q == mean(Score) = 0                     same
+    trial trial_F-seed909 q=12  fact_scores facts == smoke learned subset  same
+    trial trial_F-seed909 q=12  every Score in {0, 1/2, 1}                 ok
+    trial trial_F-seed909 q=12  a_q == mean(Score) = 0                     same
+    trial trial_F-seed909: no designed value in the trial                  ok
+    trial trial_L-lr0.0001-seed909 q=3   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0001-seed909 q=3   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0001-seed909 q=3   a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0001-seed909 q=6   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0001-seed909 q=6   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0001-seed909 q=6   a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0001-seed909 q=9   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0001-seed909 q=9   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0001-seed909 q=9   a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0001-seed909 q=12  fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0001-seed909 q=12  every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0001-seed909 q=12  a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0001-seed909: no designed value in the trial         ok
+    trial trial_L-lr0.0003-seed909 q=3   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0003-seed909 q=3   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0003-seed909 q=3   a_q == mean(Score) = 1/4          same
+    trial trial_L-lr0.0003-seed909 q=6   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0003-seed909 q=6   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0003-seed909 q=6   a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0003-seed909 q=9   fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0003-seed909 q=9   every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0003-seed909 q=9   a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0003-seed909 q=12  fact_scores facts == smoke learned subset same
+    trial trial_L-lr0.0003-seed909 q=12  every Score in {0, 1/2, 1}        ok
+    trial trial_L-lr0.0003-seed909 q=12  a_q == mean(Score) = 0            same
+    trial trial_L-lr0.0003-seed909: no designed value in the trial         ok
+
+== D. preflight checks (results/preflight_record.json runs.<m>.check; a_q only, no fact_scores recorded)
+  F: {'a_q': '0', 'after_step': 20, 'event_seconds': 0.16875122600140458}
+  L: {'a_q': '0', 'after_step': 20, 'event_seconds': 0.16911532199992507}
+  A: {'a_q': '0', 'after_step': 20, 'event_seconds': 0.16114086500056146}
+
+PART D: comparisons 584, differences 0
+RESULT: PASS

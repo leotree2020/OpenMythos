@@ -1,0 +1,67 @@
+git index tree 6f7972fd1747ff0754032df3ca998c93d6d88263 (expected 6f7972fd1747ff0754032df3ca998c93d6d88263)
+
+== call sites of the generic readers and the TEST builders (module.function:line  call)
+  damage_data.build_d1_dev:210  _rows_of_split(eval_sets_path, dp.d1_dev_split)
+  damage_data.build_d1_test:233  LK.verify_authorization(authorization, fz)
+  damage_data.build_d1_test:234  _rows_of_split(eval_sets_path, dp.d1_test_split, per_domain_skip=dp.d1_test_skip)
+  damage_data.parquet_rows:268  pq.ParquetFile(str(path))
+  damage_data._read_items:273  pq.read_table(str(path), columns=["question", "subject", "choices", "answer"])
+  damage_data.build_d2_dev:304  _read_items(dev_parquet, dp.d2_dev_rows)
+  damage_data.build_d2_test:314  LK.verify_authorization(authorization, fz)
+  damage_data.build_d2_test:315  _read_items(test_parquet, dp.d2_test_rows)
+  leakage.run_test_part:335  verify_authorization(authorization, fz)
+  data.check_inputs:141  DD.parquet_rows(paths["d2_test_source"])
+  data.build_anchor:170  pq.ParquetFile(str(parquet_path)).iter_batches(columns=["text"], batch_size=256)
+  data.build_anchor:170  pq.ParquetFile(str(parquet_path))
+  data.generate:355  DD.build_d1_dev(dp, tok, load_parcae_tokenizer(paths), paths["eval_sets"], anchor, v1_strings)
+  data.generate:357  DD.build_d2_dev(dp, paths["d2_dev_source"], anchor, v1_strings)
+  data.generate:361  DD.count_rows(paths["eval_sets"])
+
+== first statement (after the docstring) of each TEST builder
+  damage_data.build_d1_test: LK.verify_authorization(authorization, fz)
+  damage_data.build_d2_test: LK.verify_authorization(authorization, fz)
+  leakage.run_test_part: verify_authorization(authorization, fz)
+
+== verify_authorization: statements in order
+  line 317 If: if not isinstance(authorization, TestAuthorization):         raise ImplementationFail("TEST paths run only in section 10 step 10 (no TestAuthorization
+  line 319 If: if authorization.frozen_commit != fz.record.commit:         raise ImplementationFail("TEST path refused: authorization for freeze commit %s, PROTOCOL_
+  line 322 Assign: problem = INT.pending_problem()
+  line 323 If: if problem:         raise ImplementationFail("TEST path refused: %s" % problem)
+  line 325 Raise: raise ImplementationFail(STAGE_A_REFUSAL)
+  last statement is an unconditional raise: True
+
+== who calls the TEST builders (outside their own definitions)
+  none in the staged src modules
+
+== arguments of the generic readers at each call site
+  damage_data.build_d1_dev:210  _rows_of_split(eval_sets_path, dp.d1_dev_split)
+  damage_data.build_d1_test:234  _rows_of_split(eval_sets_path, dp.d1_test_split, per_domain_skip=dp.d1_test_skip)
+  damage_data.build_d2_dev:304  _read_items(dev_parquet, dp.d2_dev_rows)
+  damage_data.build_d2_test:315  _read_items(test_parquet, dp.d2_test_rows)
+  data.check_inputs:141  DD.parquet_rows(paths["d2_test_source"])
+
+== command-line entry points (argparse sub-commands / main)
+  data:402  def main(argv=None):
+  data:405  a1 = sub.add_parser("fetch")
+  data:407  a2 = sub.add_parser("generate")
+  data:410  a3 = sub.add_parser("verify")
+  data:417  if a.cmd == "fetch":
+  data:420  elif a.cmd == "generate":
+  leakage:349  def main(argv=None):
+  metrix/e1_v1/check_leakage.py: """Protocol v1 section 3 / SPLIT_MANIFEST.json leakage_checks.command, the execution interface of the leakage checks: | python -m metrix.e1_v1.check_leakage --data <DATA_DIR> --split-manifest metrix/e1-v1/SPLIT_MANIFEST.json \ | --damage-manifest metrix/e1-v1/DAMAGE_MANIFEST.json --out <DATA_DIR>/leakage_report.json | The module path of the manifest cannot be a directory of the repository (metrix/e1-v1 has a hyphen), so it lives here, | under metrix/e1-v1/src, as a namespace-package portion of `metrix` (as in the Pilot): with PYTHONPATH=metrix/e1-v1/src | the command above works from the repository root. It only delegates to metrix_e1v1.leakage (no logic of its own). | """ | from metrix_e1v1._cli import run_guarded | from metrix_e1v1.leakage import main | if __name__ == "__main__": | run_guarded(main)
+
+== string constants naming TEST files or TEST sources in the staged modules
+  damage_data:103  'test_source'
+  damage_data:131  'test_source'
+  damage_data:132  'test_source'
+  leakage:341  'general_test.jsonl'
+  leakage:341  'd2_test.jsonl'
+  data:39  'test_qa.jsonl'
+  data:39  'general_test.jsonl'
+  data:39  'd2_test.jsonl'
+  data:110  'd2_test_source'
+  data:368  'd2_test_source_rows_footer'
+  data:141  'd2_test_source'
+  data:427  'd2_test_source_rows_footer'
+  frozen:74  'DAMAGE_MANIFEST.json: d2.datasets.{d2}.test_source.sha256'
+  frozen:74  'd2_test_source'

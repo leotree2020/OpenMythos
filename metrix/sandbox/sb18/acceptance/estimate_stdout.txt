@@ -1,0 +1,66 @@
+SANDBOX：不是证据
+Sun Dec 13 09:15:10 UTC 2026
+SANDBOX：不是证据
+实测 (measured):
+  check_coarse  mean 15.65, max 16.58, n 22  <- metrix/e2b/results/runs/<F-stage1|F-rep4>-<101|202>.json checks[] of kind coarse (both batches scored)
+  check_end     mean 22.2, max 29.69, n 2  <- metrix/sandbox/sb7/results/sb7_result.json units[].seconds.check_end (one scoring of both batches outside a stage)
+  d2prime       mean 64.76, max 64.86, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.d2prime (4 models)
+  evaluation    mean 108.7, max 108.8, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].seconds.evaluation (4 models)
+  gen_gsm8k     mean 15.94, max 16.78, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].gsm8k seconds / batches (7 batches of 32 per model)
+  gen_ifeval    mean 16.96, max 17.02, n 4  <- metrix/sandbox/sb6/results/sb6_result.json, metrix/sandbox/sb7/results/sb7_result.json units[].ifeval seconds / batches (5 batches of 32 per model)
+  gen_para      mean 16.14, max 19.58, n 20  <- metrix/sandbox/sb6/results/sb6_result.json units[0].{math,instruction}.batch_seconds (batches of 32, <= 512 new tokens)
+  load          mean 2.896, max 3.034, n 3  <- metrix/sandbox/sb6/results/sb6_result.json units[].seconds.load
+  state_sha     mean 36.36, max 36.69, n 3  <- metrix/sandbox/sb4/results/sb4_result.json models[].seconds.state_sha (state_sha256 of a trained model)
+  step_rep4     mean 0.3031, max 0.4933, n 129  <- metrix/e2b/results/runs/F-rep4-<101|202>.json log[].step_seconds (stage 2, 8 sentences)
+  step_stage1   mean 0.3175, max 0.5867, n 132  <- metrix/e2b/results/runs/F-stage1-<101|202>.json log[].step_seconds (8 sentences)
+  verify_n      mean 11.06, max 11.06, n 1  <- metrix/sandbox/sb6/results/sb6_result.json units[].seconds.verify_n (state_sha256 of the loaded N)
+generation: 240 facts, 8 batches of 32 prompts, at most 512 new tokens
+
+== SB18 EXPECTED ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (36, 90): 90 steps, 1080 sentences, 24 checks; seed 202 (36, 87): 87 steps, 1044 sentences, 23 checks
+  generation    2.4 min: load x1 2.9 s [实测]; verify_n x1 11.1 s [实测]; gen_para x8 129.1 s [实测 (SB6)]
+  PARA-101     12.9 min: load x1 2.9 s [实测]; step_F12 x90 27.3 s [实测 (F-rep4 stage 2, 8 sentences; the message's basis)]; check_coarse x24 375.7 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  PARA-202     12.7 min: load x1 2.9 s [实测]; step_F12 x87 26.4 s [实测 (F-rep4 stage 2, 8 sentences; the message's basis)]; check_coarse x23 360.1 s [实测]; evaluation x1 108.7 s [实测]; d2prime x1 64.8 s [实测]; gen_gsm8k x7 111.6 s [实测]; gen_ifeval x5 84.8 s [实测]
+  sum of every operation: 28.0 min
+  replay of the time rules: generation DONE; PARA-101 DONE; PARA-202 DONE; clock at the end 28.0 min
+
+== SB18 SLOW ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (54, 132): 132 steps, 1584 sentences, 35 checks; seed 202 (54, 132): 132 steps, 1584 sentences, 35 checks
+  generation    3.3 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; gen_para x8 156.6 s [实测 (SB6)]
+  PARA-101     17.6 min: load x1 3.0 s [实测]; step_F12 x132 97.7 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x35 580.4 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  PARA-202     17.6 min: load x1 3.0 s [实测]; step_F12 x132 97.7 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x35 580.4 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 38.5 min
+  replay of the time rules: generation DONE; PARA-101 DONE; PARA-202 DONE; clock at the end 38.5 min
+
+== SB18 LATEST ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (36, None): 300 steps, 3600 sentences, 94 checks; seed 202 (36, None): 300 steps, 3600 sentences, 94 checks
+  generation    3.3 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; gen_para x8 156.6 s [实测 (SB6)]
+  PARA-101     36.0 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x94 1558.8 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  PARA-202     36.0 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x94 1558.8 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 75.3 min
+  replay of the time rules: generation DONE; PARA-101 DONE; PARA-202 CUT (check_coarse not started at 3578 s (+ 25 s > 3600 s)); clock at the end 59.6 min
+  would not finish: PARA-202. With the generation as a run of its own (SB18G) the two seeds alone: PARA-101 DONE; PARA-202 CUT; clock 59.8 min
+
+== SB18 WORST ==
+  schedule [假设] (switch step, stop step; None = NEVER at 300): seed 101 (6, None): 300 steps, 3600 sentences, 99 checks; seed 202 (6, None): 300 steps, 3600 sentences, 99 checks
+  generation    3.3 min: load x1 3.0 s [实测]; verify_n x1 36.7 s [实测 (SB4 state_sha: the same operation, the largest)]; gen_para x8 156.6 s [实测 (SB6)]
+  PARA-101     37.4 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x99 1641.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  PARA-202     37.4 min: load x1 3.0 s [实测]; step_F12 x300 222.0 s [推算 (F-rep4 stage 2 max x 12 / 8)]; check_coarse x99 1641.7 s [实测]; evaluation x1 108.8 s [实测]; d2prime x1 64.9 s [实测]; gen_gsm8k x7 117.5 s [实测]; gen_ifeval x5 85.1 s [实测]
+  sum of every operation: 78.0 min
+  replay of the time rules: generation DONE; PARA-101 DONE; PARA-202 CUT (check_coarse not started at 3594 s (+ 25 s > 3600 s)); clock at the end 59.9 min
+  would not finish: PARA-202. With the generation as a run of its own (SB18G) the two seeds alone: PARA-101 DONE; PARA-202 CUT; clock 59.7 min
+
+== B4: the generation inside the run, or a run of its own (SB18G) ==
+  both seeds finish with the generation in the run: EXPECTED yes, SLOW yes, LATEST NO
+  both seeds finish as a run without the generation: EXPECTED yes, SLOW yes, LATEST NO
+  the latest common stop step with which both seeds still finish (SLOW's costs, the 3-step checks from step 36) [推算 from 实测 costs]: 225 with the generation in the run; 237 for the two seeds alone
+  decision: ONE RUN (generation, PARA-101, PARA-202): EXPECTED and SLOW finish; no SB18G
+
+== memory [实测 peaks of SB6 / SB7, max_memory_reserved; rule line 0.80 x 85.1 GB = 68.1 GB] ==
+  check_coarse 25.0 GB; check_end 10.8 GB; check_fine 25.0 GB; check_other 24.9 GB; d2prime 32.8 GB; evaluation 32.5 GB; gen_gsm8k 15.4 GB; gen_ifeval 13.9 GB; gen_instruction 16.6 GB; gen_math 14.9 GB; hash_file 21.5 GB; load 7.1 GB; reload 7.2 GB; save 21.5 GB; step_DIET 40.2 GB; verify_n 7.0 GB
+  the generation of the paraphrases [实测 path: SB6's gen_math / gen_instruction] 16.6 GB; PARA's step of 12 sentences of at most 40 words [推算]: at most DIET's measured step peak 40.2 GB
+simulated-clock smoke 'hard': generation DONE; PARA-101 DONE; PARA-202 CUT (gen_gsm8k not started at 3482 s (+ 360 s > 3600 s)); clock 58.0 min; designed outcome met
+simulated-clock smoke 'soft': generation DONE; PARA-101 DONE; PARA-202 NOT_RUN (GPU clock 3431 s >= 3300 s before PARA-202: no new model); clock 57.2 min; designed outcome met
+RESULT: DONE
+exit=0
+Sun Dec 13 09:15:16 UTC 2026

@@ -1,0 +1,22 @@
+$ /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/venv/bin/python -I /home/user/OpenMythos/metrix/e1-v1/audit/ic2_7_mutation.py /home/user/OpenMythos/metrix/e1-v1/audit/tmp_drill_clone_c2 /tmp/claude-0/-home-user/2df198c4-9195-5b8c-86f2-58c863ca78d6/scratchpad/ic2_run/ic2_mutation
+copy A: termination_check_c2 exit 1, 5 mismatches (removed records_written path: metrix/e1-v1/results/gate0_record.json)
+  [detected] M1 TEST D2 answer_index changed -> row correctness (results/test_details/N.json:units/d2/0/correct)
+        MISMATCH: test:unit | results/test_details/N.json:units/d2/0/correct | expected False | recorded True
+  [detected] M1 -> TEST summary Acc_D2 of N (summaries/N/acc_d2)
+        MISMATCH: test | results/test_evaluation_result.json:summaries/N/acc_d2 | expected Fraction(1, 4) | recorded '1/2'
+  [detected] M3 records_written path removed (steps 1-9) (steps1-9)
+        MISMATCH: exp_record | results/experiment_record_steps1-9_20261129T140834Z.json:template/Actual/records_written (list) | expected ['metrix/e1-v1/results/gate0_record.json', 'metrix/e1-v1/results/gate_d_record.json', 'metrix/e1-v1/results/margin_record.json',
+  [detected] M4 stop planted (steps 10-12) (Stop Conditions/stop)
+        MISMATCH: exp_record | results/experiment_record_steps10-12_20261129T140834Z.json:template/Stop Conditions/stop | expected None | recorded {'code': 'ST10', 'message': 'planted by the data-auditor', 'status': 'BLOCKED', 'step': 10}
+copy B: termination_check_c2 exit 1, 3 mismatches
+  [detected] M2 answer_index removed -> the file's count of rows without a valid index is 1 (expected 0)
+        MISMATCH: test:unit | results/test_details/N.json:units/d2: rows without a valid answer_index (correctness not recomputable from the 4 letter scores; the flag would stand in) | expected 0 | recorded 1
+      D2 rows TEST (every D2 row of the TEST details results/test_details/*.json): 4; correctness recomputed from the 4 letter scores and answer_index and compared row by row with the recorded flag: 3; rows where the flag would have to stand in (no valid answer_index): 1
+      the recomputation stops at the first use of that row's correctness (never the flag):   MISMATCH: recompute | the recomputation stopped: ValueError: D2 row without a valid answer_index: {'item': 1, 'answer_index': None} | expected 'completed' | recorded 'stopped'
+copy C: termination_check_c2 exit 1, 2 mismatches; row 2 itself consistent (no row mismatch): True
+  [detected] M5 consistent TEST D2 change -> summary / file hash
+        MISMATCH: test | results/test_evaluation_result.json:units/N/sha256 | expected 'f2d17141ed0bfe7b112e6ea22daa6d96efb0f1b63d23f38b15bd87f04c202d83' | recorded '0de4e6b4eea71ff40ea927d9af6b99357335e47bd621c3de4c7a88ec3b5b255d'
+        MISMATCH: test | results/test_evaluation_result.json:summaries/N/acc_d2 | expected Fraction(3, 4) | recorded '1/2'
+
+RESULT sensitivity of the new checks: PASS (every planted change reported)
+exit=0

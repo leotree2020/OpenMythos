@@ -1,0 +1,2381 @@
+diff --git a/metrix/e1-v1/reports/impl/PROVENANCE.md b/metrix/e1-v1/reports/impl/PROVENANCE.md
+index 5b8592f..ab6f4e8 100644
+--- a/metrix/e1-v1/reports/impl/PROVENANCE.md
++++ b/metrix/e1-v1/reports/impl/PROVENANCE.md
+@@ -27,7 +27,7 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `src/metrix_e1v1/data.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 修改 | V1 的参数(Y/F 比的区间读自 `DATA_MANIFEST.json y_ratio.rule`);输入增加 D2 的两个 parquet(TEST 只求整文件哈希与读文件尾行数);生成顺序加入 Pilot fact 的重新生成与预置集合;每个文件一生成即与参考哈希比对;general DEV 移到 `damage_data.py`;`verify` 不再重新生成(九个文件都有参考哈希);辅助文件 `pilot_facts.jsonl`(V1-I3) |
+ | `src/metrix_e1v1/damage_data.py` | `metrix/e1-pilot/src/metrix_e1/data.py` | `ac9c65c798887192775fd8ca76d34b2c17538889` | 部分移植 | 来源中 `build_general_dev` 与行前缀正则(D1 窗口的构造);D1 DEV 的 L8、L6 排除、D2(MMLU)DEV、D1 / D2 TEST 的构造(只能经 `leakage.verify_authorization`,阶段 A 一律拒绝)、字母 token 检查(HALTED)为新写。阶段 B 第二个工作提交:docstring 中阶段 A 的拒绝改为授权 |
+ | `src/metrix_e1v1/leakage.py` | `metrix/e1-pilot/src/metrix_e1/leakage.py` | `884b934253ab8f91d3d58b14a9c729183cbf1019` | 修改 | L1–L8(规则、上限、语料读自 V1 的 `SPLIT_MANIFEST.json`);L6、L8 按 D1、D2 分别计数(V1-I4);L7;`V1StringMatcher`(V1-I5);TEST 部分与 `TestAuthorization` 改为 V1 的输入,`verify_authorization` 在阶段 A 一律拒绝;命令增加 `--damage-manifest`,两个 manifest 与冻结提交逐字节比对。阶段 B 第二个工作提交:`verify_authorization` 去掉阶段 A 的无条件拒绝,改为经 `testgate.verify` 核对;`TestAuthorization` 增加 Gate 0、Gate D 记录的 sha256。阶段 C 第一个工作提交:`verify_authorization` 可带 TEST 会话,会话中不 fetch(裁决第 3 项,IB-24) |
+-| `src/metrix_e1v1/interpretations.py` | `metrix/e1-pilot/src/metrix_e1/interpretations.py` | `a0eeb882df9e6c888223e989e2b8f679de5b1108` | 修改 | 结构(`PENDING`、`pending`、`pending_problem`)保留;条目换为 V1-I1 至 V1-I6;B1–B25 不重复(按协议第 0 节作为协议条文适用)。阶段 B:V1-I1 至 V1-I6 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(裁决第 1 项);新增 V1-I7 起(PENDING);`as_records()`;第二个工作提交:V1-I18 至 V1-I23。阶段 C 第一个工作提交:V1-I7 至 V1-I24 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(对阶段 B 的裁决第 1 项);新增 V1-I25(IB-37,裁决第 4 项,ACCEPTED)。阶段 C 第二个工作提交:V1-I26 至 V1-I32(PENDING) |
++| `src/metrix_e1v1/interpretations.py` | `metrix/e1-pilot/src/metrix_e1/interpretations.py` | `a0eeb882df9e6c888223e989e2b8f679de5b1108` | 修改 | 结构(`PENDING`、`pending`、`pending_problem`)保留;条目换为 V1-I1 至 V1-I6;B1–B25 不重复(按协议第 0 节作为协议条文适用)。阶段 B:V1-I1 至 V1-I6 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(裁决第 1 项);新增 V1-I7 起(PENDING);`as_records()`;第二个工作提交:V1-I18 至 V1-I23。阶段 C 第一个工作提交:V1-I7 至 V1-I24 的 status 改为“ACCEPTED（Review Gate 2026-11-29）”(对阶段 B 的裁决第 1 项);新增 V1-I25(IB-37,裁决第 4 项,ACCEPTED)。阶段 C 第二个工作提交:V1-I26 至 V1-I32(PENDING);第 1 轮审查后 V1-I32 的文字按第 10–12 步实验记录的写法改写 |
+ | `src/metrix_e1v1/approvals.py` | — | — | 新写 | 协议第 16 节、ST16:读取并校验 `approvals/<序号>_<事件>.md`,已推送才接受,有条件批准的条件由代码判定(V1-I1、V1-I2)。阶段 B:“条件”一行必需,“无”当且仅当没有条件代码块(裁决第 5 项;V1-I7)。阶段 C 第一个工作提交:`require` 可带 `at_commit`(TEST 会话中以标记提交为已推送的状态,不 fetch;裁决第 3 项,IB-24) |
+ | `src/metrix/e1_v1/__init__.py` | `metrix/e1-pilot/src/metrix/e1_pilot/__init__.py` | `3e5469f54da836a3efc2d48c05e3b6e6e5918c96` | 修改 | 只有 docstring |
+ | `src/metrix/e1_v1/check_leakage.py` | `metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py` | `8bb2c5dc888ab9fbab41f0ce62a4f9440a21d386` | 修改 | 模块名与命令行(`SPLIT_MANIFEST.json leakage_checks.command`) |
+@@ -66,10 +66,11 @@ Implementation Task Order V1.0 第 2 节:需要的 Pilot 模块复制到 `metrix
+ | `tests/test_testgate.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 12(临时仓库中的人造 TEST 行)。阶段 C 第一个工作提交:当前状态下的拒绝原因;IB-24(标记到结果之间不 fetch)、IB-47(N 的哈希)的测试。阶段 C 第二个工作提交:经由 `evaluate.evaluate_model` 的 IB-24 测试(IC-1);当前状态的 docstring |
+ | `tests/test_termination.py` | — | — | 新写 | 阶段 B 第二个工作提交:测试 14 的阶段 B 形式与记录规则。阶段 C 第一个工作提交:data-auditor 计数文件的内容检查(V1-I24) |
+ | `run_v1.py` | `metrix/e1-pilot/run_pilot.py` | `3ee2e0b43e4d763e5758f7658a36109733ec3363` | 修改 | 阶段 C 第二个工作提交:唯一入口的五个命令(formal、smoke、test-generate、test-evaluate、termination-check;Task Order 第 4 节);formal 没有缩减选项;fetch-model 移到 `metrix_e1v1.models` |
+-| `src/metrix_e1v1/pipeline.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中的结构(命令对象、记录的写出与提交、停止检查、设备与 GPU 时间、冒烟的记录式停止、实验记录、TEST 评测的只评一次与拒绝)按 V1 改写;协议第 10 节第 1–13 步、冒烟仓库(V1-I18)、批准(V1-I28)、ST7 的事前判断(V1-I29)、TEST 的逐单位值(V1-I30)、Z0 的评测(V1-I31)、实验记录(V1-I32)为新写 |
++| `src/metrix_e1v1/pipeline.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中的结构(命令对象、记录的写出与提交、停止检查、设备与 GPU 时间、冒烟的记录式停止、实验记录、TEST 评测的只评一次与拒绝)按 V1 改写;协议第 10 节第 1–13 步、冒烟仓库(V1-I18)、批准(V1-I28)、ST7 的事前判断(V1-I29)、TEST 的逐单位值(V1-I30)、Z0 的评测(V1-I31)、实验记录(V1-I32)为新写。第 1 轮审查后(code-reviewer 第 1 轮):第 11 步写标记之前做 ST12(`data.verify`)并核对 checkpoint 文件(`check_checkpoint_files`;对应来源中写标记之前的 checkpoint 核对);写标记之前带停止码的协议停止写入第 10–12 步的实验记录(对应来源的 `run_test_evaluate`);冒烟第 10–11 步的拒绝要有已知的拒绝原因(`refusal_reason`) |
+ | `src/metrix_e1v1/models.py` | `metrix/e1-pilot/src/metrix_e1/pilot.py` | `e74baae71c33b7bb68a9b7f2a51386abc9ccc817` | 部分移植 | 阶段 C 第二个工作提交:来源中 `smoke_config`、`check_model_dir`、`fetch_model`(以及 `metrix/e1-pilot/src/metrix_e1/train.py` 的 `fetch_model_config`);冒烟小模型的完整配置与其 sha256(Owner 阶段 C 消息第 14 项);命令行 |
+ | `src/metrix_e1v1/synthetic.py` | — | — | 新写 | 阶段 C 第二个工作提交:冒烟测试中人造的学习量与损伤序列(第 6.4–6.8、9.3–9.4 节的完整计算)与合成的 TEST 阶段记录(V1-I27) |
+-| `tests/test_run_v1.py` | — | — | 新写 | 阶段 C 第二个工作提交:五个命令与正式模式无缩减、冒烟第 2 步的模式、ST3 之后不再训练(裁决第 7 项,IC-13)、人造序列的完整计算、对真实冒烟输出的测试 14(裁决第 5 项;IC-7 的 N 哈希) |
++| `tests/test_run_v1.py` | — | — | 新写 | 阶段 C 第二个工作提交:五个命令与正式模式无缩减、冒烟第 2 步的模式、ST3 之后不再训练(裁决第 7 项,IC-13)、人造序列的完整计算、对真实冒烟输出的测试 14(裁决第 5 项;IC-7 的 N 哈希);第 1 轮审查后测试 14 也核对冒烟中两个命令的拒绝原因 |
++| `tests/test_step11.py` | — | — | 新写 | 阶段 C 第二个工作提交(code-reviewer 第 1 轮后):第 11 步的计算(`points_from_freeze`、`test_result_content`,经选择冻结记录的 JSON 往返,含 MATCHED、MATCH_FAILED 与兼为括号端点的 F@d0)、TEST 的 ST7 事前判断、`model_of` 与写标记之前的 checkpoint 文件核对、写标记之前的 ST12、`run_test_evaluate` 的各分支(V1-I32)、`refuse_if_test_evaluated`、`formal_approvals`、`start_checks`、冒烟拒绝的判据 |
+ 
+ `metrix/` 以外的改动(Task Order 第 3 节第 8 条 (a);不是复制):`.claude/agents/code-reviewer.md`、`.claude/agents/data-auditor.md`,
+ 只改正文中指向 E1-PILOT 的路径与协议名,data-auditor 的可写目录增加 `metrix/e1-v1/audit/`;frontmatter 的 `name` 与 `tools`
+diff --git a/metrix/e1-v1/reports/impl/c/provenance_check_w2r2.txt b/metrix/e1-v1/reports/impl/c/provenance_check_w2r2.txt
+new file mode 100644
+index 0000000..c0128f7
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/c/provenance_check_w2r2.txt
+@@ -0,0 +1,162 @@
++START e3ea4fe16b6e422a4826829bde53845a74184635; HEAD 5ebe3190afff765aaa8d4a582473095cd8bddc2a
++CHECK exists src/metrix_e1v1/_cli.py                                             ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/_cli.py                          ok 7458503748e724c250eadba2caa302acd063b51a
++CHECK byte-identical src/metrix_e1v1/_cli.py == metrix/e1-pilot/src/metrix_e1/_cli.py ok 
++CHECK exists src/metrix_e1v1/__init__.py                                         ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/__init__.py                      ok 5c5d9cdca67e6e02c62c47a60f8609d4691365b3
++      src/metrix_e1v1/__init__.py (修改): +5 -4 lines against metrix/e1-pilot/src/metrix_e1/__init__.py
++CHECK exists src/metrix_e1v1/errors.py                                           ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/errors.py                        ok 4c4eb1ec6408f726d36b35ef7533d1a13b3af2b9
++      src/metrix_e1v1/errors.py (修改): +39 -16 lines against metrix/e1-pilot/src/metrix_e1/errors.py
++CHECK exists src/metrix_e1v1/frozen.py                                           ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/frozen.py                        ok 9acd9b361bdbf7eea04ca3819086394ff0d496a3
++      src/metrix_e1v1/frozen.py (修改): +306 -211 lines against metrix/e1-pilot/src/metrix_e1/frozen.py
++CHECK exists src/metrix_e1v1/names.py                                            ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
++      src/metrix_e1v1/names.py (部分移植): +92 -520 lines against metrix/e1-pilot/src/metrix_e1/data.py
++CHECK exists src/metrix_e1v1/data.py                                             ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
++      src/metrix_e1v1/data.py (修改): +173 -385 lines against metrix/e1-pilot/src/metrix_e1/data.py
++CHECK exists src/metrix_e1v1/damage_data.py                                      ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/data.py                          ok ac9c65c798887192775fd8ca76d34b2c17538889
++      src/metrix_e1v1/damage_data.py (部分移植): +302 -646 lines against metrix/e1-pilot/src/metrix_e1/data.py
++CHECK exists src/metrix_e1v1/leakage.py                                          ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/leakage.py                       ok 884b934253ab8f91d3d58b14a9c729183cbf1019
++      src/metrix_e1v1/leakage.py (修改): +281 -196 lines against metrix/e1-pilot/src/metrix_e1/leakage.py
++CHECK exists src/metrix_e1v1/interpretations.py                                  ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/interpretations.py               ok a0eeb882df9e6c888223e989e2b8f679de5b1108
++      src/metrix_e1v1/interpretations.py (修改): +235 -170 lines against metrix/e1-pilot/src/metrix_e1/interpretations.py
++CHECK exists src/metrix_e1v1/approvals.py                                        ok 
++CHECK new file has no source: src/metrix_e1v1/approvals.py                       ok 
++CHECK exists src/metrix/e1_v1/__init__.py                                        ok 
++CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/__init__.py                ok 3e5469f54da836a3efc2d48c05e3b6e6e5918c96
++      src/metrix/e1_v1/__init__.py (修改): +2 -1 lines against metrix/e1-pilot/src/metrix/e1_pilot/__init__.py
++CHECK exists src/metrix/e1_v1/check_leakage.py                                   ok 
++CHECK source blob metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py           ok 8bb2c5dc888ab9fbab41f0ce62a4f9440a21d386
++      src/metrix/e1_v1/check_leakage.py (修改): +8 -8 lines against metrix/e1-pilot/src/metrix/e1_pilot/check_leakage.py
++CHECK exists tests/conftest.py                                                   ok 
++CHECK source blob metrix/e1-pilot/tests/conftest.py                              ok 0d05dda468216eac845a96b72c3d179684a88672
++      tests/conftest.py (修改): +46 -27 lines against metrix/e1-pilot/tests/conftest.py
++CHECK exists tests/test_environment.py                                           ok 
++CHECK source blob metrix/e1-pilot/tests/test_environment.py                      ok 28340bcf5bb22815b28549c3d35beae9830e6b7a
++      tests/test_environment.py (修改): +37 -10 lines against metrix/e1-pilot/tests/test_environment.py
++CHECK exists tests/test_data_hashes.py                                           ok 
++CHECK source blob metrix/e1-pilot/tests/test_data_hashes.py                      ok 5501d8a8ec3a6b0f7f2b94564bd44d552cb58d6e
++      tests/test_data_hashes.py (修改): +155 -117 lines against metrix/e1-pilot/tests/test_data_hashes.py
++CHECK exists tests/test_st12.py                                                  ok 
++CHECK source blob metrix/e1-pilot/tests/test_st12.py                             ok 7b599e2b2871778e8ecd27319197b4d9330f4bfb
++      tests/test_st12.py (修改): +171 -107 lines against metrix/e1-pilot/tests/test_st12.py
++CHECK exists tests/test_leakage.py                                               ok 
++CHECK source blob metrix/e1-pilot/tests/test_leakage.py                          ok 548d43602937d5110af431e1d31939711b41ac04
++      tests/test_leakage.py (修改): +90 -31 lines against metrix/e1-pilot/tests/test_leakage.py
++CHECK exists tests/test_approvals.py                                             ok 
++CHECK new file has no source: tests/test_approvals.py                            ok 
++CHECK exists tests/test_damage_data.py                                           ok 
++CHECK new file has no source: tests/test_damage_data.py                          ok 
++CHECK exists requirements.lock                                                   ok 
++CHECK source blob metrix/e1-pilot/requirements.lock                              ok c6f0eb58c3817b6c4d9d6902a03a950a31f8af61
++CHECK non-comment lines identical requirements.lock == metrix/e1-pilot/requirements.lock ok 835 lines
++CHECK exists approvals/TEMPLATE.md                                               ok 
++CHECK new file has no source: approvals/TEMPLATE.md                              ok 
++CHECK exists .gitignore                                                          ok 
++CHECK new file has no source: .gitignore                                         ok 
++CHECK exists src/metrix_e1v1/contract.py                                         ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/contract.py                      ok 98315baa6a68b7aed2c38bc392331ea64fcf91d8
++      src/metrix_e1v1/contract.py (修改): +512 -285 lines against metrix/e1-pilot/src/metrix_e1/contract.py
++CHECK exists src/metrix_e1v1/mode.py                                             ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/mode.py                          ok 3e865297f2ed9d3114e7525dea8493c29fdb726f
++      src/metrix_e1v1/mode.py (修改): +65 -28 lines against metrix/e1-pilot/src/metrix_e1/mode.py
++CHECK exists src/metrix_e1v1/train.py                                            ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/train.py                         ok 635d9b431000ca1c9a3da51d0ad2f760f4904d98
++      src/metrix_e1v1/train.py (修改): +388 -280 lines against metrix/e1-pilot/src/metrix_e1/train.py
++CHECK exists src/metrix_e1v1/evaluate.py                                         ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/evaluate.py                      ok 8ee841488de640ddbde27acf84827967b7704f04
++      src/metrix_e1v1/evaluate.py (修改): +222 -157 lines against metrix/e1-pilot/src/metrix_e1/evaluate.py
++CHECK exists src/metrix_e1v1/stats.py                                            ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/stats.py                         ok 37999e59bec1dd6de76fdc9b4f7262218ef741b9
++      src/metrix_e1v1/stats.py (部分移植): +265 -136 lines against metrix/e1-pilot/src/metrix_e1/stats.py
++CHECK exists src/metrix_e1v1/iso.py                                              ok 
++CHECK new file has no source: src/metrix_e1v1/iso.py                             ok 
++CHECK exists src/metrix_e1v1/gate_d.py                                           ok 
++CHECK new file has no source: src/metrix_e1v1/gate_d.py                          ok 
++CHECK exists tests/test_train.py                                                 ok 
++CHECK source blob metrix/e1-pilot/tests/test_train.py                            ok fe03f85fa089089cd811e90fc5f93d0d5bffea14
++      tests/test_train.py (部分移植): +331 -284 lines against metrix/e1-pilot/tests/test_train.py
++CHECK exists tests/test_iso.py                                                   ok 
++CHECK new file has no source: tests/test_iso.py                                  ok 
++CHECK exists tests/test_stats.py                                                 ok 
++CHECK new file has no source: tests/test_stats.py                                ok 
++CHECK exists tests/test_gate_d.py                                                ok 
++CHECK new file has no source: tests/test_gate_d.py                               ok 
++CHECK exists tests/test_evaluate.py                                              ok 
++CHECK new file has no source: tests/test_evaluate.py                             ok 
++CHECK exists tests/test_contract.py                                              ok 
++CHECK new file has no source: tests/test_contract.py                             ok 
++CHECK exists src/metrix_e1v1/gate.py                                             ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/gate.py                          ok 3874499a870f13510262843bcb6c6f2e8da344af
++      src/metrix_e1v1/gate.py (部分移植): +254 -179 lines against metrix/e1-pilot/src/metrix_e1/gate.py
++CHECK exists src/metrix_e1v1/stops.py                                            ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/stops.py                         ok 9c9e64bc7abb9417796c738f3b96f5b4bdce6e1e
++      src/metrix_e1v1/stops.py (修改): +201 -127 lines against metrix/e1-pilot/src/metrix_e1/stops.py
++CHECK exists src/metrix_e1v1/compute.py                                          ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/compute.py                       ok 771cc28e1de02e78b0afddc133ee0a987741b968
++      src/metrix_e1v1/compute.py (修改): +73 -101 lines against metrix/e1-pilot/src/metrix_e1/compute.py
++CHECK exists src/metrix_e1v1/testgate.py                                         ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/testgate.py                      ok 14a03a16c3c83727a204e6dd5849b93980843776
++      src/metrix_e1v1/testgate.py (修改): +396 -363 lines against metrix/e1-pilot/src/metrix_e1/testgate.py
++CHECK exists src/metrix_e1v1/test_data.py                                        ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/test_data.py                     ok ce354d7444d5cfa86100ea4c7548e08f61ed2714
++      src/metrix_e1v1/test_data.py (修改): +68 -167 lines against metrix/e1-pilot/src/metrix_e1/test_data.py
++CHECK exists src/metrix_e1v1/record.py                                           ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/record.py                        ok aa914ca8d3dafd420fab68cf42766ebe4dc7e216
++      src/metrix_e1v1/record.py (修改): +124 -139 lines against metrix/e1-pilot/src/metrix_e1/record.py
++CHECK exists src/metrix_e1v1/termination.py                                      ok 
++CHECK new file has no source: src/metrix_e1v1/termination.py                     ok 
++CHECK exists tests/test_gate.py                                                  ok 
++CHECK new file has no source: tests/test_gate.py                                 ok 
++CHECK exists tests/test_stops.py                                                 ok 
++CHECK new file has no source: tests/test_stops.py                                ok 
++CHECK exists tests/test_testgate.py                                              ok 
++CHECK new file has no source: tests/test_testgate.py                             ok 
++CHECK exists tests/test_termination.py                                           ok 
++CHECK new file has no source: tests/test_termination.py                          ok 
++CHECK exists run_v1.py                                                           ok 
++CHECK source blob metrix/e1-pilot/run_pilot.py                                   ok 3ee2e0b43e4d763e5758f7658a36109733ec3363
++      run_v1.py (修改): +57 -46 lines against metrix/e1-pilot/run_pilot.py
++CHECK exists src/metrix_e1v1/pipeline.py                                         ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/pilot.py                         ok e74baae71c33b7bb68a9b7f2a51386abc9ccc817
++      src/metrix_e1v1/pipeline.py (部分移植): +1272 -1107 lines against metrix/e1-pilot/src/metrix_e1/pilot.py
++CHECK exists src/metrix_e1v1/models.py                                           ok 
++CHECK source blob metrix/e1-pilot/src/metrix_e1/pilot.py                         ok e74baae71c33b7bb68a9b7f2a51386abc9ccc817
++      src/metrix_e1v1/models.py (部分移植): +82 -1278 lines against metrix/e1-pilot/src/metrix_e1/pilot.py
++CHECK exists src/metrix_e1v1/synthetic.py                                        ok 
++CHECK new file has no source: src/metrix_e1v1/synthetic.py                       ok 
++CHECK exists tests/test_run_v1.py                                                ok 
++CHECK new file has no source: tests/test_run_v1.py                               ok 
++CHECK exists tests/test_step11.py                                                ok 
++CHECK new file has no source: tests/test_step11.py                               ok 
++CHECK every file under src/ and tests/ is in PROVENANCE.md                       ok []
++CHECK metrix/e1-pilot unchanged against START (commits)                          ok 
++CHECK metrix/e1-pilot unchanged (working tree and index)                         ok 
++CHECK outside metrix/ only the two agent definitions differ                      ok ['.claude/agents/code-reviewer.md', '.claude/agents/data-auditor.md']
++CHECK frontmatter name and tools lines unchanged: .claude/agents/code-reviewer.md ok ['name: code-reviewer', 'tools: Read, Grep, Glob']
++--- a/.claude/agents/code-reviewer.md
+++++ b/.claude/agents/code-reviewer.md
++@@ -9 +9 @@
++-- 只依据 diff、代码本身和协议文件 metrix/e1-pilot/METRIX_E1_PROTOCOL.md 判断。
+++- 只依据 diff、代码本身和当前阶段的协议文件判断（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，协议文件 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。
++CHECK frontmatter name and tools lines unchanged: .claude/agents/data-auditor.md ok ['name: data-auditor', 'tools: Read, Grep, Glob, Write, Bash']
++--- a/.claude/agents/data-auditor.md
+++++ b/.claude/agents/data-auditor.md
++@@ -9,2 +9,2 @@
++-- 所有检查脚本由你在 metrix/e1-pilot/audit/ 下新写。禁止 import、调用或复制 Executor 的检查代码。
++-- 只写入 metrix/e1-pilot/audit/。不修改其它任何文件。
+++- 所有检查脚本由你在当前阶段目录的 audit/ 下新写（当前阶段的协议与目录，由调用文字指明；E1-V1 为 metrix/e1-v1/，即 metrix/e1-v1/audit/）。禁止 import、调用或复制 Executor 的检查代码。
+++- 只写入 metrix/e1-pilot/audit/ 与 metrix/e1-v1/audit/（当前阶段的那一个，由调用文字指明）。不修改其它任何文件。
++@@ -12 +12 @@
++-- PROTOCOL_FROZEN 之后，只有在指令明确要求执行协议第 8 节第 8 步 L6 TEST 部分时才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
+++- PROTOCOL_FROZEN 之后，只有在指令明确要求执行当前阶段协议中泄漏检查的 TEST 部分时（E1-V1 为协议第 10 节第 10 步的 L6、L8 TEST 部分）才可读取 TEST，且只输出计数；其余时候一律禁止生成、读取或统计 TEST。
++@@ -16 +16 @@
++-2. 独立实现 L1–L6 泄漏检查。
+++2. 独立实现当前阶段协议的全部泄漏检查（E1-V1 为 L1–L8）。
++RESULT: PASS
+diff --git a/metrix/e1-v1/reports/impl/c/provenance_diffs.txt b/metrix/e1-v1/reports/impl/c/provenance_diffs.txt
+index 7c62513..0e93172 100644
+--- a/metrix/e1-v1/reports/impl/c/provenance_diffs.txt
++++ b/metrix/e1-v1/reports/impl/c/provenance_diffs.txt
+@@ -3720,7 +3720,7 @@
+      sys.exit(0 if report["result"] == "PASS" else 1)
+ --- a/metrix/e1-pilot/src/metrix_e1/interpretations.py
+ +++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+-@@ -1,166 +1,232 @@
++@@ -1,166 +1,239 @@
+ -"""Points where protocol v1.1 leaves a choice that the code has to make (Implementation stage B).
+ -
+ -Each entry names the protocol text it reads, the choice the code makes and where. None of them changes a threshold,
+@@ -4106,13 +4106,20 @@
+ +     "protocol": "14 (实验记录写两份: 第 1–9 步一份, 第 10–12 步一份), 9.6",
+ +     "text": "The experiment record of steps 1-9 has the status NOT_TESTED when the steps complete without a stop "
+ +             "(Gate 0 and Gate D are in Actual; the final status follows step 11), and the stop's status otherwise; "
+-+             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate writes the "
+-+             "record of steps 10-12 only once this process committed the TEST marker (a refusal before that leaves "
+-+             "nothing: TEST was not evaluated); its status is the final status of 9.7, or BLOCKED after a stop."},
+++             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate: TEST "
+++             "counts as begun by this process when the marker file was absent when the command started and is present "
+++             "in the working tree after the stop (begin_test_evaluation can raise after writing it). Before that, a "
+++             "refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker "
+++             "present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and "
+++             "commit preconditions) writes no record (TEST was not evaluated; the Owner reads the log), and a protocol "
+++             "stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the record of steps 10-12 "
+++             "with the stop's status (TEST not begun). Once TEST counts as begun, that record is always written and "
+++             "committed; its status is the final status of 9.7 on completion, otherwise the stop's status (BLOCKED "
+++             "for a crash or a stop without a status)."},
+  )
+  
+  
+-@@ -169,8 +235,7 @@
++@@ -169,8 +242,7 @@
+  
+  
+  def pending_problem():
+@@ -4122,7 +4129,7 @@
+      open_ids = pending()
+      if open_ids:
+          return "interpretations not yet ruled by Review Gate: %s" % ", ".join(open_ids)
+-@@ -178,12 +243,5 @@
++@@ -178,12 +250,5 @@
+  
+  
+  def as_records():
+@@ -12252,7 +12259,7 @@
+          self.clock.open()
+          self.clock_opened = True
+  
+-@@ -429,893 +357,1051 @@
++@@ -429,893 +357,1130 @@
+              self.clock.close()
+              self.clock_opened = False
+  
+@@ -13850,18 +13857,44 @@
+ +                           "counts as evaluated; report to the Owner" % TG.MARKER_REL)
+ +
+ +
+-+def model_of(r, name, run_records, base):
+-+    """The model of a marker name: 'N' (the loaded base model), '<run>@<dose index>' (that dose point's checkpoint) or
+-+    '<run>' (S, Y: the checkpoint of the last pass), reloaded from the path of the committed run record."""
+-+    if name == "N":
+-+        return base
+++def checkpoint_of(r, name, run_records):
+++    """The run spec and the committed run record's checkpoint entry of a marker name other than N: '<run>@<dose
+++    index>' (that dose point's checkpoint) or '<run>' (S, Y: the checkpoint of the last pass)."""
+ +    run, _, j = name.partition("@")
+ +    spec = next(s for s in r.plan if s.name == run)
+ +    k = r.contract.dose.passes[int(j) - 1] if j else r.contract.methods[spec.method].passes
+ +    ck = [c for c in run_records[run]["checkpoints"] if c["pass"] == k]
+ +    if len(ck) != 1:
+ +        raise ProtocolStop(None, "BLOCKED", "%s: the run record has no single checkpoint of pass %d" % (name, k))
+-+    model, _ = r.reload(spec, ck[0])
+++    return spec, ck[0]
+++
+++
+++def check_checkpoint_files(r, models, run_records):
+++    """Before the TEST marker (the Pilot's step 11 did the same, metrix/e1-pilot/src/metrix_e1/pilot.py): every
+++    checkpoint the marker will name is a file at the committed run record's path with the run record's size (bytes),
+++    and the run record's state_sha256 is the one of testgate.test_models. A missing or truncated file stops TEST before
+++    it begins (BLOCKED, no stop code), not after the marker. The file is not hashed here (that would add an unbudgeted
+++    read of every checkpoint); the state_sha256 of each reloaded model is checked against the marker's before its
+++    evaluation (testgate.require_test_session)."""
+++    for name, m in models.items():
+++        if name == "N":
+++            continue
+++        _, ck = checkpoint_of(r, name, run_records)
+++        p = Path(ck["path"])
+++        size = p.stat().st_size if p.is_file() else None
+++        if size != ck["bytes"] or ck["state_sha256"] != m["state_sha256"]:
+++            raise ProtocolStop(None, "BLOCKED", "TEST not started: checkpoint %s (%s): %s bytes on disk, %s in the run "
+++                               "record; state_sha256 %s in the run record, %s for the marker; report to the Owner" % (
+++                                   name, p, size, ck["bytes"], ck["state_sha256"], m["state_sha256"]))
+++
+++
+++def model_of(r, name, run_records, base):
+++    """The model of a marker name: 'N' (the loaded base model), otherwise its checkpoint (checkpoint_of) reloaded
+++    from the path of the committed run record."""
+++    if name == "N":
+++        return base
+++    spec, ck = checkpoint_of(r, name, run_records)
+++    model, _ = r.reload(spec, ck)
+ +    return model
+ +
+ +
+@@ -13876,8 +13909,10 @@
+ +def test_evaluate(r):
+ +    """Step 11 (formal): the TEST evaluation once. Before the marker: the code committed, the continuity checks, no
+ +    result or marker (read-only), the TEST authorization (testgate.authorize: fetched, the pushed records and the
+-+    approval of test_generation), ST8, the TEST rows, the committed records step 11 reads, the ST7 look-ahead of the
+-+    whole TEST evaluation, the base model's state_sha256. testgate.begin_test_evaluation (the approval of
+++    approval of test_generation), ST12 (the inputs and the data directory, data.verify, as at the start of every
+++    step; the frozen files were checked when this Run was built), ST8, the TEST rows, the committed records step 11
+++    reads, the base model's state_sha256, the checkpoint files of the marker's models (check_checkpoint_files), the
+++    ST7 look-ahead of the whole TEST evaluation. testgate.begin_test_evaluation (the approval of
+ +    test_evaluation, ST10 from the committed records, N's hash against the pushed N DEV record, IB-47; the marker
+ +    committed and pushed). Then every model of the marker is loaded and evaluated once with
+ +    evaluate.evaluate_model(split="test") (none of these calls fetches: IB-24); its complete evaluation goes to
+@@ -13890,6 +13925,7 @@
+ +    start_checks(r, "test-evaluate")
+ +    refuse_if_test_evaluated(r)
+ +    auth = TG.authorize(r.fz, r.root)
+++    D.verify(r.fz, r.inputs, r.data_dir)            # ST12 (after the refusals without a stop code: V1-I32)
+ +    r.device_info = r.device_check()
+ +    r.load_data()
+ +    tdir = r.work / TEST_DIR
+@@ -13908,16 +13944,12 @@
+ -        nxt, stop = "Owner and Review Gate read the TEST result (an E1-V1 protocol only after PASS)", None
+ -    except (ProtocolStop, TD.PreconditionFailed) as e:
+ -        p.close_clock()
+--        code = getattr(e, "stop", None)
+--        begun = begun_by_this_process(p)
+--        if not begun and code is None:
+--            p.log("TEST evaluation refused before it began (nothing evaluated): %s" % e)
+--            return False, getattr(e, "status", None)
+ +        r.before_run()
+ +        base = r.base_model()
+ +        base_sha = T.state_sha256(base)
+ +        tip = TG.check_checkout(r.fz, r.root)
+ +        models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
+++        check_checkpoint_files(r, models, runs)
+ +        r.before_run(test_look_ahead(r, models))
+ +        session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root)
+ +        r.log("TEST marker committed and pushed (%s); %d models, each evaluated once" % (session.marker_commit,
+@@ -13956,10 +13988,16 @@
+ +
+ +
+ +def run_test_evaluate(r):
+-+    """The command test-evaluate. A refusal or stop before this process committed the TEST marker writes nothing
+-+    (nothing was evaluated; the Owner reads the log). Once the marker is committed, the experiment record of steps
+-+    10-12 (BLOCKED for a stop or a crash) is written and committed whatever happens. Returns (completed, status)."""
+-+    status, stop, crash, began = None, None, None, False
+++    """The command test-evaluate (V1-I32). TEST counts as begun by this process when the marker file was absent when
+++    the command started and is present in the working tree now (begin_test_evaluation may raise after writing it).
+++    Before that: a refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker
+++    present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and commit
+++    preconditions) writes nothing (nothing was evaluated; the Owner reads the log); a crash writes nothing and is
+++    raised; a protocol stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the experiment record
+++    of steps 10-12 with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the
+++    stop's status; BLOCKED for a crash or a stop without a status) is written and committed whatever happens, and a
+++    crash is raised again. TestAlreadyEvaluated writes nothing. Returns (completed without a stop, status)."""
+++    status, stop, crash = None, None, None
+ +    marker_before = (r.root / TG.MARKER_REL).exists()
+ +    try:
+ +        status, actual = test_evaluate(r)
+@@ -13969,11 +14007,17 @@
+ +        raise
+ +    except BaseException as e:       # noqa: BLE001 -- after the marker every stop or crash is recorded, then raised
+ +        began = not marker_before and (r.root / TG.MARKER_REL).exists()
++         code = getattr(e, "stop", None)
++-        begun = begun_by_this_process(p)
++-        if not begun and code is None:
++-            p.log("TEST evaluation refused before it began (nothing evaluated): %s" % e)
++-            return False, getattr(e, "status", None)
+ +        if not began:
+-+            if isinstance(e, ProtocolStop):
+++            if not isinstance(e, ProtocolStop):
+++                raise
+++            if code is None:
+ +                r.log("TEST evaluation refused before it began (nothing evaluated): %s" % e)
+ +                return False, e.status
+-+            raise
+ +        crash = None if isinstance(e, ProtocolStop) else e
+          status = getattr(e, "status", None) or "BLOCKED"
+ -        actual, nxt = {"stopped": str(e), "test_begun": begun}, "report to the Owner (stop %s)" % code
+@@ -13993,9 +14037,13 @@
+ -        stop = {"code": None, "status": "BLOCKED", "message": "crash after the TEST marker: %r" % (e,)}
+ -        p.log("CRASH after the TEST marker (TEST counts as evaluated): %r" % (e,))
+ -    final_record(p, "test-evaluate", status, actual, nxt, None, stop)
+-+        stop = {"code": getattr(e, "stop", None), "status": status, "message": str(e)}
+-+        actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
+-+        r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
+++        stop = {"code": code, "status": status, "message": str(e)}
+++        if began:
+++            actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
+++            r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
+++        else:
+++            actual, nxt = {"stopped": str(e), "test_begun": False}, "report to the Owner (stop %s; TEST not begun)" % code
+++            r.log("STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s" % (code, e))
+ +    final_record(r, "steps10-12", status, actual, nxt, stop)
+      if crash is not None:
+          raise crash
+@@ -14034,21 +14082,58 @@
+ +    return repo, remote
+ +
+ +
+++# The refusals of a TEST command that the smoke test accepts (smoke_refusals): the message of a refusal of the code
+++# state (testgate.code_commit), of a TEST path (testgate._refuse, _blocked) or of an approval (errors.ApprovalRefused);
+++# and the exception classes a refusal is raised with. Anything else -- a crash (ImportError, NameError, ...) or an
+++# unknown reason -- is not a refusal.
+++REFUSAL_REASONS = (re.compile(r"IMPLEMENTATION_FAIL: uncommitted changes in the code \("),
+++                   re.compile(r"IMPLEMENTATION_FAIL: TEST path refused: .+"),
+++                   re.compile(r"BLOCKED: TEST path refused: .+"),
+++                   re.compile(r"BLOCKED: approval refused \(protocol 16; .+"))
+++REFUSAL_CLASSES = ("ImplementationFail", "ProtocolStop", "ApprovalRefused")
+++
+++
+++def raised_class(stderr):
+++    """The class name of the last exception a traceback in `stderr` shows, or None when there is no traceback."""
+++    i = stderr.rfind("Traceback (most recent call last):")
+++    if i < 0:
+++        return None
+++    for line in stderr[i:].splitlines()[1:]:
+++        if line and not line[0].isspace():
+++            return line.split(":", 1)[0].rsplit(".", 1)[-1]
+++    return "?"
+++
+++
+++def refusal_reason(returncode, stdout, stderr):
+++    """The refusal a TEST command's output states: (refused, reason). Refused: exit non-zero, the last line
+++    'RESULT: FAIL', no exception other than REFUSAL_CLASSES, and one of REFUSAL_REASONS in the output (the first
+++    one found is the reason)."""
+++    cls = raised_class(stderr)
+++    text = stdout + "\n" + stderr
+++    found = [m.group(0) for m in (p.search(text) for p in REFUSAL_REASONS) if m]
+++    reason = found[0][:400] if found else None
+++    refused = (returncode != 0 and stdout.rstrip().endswith("RESULT: FAIL") and reason is not None
+++               and (cls is None or cls in REFUSAL_CLASSES))
+++    return refused, {"reason": reason, "exception": cls}
+++
+++
+ +def smoke_refusals(r):
+ +    """Steps 10-11 in the smoke test (Task Order section 7: only the refusals): (1) the TEST generator, run as
+-+    test-generate runs it, refuses (RESULT: FAIL, non-zero exit, --out not created); (2) the TEST authorization of
+-+    this repository refuses; (3) evaluate_model(split="test") refuses in smoke mode; (4) the command test-evaluate
+-+    refuses on this host and writes nothing into the repository's results directory; nowhere under <work> is a TEST
+-+    file. Raises ImplementationFail when one of them does not refuse."""
+++    test-generate runs it, refuses (refusal_reason: a known refusal, not a crash; --out not created); (2) the TEST
+++    authorization of this repository refuses; (3) evaluate_model(split="test") refuses in smoke mode; (4) the command
+++    test-evaluate refuses on this host (refusal_reason) and writes nothing into the repository's results directory;
+++    nowhere under <work> is a TEST file. The reason of each refusal is recorded: on uncommitted code the two commands
+++    refuse at testgate.code_commit, before the TEST authorization. Raises ImplementationFail when one of them does not
+++    refuse."""
+ +    out = {}
+ +    before = TG._git(r.root, "status", "--porcelain", "--untracked-files=all", "--", RES).stdout
+ +    gen_out = r.work / "step10_refused_out"
+ +    p = subprocess.run(test_generate_command(r, gen_out), cwd=str(r.root), capture_output=True, text=True,
+ +                       check=False, env=subprocess_env())
+-+    out["test_generator"] = {"command": test_generate_command(r, gen_out), "returncode": p.returncode,
+-+                             "stdout": p.stdout, "stderr": p.stderr[-4000:], "out_exists": gen_out.exists(),
+-+                             "refused": p.returncode != 0 and p.stdout.rstrip().endswith("RESULT: FAIL")
+-+                             and not gen_out.exists()}
+++    refused, why = refusal_reason(p.returncode, p.stdout, p.stderr)
+++    out["test_generator"] = dict(why, command=test_generate_command(r, gen_out), returncode=p.returncode,
+++                                 stdout=p.stdout, stderr=p.stderr[-4000:], out_exists=gen_out.exists(),
+++                                 refused=refused and not gen_out.exists())
+ +    try:
+ +        TG.authorize(r.fz, r.root)
+ +        out["authorization"] = {"refused": False}
+@@ -14066,11 +14151,11 @@
+ +           "--work", str(ev_work)]
+ +    p = subprocess.run(cmd, cwd=str(r.root), capture_output=True, text=True, check=False, env=subprocess_env())
+ +    after = TG._git(r.root, "status", "--porcelain", "--untracked-files=all", "--", RES).stdout
+-+    out["test_evaluate_command"] = {"command": cmd, "returncode": p.returncode, "stdout": p.stdout[-4000:],
+-+                                    "stderr": p.stderr[-4000:], "results_status_before": before,
+-+                                    "results_status_after": after,
+-+                                    "refused": p.returncode != 0 and p.stdout.rstrip().endswith("RESULT: FAIL")
+-+                                    and before == after and not (r.root / TG.MARKER_REL).exists()}
+++    refused, why = refusal_reason(p.returncode, p.stdout, p.stderr)
+++    out["test_evaluate_command"] = dict(why, command=cmd, returncode=p.returncode, stdout=p.stdout[-4000:],
+++                                        stderr=p.stderr[-4000:], results_status_before=before,
+++                                        results_status_after=after,
+++                                        refused=refused and before == after and not (r.root / TG.MARKER_REL).exists())
+ +    test_files = sorted(str(x) for n in D.TEST_FILES for x in r.work.rglob(n))
+ +    out["test_files_under_work"] = test_files
+ +    for k, v in out.items():
+diff --git a/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle b/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle
+new file mode 100644
+index 0000000..c6ec40d
+Binary files /dev/null and b/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle differ
+diff --git a/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json b/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json
+new file mode 100644
+index 0000000..f37282f
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json
+@@ -0,0 +1,885 @@
++{
++ "code_commit": "5ebe3190afff765aaa8d4a582473095cd8bddc2a",
++ "code_dirty": true,
++ "designed_run_words": {
++  "MATCH_FAILED": [
++   "L-F:TEST:D1-all:0.90",
++   "L-F:TEST:D1-diff:0.90",
++   "L-F:TEST:D1-same:0.90",
++   "L-F:TEST:D2:0.90",
++   "L-F:TEST:D1-books:0.90",
++   "L-F:TEST:D1-c4:0.90",
++   "L-F:TEST:D1-wikitext:0.90",
++   "L-F:TEST:D1-all:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-diff:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-same:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D2:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-books:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-c4:0.90 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-wikitext:0.90 (D2_NOT_QUALIFIED run)"
++  ],
++  "NOT_REACHED": [
++   "A-F:DEV:D1-all:0.70",
++   "A-F:DEV:D1-diff:0.70",
++   "A-F:DEV:D1-same:0.70",
++   "A-F:DEV:D2:0.70",
++   "A-F:DEV:D1-books:0.70",
++   "A-F:DEV:D1-c4:0.70",
++   "A-F:DEV:D1-wikitext:0.70",
++   "A-F:DEV:D1-all:0.90",
++   "A-F:DEV:D1-diff:0.90",
++   "A-F:DEV:D1-same:0.90",
++   "A-F:DEV:D2:0.90",
++   "A-F:DEV:D1-books:0.90",
++   "A-F:DEV:D1-c4:0.90",
++   "A-F:DEV:D1-wikitext:0.90",
++   "A-F:TEST:D1-all:0.70",
++   "A-F:TEST:D1-diff:0.70",
++   "A-F:TEST:D1-same:0.70",
++   "A-F:TEST:D2:0.70",
++   "A-F:TEST:D1-books:0.70",
++   "A-F:TEST:D1-c4:0.70",
++   "A-F:TEST:D1-wikitext:0.70",
++   "A-F:TEST:D1-all:0.90",
++   "A-F:TEST:D1-diff:0.90",
++   "A-F:TEST:D1-same:0.90",
++   "A-F:TEST:D2:0.90",
++   "A-F:TEST:D1-books:0.90",
++   "A-F:TEST:D1-c4:0.90",
++   "A-F:TEST:D1-wikitext:0.90",
++   "A-F:TEST:D1-all:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-diff:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-same:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D2:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-books:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-c4:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-wikitext:0.70 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-all:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-diff:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-same:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D2:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-books:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-c4:0.90 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-wikitext:0.90 (D2_NOT_QUALIFIED run)"
++  ],
++  "inconclusive": [
++   "L-F:TEST:D1-same:0.70",
++   "L-F:TEST:D1-same:0.70 (D2_NOT_QUALIFIED run)"
++  ],
++  "inferior": [
++   "L-F:DEV:D1-all:0.70",
++   "L-F:DEV:D1-diff:0.70",
++   "L-F:DEV:D1-all:0.80",
++   "L-F:DEV:D1-diff:0.80",
++   "L-F:DEV:D1-all:0.90",
++   "L-F:DEV:D1-diff:0.90",
++   "L-F:TEST:D1-all:0.70",
++   "L-F:TEST:D1-diff:0.70",
++   "L-F:TEST:D1-all:0.80",
++   "L-F:TEST:D1-diff:0.80",
++   "L-F:TEST:D1-all:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-diff:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-all:0.80 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-diff:0.80 (D2_NOT_QUALIFIED run)"
++  ],
++  "no word: D2_NOT_QUALIFIED": [
++   "L-F:TEST:D2:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D2:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D2:0.80 (D2_NOT_QUALIFIED run)"
++  ],
++  "no word: per-domain metric": [
++   "L-F:DEV:D1-books:0.70",
++   "L-F:DEV:D1-c4:0.70",
++   "L-F:DEV:D1-wikitext:0.70",
++   "L-F:DEV:D1-books:0.80",
++   "A-F:DEV:D1-books:0.80",
++   "L-F:DEV:D1-c4:0.80",
++   "A-F:DEV:D1-c4:0.80",
++   "L-F:DEV:D1-wikitext:0.80",
++   "A-F:DEV:D1-wikitext:0.80",
++   "L-F:DEV:D1-books:0.90",
++   "L-F:DEV:D1-c4:0.90",
++   "L-F:DEV:D1-wikitext:0.90",
++   "L-F:TEST:D1-books:0.70",
++   "L-F:TEST:D1-c4:0.70",
++   "L-F:TEST:D1-wikitext:0.70",
++   "L-F:TEST:D1-books:0.80",
++   "A-F:TEST:D1-books:0.80",
++   "L-F:TEST:D1-c4:0.80",
++   "A-F:TEST:D1-c4:0.80",
++   "L-F:TEST:D1-wikitext:0.80",
++   "A-F:TEST:D1-wikitext:0.80",
++   "L-F:TEST:D1-books:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-c4:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-wikitext:0.70 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-books:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-books:0.80 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-c4:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-c4:0.80 (D2_NOT_QUALIFIED run)",
++   "L-F:TEST:D1-wikitext:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-wikitext:0.80 (D2_NOT_QUALIFIED run)"
++  ],
++  "non-inferior": [
++   "L-F:DEV:D1-same:0.70",
++   "L-F:DEV:D2:0.70",
++   "L-F:DEV:D1-same:0.80",
++   "A-F:DEV:D1-same:0.80",
++   "L-F:DEV:D2:0.80",
++   "L-F:DEV:D1-same:0.90",
++   "L-F:DEV:D2:0.90",
++   "L-F:TEST:D2:0.70",
++   "L-F:TEST:D1-same:0.80",
++   "A-F:TEST:D1-same:0.80",
++   "L-F:TEST:D2:0.80",
++   "L-F:TEST:D1-same:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-same:0.80 (D2_NOT_QUALIFIED run)"
++  ],
++  "superior": [
++   "A-F:DEV:D1-all:0.80",
++   "A-F:DEV:D1-diff:0.80",
++   "A-F:DEV:D2:0.80",
++   "A-F:TEST:D1-all:0.80",
++   "A-F:TEST:D1-diff:0.80",
++   "A-F:TEST:D2:0.80",
++   "A-F:TEST:D1-all:0.80 (D2_NOT_QUALIFIED run)",
++   "A-F:TEST:D1-diff:0.80 (D2_NOT_QUALIFIED run)"
++  ]
++ },
++ "device_note": "smoke: device check skipped",
++ "eval_units": 4,
++ "kind": "smoke_report",
++ "label": "SMOKE — NOT A RESULT",
++ "mode": "smoke",
++ "note": "冒烟测试，不构成结论",
++ "refusals": {
++  "authorization": {
++   "reason": "IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32",
++   "refused": true
++  },
++  "evaluate_test": {
++   "reason": "IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)",
++   "refused": true
++  },
++  "test_evaluate_command": {
++   "command": [
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python",
++    "/home/user/OpenMythos/metrix/e1-v1/run_v1.py",
++    "test-evaluate",
++    "--inputs",
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs",
++    "--work",
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/step11_refused_work"
++   ],
++   "exception": null,
++   "reason": "IMPLEMENTATION_FAIL: uncommitted changes in the code (",
++   "refused": true,
++   "results_status_after": "",
++   "results_status_before": "",
++   "returncode": 1,
++   "stderr": "",
++   "stdout": "[2026-11-29T11:37:38Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e1-v1/src, metrix/e1-v1/run_v1.py):\nA  metrix/e1-v1/run_v1.py\nM  metrix/e1-v1/src/metrix_e1v1/interpretations.py\nM  metrix/e1-v1/src/metrix_e1v1/mode.py\nA  metrix/e1-v1/src/metrix_e1v1/models.py\nA  metrix/e1-v1/src/metrix_e1v1/pipeline.py\nA  metrix/e1-v1/src/metrix_e1v1/synthetic.py\nM  metrix/e1-v1/src/metrix_e1v1/test_data.py\nM  metrix/e1-v1/src/metrix_e1v1/testgate.py\nM  metrix/e1-v1/src/metrix_e1v1/train.py\n\ntest-evaluate stopped or refused: IMPLEMENTATION_FAIL\nRESULT: FAIL\n"
++  },
++  "test_files_under_work": [],
++  "test_generator": {
++   "command": [
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python",
++    "-m",
++    "metrix_e1v1.test_data",
++    "--inputs",
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs",
++    "--data",
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/data",
++    "--out",
++    "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/step10_refused_out"
++   ],
++   "exception": "ImplementationFail",
++   "out_exists": false,
++   "reason": "IMPLEMENTATION_FAIL: uncommitted changes in the code (",
++   "refused": true,
++   "returncode": 1,
++   "stderr": "Traceback (most recent call last):\n  File \"/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py\", line 14, in run_guarded\n    main()\n    ~~~~^^\n  File \"/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/test_data.py\", line 71, in main\n    TG.code_commit(root)\n    ~~~~~~~~~~~~~~^^^^^^\n  File \"/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py\", line 226, in code_commit\n    raise ImplementationFail(\"uncommitted changes in the code (%s):\\n%s\" % (\", \".join(CODE_PATHS), st.stdout))\nmetrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: uncommitted changes in the code (metrix/e1-v1/src, metrix/e1-v1/run_v1.py):\nA  metrix/e1-v1/run_v1.py\nM  metrix/e1-v1/src/metrix_e1v1/interpretations.py\nM  metrix/e1-v1/src/metrix_e1v1/mode.py\nA  metrix/e1-v1/src/metrix_e1v1/models.py\nA  metrix/e1-v1/src/metrix_e1v1/pipeline.py\nA  metrix/e1-v1/src/metrix_e1v1/synthetic.py\nM  metrix/e1-v1/src/metrix_e1v1/test_data.py\nM  metrix/e1-v1/src/metrix_e1v1/testgate.py\nM  metrix/e1-v1/src/metrix_e1v1/train.py\n\n",
++   "stdout": "RESULT: FAIL\n"
++  }
++ },
++ "remote": "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_remote/leotree2020/OpenMythos.git",
++ "repository": "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo",
++ "runs": {
++  "A-seed101": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "3/16",
++    "3/16",
++    "1/8"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "A-seed202": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "3/16",
++    "3/16",
++    "1/8"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "A-seed303": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "5/16",
++    "5/16",
++    "1/4",
++    "1/4",
++    "1/4",
++    "3/16",
++    "3/16",
++    "1/8"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "F-seed101": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "5/16",
++    "1/4",
++    "1/4",
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 64
++  },
++  "F-seed202": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "5/16",
++    "5/16",
++    "1/4",
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 64
++  },
++  "F-seed303": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "5/16",
++    "5/16",
++    "1/4",
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 64
++  },
++  "L-seed101": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "1/4",
++    "3/16",
++    "1/8",
++    "3/16",
++    "1/16",
++    "3/16",
++    "3/8",
++    "3/16"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "L-seed202": {
++   "acq": [
++    "1/4",
++    "1/4",
++    "3/16",
++    "1/8",
++    "1/8",
++    "1/8",
++    "3/16",
++    "1/4",
++    "3/16",
++    "1/4"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "L-seed303": {
++   "acq": [
++    "5/16",
++    "1/4",
++    "1/4",
++    "1/4",
++    "1/4",
++    "3/16",
++    "3/16",
++    "1/4",
++    "3/8",
++    "5/16"
++   ],
++   "checkpoints": 0,
++   "steps_run": 64
++  },
++  "P+-seed101": {
++   "acq": [
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "P+-seed202": {
++   "acq": [
++    "3/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "P+-seed303": {
++   "acq": [
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "S-seed101": {
++   "acq": [
++    "5/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "S-seed202": {
++   "acq": [
++    "5/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "S-seed303": {
++   "acq": [
++    "5/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "Y-seed101": {
++   "acq": [
++    "5/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "Y-seed202": {
++   "acq": [
++    "5/16"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "Y-seed303": {
++   "acq": [
++    "3/8"
++   ],
++   "checkpoints": 1,
++   "steps_run": 22
++  },
++  "Z0-seed101": {
++   "acq": [
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 4
++  },
++  "Z0-seed202": {
++   "acq": [
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 4
++  },
++  "Z0-seed303": {
++   "acq": [
++    "1/4"
++   ],
++   "checkpoints": 1,
++   "steps_run": 4
++  }
++ },
++ "small_model": {
++  "config": {
++   "_name_or_path": "/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs/qwen_model",
++   "architectures": [
++    "Qwen3ForCausalLM"
++   ],
++   "attention_bias": false,
++   "attention_dropout": 0.0,
++   "bos_token_id": 151643,
++   "chunk_size_feed_forward": 0,
++   "dtype": "bfloat16",
++   "eos_token_id": 151645,
++   "head_dim": 16,
++   "hidden_act": "silu",
++   "hidden_size": 64,
++   "id2label": {
++    "0": "LABEL_0",
++    "1": "LABEL_1"
++   },
++   "initializer_range": 0.02,
++   "intermediate_size": 128,
++   "is_encoder_decoder": false,
++   "label2id": {
++    "LABEL_0": 0,
++    "LABEL_1": 1
++   },
++   "layer_types": [
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention",
++    "full_attention"
++   ],
++   "max_position_embeddings": 40960,
++   "max_window_layers": 28,
++   "model_type": "qwen3",
++   "num_attention_heads": 4,
++   "num_hidden_layers": 2,
++   "num_key_value_heads": 2,
++   "output_attentions": false,
++   "output_hidden_states": false,
++   "pad_token_id": null,
++   "problem_type": null,
++   "return_dict": true,
++   "rms_norm_eps": 1e-06,
++   "rope_parameters": {
++    "rope_theta": 1000000,
++    "rope_type": "default"
++   },
++   "sliding_window": null,
++   "tie_word_embeddings": true,
++   "transformers_version": "5.22.2",
++   "use_cache": true,
++   "use_sliding_window": false,
++   "vocab_size": 151936
++  },
++  "config_json_sha256": "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197",
++  "config_sha256": "4f5398bcd4d28ebfb16ee2e000f0de28d91a1715682c4800e6d2209b949a1de7",
++  "init_seed": 0,
++  "overrides": {
++   "head_dim": 16,
++   "hidden_size": 64,
++   "intermediate_size": 128,
++   "num_attention_heads": 4,
++   "num_hidden_layers": 2,
++   "num_key_value_heads": 2
++  }
++ },
++ "smoke_recorded_stops": [
++  {
++   "label": "SMOKE — NOT A RESULT",
++   "stop": "ST2",
++   "would_stop": "ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]"
++  },
++  {
++   "label": "SMOKE — NOT A RESULT",
++   "stop": "ST3",
++   "would_stop": "ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.3750 (min 0.9), Acq 0.3125 (min 0.7) [停,不跑其余训练 (protocol section 10 step 6: no further training, F seeds 202 and 303 and L, A, S, Y included; E1-V1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL"
++  },
++  {
++   "label": "SMOKE — NOT A RESULT",
++   "stop": "ST4",
++   "would_stop": "ST4 -> PIPELINE_NOT_QUALIFIED: Y does not satisfy G0.7 [Style-only 泄漏:停;不生成 TEST] reason IMPLEMENTATION_FAIL"
++  },
++  {
++   "label": "SMOKE — NOT A RESULT",
++   "stop": "ST5",
++   "would_stop": "ST5 -> PIPELINE_NOT_QUALIFIED: S does not satisfy G0.6 [Shuffled control 出现真实映射提升:停;不生成 TEST] reason IMPLEMENTATION_FAIL"
++  }
++ ],
++ "steps": {
++  "1": {
++   "peak_memory_bytes": 907866112,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 8.019394167000428
++  },
++  "2": {
++   "peak_memory_bytes": 6025904128,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 120.03171227499934
++  },
++  "3": {
++   "peak_memory_bytes": 6026584064,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 8.927640601999883
++  },
++  "4": {
++   "peak_memory_bytes": 6280044544,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 140.76313653499983
++  },
++  "5": {
++   "peak_memory_bytes": 6280044544,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 0.010549517999606906
++  },
++  "6": {
++   "peak_memory_bytes": 6314254336,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 566.1251725170005
++  },
++  "7": {
++   "peak_memory_bytes": 6314254336,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 22.65568777899989
++  },
++  "8": {
++   "peak_memory_bytes": 6693519360,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 894.5525928160005
++  },
++  "9": {
++   "peak_memory_bytes": 6693519360,
++   "peak_memory_kind": "peak resident set size of the process so far (CPU)",
++   "seconds": 0.0024438519994873786
++  }
++ },
++ "steps_per_pass": 2,
++ "stop": null,
++ "synthetic_test_stage": [
++  "metrix/e1-v1/results/st10_record.json",
++  "metrix/e1-v1/audit/st10_test_counts.json",
++  "metrix/e1-v1/results/test_details/N.json",
++  "metrix/e1-v1/results/test_details/F-seed101@7.json",
++  "metrix/e1-v1/results/test_details/F-seed202@7.json",
++  "metrix/e1-v1/results/test_details/F-seed303@7.json",
++  "metrix/e1-v1/results/test_details/S-seed101.json",
++  "metrix/e1-v1/results/test_details/S-seed202.json",
++  "metrix/e1-v1/results/test_details/S-seed303.json",
++  "metrix/e1-v1/results/test_details/Y-seed101.json",
++  "metrix/e1-v1/results/test_details/Y-seed202.json",
++  "metrix/e1-v1/results/test_details/Y-seed303.json",
++  "metrix/e1-v1/results/test_evaluation_result.json"
++ ],
++ "termination_self_check": {
++  "checked": [
++   [
++    "metrix/e1-v1/results/step1_record.json",
++    [
++     "files",
++     "leakage"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/preflight_record.json",
++    [
++     "preflight"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/n_dev_record.json",
++    [
++     "summary",
++     "units"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/gate_d_record.json",
++    [
++     "z0",
++     "p_plus",
++     "reproducibility",
++     "noise",
++     "gate_d"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/margin_record.json",
++    [
++     "margin"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Z0-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Z0-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Z0-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/P+-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/P+-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/P+-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/F-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/F-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/F-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/S-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/S-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/S-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Y-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Y-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/Y-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/L-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/L-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/L-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/A-seed101.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/A-seed202.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/runs/A-seed303.json",
++    [
++     "dose_points",
++     "accounting",
++     "checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/gate0_record.json",
++    [
++     "values",
++     "comparisons"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/gate0_record.json",
++    [
++     "d0_damage"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/selection_freeze_record.json",
++    [
++     "iso",
++     "dev_comparisons",
++     "g_d5",
++     "test_checkpoints"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/st10_record.json",
++    [
++     "counts",
++     "files",
++     "exclusions"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/test_evaluation_result.json",
++    [
++     "summaries",
++     "units",
++     "values",
++     "iso_test",
++     "comparisons",
++     "final"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/experiment_record_steps1-9_20261129T110811Z.json",
++    [
++     "template"
++    ]
++   ],
++   [
++    "metrix/e1-v1/results/experiment_record_steps10-12_20261129T110811Z.json",
++    [
++     "template"
++    ]
++   ]
++  ],
++  "pending": [
++   {
++    "files": [
++     "metrix/e1-v1/audit/termination_check.*"
++    ],
++    "reason": "written by the data-auditor after this self-check",
++    "value": "termination check (data-auditor, protocol section 14)"
++   }
++  ],
++  "problems": [],
++  "result": "PASS"
++ }
++}
+diff --git a/metrix/e1-v1/reports/impl/c/t7_wc2r2_pytest.txt b/metrix/e1-v1/reports/impl/c/t7_wc2r2_pytest.txt
+new file mode 100644
+index 0000000..08e655c
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/c/t7_wc2r2_pytest.txt
+@@ -0,0 +1,16 @@
++# Stage C (second work commit, after code-reviewer round 1) raw output: the whole test suite on the staged tree (includes tests/test_step11.py, new, and tests/test_run_v1.py::test_14_on_a_real_smoke_output, a minimal smoke run in a throw-away --work). Host vm (Claude Code cloud container, CPU only; random-initialisation models only, no weights, no TEST). Sun Nov 29 11:08:09 UTC 2026
++# METRIX_INPUTS_DIR=$S/inputs ($S = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
++$ git rev-parse HEAD
++5ebe3190afff765aaa8d4a582473095cd8bddc2a
++exit=0
++$ git write-tree
++3e44b9a949e780b3aea63057c0c3913f9ade73fd
++exit=0
++$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -m pytest metrix/e1-v1/tests -q -p no:cacheprovider
++........................................................................ [ 24%]
++........................................................................ [ 48%]
++........................................................................ [ 72%]
++........................................................................ [ 96%]
++..........                                                               [100%]
++298 passed in 1527.77s (0:25:27)
++exit=0
+diff --git a/metrix/e1-v1/reports/impl/c/t8_smoke_r2.txt b/metrix/e1-v1/reports/impl/c/t8_smoke_r2.txt
+new file mode 100644
+index 0000000..022d4b5
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/c/t8_smoke_r2.txt
+@@ -0,0 +1,253 @@
++# Stage C (second work commit, after code-reviewer round 1) raw output: the CPU smoke test (Task Order section 7; Owner's stage C items 11, 12, 14) on the staged tree of this commit. Host vm (Claude Code cloud container, CPU only; the random small model of models.smoke_config, no weight file; no TEST anywhere). Sun Nov 29 11:08:09 UTC 2026
++# --work $W = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2 (outside the repository); METRIX_INPUTS_DIR / --inputs $S/inputs ($S = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad). The smoke records are committed in $W/smoke_repo and pushed to the local bare repository $W/smoke_remote/leotree2020/OpenMythos.git (the termination drill clones it). Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
++$ git rev-parse HEAD
++5ebe3190afff765aaa8d4a582473095cd8bddc2a
++exit=0
++$ git write-tree
++3e44b9a949e780b3aea63057c0c3913f9ade73fd
++exit=0
++$ git status --short --untracked-files=no
++M  metrix/e1-v1/reports/impl/PROVENANCE.md
++A  metrix/e1-v1/reports/impl/c/provenance_check_w2.txt
++A  metrix/e1-v1/reports/impl/c/provenance_check_w2r2.txt
++M  metrix/e1-v1/reports/impl/c/provenance_diffs.txt
++A  metrix/e1-v1/reports/impl/c/smoke/smoke_repo.bundle
++A  metrix/e1-v1/reports/impl/c/smoke/smoke_report.json
++A  metrix/e1-v1/reports/impl/c/t5_wc2_pytest.txt
++A  metrix/e1-v1/reports/impl/c/t6_smoke.txt
++A  metrix/e1-v1/run_v1.py
++M  metrix/e1-v1/src/metrix_e1v1/interpretations.py
++M  metrix/e1-v1/src/metrix_e1v1/mode.py
++A  metrix/e1-v1/src/metrix_e1v1/models.py
++A  metrix/e1-v1/src/metrix_e1v1/pipeline.py
++A  metrix/e1-v1/src/metrix_e1v1/synthetic.py
++M  metrix/e1-v1/src/metrix_e1v1/test_data.py
++M  metrix/e1-v1/src/metrix_e1v1/testgate.py
++M  metrix/e1-v1/src/metrix_e1v1/train.py
++M  metrix/e1-v1/tests/test_damage_data.py
++A  metrix/e1-v1/tests/test_run_v1.py
++A  metrix/e1-v1/tests/test_step11.py
++M  metrix/e1-v1/tests/test_testgate.py
++exit=0
++$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results
++exit=0
++$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python metrix/e1-v1/run_v1.py smoke --steps-per-pass 2 --eval-units 4 --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --work /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2
++[2026-11-29T11:08:11Z] step 1: ST12 passed
++[2026-11-29T11:08:19Z] the step 1 record: committed and pushed a3a97d8d7e0a3a9d59ea3014c07207a1f605021a
++[2026-11-29T11:08:19Z] step 1 done in 8.0 s
++[2026-11-29T11:08:20Z] step 2: ST12 passed
++[2026-11-29T11:10:20Z] preflight (smoke): t_F 0.8116 t_L 0.7980 t_A 3.7366 s/step, t_ev 9.8 s, t_load 0.5 s, t_save 0.2 s, t_reload 0.4 s, G 0 s; E = 5.461 h (ST11 bound 7.875 h)
++[2026-11-29T11:10:20Z] the step 2 record: committed and pushed 152666050f80c4789e7aaab241c51b4347e5362d
++[2026-11-29T11:10:20Z] step 2 done in 120.0 s
++[2026-11-29T11:10:20Z] step 3: ST12 passed
++[2026-11-29T11:10:29Z] step 3: N Acq 1/4, Acc unread 1/8, Acc_CB 1/4, Acc_D2 1/2; G0.3 does not hold
++[2026-11-29T11:10:29Z] smoke: ST2 would stop here (smoke value, not a result): ST2 -> PIPELINE_NOT_QUALIFIED: N does not satisfy G0.3 [停;不训练;PIPELINE_NOT_QUALIFIED(重新校准)]
++[2026-11-29T11:10:29Z] the step 3 record: committed and pushed 4da4299769c71efdaf6f31826298b3d4391e8855
++[2026-11-29T11:10:29Z] step 3 done in 8.9 s
++[2026-11-29T11:10:29Z] step 4: ST12 passed
++[2026-11-29T11:10:42Z] the run record Z0-seed101: committed and pushed 9d9f447ed187fb1c5bfc2e3476437542bbc7d106
++[2026-11-29T11:10:42Z] Z0-seed101: 4 steps; Acq per dose point ['1/4']; 1 checkpoints saved
++[2026-11-29T11:11:04Z] the run record Z0-seed202: committed and pushed 4d818a2dbebfb28c960767f75c4d0b716323f636
++[2026-11-29T11:11:04Z] Z0-seed202: 4 steps; Acq per dose point ['1/4']; 1 checkpoints saved
++[2026-11-29T11:11:20Z] the run record Z0-seed303: committed and pushed 40e1ba81774220202450b27ad19237ab3976b5df
++[2026-11-29T11:11:20Z] Z0-seed303: 4 steps; Acq per dose point ['1/4']; 1 checkpoints saved
++[2026-11-29T11:11:49Z] the run record P+-seed101: committed and pushed 0e26e81c1a7ed8f0fafc9042bdff0463aa41e87d
++[2026-11-29T11:11:49Z] P+-seed101: 22 steps; Acq per dose point ['1/4']; 1 checkpoints saved
++[2026-11-29T11:12:24Z] the run record P+-seed202: committed and pushed e0b924fa6b4d5ba66de1e1bd14f994a0007ba728
++[2026-11-29T11:12:24Z] P+-seed202: 22 steps; Acq per dose point ['3/16']; 1 checkpoints saved
++[2026-11-29T11:12:49Z] the run record P+-seed303: committed and pushed d252143b22834d2e54564bca67a572f16926aa87
++[2026-11-29T11:12:50Z] P+-seed303: 22 steps; Acq per dose point ['1/4']; 1 checkpoints saved
++[2026-11-29T11:12:50Z] Gate D: NOT_TESTED, D2 NOT_TESTED; conditions {'G-D1': True, 'G-D4': True, 'G-D2': True, 'G-D3': False}
++[2026-11-29T11:12:50Z] the step 4 record: committed and pushed 9dea798ce0d528676249854450e520b0a195f6a9
++[2026-11-29T11:12:50Z] step 4 done in 140.8 s
++[2026-11-29T11:12:51Z] step 5: ST12 passed
++[2026-11-29T11:12:51Z] the step 5 record: committed and pushed 69814b185ac5cc4f84c878a64b7d6956554d9c35
++[2026-11-29T11:12:51Z] step 5 done in 0.0 s
++[2026-11-29T11:12:51Z] MARGIN_RECORD pushed: m = {'D1-all': 0.008657535237289526, 'D1-diff': 0.011240280485642323, 'D1-same': 0.008157748952647275, 'D2': 0.5004186166392972}
++[2026-11-29T11:12:51Z] step 6: ST12 passed
++[2026-11-29T11:15:06Z] the run record F-seed101: committed and pushed f844e2958ddfa8d812ed8afcb1c31497ffc41868
++[2026-11-29T11:15:07Z] F-seed101: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '5/16', '1/4', '1/4', '1/4']; 1 checkpoints saved
++[2026-11-29T11:15:07Z] ST3 check on F-seed101 at d0: Acc_CB 3/8, Acq 5/16
++[2026-11-29T11:15:07Z] smoke: ST3 would stop here (smoke value, not a result): ST3 -> PIPELINE_NOT_QUALIFIED: F seed 101 at d0: Acc_CB 0.3750 (min 0.9), Acq 0.3125 (min 0.7) [停,不跑其余训练 (protocol section 10 step 6: no further training, F seeds 202 and 303 and L, A, S, Y included; E1-V1 section 13: 对象改为 F 的种子 101 在 d0(第 10 节第 6 步)。; Pilot section 11 row: 阳性对照未过:停;不跑 L、A、S、Y)] reason OPTIMIZATION_FAIL
++[2026-11-29T11:17:19Z] the run record F-seed202: committed and pushed 9a32845e77ff16c0a1a44fd60ef26a3d977c8cbf
++[2026-11-29T11:17:19Z] F-seed202: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '5/16', '5/16', '1/4', '1/4']; 1 checkpoints saved
++[2026-11-29T11:19:29Z] the run record F-seed303: committed and pushed e4c535b6fa2886bfbf0af9caa8136ef6c88f9994
++[2026-11-29T11:19:30Z] F-seed303: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '5/16', '5/16', '1/4', '1/4']; 1 checkpoints saved
++[2026-11-29T11:19:58Z] the run record S-seed101: committed and pushed 031be8cfddb7dcf56c592a34aa332ea54d2d4d89
++[2026-11-29T11:19:58Z] S-seed101: 22 steps; Acq per dose point ['5/16']; 1 checkpoints saved
++[2026-11-29T11:20:25Z] the run record S-seed202: committed and pushed f698e851007102a10a0c610a0ec5595f248962e4
++[2026-11-29T11:20:26Z] S-seed202: 22 steps; Acq per dose point ['5/16']; 1 checkpoints saved
++[2026-11-29T11:20:51Z] the run record S-seed303: committed and pushed 842147954bdf3edfcfb453dac4dbae53c9b828ee
++[2026-11-29T11:20:51Z] S-seed303: 22 steps; Acq per dose point ['5/16']; 1 checkpoints saved
++[2026-11-29T11:21:17Z] the run record Y-seed101: committed and pushed 231e6bacf1b390d91a8be2ef3909ad998cb53360
++[2026-11-29T11:21:17Z] Y-seed101: 22 steps; Acq per dose point ['5/16']; 1 checkpoints saved
++[2026-11-29T11:21:48Z] the run record Y-seed202: committed and pushed abc8254c4c12b10472e2a4ff01e28cb6ea5c014e
++[2026-11-29T11:21:48Z] Y-seed202: 22 steps; Acq per dose point ['5/16']; 1 checkpoints saved
++[2026-11-29T11:22:17Z] the run record Y-seed303: committed and pushed 2c1901c0b5d973eeea1eeb5f71e9576ba3adbaf1
++[2026-11-29T11:22:17Z] Y-seed303: 22 steps; Acq per dose point ['3/8']; 1 checkpoints saved
++[2026-11-29T11:22:17Z] step 7: ST12 passed
++[2026-11-29T11:22:40Z] Gate 0: NOT_TESTED 冒烟测试，不构成结论
++[2026-11-29T11:22:40Z] smoke: ST4 would stop here (smoke value, not a result): ST4 -> PIPELINE_NOT_QUALIFIED: Y does not satisfy G0.7 [Style-only 泄漏:停;不生成 TEST] reason IMPLEMENTATION_FAIL
++[2026-11-29T11:22:40Z] smoke: ST5 would stop here (smoke value, not a result): ST5 -> PIPELINE_NOT_QUALIFIED: S does not satisfy G0.6 [Shuffled control 出现真实映射提升:停;不生成 TEST] reason IMPLEMENTATION_FAIL
++[2026-11-29T11:22:40Z] the step 7 record: committed and pushed e3335f6f974eb5cc4e9f66475ec8097a51e0ac65
++[2026-11-29T11:22:40Z] step 7 done in 22.7 s
++[2026-11-29T11:22:40Z] step 8: ST12 passed
++[2026-11-29T11:25:04Z] the run record L-seed101: committed and pushed 73ca2dd26ad1caf8ebd16c17d556eee0e0d4d0d5
++[2026-11-29T11:25:04Z] L-seed101: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '3/16', '1/8', '3/16', '1/16', '3/16', '3/8', '3/16']; 0 checkpoints saved
++[2026-11-29T11:27:25Z] the run record L-seed202: committed and pushed 12411183a5994de852f7c1cf8b9fab71374986f5
++[2026-11-29T11:27:25Z] L-seed202: 64 steps; Acq per dose point ['1/4', '1/4', '3/16', '1/8', '1/8', '1/8', '3/16', '1/4', '3/16', '1/4']; 0 checkpoints saved
++[2026-11-29T11:29:02Z] the run record L-seed303: committed and pushed f6e257f96c07525ace2cc171aa504cd1ff442dc3
++[2026-11-29T11:29:03Z] L-seed303: 64 steps; Acq per dose point ['5/16', '1/4', '1/4', '1/4', '1/4', '3/16', '3/16', '1/4', '3/8', '5/16']; 0 checkpoints saved
++[2026-11-29T11:33:48Z] the run record A-seed101: committed and pushed 8c6e7953304c6ddbc5ab70e61672cc30aeea6a5a
++[2026-11-29T11:33:48Z] A-seed101: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '3/16', '3/16', '1/8']; 0 checkpoints saved
++[2026-11-29T11:35:42Z] the run record A-seed202: committed and pushed fdfc93ab0bc4e07a269f21d7a0f289408261c359
++[2026-11-29T11:35:42Z] A-seed202: 64 steps; Acq per dose point ['1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '1/4', '3/16', '3/16', '1/8']; 0 checkpoints saved
++[2026-11-29T11:37:35Z] the run record A-seed303: committed and pushed 94ec55f41b78b82d23be6298b3c9ef168a77e4ba
++[2026-11-29T11:37:35Z] A-seed303: 64 steps; Acq per dose point ['1/4', '1/4', '5/16', '5/16', '1/4', '1/4', '1/4', '3/16', '3/16', '1/8']; 0 checkpoints saved
++[2026-11-29T11:37:35Z] step 9: ST12 passed
++[2026-11-29T11:37:35Z] step 9: comparable {'F': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED', '0.90': 'NOT_REACHED'}, 'L': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED', '0.90': 'NOT_REACHED'}, 'A': {'0.70': 'NOT_REACHED', '0.80': 'NOT_REACHED', '0.90': 'NOT_REACHED'}}; 0 TEST checkpoints
++[2026-11-29T11:37:35Z] the step 9 record: committed and pushed 7364dbde85f2206ba4c4b03be602595786dc9ae3
++[2026-11-29T11:37:35Z] step 9 done in 0.0 s
++[2026-11-29T11:37:36Z] the experiment record: committed and pushed 7027840de449d42e615b4050bfc3d86608a5271f
++[2026-11-29T11:37:39Z] the synthetic TEST stage: committed and pushed 59dc56103e3219274f71443f5eab8971bfa51c16
++[2026-11-29T11:37:59Z] the designed run: committed and pushed 63dfd13b0ba84475fd0d5b3e5dd601df5da48dab
++[2026-11-29T11:37:59Z] the experiment record: committed and pushed c4b829c3c7f83f7a32186ebe2e2480b38df601ba
++[2026-11-29T11:37:59Z] the smoke report: committed and pushed 6b7846866ddba00d4278567c081231cf1a870dc1
++smoke completed: NOT_TESTED
++RESULT: PASS
++exit=0
++$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results
++exit=0
++$ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
++0
++exit=0
++$ git -C /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_remote/leotree2020/OpenMythos.git log --format=%H\ %s metrix-e1-v1-protocol-v1
++6b7846866ddba00d4278567c081231cf1a870dc1 metrix: E1-V1 SMOKE (not a result) smoke report
++c4b829c3c7f83f7a32186ebe2e2480b38df601ba metrix: E1-V1 SMOKE (not a result) experiment record steps10-12 (status NOT_TESTED)
++63dfd13b0ba84475fd0d5b3e5dd601df5da48dab metrix: E1-V1 SMOKE (not a result) designed run of protocol 6.4-6.8 and 9.3-9.4 (synthetic)
++59dc56103e3219274f71443f5eab8971bfa51c16 metrix: E1-V1 SMOKE (not a result) synthetic TEST-stage records (no TEST data; Task Order section 7)
++7027840de449d42e615b4050bfc3d86608a5271f metrix: E1-V1 SMOKE (not a result) experiment record steps1-9 (status NOT_TESTED)
++7364dbde85f2206ba4c4b03be602595786dc9ae3 metrix: E1-V1 SMOKE (not a result) selection freeze record (protocol 6.8; TEST only after the Owner's approvals)
++94ec55f41b78b82d23be6298b3c9ef168a77e4ba metrix: E1-V1 SMOKE (not a result) run record A-seed303 (protocol 10)
++fdfc93ab0bc4e07a269f21d7a0f289408261c359 metrix: E1-V1 SMOKE (not a result) run record A-seed202 (protocol 10)
++8c6e7953304c6ddbc5ab70e61672cc30aeea6a5a metrix: E1-V1 SMOKE (not a result) run record A-seed101 (protocol 10)
++f6e257f96c07525ace2cc171aa504cd1ff442dc3 metrix: E1-V1 SMOKE (not a result) run record L-seed303 (protocol 10)
++12411183a5994de852f7c1cf8b9fab71374986f5 metrix: E1-V1 SMOKE (not a result) run record L-seed202 (protocol 10)
++73ca2dd26ad1caf8ebd16c17d556eee0e0d4d0d5 metrix: E1-V1 SMOKE (not a result) run record L-seed101 (protocol 10)
++e3335f6f974eb5cc4e9f66475ec8097a51e0ac65 metrix: E1-V1 SMOKE (not a result) Gate 0 record (protocol 9.1)
++2c1901c0b5d973eeea1eeb5f71e9576ba3adbaf1 metrix: E1-V1 SMOKE (not a result) run record Y-seed303 (protocol 10)
++abc8254c4c12b10472e2a4ff01e28cb6ea5c014e metrix: E1-V1 SMOKE (not a result) run record Y-seed202 (protocol 10)
++231e6bacf1b390d91a8be2ef3909ad998cb53360 metrix: E1-V1 SMOKE (not a result) run record Y-seed101 (protocol 10)
++842147954bdf3edfcfb453dac4dbae53c9b828ee metrix: E1-V1 SMOKE (not a result) run record S-seed303 (protocol 10)
++f698e851007102a10a0c610a0ec5595f248962e4 metrix: E1-V1 SMOKE (not a result) run record S-seed202 (protocol 10)
++031be8cfddb7dcf56c592a34aa332ea54d2d4d89 metrix: E1-V1 SMOKE (not a result) run record S-seed101 (protocol 10)
++e4c535b6fa2886bfbf0af9caa8136ef6c88f9994 metrix: E1-V1 SMOKE (not a result) run record F-seed303 (protocol 10)
++9a32845e77ff16c0a1a44fd60ef26a3d977c8cbf metrix: E1-V1 SMOKE (not a result) run record F-seed202 (protocol 10)
++f844e2958ddfa8d812ed8afcb1c31497ffc41868 metrix: E1-V1 SMOKE (not a result) run record F-seed101 (protocol 10)
++69814b185ac5cc4f84c878a64b7d6956554d9c35 metrix: E1-V1 SMOKE (not a result) MARGIN_RECORD (protocol 7.6)
++9dea798ce0d528676249854450e520b0a195f6a9 metrix: E1-V1 SMOKE (not a result) Gate D record (protocol 7.5)
++d252143b22834d2e54564bca67a572f16926aa87 metrix: E1-V1 SMOKE (not a result) run record P+-seed303 (protocol 10)
++e0b924fa6b4d5ba66de1e1bd14f994a0007ba728 metrix: E1-V1 SMOKE (not a result) run record P+-seed202 (protocol 10)
++0e26e81c1a7ed8f0fafc9042bdff0463aa41e87d metrix: E1-V1 SMOKE (not a result) run record P+-seed101 (protocol 10)
++40e1ba81774220202450b27ad19237ab3976b5df metrix: E1-V1 SMOKE (not a result) run record Z0-seed303 (protocol 10)
++4d818a2dbebfb28c960767f75c4d0b716323f636 metrix: E1-V1 SMOKE (not a result) run record Z0-seed202 (protocol 10)
++9d9f447ed187fb1c5bfc2e3476437542bbc7d106 metrix: E1-V1 SMOKE (not a result) run record Z0-seed101 (protocol 10)
++4da4299769c71efdaf6f31826298b3d4391e8855 metrix: E1-V1 SMOKE (not a result) N DEV record (G0.3)
++152666050f80c4789e7aaab241c51b4347e5362d metrix: E1-V1 SMOKE (not a result) preflight record (ST11)
++a3a97d8d7e0a3a9d59ea3014c07207a1f605021a metrix: E1-V1 SMOKE (not a result) step 1 record (non-TEST data hashes, L1-L8 DEV)
++43cdd4fa5775f336c1e52e6c094d50f982d4cae1 SMOKE (not a result): frozen files
++exit=0
++$ git -C /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo rev-parse HEAD
++6b7846866ddba00d4278567c081231cf1a870dc1
++exit=0
++$ git -C /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo status --short
++exit=0
++$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo\ \&\&\ git\ ls-files\ \|\ sort\ \|\ xargs\ sha256sum
++208c9450d52b734926a4b540ad610e5f2a72dc683696af0c375db052a6dc4f89  .gitignore
++387f6bd15c22d045c5fd6ad741f32b24103dc362b00eee09b69b7e75c9b51c67  metrix/e1-v1/.gitignore
++5a05e5e7ffef7829328f2edbed2c15d4a52f2d99c4052cf30ef57a4a672588cd  metrix/e1-v1/DAMAGE_MANIFEST.json
++2a35d40c7192b4f8df2dfa765714340009070d9b3e4b750cee994ae78c3e6767  metrix/e1-v1/DATA_MANIFEST.json
++44923d80614d780a010cd9742689e2fccdc949b4144b221a8de6469e898a7bc2  metrix/e1-v1/DOSE_SPACE.json
++507dfc3cc6ad78286801cd1a514ecacb34333a00394d24fcdc0dd5d70599ffe3  metrix/e1-v1/LABEL.txt
++df710d1c7ccf3acba4b2ae25df0a0c5f8a07d3cd8d1c02f3de65eae3c40a504e  metrix/e1-v1/METRIX_E1V1_PROTOCOL.md
++b2bce28552650f20bb0f35c164aa6416436db419ca319414a2e1379fd40f80c4  metrix/e1-v1/PROTOCOL_FROZEN
++667943a503204d689dc7baef48583652b6947ad62694825995ac6a0d9d64a40b  metrix/e1-v1/SPLIT_MANIFEST.json
++443c6e97d0123e3125dcdd5cf5dc4e961baa66438009ad8ea0776d1f3e6a14b6  metrix/e1-v1/audit/st10_test_counts.json
++58da7590a0ada9b421677185fed8eb372cf70b7ce8f585cfe08c6a10d7cad10a  metrix/e1-v1/results/experiment_record_steps1-9_20261129T110811Z.json
++8d1bfe104a77d57c9b252049698ac2d08fede6f1186c925ba81b5ac1890cf93d  metrix/e1-v1/results/experiment_record_steps10-12_20261129T110811Z.json
++fb4cc50bde744974f9e96541693da5a3016b6b79a2984637612765fe9c478663  metrix/e1-v1/results/gate0_record.json
++95ae65cf5ea994e1e6c6304891212fbf23822752b9b9c529888dd86ba90fa979  metrix/e1-v1/results/gate_d_record.json
++be3b976f58afaea8b375be78c6ba285c00ee154454c94a80b0a0e2951892b74d  metrix/e1-v1/results/margin_record.json
++0956f1ec5501a1bb3aeb09ff43672a12c8b1f20d103b2d5eba25030f496b79d2  metrix/e1-v1/results/n_dev_record.json
++006ff77f128d46b9435b0d78f34f65490522868dceea8b966485228afd6fd861  metrix/e1-v1/results/preflight_record.json
++d89415f7331048cda2c7e16211f7a24f30febb516e3dd5d4e50b0c6e2365ad2c  metrix/e1-v1/results/runs/A-seed101.json
++664f143e2f05cbf1f54318adafba0d30bc916e338ce64264696ec7aae813499b  metrix/e1-v1/results/runs/A-seed202.json
++4bae33225f2ca176da6e750c84d22d133350d774c191486c595bdf683066981f  metrix/e1-v1/results/runs/A-seed303.json
++a655b27426cf0075a9fe766bccbfce97c4be3a140f7cf74e60c6a024fe9e9065  metrix/e1-v1/results/runs/F-seed101.json
++876c715817471f537c8c4eba7f39ef1899db242e186037b45d0063829a686aa4  metrix/e1-v1/results/runs/F-seed202.json
++32e91acfdc3f0fe1e7229aa9fe024fda74dc4eecb767a05a3ea37b1781a03883  metrix/e1-v1/results/runs/F-seed303.json
++750f4e7ede92483c2bf7f8b72f4265d21a7a9b33d611b5caedc168373f6f3357  metrix/e1-v1/results/runs/L-seed101.json
++34c4497699f8f5b7c1c41dbb2d975f0d85157e836d7412abc4fae0815e778e1e  metrix/e1-v1/results/runs/L-seed202.json
++4eb8ea7911aee4ebca674612775207150f5cbdb9f340c829048be09a98aac2e7  metrix/e1-v1/results/runs/L-seed303.json
++e89b98a6d5eda3acf39fa68c4fa96b5eb143fefccf403103816fe00c3fea598a  metrix/e1-v1/results/runs/P+-seed101.json
++471eed6b9131896c0fd541b6ca8336e806cd625492cc9c0863d151cdf79060d3  metrix/e1-v1/results/runs/P+-seed202.json
++0846c5589589c613962913db47f1eab689dc30233dc05aa67a7cadcb42d1c28b  metrix/e1-v1/results/runs/P+-seed303.json
++9767629966a423dae67e7632a237b845657f80a68c9e81ff8d0157839ad6febe  metrix/e1-v1/results/runs/S-seed101.json
++baf76855644ca40bad812492d586dc9ec782f21419a0babf5f79fe41008986f0  metrix/e1-v1/results/runs/S-seed202.json
++6dd5ab6a874f7a27c2d0d76b23158bb8fc18c339ac745bf04c90acddf41ff9ed  metrix/e1-v1/results/runs/S-seed303.json
++87244b44b4542eb594bb388a038e1b16ab2f74d199cf251d72140366e4ba3597  metrix/e1-v1/results/runs/Y-seed101.json
++458f1df87385d0b1e8664e37146c16a0eb7538f945d1df62b28003fcdcdc005b  metrix/e1-v1/results/runs/Y-seed202.json
++ba2dce44105ca41e00198e9ebc0dc1588329537216605951e81a9734281d6e0d  metrix/e1-v1/results/runs/Y-seed303.json
++bd6b6118edff56393a7316aacedc85f8750fd91664e98be9c831240d59e37e66  metrix/e1-v1/results/runs/Z0-seed101.json
++6a26f38cd03193973153af318c9885b61e49d6278d7551048eb8ea4d905e1e89  metrix/e1-v1/results/runs/Z0-seed202.json
++7b8f7a6162d0d1fed2aa1ba651b6a81611143cf7f8ee12b85baaf59546a68f19  metrix/e1-v1/results/runs/Z0-seed303.json
++e954851a8d8500bab94d5ce70a53409d7aa8c06b0b61eacf9d20f87161e47470  metrix/e1-v1/results/selection_freeze_record.json
++e0a2bd1c655e696a823a8542a9a7c147a6f48f8379f4279e47045d94b068558f  metrix/e1-v1/results/st10_record.json
++1d9d31d9d70ef529a169dd09b15a1b147554b4a8fa40a28613f423d93314a66e  metrix/e1-v1/results/step1_record.json
++abfc3c77204ca5de5667115637e064af8a8edd3790e0f30d57d3c30d5519e6b0  metrix/e1-v1/results/test_details/F-seed101@7.json
++52e295fa135a9971b672d0de42cdafc6ee33d4da54318743bc7225dd4bcd90b6  metrix/e1-v1/results/test_details/F-seed202@7.json
++1eb0fce555f7cc5d9af86f33294cafcc0e0938a0a6b5139d96eec4e2f124a04d  metrix/e1-v1/results/test_details/F-seed303@7.json
++3533daf464ca3e8eb41198e24e53808a44445201f9f18b1ba8283ea02660cf26  metrix/e1-v1/results/test_details/N.json
++4cca9fc081231412f9aee4537034abf32796c217e43e553535d5c2594f313b24  metrix/e1-v1/results/test_details/S-seed101.json
++db1447f790eb6e028ea4f2bbbfa3aedb95fa626a4616529cbc4d70f238fd4e9b  metrix/e1-v1/results/test_details/S-seed202.json
++827cc03dd878b2a464fe2a12cbe439684d6d99aa8e4f9acea0e8d077c6312407  metrix/e1-v1/results/test_details/S-seed303.json
++82add1de7a2f47712d509238e084e6f0452e68e69645f0d579e80fe7cfac7c12  metrix/e1-v1/results/test_details/Y-seed101.json
++0298bf1c2650d0a0d6c3b471fa9ba48ad2ff7377983cc666c327647c215709f8  metrix/e1-v1/results/test_details/Y-seed202.json
++7f47307db86af4cab365c93258c74d14959741defc653dbbe0c40fd2953b9543  metrix/e1-v1/results/test_details/Y-seed303.json
++50713b4085d46239f31e2fc0bad4cdf23343038db98a0c9f325884122f92ef50  metrix/e1-v1/results/test_evaluation_result.json
++631a418b7c47ded7b390fd3db04555ff87ffc2bca1e7c9551cfb27bbc50179e0  metrix/e1-v1/smoke/smoke_report.json
++e6e12857d5502c523b801d1d1aa27b84fbc0e6d5627e1f85e75245b12a858ff9  metrix/e1-v1/smoke/synthetic_gate_m.json
++exit=0
++$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo\ \&\&\ du\ -sh\ metrix/e1-v1/results\ metrix/e1-v1/smoke\ \&\&\ du\ -sh\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/checkpoints\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo
++3.0M	metrix/e1-v1/results
++732K	metrix/e1-v1/smoke
++561M	/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/checkpoints
++6.4M	/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo
++exit=0
++$ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -c import\ json\,sys\;\ d=json.load\(open\(\'/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo/metrix/e1-v1/smoke/smoke_report.json\'\)\)\;\ r=d\[\'refusals\'\]\;\ \[print\(k\,\ v.get\(\'refused\'\)\,\ repr\(v.get\(\'exception\'\)\)\,\ repr\(v.get\(\'reason\'\)\)\)\ for\ k\,v\ in\ r.items\(\)\ if\ isinstance\(v\,dict\)\]\;\ print\(\'test_files_under_work\'\,\ r\[\'test_files_under_work\'\]\)\;\ print\(\'termination_self_check\'\,\ d\[\'termination_self_check\'\]\[\'result\'\]\,\ \'stop\'\,\ d\[\'stop\'\]\,\ \'code_dirty\'\,\ d\[\'code_dirty\'\]\,\ \'code_commit\'\,\ d\[\'code_commit\'\]\)\;\ print\(\'small_model\ config_sha256\'\,\ d\[\'small_model\'\]\[\'config_sha256\'\]\)
++authorization True None 'IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32'
++evaluate_test True None 'IMPLEMENTATION_FAIL: TEST is evaluated in formal mode only (smoke mode; protocol 9.5)'
++test_evaluate_command True None 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
++test_generator True 'ImplementationFail' 'IMPLEMENTATION_FAIL: uncommitted changes in the code ('
++test_files_under_work []
++termination_self_check PASS stop None code_dirty True code_commit 5ebe3190afff765aaa8d4a582473095cd8bddc2a
++small_model config_sha256 4f5398bcd4d28ebfb16ee2e000f0de28d91a1715682c4800e6d2209b949a1de7
++exit=0
++$ git -C /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo bundle create /home/user/OpenMythos/metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle --all
++exit=0
++$ git bundle verify metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle
++metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle is okay
++The bundle contains these 3 refs:
++6b7846866ddba00d4278567c081231cf1a870dc1 refs/heads/metrix-e1-v1-protocol-v1
++6b7846866ddba00d4278567c081231cf1a870dc1 refs/remotes/origin/metrix-e1-v1-protocol-v1
++6b7846866ddba00d4278567c081231cf1a870dc1 HEAD
++The bundle records a complete history.
++The bundle uses this hash algorithm: sha1
++exit=0
++$ sha256sum metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo/metrix/e1-v1/smoke/smoke_report.json
++95ef5f9208393ed8f3b9569691507c0db4504e5774e130540b6e11298b9859cf  metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle
++631a418b7c47ded7b390fd3db04555ff87ffc2bca1e7c9551cfb27bbc50179e0  metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json
++631a418b7c47ded7b390fd3db04555ff87ffc2bca1e7c9551cfb27bbc50179e0  /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/smoke_evidence_r2/smoke_repo/metrix/e1-v1/smoke/smoke_report.json
++exit=0
++$ git check-ignore --no-index -v metrix/e1-v1/reports/impl/c/smoke_r2/smoke_repo.bundle metrix/e1-v1/reports/impl/c/smoke_r2/smoke_report.json
++exit=1
+diff --git a/metrix/e1-v1/reports/impl/c/t9_wc2r2_new_tests_on_round1_code.txt b/metrix/e1-v1/reports/impl/c/t9_wc2r2_new_tests_on_round1_code.txt
+new file mode 100644
+index 0000000..f2d933a
+--- /dev/null
++++ b/metrix/e1-v1/reports/impl/c/t9_wc2r2_new_tests_on_round1_code.txt
+@@ -0,0 +1,46 @@
++# Stage C (second work commit, after code-reviewer round 1) raw output: the new tests/test_step11.py of the round-2 tree run against the round-1 pipeline.py (the file of staged tree c4d8c691ec7c169354f25f673e29fa2de1d716b2), to show that the tests detect the round-1 findings (BLOCKER ST12, MAJOR 1 checkpoint files, MAJOR 2 records of protocol stops before the marker, MAJOR 4 refusal criteria). Host vm (CPU only). Sun Nov 29 11:10:43 UTC 2026
++# $OLD = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/oldcheck: a scratchpad copy of the dev clone; only its pipeline.py (round 1) and tests/test_step11.py (round 2) are compared below with the repository. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
++$ git rev-parse c4d8c691ec7c169354f25f673e29fa2de1d716b2:metrix/e1-v1/src/metrix_e1v1/pipeline.py
++849b43cbb8813853f2a9d5deea70bd0525153522
++exit=0
++$ git hash-object /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/oldcheck/metrix/e1-v1/src/metrix_e1v1/pipeline.py
++849b43cbb8813853f2a9d5deea70bd0525153522
++exit=0
++$ cmp metrix/e1-v1/tests/test_step11.py /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/oldcheck/metrix/e1-v1/tests/test_step11.py
++exit=0
++$ sh -c cd\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/oldcheck/metrix/e1-v1\ \&\&\ METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python\ -m\ pytest\ -q\ -p\ no:cacheprovider\ tests/test_step11.py\ -rf\ 2\>\&1\ \|\ grep\ -v\ \'\^\ \ \ \ \\\|\^E\ \ \ \\\|\^\$\'\ \|\ tail\ -30
++tests/test_step11.py:394: AttributeError
++_________________ test_refusal_reason[0-RESULT: PASS\n--False] _________________
++rc = 0, out = 'RESULT: PASS\n', err = '', refused = False
++>       got, why = P.refusal_reason(rc, out, err)
++tests/test_step11.py:394: AttributeError
++__ test_refusal_reason[1-IMPLEMENTATION_FAIL: TEST path refused: x\n--False] ___
++rc = 1, out = 'IMPLEMENTATION_FAIL: TEST path refused: x\n', err = ''
++refused = False
++>       got, why = P.refusal_reason(rc, out, err)
++tests/test_step11.py:394: AttributeError
++______________________________ test_raised_class _______________________________
++>       assert P.raised_class("") is None
++tests/test_step11.py:401: AttributeError
++=========================== short test summary info ============================
++FAILED tests/test_step11.py::test_model_of_and_the_checkpoint_files_before_the_marker
++FAILED tests/test_step11.py::test_st12_stops_test_evaluate_before_the_marker
++FAILED tests/test_step11.py::test_run_test_evaluate_a_protocol_stop_before_the_marker_is_recorded[<lambda>0]
++FAILED tests/test_step11.py::test_run_test_evaluate_a_protocol_stop_before_the_marker_is_recorded[<lambda>1]
++FAILED tests/test_step11.py::test_run_test_evaluate_a_protocol_stop_before_the_marker_is_recorded[<lambda>2]
++FAILED tests/test_step11.py::test_run_test_evaluate_a_protocol_stop_before_the_marker_is_recorded[<lambda>3]
++FAILED tests/test_step11.py::test_refusal_reason[1-RESULT: FAIL\n-err0-True]
++FAILED tests/test_step11.py::test_refusal_reason[1-out1--True] - AttributeErr...
++FAILED tests/test_step11.py::test_refusal_reason[1-RESULT: FAIL\n-err2-True]
++FAILED tests/test_step11.py::test_refusal_reason[1-RESULT: FAIL\n-err3-False]
++FAILED tests/test_step11.py::test_refusal_reason[1-RESULT: FAIL\n-err4-False]
++FAILED tests/test_step11.py::test_refusal_reason[1-RESULT: FAIL\n-err5-False]
++FAILED tests/test_step11.py::test_refusal_reason[0-RESULT: PASS\n--False] - A...
++FAILED tests/test_step11.py::test_refusal_reason[1-IMPLEMENTATION_FAIL: TEST path refused: x\n--False]
++FAILED tests/test_step11.py::test_raised_class - AttributeError: module 'metr...
++15 failed, 7 passed in 11.31s
++exit=0
++$ sh -c cd\ /home/user/OpenMythos/metrix/e1-v1\ \&\&\ METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python\ -m\ pytest\ -q\ -p\ no:cacheprovider\ tests/test_step11.py
++......................                                                   [100%]
++22 passed in 10.70s
++exit=0
+diff --git a/metrix/e1-v1/src/metrix_e1v1/interpretations.py b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+index 3652ff9..3382e03 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/interpretations.py
++++ b/metrix/e1-v1/src/metrix_e1v1/interpretations.py
+@@ -224,9 +224,16 @@ ENTRIES = (
+      "protocol": "14 (实验记录写两份: 第 1–9 步一份, 第 10–12 步一份), 9.6",
+      "text": "The experiment record of steps 1-9 has the status NOT_TESTED when the steps complete without a stop "
+              "(Gate 0 and Gate D are in Actual; the final status follows step 11), and the stop's status otherwise; "
+-             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate writes the "
+-             "record of steps 10-12 only once this process committed the TEST marker (a refusal before that leaves "
+-             "nothing: TEST was not evaluated); its status is the final status of 9.7, or BLOCKED after a stop."},
++             "a formal run that stops before step 1 began writes its record to <work> only. test-evaluate: TEST "
++             "counts as begun by this process when the marker file was absent when the command started and is present "
++             "in the working tree after the stop (begin_test_evaluation can raise after writing it). Before that, a "
++             "refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker "
++             "present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and "
++             "commit preconditions) writes no record (TEST was not evaluated; the Owner reads the log), and a protocol "
++             "stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the record of steps 10-12 "
++             "with the stop's status (TEST not begun). Once TEST counts as begun, that record is always written and "
++             "committed; its status is the final status of 9.7 on completion, otherwise the stop's status (BLOCKED "
++             "for a crash or a stop without a status)."},
+ )
+ 
+ 
+diff --git a/metrix/e1-v1/src/metrix_e1v1/pipeline.py b/metrix/e1-v1/src/metrix_e1v1/pipeline.py
+index 849b43c..4dfe3b8 100644
+--- a/metrix/e1-v1/src/metrix_e1v1/pipeline.py
++++ b/metrix/e1-v1/src/metrix_e1v1/pipeline.py
+@@ -1150,18 +1150,44 @@ def refuse_if_test_evaluated(r):
+                            "counts as evaluated; report to the Owner" % TG.MARKER_REL)
+ 
+ 
+-def model_of(r, name, run_records, base):
+-    """The model of a marker name: 'N' (the loaded base model), '<run>@<dose index>' (that dose point's checkpoint) or
+-    '<run>' (S, Y: the checkpoint of the last pass), reloaded from the path of the committed run record."""
+-    if name == "N":
+-        return base
++def checkpoint_of(r, name, run_records):
++    """The run spec and the committed run record's checkpoint entry of a marker name other than N: '<run>@<dose
++    index>' (that dose point's checkpoint) or '<run>' (S, Y: the checkpoint of the last pass)."""
+     run, _, j = name.partition("@")
+     spec = next(s for s in r.plan if s.name == run)
+     k = r.contract.dose.passes[int(j) - 1] if j else r.contract.methods[spec.method].passes
+     ck = [c for c in run_records[run]["checkpoints"] if c["pass"] == k]
+     if len(ck) != 1:
+         raise ProtocolStop(None, "BLOCKED", "%s: the run record has no single checkpoint of pass %d" % (name, k))
+-    model, _ = r.reload(spec, ck[0])
++    return spec, ck[0]
++
++
++def check_checkpoint_files(r, models, run_records):
++    """Before the TEST marker (the Pilot's step 11 did the same, metrix/e1-pilot/src/metrix_e1/pilot.py): every
++    checkpoint the marker will name is a file at the committed run record's path with the run record's size (bytes),
++    and the run record's state_sha256 is the one of testgate.test_models. A missing or truncated file stops TEST before
++    it begins (BLOCKED, no stop code), not after the marker. The file is not hashed here (that would add an unbudgeted
++    read of every checkpoint); the state_sha256 of each reloaded model is checked against the marker's before its
++    evaluation (testgate.require_test_session)."""
++    for name, m in models.items():
++        if name == "N":
++            continue
++        _, ck = checkpoint_of(r, name, run_records)
++        p = Path(ck["path"])
++        size = p.stat().st_size if p.is_file() else None
++        if size != ck["bytes"] or ck["state_sha256"] != m["state_sha256"]:
++            raise ProtocolStop(None, "BLOCKED", "TEST not started: checkpoint %s (%s): %s bytes on disk, %s in the run "
++                               "record; state_sha256 %s in the run record, %s for the marker; report to the Owner" % (
++                                   name, p, size, ck["bytes"], ck["state_sha256"], m["state_sha256"]))
++
++
++def model_of(r, name, run_records, base):
++    """The model of a marker name: 'N' (the loaded base model), otherwise its checkpoint (checkpoint_of) reloaded
++    from the path of the committed run record."""
++    if name == "N":
++        return base
++    spec, ck = checkpoint_of(r, name, run_records)
++    model, _ = r.reload(spec, ck)
+     return model
+ 
+ 
+@@ -1176,8 +1202,10 @@ def write_test_detail(r, name, ev, synthetic=None):
+ def test_evaluate(r):
+     """Step 11 (formal): the TEST evaluation once. Before the marker: the code committed, the continuity checks, no
+     result or marker (read-only), the TEST authorization (testgate.authorize: fetched, the pushed records and the
+-    approval of test_generation), ST8, the TEST rows, the committed records step 11 reads, the ST7 look-ahead of the
+-    whole TEST evaluation, the base model's state_sha256. testgate.begin_test_evaluation (the approval of
++    approval of test_generation), ST12 (the inputs and the data directory, data.verify, as at the start of every
++    step; the frozen files were checked when this Run was built), ST8, the TEST rows, the committed records step 11
++    reads, the base model's state_sha256, the checkpoint files of the marker's models (check_checkpoint_files), the
++    ST7 look-ahead of the whole TEST evaluation. testgate.begin_test_evaluation (the approval of
+     test_evaluation, ST10 from the committed records, N's hash against the pushed N DEV record, IB-47; the marker
+     committed and pushed). Then every model of the marker is loaded and evaluated once with
+     evaluate.evaluate_model(split="test") (none of these calls fetches: IB-24); its complete evaluation goes to
+@@ -1190,6 +1218,7 @@ def test_evaluate(r):
+     start_checks(r, "test-evaluate")
+     refuse_if_test_evaluated(r)
+     auth = TG.authorize(r.fz, r.root)
++    D.verify(r.fz, r.inputs, r.data_dir)            # ST12 (after the refusals without a stop code: V1-I32)
+     r.device_info = r.device_check()
+     r.load_data()
+     tdir = r.work / TEST_DIR
+@@ -1209,6 +1238,7 @@ def test_evaluate(r):
+         base_sha = T.state_sha256(base)
+         tip = TG.check_checkout(r.fz, r.root)
+         models = TG.test_models(r.fz, r.contract, r.root, tip, recs["selection_freeze"], base_sha)
++        check_checkpoint_files(r, models, runs)
+         r.before_run(test_look_ahead(r, models))
+         session = TG.begin_test_evaluation(r.fz, r.contract, auth, data, base_sha, r.root)
+         r.log("TEST marker committed and pushed (%s); %d models, each evaluated once" % (session.marker_commit,
+@@ -1247,10 +1277,16 @@ def test_evaluate(r):
+ 
+ 
+ def run_test_evaluate(r):
+-    """The command test-evaluate. A refusal or stop before this process committed the TEST marker writes nothing
+-    (nothing was evaluated; the Owner reads the log). Once the marker is committed, the experiment record of steps
+-    10-12 (BLOCKED for a stop or a crash) is written and committed whatever happens. Returns (completed, status)."""
+-    status, stop, crash, began = None, None, None, False
++    """The command test-evaluate (V1-I32). TEST counts as begun by this process when the marker file was absent when
++    the command started and is present in the working tree now (begin_test_evaluation may raise after writing it).
++    Before that: a refusal without a stop code (the code not committed, the continuity checks, a TEST result or marker
++    present, the TEST authorization, a committed record or a checkpoint file missing, the checkout and commit
++    preconditions) writes nothing (nothing was evaluated; the Owner reads the log); a crash writes nothing and is
++    raised; a protocol stop with a code (ST7 look-ahead, ST8, ST9, ST10, ST12) writes and commits the experiment record
++    of steps 10-12 with the stop's status (TEST not begun). Once TEST counts as begun, the experiment record (the
++    stop's status; BLOCKED for a crash or a stop without a status) is written and committed whatever happens, and a
++    crash is raised again. TestAlreadyEvaluated writes nothing. Returns (completed without a stop, status)."""
++    status, stop, crash = None, None, None
+     marker_before = (r.root / TG.MARKER_REL).exists()
+     try:
+         status, actual = test_evaluate(r)
+@@ -1260,16 +1296,22 @@ def run_test_evaluate(r):
+         raise
+     except BaseException as e:       # noqa: BLE001 -- after the marker every stop or crash is recorded, then raised
+         began = not marker_before and (r.root / TG.MARKER_REL).exists()
++        code = getattr(e, "stop", None)
+         if not began:
+-            if isinstance(e, ProtocolStop):
++            if not isinstance(e, ProtocolStop):
++                raise
++            if code is None:
+                 r.log("TEST evaluation refused before it began (nothing evaluated): %s" % e)
+                 return False, e.status
+-            raise
+         crash = None if isinstance(e, ProtocolStop) else e
+         status = getattr(e, "status", None) or "BLOCKED"
+-        stop = {"code": getattr(e, "stop", None), "status": status, "message": str(e)}
+-        actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
+-        r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
++        stop = {"code": code, "status": status, "message": str(e)}
++        if began:
++            actual, nxt = {"stopped": str(e), "test_begun": True}, "report to the Owner (TEST counts as evaluated)"
++            r.log("STOP after the TEST marker (TEST counts as evaluated): %s" % e)
++        else:
++            actual, nxt = {"stopped": str(e), "test_begun": False}, "report to the Owner (stop %s; TEST not begun)" % code
++            r.log("STOP before the TEST marker (stop %s; TEST not begun, nothing evaluated): %s" % (code, e))
+     final_record(r, "steps10-12", status, actual, nxt, stop)
+     if crash is not None:
+         raise crash
+@@ -1308,21 +1350,58 @@ def init_smoke_repo(r):
+     return repo, remote
+ 
+ 
++# The refusals of a TEST command that the smoke test accepts (smoke_refusals): the message of a refusal of the code
++# state (testgate.code_commit), of a TEST path (testgate._refuse, _blocked) or of an approval (errors.ApprovalRefused);
++# and the exception classes a refusal is raised with. Anything else -- a crash (ImportError, NameError, ...) or an
++# unknown reason -- is not a refusal.
++REFUSAL_REASONS = (re.compile(r"IMPLEMENTATION_FAIL: uncommitted changes in the code \("),
++                   re.compile(r"IMPLEMENTATION_FAIL: TEST path refused: .+"),
++                   re.compile(r"BLOCKED: TEST path refused: .+"),
++                   re.compile(r"BLOCKED: approval refused \(protocol 16; .+"))
++REFUSAL_CLASSES = ("ImplementationFail", "ProtocolStop", "ApprovalRefused")
++
++
++def raised_class(stderr):
++    """The class name of the last exception a traceback in `stderr` shows, or None when there is no traceback."""
++    i = stderr.rfind("Traceback (most recent call last):")
++    if i < 0:
++        return None
++    for line in stderr[i:].splitlines()[1:]:
++        if line and not line[0].isspace():
++            return line.split(":", 1)[0].rsplit(".", 1)[-1]
++    return "?"
++
++
++def refusal_reason(returncode, stdout, stderr):
++    """The refusal a TEST command's output states: (refused, reason). Refused: exit non-zero, the last line
++    'RESULT: FAIL', no exception other than REFUSAL_CLASSES, and one of REFUSAL_REASONS in the output (the first
++    one found is the reason)."""
++    cls = raised_class(stderr)
++    text = stdout + "\n" + stderr
++    found = [m.group(0) for m in (p.search(text) for p in REFUSAL_REASONS) if m]
++    reason = found[0][:400] if found else None
++    refused = (returncode != 0 and stdout.rstrip().endswith("RESULT: FAIL") and reason is not None
++               and (cls is None or cls in REFUSAL_CLASSES))
++    return refused, {"reason": reason, "exception": cls}
++
++
+ def smoke_refusals(r):
+     """Steps 10-11 in the smoke test (Task Order section 7: only the refusals): (1) the TEST generator, run as
+-    test-generate runs it, refuses (RESULT: FAIL, non-zero exit, --out not created); (2) the TEST authorization of
+-    this repository refuses; (3) evaluate_model(split="test") refuses in smoke mode; (4) the command test-evaluate
+-    refuses on this host and writes nothing into the repository's results directory; nowhere under <work> is a TEST
+-    file. Raises ImplementationFail when one of them does not refuse."""
++    test-generate runs it, refuses (refusal_reason: a known refusal, not a crash; --out not created); (2) the TEST
++    authorization of this repository refuses; (3) evaluate_model(split="test") refuses in smoke mode; (4) the command
++    test-evaluate refuses on this host (refusal_reason) and writes nothing into the repository's results directory;
++    nowhere under <work> is a TEST file. The reason of each refusal is recorded: on uncommitted code the two commands
++    refuse at testgate.code_commit, before the TEST authorization. Raises ImplementationFail when one of them does not
++    refuse."""
+     out = {}
+     before = TG._git(r.root, "status", "--porcelain", "--untracked-files=all", "--", RES).stdout
+     gen_out = r.work / "step10_refused_out"
+     p = subprocess.run(test_generate_command(r, gen_out), cwd=str(r.root), capture_output=True, text=True,
+                        check=False, env=subprocess_env())
+-    out["test_generator"] = {"command": test_generate_command(r, gen_out), "returncode": p.returncode,
+-                             "stdout": p.stdout, "stderr": p.stderr[-4000:], "out_exists": gen_out.exists(),
+-                             "refused": p.returncode != 0 and p.stdout.rstrip().endswith("RESULT: FAIL")
+-                             and not gen_out.exists()}
++    refused, why = refusal_reason(p.returncode, p.stdout, p.stderr)
++    out["test_generator"] = dict(why, command=test_generate_command(r, gen_out), returncode=p.returncode,
++                                 stdout=p.stdout, stderr=p.stderr[-4000:], out_exists=gen_out.exists(),
++                                 refused=refused and not gen_out.exists())
+     try:
+         TG.authorize(r.fz, r.root)
+         out["authorization"] = {"refused": False}
+@@ -1340,11 +1419,11 @@ def smoke_refusals(r):
+            "--work", str(ev_work)]
+     p = subprocess.run(cmd, cwd=str(r.root), capture_output=True, text=True, check=False, env=subprocess_env())
+     after = TG._git(r.root, "status", "--porcelain", "--untracked-files=all", "--", RES).stdout
+-    out["test_evaluate_command"] = {"command": cmd, "returncode": p.returncode, "stdout": p.stdout[-4000:],
+-                                    "stderr": p.stderr[-4000:], "results_status_before": before,
+-                                    "results_status_after": after,
+-                                    "refused": p.returncode != 0 and p.stdout.rstrip().endswith("RESULT: FAIL")
+-                                    and before == after and not (r.root / TG.MARKER_REL).exists()}
++    refused, why = refusal_reason(p.returncode, p.stdout, p.stderr)
++    out["test_evaluate_command"] = dict(why, command=cmd, returncode=p.returncode, stdout=p.stdout[-4000:],
++                                        stderr=p.stderr[-4000:], results_status_before=before,
++                                        results_status_after=after,
++                                        refused=refused and before == after and not (r.root / TG.MARKER_REL).exists())
+     test_files = sorted(str(x) for n in D.TEST_FILES for x in r.work.rglob(n))
+     out["test_files_under_work"] = test_files
+     for k, v in out.items():
+diff --git a/metrix/e1-v1/tests/test_run_v1.py b/metrix/e1-v1/tests/test_run_v1.py
+index e4c934e..b643e2d 100644
+--- a/metrix/e1-v1/tests/test_run_v1.py
++++ b/metrix/e1-v1/tests/test_run_v1.py
+@@ -172,7 +172,11 @@ def test_14_on_a_real_smoke_output(tmp_path, inputs_dir):
+     assert P.FZ.HEX64.fullmatch(n["state_sha256"])
+     rep = json.loads((repo / "metrix/e1-v1/smoke/smoke_report.json").read_text(encoding="utf-8"))
+     assert rep["termination_self_check"]["result"] == "PASS" and rep["stop"] is None
+-    assert all(v["refused"] for k, v in rep["refusals"].items() if isinstance(v, dict))
++    assert all(v["refused"] and v["reason"] for k, v in rep["refusals"].items() if isinstance(v, dict))
++    for k in ("test_generator", "test_evaluate_command"):          # a known refusal, not a crash (refusal_reason)
++        v = rep["refusals"][k]
++        assert any(p.match(v["reason"]) for p in P.REFUSAL_REASONS), v
++        assert v["exception"] in (None,) + P.REFUSAL_CLASSES and v["returncode"] != 0, v
+     assert not [p for n_ in ("test_qa.jsonl", "general_test.jsonl", "d2_test.jsonl") for p in work.rglob(n_)]
+     after = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "metrix/e1-v1/results"],
+                            capture_output=True, text=True).stdout
+diff --git a/metrix/e1-v1/tests/test_step11.py b/metrix/e1-v1/tests/test_step11.py
+new file mode 100644
+index 0000000..590fe6c
+--- /dev/null
++++ b/metrix/e1-v1/tests/test_step11.py
+@@ -0,0 +1,406 @@
++"""Step 11 and the command paths of the driver (pipeline.py; stage C, second work commit, code-reviewer round 1).
++
++  - The computations of step 11 from the committed selection freeze record (points_from_freeze, test_result_content):
++    the designed acquisition sequences of the smoke test (synthetic.DESIGN) go through iso.freeze_content and a JSON
++    round trip; made-up TEST evaluations with chosen correctness give MATCHED and MATCH_FAILED, and F at d0 is also a
++    bracket end; every value equals the one of the stage B functions called directly on the designed points.
++  - The ST7 look-ahead of the TEST evaluation (test_look_ahead) against a hand computation; model_of and
++    check_checkpoint_files (the checkpoint files checked before the marker).
++  - ST12 before the TEST marker: a changed data file stops test-evaluate after the refusals without a stop code and
++    before the device check and the marker.
++  - run_test_evaluate (V1-I32): refusals without a stop code and crashes before the marker write nothing; protocol
++    stops before the marker and every stop or crash after it write the experiment record of steps 10-12.
++  - refuse_if_test_evaluated, formal_approvals and start_checks in a throw-away repository (the box of test_testgate).
++  - The smoke test's refusal criteria (refusal_reason): a crash or an unknown reason is not a refusal.
++No model weights are loaded; no TEST data of E1-V1 is generated or read (the evaluations below are made up).
++"""
++import dataclasses
++import json
++import random
++import shutil
++from fractions import Fraction
++from types import SimpleNamespace
++
++import pytest
++
++from metrix_e1v1 import evaluate as E
++from metrix_e1v1 import gate as G
++from metrix_e1v1 import gate_d as GD
++from metrix_e1v1 import iso as ISO
++from metrix_e1v1 import mode as M
++from metrix_e1v1 import pipeline as P
++from metrix_e1v1 import stats as S
++from metrix_e1v1 import stops as STP
++from metrix_e1v1 import synthetic as SY
++from metrix_e1v1 import testgate as TG
++from metrix_e1v1 import train as T
++from metrix_e1v1.errors import ApprovalRefused, ImplementationFail, ProtocolStop, ST12Error
++from test_testgate import approval, box, git, put  # noqa: F401  (box: the throw-away repository fixture)
++
++
++# ------------------------------------------------------------------- made-up TEST evaluations (no TEST data)
++
++N_LEARNED, N_UNREAD, N_WINDOWS, N_ITEMS = 100, 20, 12, 24
++
++
++def _facts(contract):
++    st = contract.statistics.strata
++    return [{"fact_id": "f%03d" % i, "exposure": "learned" if i < N_LEARNED else "unread", "stratum": st[i % 2]}
++            for i in range(N_LEARNED + N_UNREAD)]
++
++
++def _qa(fid, ok):
++    sc = [0.0, -1.0, -2.0, -3.0] if ok else [-1.0, 0.0, -2.0, -3.0]
++    return dict({"fact_id": fid, "template_id": "T-made-up", "scores": sc, "answer_index": 0, "K": 1}, **E.judge(sc, 0))
++
++
++def _evaluation(contract, facts, n_correct, name):
++    """One question per fact: the first n_correct learned facts are answered correctly, so Acc(learned) is exactly
++    n_correct / 100; unread facts, closed book, D1 windows and D2 items are random (seeded by the name)."""
++    r = random.Random("step11-test:%s" % name)
++    learned = [f["fact_id"] for f in facts if f["exposure"] == "learned"]
++    ok = set(learned[:n_correct]) | {f["fact_id"] for f in facts if f["exposure"] == "unread" and r.random() < 0.3}
++    d2 = []
++    for i in range(N_ITEMS):
++        sc = [r.gauss(-1.5, 0.5) for _ in range(4)]
++        d2.append(dict({"item": i, "scores": sc, "answer_index": i % 4, "K": 1}, **E.judge(sc, i % 4)))
++    return {"qa": [_qa(f["fact_id"], f["fact_id"] in ok) for f in facts],
++            "em": [{"fact_id": f["fact_id"], "template_id": "T-made-up", "em": f["fact_id"] in ok} for f in facts],
++            "cb": [_qa(f, r.random() < 0.5) for f in learned],
++            "d1": [{"domain": d, "doc_id": "%s-%d" % (d, i), "n_w": 256, "nll": 2.5 + r.gauss(0.0, 0.3)}
++                   for d in contract.evaluation.d1_domains for i in range(N_WINDOWS)],
++            "d2": d2}
++
++
++# TEST Acc(learned) of a checkpoint = its designed DEV acquisition + this shift; L at the ends of its 0.90 brackets
++# gets L_HIGH (|Acq_TEST(L) - Acq_TEST(F)| = 0.06 > tau_TEST = 0.05: MATCH_FAILED); elsewhere |shift| <= 0.02
++SHIFT = {"F": Fraction(0), "L": Fraction(2, 100), "A": Fraction(-1, 100)}
++L_HIGH = Fraction(6, 100)
++
++
++def test_points_from_freeze_and_test_result_content_on_the_designed_sequences(contract):
++    c = dataclasses.replace(contract, statistics=dataclasses.replace(contract.statistics, n_boot=200))
++    seeds, d0 = c.training_seeds, c.dose.passes.index(c.dose.d0) + 1
++    points = ISO.iso_points(SY.DESIGN, c.dose)
++    hashes = {(x, s): {j: "%064x" % (1000 * len(x) + 10 * s + j) for j in range(1, len(c.dose.passes) + 1)}
++              for x, by in SY.DESIGN.items() for s in by}
++    freeze = ISO.freeze_content(points, c.dose, hashes, lambda m, s: "%s-seed%d" % (m, s))
++    freeze = json.loads(json.dumps(P.plain(dict(freeze, kind="selection_freeze"))))        # the committed record
++
++    # points_from_freeze rebuilds iso_points from the JSON record, w exact
++    back = P.points_from_freeze(freeze, c)
++    assert set(back) == set(points)
++    for m in points:
++        assert set(back[m]) == set(points[m])
++        for t, p in points[m].items():
++            assert back[m][t]["status"] == p["status"]
++            for s in seeds:
++                b, want = back[m][t]["seeds"][s], p["seeds"][s]
++                assert b["status"] == want["status"]
++                if want["status"] == ISO.BRACKETED:
++                    assert (b["lo"], b["hi"], b["w"]) == (want["lo"], want["hi"], want["w"])
++                    assert isinstance(b["w"], Fraction)
++
++    # the models of the marker: N, F at d0, S, Y and every bracket end of a comparable point
++    brackets = {(x, s, p["seeds"][s][e]) for x in T.CURVES for p in points[x].values() if p["status"] == ISO.COMPARABLE
++                for s in seeds for e in ("lo", "hi")}
++    assert ("F", 101, d0) in brackets                                   # F at d0 is also a bracket end (0.90)
++    facts = _facts(c)
++    target, evals = {}, {"N": _evaluation(c, facts, 5, "N")}
++    for x, s, j in sorted(brackets):
++        high = x == "L" and points["L"]["0.90"]["status"] == ISO.COMPARABLE and j in (
++            points["L"]["0.90"]["seeds"][s]["lo"], points["L"]["0.90"]["seeds"][s]["hi"])
++        a = SY.DESIGN[x][s][j - 1] + (L_HIGH if high else SHIFT[x])
++        assert (a * N_LEARNED).denominator == 1 and 0 <= a <= 1
++        target.setdefault(x, {}).setdefault(s, {})[j] = a
++        evals["%s-seed%d@%d" % (x, s, j)] = _evaluation(c, facts, int(a * N_LEARNED), "%s-%d-%d" % (x, s, j))
++    for s in seeds:
++        evals.setdefault("F-seed%d@%d" % (s, d0), _evaluation(c, facts, 90, "F-d0-%d" % s))
++        evals["S-seed%d" % s] = _evaluation(c, facts, 10, "S-%d" % s)
++        evals["Y-seed%d" % s] = _evaluation(c, facts, 12, "Y-%d" % s)
++    n_ev = evals["N"]
++    noise = GD.noise_baseline({"d1": n_ev["d1"], "d2": n_ev["d2"]}, c)
++    margins = {k: v["m"] for k, v in noise.items()}
++    gate_d = {"gate_d_status": "PASS", "d2_status": GD.D2_QUALIFIED}
++
++    got = P.test_result_content(c, facts, evals, freeze, "PASS", gate_d, margins, M.FORMAL_MODE)
++
++    # the same computations called directly on the designed points
++    match = G.test_match(points, target, c)
++    assert {v["status"] for v in match.values() if v["status"]} == {ISO.MATCHED, ISO.MATCH_FAILED}
++    assert match[("L", "0.90")]["status"] == ISO.MATCH_FAILED and match[("L", "0.80")]["status"] == ISO.MATCHED
++    assert got["iso_test"]["acq_test"] == {"%s:%s" % k: v for k, v in match.items()}
++    doms = [w["domain"] for w in n_ev["d1"]]
++    units = {x: {s: {j: {"d": S.window_damage(evals["%s-seed%d@%d" % (x, s, j)]["d1"], n_ev["d1"]),
++                         "e": S.item_damage(evals["%s-seed%d@%d" % (x, s, j)]["d2"], n_ev["d2"])}
++                     for j in target[x][s]} for s in target[x]} for x in target}
++    gm = G.gate_m("TEST", points, units, doms, c, margins, GD.D2_QUALIFIED, match=match, mode=M.FORMAL_MODE)
++    assert got["comparisons"] == gm["comparisons"] and got["iso_test"]["damage"] == gm["damage"]
++    fs = {n: S.fact_summary(ev["qa"], ev.get("cb"), facts, c.statistics.strata, "TEST") for n, ev in evals.items()}
++    inp = {"facts": facts, "N": fs["N"], "F": {s: fs["F-seed%d@%d" % (s, d0)] for s in seeds},
++           "S": {s: fs["S-seed%d" % s] for s in seeds}, "Y": {s: fs["Y-seed%d" % s] for s in seeds}}
++    values = G.compute_test_values(inp, c)
++    assert got["values"]["T"] == values
++    judged = G.judge_test(values, "PASS", c, M.FORMAL_MODE)
++    assert got["values"]["judged"] == judged
++    assert got["final"] == G.final_status("PASS", judged["test_status"], "PASS", gm["comparisons"], c, M.FORMAL_MODE)
++    for x in T.CURVES:                              # a TEST Acc is the exact Acc(learned) of the bracket end's evaluation
++        for s, by_j in target[x].items():
++            for j, a in by_j.items():
++                assert fs["%s-seed%d@%d" % (x, s, j)]["acc_learned"] == a
++
++
++# --------------------------------------------------------------------------------- look-ahead, models, files
++
++def test_test_look_ahead_against_a_hand_computation(fz):
++    r = SimpleNamespace(fz=fz, pre={"t_load": 30.0, "t_reload": 7.0, "t_ev": 100.0})
++    models = {"N": {"parts": ["qa", "em", "cb", "d1", "d2"]}, "F-seed101@7": {"parts": ["qa", "em", "d1", "d2"]},
++              "L-seed101@8": {"parts": ["qa", "em", "d1", "d2"]}, "S-seed101": {"parts": ["qa", "em"]},
++              "Y-seed101": {"parts": ["qa", "em"]}}
++    # the frozen ST11 formula: '46 × 1.26·t_ev + 9 × 0.53·t_ev' (protocol section 12)
++    assert "46 × 1.26·t_ev + 9 × 0.53·t_ev" in fz.protocol_text
++    want = 30.0 + 4 * 7.0 + (3 * 1.26 + 2 * 0.53) * 100.0
++    assert P.test_look_ahead(r, models) == pytest.approx(want, rel=0, abs=1e-9)
++    bad = SimpleNamespace(fz=SimpleNamespace(protocol_text=fz.protocol_text.replace("9 × 0.53·t_ev", "9 · 0.53·t_ev")),
++                          pre=r.pre)
++    with pytest.raises(ImplementationFail, match="two TEST ratios"):
++        P.test_look_ahead(bad, models)
++
++
++def _ck(path, k, sha, nbytes):
++    return {"pass": k, "path": str(path), "state_sha256": sha, "bytes": nbytes}
++
++
++def test_model_of_and_the_checkpoint_files_before_the_marker(contract, tmp_path):
++    reloaded = []
++    r = SimpleNamespace(plan=T.run_plan(contract), contract=contract,
++                        reload=lambda spec, ck: (reloaded.append((spec.name, ck["pass"])) or "model", "sha"))
++    s_pass = contract.methods["S"].passes
++    f7, f8, s1 = tmp_path / "F7.pt", tmp_path / "F8.pt", tmp_path / "S.pt"
++    for p, n in ((f7, 11), (f8, 13), (s1, 17)):
++        p.write_bytes(b"x" * n)
++    runs = {"F-seed101": {"checkpoints": [_ck(f7, contract.dose.passes[6], "a" * 64, 11),
++                                          _ck(f8, contract.dose.passes[7], "b" * 64, 13)]},
++            "S-seed202": {"checkpoints": [_ck(s1, s_pass, "c" * 64, 17)]}}
++    base = object()
++    assert P.model_of(r, "N", runs, base) is base and not reloaded
++    assert P.model_of(r, "F-seed101@7", runs, base) == "model"
++    assert P.model_of(r, "S-seed202", runs, base) == "model"
++    assert reloaded == [("F-seed101", contract.dose.passes[6]), ("S-seed202", s_pass)]
++    with pytest.raises(ProtocolStop, match="no single checkpoint of pass 1") as e:
++        P.model_of(r, "F-seed101@1", runs, base)
++    assert e.value.stop is None and e.value.status == "BLOCKED"
++
++    models = {"N": {"state_sha256": "n" * 64}, "F-seed101@7": {"state_sha256": "a" * 64},
++              "F-seed101@8": {"state_sha256": "b" * 64}, "S-seed202": {"state_sha256": "c" * 64}}
++    P.check_checkpoint_files(r, models, runs)                     # every file present with the recorded size
++    f8.write_bytes(b"x" * 12)                                     # truncated
++    with pytest.raises(ProtocolStop, match="TEST not started: checkpoint F-seed101@8") as e:
++        P.check_checkpoint_files(r, models, runs)
++    assert e.value.stop is None and e.value.status == "BLOCKED"
++    f8.write_bytes(b"x" * 13)
++    s1.rename(tmp_path / "moved.pt")                              # missing
++    with pytest.raises(ProtocolStop, match="checkpoint S-seed202"):
++        P.check_checkpoint_files(r, models, runs)
++    (tmp_path / "moved.pt").rename(s1)
++    with pytest.raises(ProtocolStop, match="checkpoint F-seed101@7"):    # the run record's hash is not the marker's
++        P.check_checkpoint_files(r, dict(models, **{"F-seed101@7": {"state_sha256": "d" * 64}}), runs)
++
++
++# --------------------------------------------------------------------------- ST12 before the TEST marker
++
++def _evaluate_run(root, fz, inputs, data_dir, work, calls):
++    def device_check():
++        calls.append("device_check")
++        raise RuntimeError("reached the device check")
++    return SimpleNamespace(mode=M.FORMAL_MODE, root=root, fz=fz, inputs=inputs, data_dir=data_dir, work=work,
++                           ledger=SimpleNamespace(path=work / "ledger.json"), device_check=device_check,
++                           log=lambda msg: calls.append(("log", msg)))
++
++
++def test_st12_stops_test_evaluate_before_the_marker(box, fz, inputs_dir, generated, tmp_path, monkeypatch):
++    """code-reviewer, second work commit, round 1 (BLOCKER): test-evaluate checks the inputs and the data directory
++    (ST12) after the refusals without a stop code (the TEST authorization) and before anything else; a changed
++    byte of a data file stops it before the device check and the marker, and its experiment record is written."""
++    root, _ = box
++    calls = []
++    monkeypatch.setattr(TG, "code_commit", lambda root_: "c" * 40)
++    monkeypatch.setattr(TG, "authorize", lambda fz_, root_: calls.append("authorize") or "AUTH")
++    monkeypatch.setattr(TG, "begin_test_evaluation", lambda *a, **k: pytest.fail("the marker must not be written"))
++    data = tmp_path / "data"
++    shutil.copytree(generated["dir"], data)
++    r = _evaluate_run(root, fz, inputs_dir, data, tmp_path, calls)
++    with pytest.raises(RuntimeError, match="reached the device check"):          # unchanged data: ST12 passes
++        P.test_evaluate(r)
++    assert [x for x in calls if isinstance(x, str)] == ["authorize", "device_check"]
++    raw = (data / "facts.jsonl").read_bytes()
++    i = raw.index(b'"fact_id"') + 12
++    (data / "facts.jsonl").write_bytes(raw[:i] + bytes([raw[i] ^ 1]) + raw[i + 1:])
++    calls.clear()
++    with pytest.raises(ST12Error):
++        P.test_evaluate(r)
++    assert [x for x in calls if isinstance(x, str)] == ["authorize"]
++    records = []
++    monkeypatch.setattr(P, "final_record", lambda r_, part, status, actual, nxt, stop=None:
++                        records.append((part, status, actual, stop)))
++    calls.clear()
++    assert P.run_test_evaluate(r) == (False, "BLOCKED")
++    assert [(p, s, a["test_begun"], st["code"]) for p, s, a, st in records] == [("steps10-12", "BLOCKED", False,
++                                                                                 "ST12")]
++    assert not (root / TG.MARKER_REL).exists()
++
++
++# --------------------------------------------------------------------------------- run_test_evaluate (V1-I32)
++
++@pytest.fixture
++def evaluate_box(tmp_path, monkeypatch):
++    records, logs = [], []
++    monkeypatch.setattr(P, "final_record", lambda r_, part, status, actual, nxt, stop=None:
++                        records.append({"part": part, "status": status, "actual": actual, "stop": stop}))
++    r = SimpleNamespace(root=tmp_path, log=logs.append)
++
++    def run(effect):
++        def fake(r_):
++            return effect(r_)
++        monkeypatch.setattr(P, "test_evaluate", fake)
++        return P.run_test_evaluate(r)
++    return r, run, records
++
++
++def _marker(r):
++    p = r.root / TG.MARKER_REL
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text("{}", encoding="utf-8")
++
++
++def _raise(e, marker=False):
++    def effect(r):
++        if marker:
++            _marker(r)
++        raise e
++    return effect
++
++
++def test_run_test_evaluate_refusals_write_nothing(evaluate_box):
++    r, run, records = evaluate_box
++    assert run(_raise(ImplementationFail("TEST path refused: x"))) == (False, "IMPLEMENTATION_FAIL")
++    assert run(_raise(ApprovalRefused("no approval"))) == (False, "BLOCKED")
++    assert run(_raise(ProtocolStop(None, "BLOCKED", "a committed record is missing"))) == (False, "BLOCKED")
++    with pytest.raises(KeyError):                                  # a crash before the marker: raised, nothing written
++        run(_raise(KeyError("x")))
++    with pytest.raises(TG.TestAlreadyEvaluated):
++        run(_raise(TG.TestAlreadyEvaluated("evaluated")))
++    assert records == []
++
++
++@pytest.mark.parametrize("stop", [lambda: ST12Error("data changed"), lambda: STP.Stop("ST7", "BLOCKED", "a", "would exceed H"),
++                                  lambda: ProtocolStop("ST10", "BLOCKED", "L8 over the limit"),
++                                  lambda: ProtocolStop("ST9", "IMPLEMENTATION_FAIL", "device changed")])
++def test_run_test_evaluate_a_protocol_stop_before_the_marker_is_recorded(evaluate_box, stop):
++    r, run, records = evaluate_box
++    e = stop()
++    assert run(_raise(e)) == (False, e.status)
++    assert len(records) == 1 and records[0]["part"] == "steps10-12" and records[0]["status"] == e.status
++    assert records[0]["stop"]["code"] == e.stop and records[0]["actual"]["test_begun"] is False
++
++
++def test_run_test_evaluate_after_the_marker_always_records(evaluate_box):
++    r, run, records = evaluate_box
++    assert run(_raise(ProtocolStop(None, "BLOCKED", "push refused"), marker=True)) == (False, "BLOCKED")
++    assert records[-1]["actual"]["test_begun"] is True and records[-1]["stop"]["code"] is None
++    (r.root / TG.MARKER_REL).unlink()
++    with pytest.raises(KeyError):
++        run(_raise(KeyError("crash"), marker=True))
++    assert records[-1]["status"] == "BLOCKED" and records[-1]["actual"]["test_begun"] is True
++    (r.root / TG.MARKER_REL).unlink()
++    assert run(lambda r_: ("PASS", {"final": {}})) == (True, "PASS")
++    assert records[-1]["status"] == "PASS" and records[-1]["stop"] is None
++    assert len(records) == 3
++
++
++# ------------------------------------------------------------------- the throw-away repository (test_testgate)
++
++def test_refuse_if_test_evaluated(box):
++    root, _ = box
++    r = SimpleNamespace(root=root)
++    assert P.refuse_if_test_evaluated(r) is None
++    put(root, TG.MARKER_REL, {"kind": "test_marker"})
++    with pytest.raises(ProtocolStop, match="already started") as e:
++        P.refuse_if_test_evaluated(r)
++    assert e.value.stop is None and e.value.status == "BLOCKED"
++    (root / TG.MARKER_REL).unlink()                               # committed at HEAD only: still refused
++    with pytest.raises(ProtocolStop, match="already started"):
++        P.refuse_if_test_evaluated(r)
++    p = root / TG.RESULT_REL                                      # a result in the working tree: evaluated
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text("{}", encoding="utf-8")
++    with pytest.raises(TG.TestAlreadyEvaluated):
++        P.refuse_if_test_evaluated(r)
++
++
++def test_formal_approvals(box):
++    root, fzb = box
++    r = SimpleNamespace(root=root, fz=fzb)
++    with pytest.raises(ApprovalRefused):                          # gpu_rental not pushed
++        P.formal_approvals(r)
++    put(root, P.AP.APPROVALS_REL + "/01_gpu_rental.md", approval("01", "gpu_rental"), push=False)
++    with pytest.raises(ApprovalRefused):                          # committed but not pushed
++        P.formal_approvals(r)
++    git(root, "push", "-q", "origin", "HEAD")
++    a = P.formal_approvals(r)
++    assert set(a) == {"gpu_rental"} and a["gpu_rental"]["rel"].endswith("01_gpu_rental.md")
++    put(root, P.AP.APPROVALS_REL + "/02_plan_change.md", approval("02", "plan_change"))
++    with pytest.raises(ProtocolStop, match="plan_change approval is pushed") as e:
++        P.formal_approvals(r)
++    assert e.value.stop is None and e.value.status == "BLOCKED"
++
++
++def test_start_checks(box, tmp_path):
++    root, _ = box
++    r = SimpleNamespace(mode=M.FORMAL_MODE, root=root, work=tmp_path, ledger=SimpleNamespace(path=tmp_path / "led"))
++    for cmd in ("formal", "test-generate", "test-evaluate"):
++        assert P.start_checks(r, cmd) is None                     # no formal step record committed
++    assert P.start_checks(SimpleNamespace(mode=M.smoke_mode(1, 1)), "formal") is None
++    put(root, P.STEP1_REL, {"kind": "step1"})
++    with pytest.raises(ProtocolStop, match="formal is run once"):
++        P.start_checks(r, "formal")
++    for cmd in ("test-generate", "test-evaluate"):
++        with pytest.raises(ProtocolStop, match="holds no device ledger"):
++            P.start_checks(r, cmd)
++    (tmp_path / "led").write_text("{}", encoding="utf-8")
++    assert P.start_checks(r, "test-evaluate") is None
++
++
++# --------------------------------------------------------------------- the smoke test's refusal criteria
++
++TB = "Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n    main()\n"
++
++
++@pytest.mark.parametrize("rc, out, err, refused", [
++    (1, "RESULT: FAIL\n", TB + "metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: uncommitted changes in "
++                              "the code (a, b):\n M a\n", True),
++    (1, "[t] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: "
++        "interpretations not yet ruled by Review Gate: V1-I26\ntest-evaluate stopped or refused: "
++        "IMPLEMENTATION_FAIL\nRESULT: FAIL\n", "", True),
++    (1, "RESULT: FAIL\n", TB + "metrix_e1v1.errors.ApprovalRefused: BLOCKED: approval refused (protocol 16; the "
++                              "action is not executed): x\n", True),
++    (1, "RESULT: FAIL\n", TB + "ModuleNotFoundError: No module named 'metrix_e1v1.x'\n", False),
++    (1, "RESULT: FAIL\n", TB + "NameError: name 'TEST path refused: x' is not defined\n", False),
++    (1, "RESULT: FAIL\n", TB + "metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: another reason\n", False),
++    (0, "RESULT: PASS\n", "", False),
++    (1, "IMPLEMENTATION_FAIL: TEST path refused: x\n", "", False),          # the last line is not RESULT: FAIL
++])
++def test_refusal_reason(rc, out, err, refused):
++    got, why = P.refusal_reason(rc, out, err)
++    assert got is refused
++    assert why["reason"] is not None if refused else True
++    assert why["exception"] == (P.raised_class(err) if err else None)
++
++
++def test_raised_class():
++    assert P.raised_class("") is None
++    assert P.raised_class(TB + "ModuleNotFoundError: No module named 'x'\n") == "ModuleNotFoundError"
++    assert P.raised_class(TB + "metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: x\n") == "ImplementationFail"
++    chained = (TB + "KeyError: 'a'\n\nDuring handling of the above exception, another exception occurred:\n\n" + TB
++               + "AttributeError: no\n")
++    assert P.raised_class(chained) == "AttributeError"                   # the last exception of a chain

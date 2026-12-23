@@ -1,0 +1,64 @@
+SANDBOX：不是证据
+# SB4 acceptance on the final files, on a CPU container (Claude Code remote cloud container, host vm, 4 CPUs, 15 GB RAM,
+# no GPU), run from the repository root on 2026-12-09 (bash $S/acc4_run.sh; its text follows). Raw outputs to $A, then
+# copied into metrix/sandbox/sb4/acceptance/ with the label line first; the strace logs stay in $A (not committed).
+# The smoke outputs are written by run_sb4.py into metrix/sandbox/sb4/smoke/ and smoke_timelimit/{hard,soft}/.
+#
+# Before this run (the same day, same container): the venv was made with
+#   python3.13 -m venv $S/venv
+#   $S/venv/bin/python -m pip install --no-cache-dir pip==26.3
+#   TMPDIR=$S $S/venv/bin/python -m pip install --no-cache-dir --require-hashes --no-deps -r metrix/e1-v1b/requirements.lock
+#   $S/venv/bin/python -m pip install --no-cache-dir --require-hashes --no-deps --no-build-isolation -r metrix/sandbox/sb4/requirements_ifeval.lock
+#   $S/venv/bin/python -m pip install --no-cache-dir pyflakes==3.4.0          (the static check only)
+# and the inputs $S/inputs were fetched with sb3_data.py fetch, the E2B fetch-config (config.json only; no weight file)
+# and sb4_data.py fetch; $S/data was made by sb3_data.py prepare (E2B's non-TEST files, checked against E2B's hashes).
+#
+# A first attempt of this script was stopped by hand during its smokes, because two files (sb4_check_trace.py,
+# test_sb4.py) were changed after it had started; its trace check of the fetch had ended with RESULT: FAIL
+# (check_trace_fetch_first_stdout.txt: the download's own working files, the Hugging Face cache files and <file>.tmp,
+# were reported as not SB4 inputs; no TEST path). sb4_check_trace.py then got the --fetch option (and a test), and the
+# whole script below was run again from the start on the final files.
+S=/tmp/claude-0/s/837631080124/scratchpad; PY=$S/venv/bin/python; A=$S/acc4; export PYTHONDONTWRITEBYTECODE=1
+cd /home/user/OpenMythos
+mkdir -p $A
+# the venv: metrix/e1-v1b/requirements.lock, then metrix/sandbox/sb4/requirements_ifeval.lock, plus pyflakes 3.4.0 for
+# the static check only; pip freeze compared with the two locks
+{ date -u; $PY --version; $PY -m pip check; $PY metrix/sandbox/sb4/sb4_check_trace.py --help >/dev/null; python3 -c '
+import re, subprocess, sys
+def pins(f):
+    out = {}
+    for l in open(f):
+        m = re.match(r"^([A-Za-z0-9_.\-]+)==([^\s\;]+)", l)
+        if m: out[m.group(1).lower().replace("_", "-")] = m.group(2)
+    return out
+a, b = pins("metrix/e1-v1b/requirements.lock"), pins("metrix/sandbox/sb4/requirements_ifeval.lock")
+fr = subprocess.run([sys.argv[1], "-m", "pip", "freeze", "--all"], capture_output=True, text=True).stdout
+inst = dict((l.split("==", 1)[0].lower().replace("_", "-"), l.split("==", 1)[1]) for l in fr.splitlines() if "==" in l)
+lock = {**a, **b}
+print("pins: v1b lock %d, ifeval lock %d, together %d (overlap %d); installed %d" % (len(a), len(b), len(lock), len(set(a) & set(b)), len(inst)))
+print("locked but not installed or another version:", sorted(k for k in lock if inst.get(k) != lock[k]) or "none")
+print("installed but not locked:", sorted("%s==%s" % (k, v) for k, v in inst.items() if k not in lock))
+' $PY; echo "exit=$?"; date -u; } > $A/venv_stdout.txt 2>&1
+# SB4's new inputs: a fresh download into a new directory under strace, then the check of the pinned inputs
+rm -rf $A/fetch_inputs
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/fetch.strace.txt $PY metrix/sandbox/sb4/sb4_data.py fetch --inputs $A/fetch_inputs; echo "exit=$?"; date -u; } > $A/fetch_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb4/sb4_check_trace.py $A/fetch.strace.txt --inputs $A/fetch_inputs --fetch; echo "exit=$?"; date -u; } > $A/check_trace_fetch_stdout.txt 2>&1
+{ date -u; strace -f -qq -e trace=open,openat,openat2 -o $A/check.strace.txt $PY metrix/sandbox/sb4/sb4_data.py check --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_stdout.txt 2>&1
+{ date -u; $PY metrix/sandbox/sb4/sb4_check_trace.py $A/check.strace.txt --inputs $S/inputs; echo "exit=$?"; date -u; } > $A/check_trace_check_stdout.txt 2>&1
+# the three smokes at the same time (1 CPU thread each), each under strace, then their trace checks (the outputs
+# overwrite smoke/ and smoke_timelimit/{hard,soft}/)
+rm -rf $S/w4_smoke $S/w4_hard $S/w4_soft
+export OMP_NUM_THREADS=1
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/smoke.strace.txt $PY metrix/sandbox/sb4/run_sb4.py --inputs $S/inputs --work $S/w4_smoke --smoke; echo "exit=$?"; } > metrix/sandbox/sb4/smoke/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_hard.strace.txt $PY metrix/sandbox/sb4/run_sb4.py --inputs $S/inputs --work $S/w4_hard --smoke --sim-clock hard; echo "exit=$?"; } > metrix/sandbox/sb4/smoke_timelimit/hard/smoke_stdout.txt 2>&1 &
+{ strace -f -qq -e trace=open,openat,openat2 -o $A/sim_soft.strace.txt $PY metrix/sandbox/sb4/run_sb4.py --inputs $S/inputs --work $S/w4_soft --smoke --sim-clock soft; echo "exit=$?"; } > metrix/sandbox/sb4/smoke_timelimit/soft/smoke_stdout.txt 2>&1 &
+wait
+for t in smoke sim_hard sim_soft; do w=${t#sim_}; { date -u; $PY metrix/sandbox/sb4/sb4_check_trace.py $A/$t.strace.txt --inputs $S/inputs --work $S/w4_$w; echo "exit=$?"; date -u; } > $A/check_trace_${t}_stdout.txt 2>&1; done
+unset OMP_NUM_THREADS
+# the interval recomputation on the three smoke outputs (sb4_analysis.py: recomputed = stored)
+{ for d in smoke smoke_timelimit/hard smoke_timelimit/soft; do date -u; $PY metrix/sandbox/sb4/sb4_analysis.py metrix/sandbox/sb4/$d/sb4_result.json; echo "exit=$?"; done; date -u; } > $A/analysis_recompute_stdout.txt 2>&1
+# tests (SB4_INPUTS, SB4_DATA set: nothing skipped)
+{ date -u; SB4_INPUTS=$S/inputs SB4_DATA=$S/data $PY -m pytest -v -s -p no:cacheprovider metrix/sandbox/sb4/test_sb4.py; echo "exit=$?"; date -u; } > $A/test_stdout.txt 2>&1
+# the estimate and the static check
+{ date -u; $PY metrix/sandbox/sb4/sb4_estimate.py --inputs $S/inputs --data $S/data; echo "exit=$?"; date -u; } > $A/estimate_stdout.txt 2>&1
+{ date -u; $PY -m pyflakes metrix/sandbox/sb4/*.py; echo "exit=$?"; date -u; } > $A/pyflakes_stdout.txt 2>&1

@@ -1,0 +1,38 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+仓库 /home/user/OpenMythos，分支 metrix-e1-v1-protocol-v1，HEAD fc5d050162b3a1ca014530c9dca4bab635b133c0（阶段 D 补丁的移动提交）。当前阶段：METRIX-E1-V1 IMPLEMENTATION 阶段 D 的补丁（第一次正式运行中止之后的修复）。当前阶段的协议与目录：metrix/e1-v1/（冻结协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md 与四个 JSON；冻结记录 metrix/e1-v1/PROTOCOL_FROZEN）。指令：metrix/e1-v1/tasks/IMPL_D_OWNER_MESSAGE.md（Review Gate 2026-12-02 的裁决第 1–7 项与本轮的修改次数上限）。第一次正式运行的记录（作废）：metrix/e1-v1/aborted/run_20261202T062544Z/（README.md；命令输出与回溯 command_output/formal_20261202T062544Z.txt：F 种子 101 第 1 个剂量点评测中 evaluate.next_token_logprobs（D2）torch.OutOfMemoryError，请求 14.15 GiB，PyTorch 已分配 47.34 GiB，已保留未分配 19.86 GiB；各步记录的 step_info.peak_memory_bytes 可作对照：preflight 43.1 GiB、n_dev 42.2 GiB、gate_d 61.5 GiB）。
+
+审查对象：暂存树 fcd54380d458c996694a2fe3fc44205e7bb73230（阶段 D 补丁的工作提交；第 1 轮）。代码、测试与 RUNBOOK 的 diff（相对 HEAD）：metrix/e1-v1/reviews/tree-fcd54380d458c996694a2fe3fc44205e7bb73230/review_input_round1_code.diff；完整 diff（含原始输出）：同目录 review_input_round1.diff；文件清单 tree_round1.txt。工作区与暂存区相同。裁决第 1 项（移动）已在 HEAD 的移动提交 fc5d050 中完成（不经审查，按裁决）；本提交是第 2–6 项。
+
+防范对象（Review Gate 2026-11-25 对 Pilot C1 的裁决原文，Task Order 第 5 节 testgate 一行沿用；metrix/e1-pilot/tasks/IMPL_C1_RULING.md）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+本提交按裁决做的改动：
+1. 裁决第 2 项：核对了代码中没有别处会读到 aborted/（termination、record、pipeline 的 glob 与 rglob 只看 results/、audit/ 与 <work>）；没有需要修正的读取；pipeline 的 docstring 写明。formal 的连续性检查只看 HEAD 中有没有 results/step1_record.json（移动后没有）。
+2. 裁决第 3b 项（train.train_run 的剂量点）：评测之前把上一步的 logits/ce/loss/lb/lt/kl 置为 None，release_gradients 把可训练参数的 grad 置为 None 并 torch.cuda.empty_cache()；评测之后再 empty_cache；保留随机流核对，另加 _versions：可训练参数与优化器状态张量的 id 与原地版本号在评测前后必须相同。evaluate：sequence_logprobs、next_token_logprobs、greedy_generate 在每批末尾 del 本批张量；evaluate_model 各部分之间 release_device_cache。
+3. 裁决第 3c 项：next_token_logprobs 先取每个样本最后一个位置的 logits（logits[arange, last]），del 整批 logits，再 float 与 log_softmax。
+4. 裁决第 3d 项：tests/test_evaluate.py 中原样保留原 next_token_logprobs、sequence_logprobs（连同原 _batches、_no_autocast，取自 HEAD 的 evaluate.py），与新实现用 == 与 torch.equal 比较，全等（两个随机种子、批大小 1/2/3/4/全部、含填充、另比较整行词表的抽样 id）。
+5. 裁决第 3e 项：sequence_logprobs 的数学不变（同一测试文件的 test_3e 逐位比较）。
+6. 裁决第 4 项（新解释 V1-I34，ACCEPTED（Review Gate 2026-12-02））：train_run 在预检模式带回调时，在最后一步之后走剂量点的同一代码路径调用一次回调（dose_index None）；pipeline.preflight_probe 读取 20 步的峰值、重置计数器、做一次完整的 DEV 评测（Run.evaluate）、再读评测的峰值；step2 对每种方法在开始时 gc.collect() 与 release_device_cache（同正式运行中每次训练之前的状态），再重置峰值（Run.reset_peaks 保留该步的总峰值给 step_info），记录 preflight.runs.<方法>.in_training_evaluation 与 preflight.memory_check（compute.preflight_memory_check：两个窗口中较大的 max_memory_reserved > 4/5 × 总显存即 over）；ST11 之后若有 over：记录连同 stopped（code None, BLOCKED）提交，再抛出 ProtocolStop(None, "BLOCKED")。ST11 公式与常数不改；三次评测在 G 中。
+7. 裁决第 5 项（新解释 V1-I35，ACCEPTED）：evaluate 新增 _chunks（_batches 与计数共用）、BATCH_SIZE、part_batch_sizes（evaluate_model 也用它）、part_sequences、batch_token_load、test_load_check（TEST 值 > 3/2 × DEV 值为 over）；pipeline.test_load_precheck 在 test_evaluate 读 TEST 文件之后、读已提交记录与 CPU 加载 N 之前运行，只打印计数，over 即 ProtocolStop(None, "BLOCKED")，不写标记、不写实验记录（run_test_evaluate 的现有规则）。
+8. 裁决第 6、7 项：RUNBOOK 开头新增“作废的一次运行与重跑”（aborted/ 的位置；重跑从第 1 步开始，新机器、新克隆、新 <work>；03 号 gpu_rental 批准；approvals.require 的规则不变；Gate D 与 MARGIN_RECORD 重新产生，作废运行的数值只作对照报告；重跑的结果报告写明作废的运行与 σ_N、margin 对照）；第 3.9 节加入 TEST 显存前置核对；第 5 节写明预检的训练中评测与预计多用的 GPU 时间（约 3 × t_ev ≈ 0.10 小时，E 约由 7.595 增到 7.70 小时）、评测的显存；停止表加两行（无停止码）；第 7 节 GPU 时间。
+另：interpretations.py 新增 V1-I34、V1-I35 与常量 ACCEPTED_D，pending() 仍为空；PROVENANCE.md 各行加“阶段 D 补丁”的说明，reports/impl/d/provenance_check.py 为 c2 的副本（只改输出路径与阶段名）。
+
+新测试：tests/test_evaluate.py 的 test_3d_d2_last_position_log_softmax_is_bitwise_the_former_computation（两个种子）、test_3e_sequence_logprobs_is_the_former_computation、test_batch_token_load_counts_the_batches_the_evaluation_forms、test_test_load_check_against_dev；tests/test_train.py 的 test_2_gradients_are_released_before_the_evaluation（F、L、A）、test_2_a_parameter_or_optimizer_state_change_is_detected（两种）、test_preflight_evaluates_once_after_its_last_step_on_the_dose_point_path（F、L、A）；tests/test_run_v1.py 的 test_step2_measures_the_in_training_evaluation_and_stops_above_0_80（80 与 81 两种）、test_preflight_memory_check_not_measured_on_the_cpu；tests/test_step11.py 的 test_test_load_precheck_prints_counts_and_stops_before_the_marker、test_the_test_load_precheck_stops_test_evaluate_before_the_marker（_marker_run 中加入 test_load_precheck 的替身，两处既有测试的调用顺序加 "test_load"）；tests/test_damage_data.py 的 test_interpretation_statuses_after_the_ruling_of_2026_12_02（既有的阶段 C 状态测试改为前 33 条）。
+
+本轮的原始输出（都在本暂存树之前的同一代码上运行；代码、测试、RUNBOOK 与本暂存树相同，见 tested_vs_reviewed 文件）：
+- metrix/e1-v1/reports/impl/d/t1_pytest.txt：全部测试（329 项通过；阶段 C 补丁为 310 项，本提交新增 19 项）。
+- metrix/e1-v1/reports/impl/d/t2_smoke.txt：冒烟（--steps-per-pass 2 --eval-units 4，新的 --work，CPU）；冒烟仓库 bundle 与报告：metrix/e1-v1/reports/impl/d/smoke/。
+- metrix/e1-v1/reports/impl/d/provenance_check.txt：PROVENANCE 核对 RESULT: PASS。
+- metrix/e1-v1/reports/impl/d/t0_step0.txt：第 0 步。
+- 移动提交的原始输出不在本提交（在报告提交中入库）；移动后的 README.md 在 HEAD。
+
+请专门回答 Review Gate 要求的三个问题，并给出代码位置（文件:行）：
+(1) 剂量点评测前后，优化器状态、模型参数与随机流是否与修改前逐位相同（即：本次修改是否改变了训练的更新、随机流、数据顺序；评测结束、恢复训练之前优化器状态与随机流是否不变）。
+(2) 训练中评测时显存里还留着哪些张量、各约多大（F、L、A 分别估算，A 含冻结的底座副本；Qwen3-1.7B FP32 checkpoint 6.88 GB，词表 151,936，隐藏 2,048，28 层；训练 batch 8 条陈述句，bf16 autocast；锚文本每步 4 篇）。
+(3) 修改后 D2 一批的瞬时显存需求比修改前少了多少（D2 评测批大小 32，DEV 最长上下文 781 个 token；评测 FP32）。
+
+另请核对：(a) 裁决第 3a 项：不改变任何评测数值的定义；训练的更新、随机流、数据顺序不变；(b) 第 4 项的“与正式剂量点完全相同的代码路径”是否成立，判定与停止（BLOCKED、不带停止码、不训练、记录）是否按裁决；(c) 第 5 项的分批方式是否与评测真正一致（QA、D1、D2 的序列、顺序与批大小），位置是否在写标记之前、CPU 阶段，是否只打印计数；(d) 改动是否引入新问题，尤其是 TEST 隔离（第 5 项读取 TEST 的位置是否在授权之后；是否可能在 ST10 不成立或 TEST 已评过时打开新的 TEST 路径）与终止前核对；(e) RUNBOOK 与解释的文字是否与代码一致。
+
+修改次数上限（Owner 本轮指令）：本工作提交送 code-reviewer 与 data-auditor 各最多 2 轮；只修 BLOCKER 与实质性 MAJOR（影响协议一致性、数据、指标、门槛、可复现性、iso 匹配、损伤测量或 TEST 隔离），其余登记。请在每条问题中写明它是否属于这些类别。
+按你的定义的输出格式；最后一行「结论：PASS 或 BLOCK」。

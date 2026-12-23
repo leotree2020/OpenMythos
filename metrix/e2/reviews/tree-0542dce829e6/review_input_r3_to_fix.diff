@@ -1,0 +1,344 @@
+diff --git a/metrix/e2/ARM_SPACE.json b/metrix/e2/ARM_SPACE.json
+index 071f2b6..f11b8f8 100644
+--- a/metrix/e2/ARM_SPACE.json
++++ b/metrix/e2/ARM_SPACE.json
+@@ -458,47 +458,63 @@
+  "reported_values": [
+   {
+    "value": "GPU trial parts, memory, seconds, device, host, E1 and Z results, decision (not evidence)",
+-   "file": "metrix/e2/gpu_trial/trial_record.json, gpu_clock.json"
++   "file": "metrix/e2/gpu_trial/trial_record.json, gpu_clock.json",
++   "field": "trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file"
+   },
+   {
+    "value": "data hashes, batches, L1-L8 DEV counts, D1 DEV counts and exclusions, general_dev sha256, device and host",
+-   "file": "metrix/e2/results/step1_record.json"
++   "file": "metrix/e2/results/step1_record.json",
++   "field": "files, batches, leakage, d1_dev, device"
+   },
+   {
+    "value": "preflight seconds, t_chk (F, A, max), memory check, estimate E, bound 0.875 H",
+-   "file": "metrix/e2/results/preflight_record.json"
++   "file": "metrix/e2/results/preflight_record.json",
++   "field": "preflight"
+   },
+   {
+    "value": "N on DEV: Acq1, Acq2, learned, per stratum, unread, Acc_CB, per-fact Score and CB, per-window NLL, D1 levels, per-item letter scores, Acc_D2, Acc_c; PN decision",
+-   "file": "metrix/e2/results/n_dev_record.json"
++   "file": "metrix/e2/results/n_dev_record.json",
++   "field": "summary, units, pn"
+   },
+   {
+    "value": "RAG on DEV: Acq1, Acq2, unread; per-question retrieved library indices; per-fact Score",
+-   "file": "metrix/e2/results/rag_dev_record.json"
++   "file": "metrix/e2/results/rag_dev_record.json",
++   "field": "summary, retrieval, units"
+   },
+   {
+    "value": "every run (F-stage1, Z, F-seq, F-rep4, F-rep1, F-cons, A-stage1, A-seq per seed): start checkpoint state_sha256, every check (stage, q, Acq1, Acq2, 240 learned Scores), q0, s*, status and reason, end checkpoint state_sha256, full evaluation values with per-unit values, cost (steps, sentences, GPU seconds), F-rep1 draws per batch-1 fact, Z comparisons",
+-   "file": "metrix/e2/results/runs/<run>.json"
++   "file": "metrix/e2/results/runs/<run>.json",
++   "field": "start, checks, stop, evaluation, cost, draws, z"
+   },
+   {
+    "value": "selection freeze: statuses, NOT_RUN and reasons, equality checks E2 and E3, ST23-ST26 decisions, all DEV quantities of protocol 10 (secondary), TEST list",
+-   "file": "metrix/e2/results/selection_freeze_record.json"
++   "file": "metrix/e2/results/selection_freeze_record.json",
++   "field": "statuses, not_run, equality, early_stop, dev_values, test_checkpoints"
+   },
+   {
+    "value": "TEST generation: file sha256, v1b TEST regeneration sha256 check, D1/D2 TEST counts and exclusions (D1 TEST per domain: windows kept, number excluded and the positions of the excluded rows, L8 then L6; fewer than 60 kept in a domain -> ST10), L3a-L5, L6, L8 TEST counts (Executor and data-auditor; D1 TEST on the kept windows, must be 0 and agree, else ST10); TEST memory pre-check (V1-I35) result",
+-   "file": "metrix/e2/results/st10_record.json"
++   "file": "metrix/e2/results/st10_record.json",
++   "field": "files, v1b_regeneration, counts, exclusions, d1_test, test_load"
+   },
+   {
+    "value": "TEST: per-model per-fact Scores, per-window NLL, per-item letter scores; N also per-fact CB (T3); RAG on TEST: Acq1, Acq2, unread, per-question retrieved library indices, per-fact Score; D1 on the kept TEST windows with the number of windows per domain; R, rho, primary family (a: F-rep4, F-rep1, A-seq - F-seq on R, batch-1 facts; b: F-cons - F-seq on Acq2, batch-2 facts; deltas, 98.75% intervals, per-seed deltas, words or statuses), matching (a only), F-cons R and R(F-cons) - R(F-seq) (report only, 95% interval) with the fixed sentence of protocol 10.2, secondary damage, cost, interference, F-rep1 groups, RAG comparison with the fixed sentence of protocol 10.8, T1, T3, final status",
+-   "file": "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/"
++   "file": "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/",
++   "field": "summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final"
+   },
+   {
+    "value": "GPU clock and device ledger",
+-   "file": "metrix/e2/results/gpu_clock.json, device_ledger.json"
++   "file": "metrix/e2/results/gpu_clock.json, device_ledger.json",
++   "field": "whole file"
+   },
+   {
+    "value": "termination check",
+-   "file": "metrix/e2/audit/termination_check.*"
++   "file": "metrix/e2/audit/termination_check.*",
++   "field": "result"
++  },
++  {
++   "value": "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps 1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)",
++   "file": "metrix/e2/results/experiment_record_*.json",
++   "field": "template"
+   }
+  ]
+ }
+diff --git a/metrix/e2/METRIX_E2_PROTOCOL.md b/metrix/e2/METRIX_E2_PROTOCOL.md
+index 3f530d2..7c322e9 100644
+--- a/metrix/e2/METRIX_E2_PROTOCOL.md
++++ b/metrix/e2/METRIX_E2_PROTOCOL.md
+@@ -419,4 +419,5 @@ D1(`D1-all`、`D1-diff`、`D1-same` 与逐领域值)、D2、D2c 的定义沿用
+ | e2(停点 1) | 2026-12-06 07:38:01 UTC 与 07:39:43 UTC(两个提交的提交时间) | `06447e6e43bcdf9a84c380adb80a6c912bc68838`(审查过的树 `86368d64…` 加第 2 轮审查记录)、`374fff9280f8d2bdf2770ec84aedd356809c34bc`(停点 1 报告);都不是冻结提交 | 本节(只记录,不改条文) | 停点 1:data-auditor 第 2 轮的结论为 BLOCK(`ARM_SPACE.json` 的 `reported_values[8]` 少列 TEST 上的 3 项:RAG 的 unread 准确率、RAG 每问检索到的 4 个库序号、N 的逐 fact CB),按前一记录 B 部分第 2 项不冻结、原样报告、停下(`reports/STOP_POINT_1_REPORT.md`)。上一行的冻结条件(审查第 2 轮之后没有 BLOCKER)没有满足;当时没有 `PROTOCOL_FROZEN`,没有标签,没有开始实现 | `tasks/E2_REVISION_FREEZE_IMPL_OWNER_MESSAGE.md` B 部分第 2 项;`reviews/tree-86368d641184/data-auditor_r2.md` |
+ | e2(补充修订) | 2026-12-06 07:45:42 UTC(收到停点 1 裁决消息的时间;Owner 批准日期 2026-12-06 JST) | 冻结提交(完整 hash 见 `PROTOCOL_FROZEN`) | 文件头(状态);3(L6、L8);4.2;11.2(ST10);13;15;17;`ARM_SPACE.json`(`reported_values[7]`、`[8]`)、`DAMAGE_MANIFEST.json`(`d1.test`、`d1.scale_reason`)、`DATA_MANIFEST.json`(`files.general_test.jsonl.content`);四个 JSON 的 `frozen` | 停点 1 的裁决(Review Gate 2026-12-06;Owner 批准)。1. data-auditor 第 2 轮的 BLOCK:接受;`ARM_SPACE.json` 的 `reported_values[8]`(TEST)加入 N 在 TEST 上的逐 fact CB(T3 用)与 RAG 在 TEST 上的 Acq1、Acq2、unread 准确率、每问检索到的 4 个库序号、逐 fact Score,`reported_values[7]` 加入 TEST 显存前置核对(V1-I35)的结果;协议条文不改。2. D1 TEST 的排除规则(消除 code-reviewer 第 1、2 轮的 MAJOR):每个领域,第 125–199 行按文件顺序取窗口(窗口同 v1),依次排除触发 L8(640 个 E2 字符串)的窗口、触发 L6 的窗口,保留其余全部;不重抽、不补充;记录每个领域的排除数与被排除行的位置;任一领域保留的窗口数 < 60 → ST10;保留的窗口上 L6、L8 的 TEST 计数须为 0(Executor 与 data-auditor 各自计算,两者一致;不为 0 或不一致 → ST10);D1 的各项数值在保留的窗口上按原公式计算,报告中写明每个领域的窗口数。本条取代修订第 4 项中 D1 TEST 的「全部使用、不排除」(第 15 节表后裁决第 1 条与上面“e2”一行中的这几个字是当时的记录,不再适用)。理由:一个次要指标的评测集里有一个窗口命中,不应使主比较族没有结果;排除规则只读文本,在生成 TEST 时确定,不依赖任何模型输出;v1 第 7.2 节对 D1 原本就有同样的排除。这一条的原因在前一记录 A 部分第 4 项(Review Gate 写了「全部使用」,去掉了 v1 原有的排除规则),不是 Executor 的错误。逐项被替换的原句与替换后的条文见 `reports/REVISION_CHANGES.md` 第 4 部分 | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` A 部分第 1、2 项 |
+ | e2 | 同上 | 同上 | 本节(只记录,不改条文) | Review Gate 对 RV-CR1-m13 的裁决:阶段 2 的停止值可到 0.90 而匹配容差为 0.05:接受该风险,不改数值;MATCH_FAILED 按协议原样处理(第 10.3 节)。停点 1 报告第 5 节登记的其余 19 条 MINOR 与 3 条参考项:不修(参考项 RV-DA2-o1 所指的 V1-I35 一项,由本裁决 A 部分第 1 项加入 `reported_values[7]`) | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` A 部分第 3 项 |
++| e2 | 同上 | 同上 | 本节;`ARM_SPACE.json`(`reported_values`) | 补充修订之后的审查中 data-auditor 第 3 轮的结论为 BLOCK,两条都只是报告清单缺项(不改变任何规则与数值),按后一记录 B 部分第 2 项修正,由 data-auditor 确认 1 轮:1. `reported_values` 加入两份实验记录一项(第 14 节沿用 v1b 第 14 节「实验记录模板」「写两份」;第 12 节 TEST 的第 12 步),文件 `results/experiment_record_*.json`;2. `reported_values` 的每一项写明所在的字段(第 14 节沿用 v1b 第 14 节「逐项列出每个数值、所在的结果文件与字段」)。逐项的原值与新值见 `reports/REVISION_CHANGES.md` 第 5 部分 | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项;`reviews/tree-2cb3988e4968/data-auditor_r3.md` |
+ | e2 | 同上 | 同上 | 文件头(状态)、本节;四个 JSON 的 `frozen` | 冻结:按停点 1 裁决消息 B 部分第 3 项,取代上面“冻结”一行的条件。条件:补充修订完成,且其后的审查(data-auditor 与 code-reviewer 各 1 轮;结论有 BLOCKER 而它只是协议与 JSON 之间的同步遗漏、报告清单缺项、文字与数字不一致时,修正后由提出它的一方确认 1 轮并通过)之后没有 BLOCKER。冻结提交下本文件与四个 JSON 的 sha256 写在 `PROTOCOL_FROZEN`(批准原文所在文件:前一记录与本记录);标签 `metrix-e2-frozen` 由 Owner 推送 | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分 |
+diff --git a/metrix/e2/audit/e2_b2_fix.py b/metrix/e2/audit/e2_b2_fix.py
+new file mode 100644
+index 0000000..e3e5340
+--- /dev/null
++++ b/metrix/e2/audit/e2_b2_fix.py
+@@ -0,0 +1,133 @@
++#!/usr/bin/env python3
++"""Applies the fix of the data-auditor round-3 BLOCK after the METRIX-E2 supplementary revision (Owner message
++metrix/e2/tasks/E2_STOP1_RULING_OWNER_MESSAGE.md part B item 2: a BLOCKER that is only a missing report-list item is
++fixed and confirmed by one round of the reviewer that raised it; review record
++metrix/e2/reviews/tree-2cb3988e4968/data-auditor_r3.md). Two items, both report-list omissions, no rule or value
++changed:
++  1. ARM_SPACE.json reported_values: the two experiment records (v1b protocol 14 "实验记录模板…写两份", kept by E2
++     protocol 14; E2 protocol 12 TEST step 12) appended as a new last item;
++  2. every reported_values item states its field(s) (v1b protocol 14 "逐项列出每个数值、所在的结果文件与字段").
++The protocol gets one record row in section 17 (inserted before the last row; no clause changed). Part 5 of
++reports/REVISION_CHANGES.md lists every changed leaf with its original and new value and the inserted row.
++All checks run before anything is written. Run from the repository root:
++  python3 -I metrix/e2/audit/e2_b2_fix.py
++"""
++import json
++import pathlib
++import sys
++
++E2 = pathlib.Path("metrix/e2")
++PROTO = E2 / "METRIX_E2_PROTOCOL.md"
++ARM = E2 / "ARM_SPACE.json"
++CHANGES = E2 / "reports/REVISION_CHANGES.md"
++PART5 = "## 5. 补充修订之后的审查(data-auditor 第 3 轮)的 BLOCK 的修正"
++
++# field(s) of each existing item, in item order (the record keys the implementation writes)
++FIELDS = [
++    "trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file",
++    "files, batches, leakage, d1_dev, device",
++    "preflight",
++    "summary, units, pn",
++    "summary, retrieval, units",
++    "start, checks, stop, evaluation, cost, draws, z",
++    "statuses, not_run, equality, early_stop, dev_values, test_checkpoints",
++    "files, v1b_regeneration, counts, exclusions, d1_test, test_load",
++    "summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, "
++    "f_rep1_groups, rag_comparison, qualification, final",
++    "whole file",
++    "result",
++]
++EXPECTED_FILES = [
++    "metrix/e2/gpu_trial/trial_record.json, gpu_clock.json",
++    "metrix/e2/results/step1_record.json",
++    "metrix/e2/results/preflight_record.json",
++    "metrix/e2/results/n_dev_record.json",
++    "metrix/e2/results/rag_dev_record.json",
++    "metrix/e2/results/runs/<run>.json",
++    "metrix/e2/results/selection_freeze_record.json",
++    "metrix/e2/results/st10_record.json",
++    "metrix/e2/results/test_evaluation_result.json and metrix/e2/results/test_details/",
++    "metrix/e2/results/gpu_clock.json, device_ledger.json",
++    "metrix/e2/audit/termination_check.*",
++]
++NEW_ITEM = {"value": "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps "
++                     "1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)",
++            "file": "metrix/e2/results/experiment_record_*.json", "field": "template"}
++
++LAST_ROW_START = "| e2 | 同上 | 同上 | 文件头(状态)、本节;四个 JSON 的 `frozen` | 冻结:按停点 1 裁决消息 B 部分第 3 项"
++NEW_ROW = ("| e2 | 同上 | 同上 | 本节;`ARM_SPACE.json`(`reported_values`) | 补充修订之后的审查中 data-auditor 第 3 轮的结论为 "
++           "BLOCK,两条都只是报告清单缺项(不改变任何规则与数值),按后一记录 B 部分第 2 项修正,由 data-auditor 确认 1 轮:"
++           "1. `reported_values` 加入两份实验记录一项(第 14 节沿用 v1b 第 14 节「实验记录模板」「写两份」;第 12 节 TEST 的"
++           "第 12 步),文件 `results/experiment_record_*.json`;2. `reported_values` 的每一项写明所在的字段(第 14 节沿用 "
++           "v1b 第 14 节「逐项列出每个数值、所在的结果文件与字段」)。逐项的原值与新值见 `reports/REVISION_CHANGES.md` "
++           "第 5 部分 | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项;"
++           "`reviews/tree-2cb3988e4968/data-auditor_r3.md` |")
++
++
++def dump(obj):
++    return json.dumps(obj, indent=1, ensure_ascii=False) + "\n"
++
++
++def main():
++    proto = PROTO.read_text(encoding="utf-8")
++    raw = ARM.read_text(encoding="utf-8")
++    arm = json.loads(raw)
++    changes = CHANGES.read_text(encoding="utf-8")
++    problems = []
++    if dump(arm) != raw:
++        problems.append("ARM_SPACE.json is not in the json.dumps(indent=1, ensure_ascii=False) form")
++    rv = arm["reported_values"]
++    if [x["file"] for x in rv] != EXPECTED_FILES:
++        problems.append("reported_values files differ from the expected 11: %r" % [x["file"] for x in rv])
++    if any(set(x) != {"value", "file"} for x in rv):
++        problems.append("a reported_values item already has keys other than value and file")
++    lines = proto.split("\n")
++    last = [i for i, ln in enumerate(lines) if ln.startswith(LAST_ROW_START)]
++    if (len(last) != 1 or last[0] != max(i for i, ln in enumerate(lines) if ln.startswith("| e2"))
++            or NEW_ROW in proto):
++        problems.append("protocol: the last section-17 row is not found exactly once as the last row, or the new "
++                        "row is already present")
++    if PART5 in changes:
++        problems.append("REVISION_CHANGES.md already has part 5")
++    if problems:
++        for p in problems:
++            print("FAIL:", p)
++        print("nothing written")
++        return 1
++    new_rv = []
++    for x, f in zip(rv, FIELDS):
++        new_rv.append({"value": x["value"], "file": x["file"], "field": f})
++    new_rv.append(NEW_ITEM)
++    arm["reported_values"] = new_rv
++    lines.insert(last[0], NEW_ROW)
++    new_proto = "\n".join(lines)
++    part = [PART5 + "(JSON 12 处,协议 1 处;Owner 消息 `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项:"
++            "报告清单缺项,修正后由提出它的一方确认 1 轮;不改变任何规则与数值)", "",
++            "审查记录:`reviews/tree-2cb3988e4968/data-auditor_r3.md`(结论 BLOCK:1. 缺两份实验记录一项;2. 11 项都没有"
++            "写字段)。由 `audit/e2_b2_fix.py` 写入(stdout `audit/e2_b2_fix_stdout.txt`)。没有列出的条文与字段不变。", "",
++            "### 协议 `METRIX_E2_PROTOCOL.md`", "",
++            "### 5.1 第 17 节表:在最后一行(补充修订的“冻结”一行)之前插入 1 行(原有各行不变)", "",
++            "插入的行:", "", "```", NEW_ROW, "```", "", "### JSON", ""]
++    k = 1
++    for i, f in enumerate(FIELDS):
++        k += 1
++        part += ["### 5.%d `ARM_SPACE.json`: `reported_values.%d.field`(新增键;第 2 条)" % (k, i), "",
++                 "原值:(没有这个键)", "", "新值:`%s`" % json.dumps(f, ensure_ascii=False), ""]
++    k += 1
++    part += ["### 5.%d `ARM_SPACE.json`: `reported_values.11`(新增项,列表末尾;第 1 条)" % k, "",
++             "原值:(没有这一项;列表为 11 项)", "", "新值:`%s`" % json.dumps(NEW_ITEM, ensure_ascii=False), ""]
++    new_changes = changes.rstrip("\n") + "\n\n" + "\n".join(part).rstrip("\n") + "\n"
++    PROTO.write_text(new_proto, encoding="utf-8")
++    ARM.write_text(dump(arm), encoding="utf-8")
++    CHANGES.write_text(new_changes, encoding="utf-8")
++    print("protocol: section 17 row inserted before the last row (line %d)" % (last[0] + 1))
++    for i, f in enumerate(FIELDS):
++        print("ARM_SPACE.json reported_values.%d.field = %s" % (i, json.dumps(f, ensure_ascii=False)))
++    print("ARM_SPACE.json reported_values.11 = %s" % json.dumps(NEW_ITEM, ensure_ascii=False))
++    print("protocol rows inserted: 1 | json leaves: %d (11 field keys + 1 item) | REVISION_CHANGES.md part 5 appended"
++          % (len(FIELDS) + 1))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/metrix/e2/audit/e2_b2_fix_stdout.txt b/metrix/e2/audit/e2_b2_fix_stdout.txt
+new file mode 100644
+index 0000000..ab86633
+--- /dev/null
++++ b/metrix/e2/audit/e2_b2_fix_stdout.txt
+@@ -0,0 +1,14 @@
++protocol: section 17 row inserted before the last row (line 422)
++ARM_SPACE.json reported_values.0.field = "trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file"
++ARM_SPACE.json reported_values.1.field = "files, batches, leakage, d1_dev, device"
++ARM_SPACE.json reported_values.2.field = "preflight"
++ARM_SPACE.json reported_values.3.field = "summary, units, pn"
++ARM_SPACE.json reported_values.4.field = "summary, retrieval, units"
++ARM_SPACE.json reported_values.5.field = "start, checks, stop, evaluation, cost, draws, z"
++ARM_SPACE.json reported_values.6.field = "statuses, not_run, equality, early_stop, dev_values, test_checkpoints"
++ARM_SPACE.json reported_values.7.field = "files, v1b_regeneration, counts, exclusions, d1_test, test_load"
++ARM_SPACE.json reported_values.8.field = "summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final"
++ARM_SPACE.json reported_values.9.field = "whole file"
++ARM_SPACE.json reported_values.10.field = "result"
++ARM_SPACE.json reported_values.11 = {"value": "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps 1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)", "file": "metrix/e2/results/experiment_record_*.json", "field": "template"}
++protocol rows inserted: 1 | json leaves: 12 (11 field keys + 1 item) | REVISION_CHANGES.md part 5 appended
+diff --git a/metrix/e2/reports/REVISION_CHANGES.md b/metrix/e2/reports/REVISION_CHANGES.md
+index a249dc8..b94dbed 100644
+--- a/metrix/e2/reports/REVISION_CHANGES.md
++++ b/metrix/e2/reports/REVISION_CHANGES.md
+@@ -1487,3 +1487,91 @@ TEST 的 D1 为每个领域 60 至 75、共 240 至 300 个窗口(第 4.2 节),D
+ 原值:`"D1 TEST windows: per domain all test-split rows at positions 125-199, all used, 75 per domain, 300 (DAMAGE_MANIFEST.json d1.test; revision item 4)"`
+ 
+ 新值:`"D1 TEST windows: per domain the test-split rows at positions 125-199 in file order, the windows triggering L8 (the 640 E2 strings) and then L6 excluded, all others kept; 60 to 75 per domain, 240 to 300 in all; fewer than 60 in a domain -> ST10 (DAMAGE_MANIFEST.json d1.test; stop-point-1 ruling part A item 2)"`
++
++## 5. 补充修订之后的审查(data-auditor 第 3 轮)的 BLOCK 的修正(JSON 12 处,协议 1 处;Owner 消息 `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项:报告清单缺项,修正后由提出它的一方确认 1 轮;不改变任何规则与数值)
++
++审查记录:`reviews/tree-2cb3988e4968/data-auditor_r3.md`(结论 BLOCK:1. 缺两份实验记录一项;2. 11 项都没有写字段)。由 `audit/e2_b2_fix.py` 写入(stdout `audit/e2_b2_fix_stdout.txt`)。没有列出的条文与字段不变。
++
++### 协议 `METRIX_E2_PROTOCOL.md`
++
++### 5.1 第 17 节表:在最后一行(补充修订的“冻结”一行)之前插入 1 行(原有各行不变)
++
++插入的行:
++
++```
++| e2 | 同上 | 同上 | 本节;`ARM_SPACE.json`(`reported_values`) | 补充修订之后的审查中 data-auditor 第 3 轮的结论为 BLOCK,两条都只是报告清单缺项(不改变任何规则与数值),按后一记录 B 部分第 2 项修正,由 data-auditor 确认 1 轮:1. `reported_values` 加入两份实验记录一项(第 14 节沿用 v1b 第 14 节「实验记录模板」「写两份」;第 12 节 TEST 的第 12 步),文件 `results/experiment_record_*.json`;2. `reported_values` 的每一项写明所在的字段(第 14 节沿用 v1b 第 14 节「逐项列出每个数值、所在的结果文件与字段」)。逐项的原值与新值见 `reports/REVISION_CHANGES.md` 第 5 部分 | `tasks/E2_STOP1_RULING_OWNER_MESSAGE.md` B 部分第 2 项;`reviews/tree-2cb3988e4968/data-auditor_r3.md` |
++```
++
++### JSON
++
++### 5.2 `ARM_SPACE.json`: `reported_values.0.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"trial_record.json: parts, device, equality (E1, Z), decision; gpu_clock.json: whole file"`
++
++### 5.3 `ARM_SPACE.json`: `reported_values.1.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"files, batches, leakage, d1_dev, device"`
++
++### 5.4 `ARM_SPACE.json`: `reported_values.2.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"preflight"`
++
++### 5.5 `ARM_SPACE.json`: `reported_values.3.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"summary, units, pn"`
++
++### 5.6 `ARM_SPACE.json`: `reported_values.4.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"summary, retrieval, units"`
++
++### 5.7 `ARM_SPACE.json`: `reported_values.5.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"start, checks, stop, evaluation, cost, draws, z"`
++
++### 5.8 `ARM_SPACE.json`: `reported_values.6.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"statuses, not_run, equality, early_stop, dev_values, test_checkpoints"`
++
++### 5.9 `ARM_SPACE.json`: `reported_values.7.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"files, v1b_regeneration, counts, exclusions, d1_test, test_load"`
++
++### 5.10 `ARM_SPACE.json`: `reported_values.8.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"summaries, units, rag, d1_windows, values, comparisons, matching, f_cons_r, secondary, cost, interference, f_rep1_groups, rag_comparison, qualification, final"`
++
++### 5.11 `ARM_SPACE.json`: `reported_values.9.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"whole file"`
++
++### 5.12 `ARM_SPACE.json`: `reported_values.10.field`(新增键;第 2 条)
++
++原值:(没有这个键)
++
++新值:`"result"`
++
++### 5.13 `ARM_SPACE.json`: `reported_values.11`(新增项,列表末尾;第 1 条)
++
++原值:(没有这一项;列表为 11 项)
++
++新值:`{"value": "experiment records (Pilot section 10 template; v1b protocol 14, kept by protocol 14), two: steps 1-9 (before TEST) and steps 10-12 (protocol 12 TEST step 12)", "file": "metrix/e2/results/experiment_record_*.json", "field": "template"}`

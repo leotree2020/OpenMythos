@@ -1,0 +1,21 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E2B 协议与四个 JSON 的暂存树（冻结前的第 1 轮；按 Owner 消息最多 2 轮）。当前阶段 E2B：目录 metrix/e2b/，协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md，同目录四个 JSON（ARM_SPACE.json、DATA_MANIFEST.json、SPLIT_MANIFEST.json、DAMAGE_MANIFEST.json）。它们从 METRIX-E2 的五个冻结文件（metrix/e2/ 下，冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f）复制，只作 Owner 消息要求的改动。沿用的 v1b 协议 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486）与 v1 协议 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md（冻结提交 9a19e70e1bc16130368caa00bd1bf6fbc126bc8c）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据（两条 Owner 消息，都已入库）：
+- 原消息 metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md：A 部分（第 1–10 项，改动的清单；「没有列出的条文不得改动，只把名称 E2 换成 E2B、路径换成 metrix/e2b/」）与 B 部分（审查与冻结的规则）。
+- 裁决消息 metrix/e2b/tasks/E2B_STOP1_RULING_OWNER_MESSAGE.md：A 部分第 1–6 项替换或补充原消息 A 部分的对应项（P1：s* 之后对另一批打分一次，每次检查两批各自成组；T 阶段 1 为 0.40、阶段 2、3 为 0.20；步数上限 160 / 120 / 120 / 150 / 200 / 60；H 按 U1 重算；停点 1 报告第 6 节的读法 a–h 全部接受并写入第 17 节）。
+- 停点 1 的报告 metrix/e2b/reports/STOP_POINT_1_REPORT.md（第 6 节为读法 a–h，第 5 节为 P1 等提议）。
+
+被审查的是暂存树 2195256d94dffb21c00416ec86879463ff176411（git write-tree；被跟踪文件的工作区与它相同）。E2 冻结文件到 E2B 文件的 diff：metrix/e2b/reviews/tree-2195256d94df/review_input_e2_to_e2b.diff（由同目录 make_review_diff.sh 生成）。E2 的原文可用 git show 5d9cd85cc5c48da42571060f4b583b65f3584b1f:metrix/e2/<文件> 读取。五个文件由 metrix/e2b/audit/e2b_protocol_apply.py 一次写出（stdout：e2b_protocol_apply_stdout.txt）：先在 E2 原文中定位每一处内容改动（每处原句恰好出现一次、互不重叠），再只对改动以外的文字改名，最后插入新条文；逐处被替换的原句与新条文、改名的逐行记录、JSON 的逐字段改动与 metrix/CLAUDE.md 第 12 节第 4 条的清单（原消息 A 第 8 项）在 metrix/e2b/reports/E2B_CHANGES.md 第 1–4 部分。数字来自 metrix/e2b/audit/e2b_ruling_numbers.py 及其输出 e2b_ruling_numbers_stdout.txt（data-auditor 另用自己的脚本重算）。审查之后这棵树（加审查记录）将成为冻结提交，冻结之后五个文件不得再改，实现按冻结的条文进行。
+
+全程不得读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json 与任何 TEST 数据文件。
+
+请审查并逐条写明（引用暂存树中文件的行号）：
+(a) 完整性：原消息 A 第 1–10 项（经裁决 A 第 1–6 项修改）的每一项是否改全、改对。特别是：第 6.1–6.3 节（粗检、转逐步、阶段起点、s*、NEVER、COARSE_JUMP；OVERSHOOT 与 τ_OS 的全部引用已删除）；P1（终点检查有两批的值）与第 6.1 节、第 12、14 节的记录、reported_values；T 的值与精确有理数；第 5.2 节的 S_max；第 8 节 Z 的检查步 6、12、18；第 7 节 E1 覆盖逐步检查；第 12 节段 T 与段 1 的预检；第 13 节（U1、H、余量、P1 对检查耗时的影响的推算）；第 11.4 节的概率表；第 1 节与第 17 节的披露；读法 a–h 写入第 17 节；文件头、第 0 节、第 15、17 节与 ARM_SPACE.json 的状态字段。
+(b) 一致性：改后的条文与未改动的条文、与四个 JSON 之间是否一致（例如仍写「每 12 步」「每 3 步」「0.50」「OVERSHOOT」「超调容差」「t_chk」的现行条文；读另一批值的条文——ST25、Z 的条件 (ii)、阶段 2、3 的 a_0——在 P1 下是否都有值可读；COARSE_JUMP 之后的保存、完整评测与 TEST 清单；新条文能否无歧义地实现）。
+(c) 改动范围：有没有超出 A 部分所列的改动（不得改动的条文是否被改动）；改名是否只把实验名 E2 换成 E2B、路径换成 metrix/e2b/，数据标识（fact_id 前缀 E2-、purpose e2:…、「640 个 E2 字符串」「E2 数据」「E2 facts」等）与第 7 节相等性核对的名称 E2、E3 是否保留（裁决 A 第 5 项 g），指向 METRIX-E2 已有证据的路径是否写成 metrix/e2/…；E2B_CHANGES.md 与脚本是否如实记录。
+(d) 第 8 项的清单（E2B_CHANGES.md 第 4 部分）：协议与四个 JSON 中「检查间隔、转逐步门槛、超调、步数上限、检查耗时、估算计数」出现的位置（含段 T 的试跑、预检、ARM_SPACE.json 的各字段、停止码表、终止前核对的清单）有无遗漏，改或不改的理由是否成立。
+(e) 其它问题（如有）。
+
+结论格式：分 BLOCKER / MAJOR / MINOR 列出；BLOCKER 须写明它是否只属于「协议与 JSON 之间的同步遗漏、清单缺项、文字与数字不一致」（不改变任何规则与数值）。最后一行写「结论：PASS」（无 BLOCKER）或「结论：BLOCK」。

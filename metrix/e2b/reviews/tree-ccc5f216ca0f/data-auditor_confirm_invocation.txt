@@ -1,0 +1,18 @@
+先读仓库中的 .claude/agents/data-auditor.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+当前阶段 E2B：目录 metrix/e2b/，协议文件 metrix/e2b/METRIX_E2B_PROTOCOL.md 与同目录四个 JSON（冻结前的暂存树），从 METRIX-E2 的五个冻结文件（metrix/e2/ 下，冻结提交 5d9cd85cc5c48da42571060f4b583b65f3584b1f）复制并按 Owner 消息修改。仓库根目录 /home/user/OpenMythos。本轮是第 2 轮之后的确认轮，不是第 3 轮审查：原消息 metrix/e2b/tasks/E2B_THREE_IN_ONE_OWNER_MESSAGE.md B 部分规定，第 2 轮之后的 BLOCKER 若只属于「协议与 JSON 之间的同步遗漏、清单缺项、文字与数字不一致」，修正后由提出的一方再确认 1 轮，否则停下。你第 2 轮的结论是 BLOCK，两条都是你写明的「只属于清单缺项」（原文 metrix/e2b/reviews/tree-27a3cc421759/data-auditor_r2.md）。
+
+你的脚本写在 metrix/e2b/audit/ 下，文件名以 da_e2b_confirm_ 开头；每个脚本的完整 stdout 存为同名的 _stdout.txt。除此之外不写入任何文件。你自己写的 metrix/e2b/audit/da_e2b_r1_*.py、da_e2b_r2_*.py 可以读、复制或 import；不得 import、调用或复制 Executor 的检查代码（metrix/e2b/audit/e2b_*.py、metrix/e2/audit/e2_*.py、metrix/e1-v1b/src/、metrix/e2/src/ 等；e2b_protocol_apply.py 只可按文本读它的 diff）。Python：/usr/bin/env python3（标准库）。
+
+不得生成或读取任何 TEST：不要打开 metrix/e1-v1b/results/test_details/、st10_record.json、test_evaluation_result.json 与任何 TEST 数据文件；不要下载或打开 MMLU 的 test parquet。不得加载模型权重。
+
+本轮审查对象：暂存树 ccc5f216ca0f77af87718e2b573d3200c637f737（git write-tree；被跟踪文件的工作区与它相同）。第 2 轮的树 27a3cc4217594ccb4dfd0d84d82f2253628ce167。两棵树之间的 diff：metrix/e2b/reviews/tree-ccc5f216ca0f/review_input_r2_to_confirm.diff；Executor 的处理（已修与登记）：同目录 R2_HANDLING.md；环境与哈希记录：同目录 step0_tools.txt。
+
+请用你自己写的脚本核对并逐项写明「一致 / 不一致」：
+C1. 两棵树之间只改了 metrix/e2b/audit/e2b_protocol_apply.py 与 metrix/e2b/reports/E2B_CHANGES.md；五个文件（协议与四个 JSON）逐字节不变（sha256 与第 2 轮的树相同）；e2b_protocol_apply_stdout.txt 不变。
+C2. 你第 2 轮 BLOCK 1：E2B_CHANGES.md 4.1 现在是否列出 E2 冻结协议第 24、25、193、365、367–375 行；每行的节、类别、改或不改、括号中点名的第 1 部分改动是否与 E2 冻结协议和 E2B 协议的实际情况相符；4.1 引言中的计数与表中行数是否一致。
+C3. 你第 2 轮 BLOCK 2：E2B_CHANGES.md 4.2 现在是否有 ARM_SPACE.json `acquisition_check.fine_threshold` 本身一行，标「改」；四个 JSON 中是否还有别的字段在单个值与对象（或列表）之间变化而没有列出该字段本身。
+C4. E2B_CHANGES.md 中除这两处补列与两句引言之外的各行，是否与第 2 轮的树逐行相同（第 1–3 部分与第 4 部分原有各行不变）。
+C5. 重跑你第 2 轮 R7 第 e 节（第 4 部分是否漏列）在新树上的检查：是否还有漏列。
+
+结论格式：逐项列出核对结果（命令与原始输出写在脚本 stdout 中并引用）；最后附运行后的 git status --short 原始输出；最后一行写「结论：PASS」（全部一致）或「结论：BLOCK」（有不一致，逐条列出，并写明每一条是否只属于「协议与 JSON 之间的同步遗漏、清单缺项、文字与数字不一致」）。

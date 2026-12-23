@@ -1,0 +1,92 @@
+== (a) own judgment, protocol 6.5 with tau_TEST from the frozen files
+OK   protocol 6.4 2a writes tau_TEST as Fraction("0.05"); DOSE_SPACE iso.tau_test = 0.05
+exact: Acq_TEST(X) = 3/4, Acq_TEST(F) = 7/10, |diff| = 1/20, tau = 1/20 -> MATCHED
+OK   exact rationals: |0.75 - 0.70| = 1/20 is not > 1/20 -> MATCHED
+float arithmetic: |0.75 - 0.70| = 0.050000000000000044 (exactly 0.0500000000000000444089209850062616169452667236328125); float 0.05 = 0.05000000000000000277555756156289135105907917022705078125 -> MATCH_FAILED
+OK   IEEE doubles: |0.75 - 0.70| > 0.05 -> MATCH_FAILED
+Fraction of the floats: Fraction(0.75) - Fraction(0.7) = 225179981368525/4503599627370496 = 0.05000000000000004440892098501
+OK   Fraction(float) inputs against Fraction("0.05") -> MATCH_FAILED
+OK   Fraction(float) inputs against Fraction(0.05) -> MATCH_FAILED
+acq_test example: exact (1-w)*0.6 + w*0.8 = 7/10; with the float 0.6: 0.6999999999999999888977697537 (differs by 1/90071992547409920)
+OK   acq_test: the float 0.6 makes the TEST acquisition inexact
+OK   against F = 0.75: exact acquisition MATCHED, float-derived acquisition MATCH_FAILED (a float flips the match)
+== (b) the expectations of tests/test_iso.py::test_test_matching_refuses_floats (ast)
+OK   the test exists in the review tree
+    'Protocol 6.4 2a: TEST acquisitions are exact; at |delta| = 0.05 a float would flip the match.'
+    assert ISO.match_status(Fr('0.75'), Fr('0.70'), Fr('0.05')) == ISO.MATCHED
+    assert Fr(0.75) - Fr(0.7) > Fr('0.05')
+    with pytest.raises(TypeError, match='not exact'): |     ISO.match_status(0.75, Fr('0.70'), Fr('0.05'))
+    with pytest.raises(TypeError, match='not exact'): |     ISO.acq_test(0.6, Fr('0.8'), Fr(1, 2))
+OK   asserts: exact -> MATCHED; Fr(0.75) - Fr(0.7) > Fr('0.05')
+OK   two pytest.raises(TypeError, match='not exact') blocks
+OK   the refused calls pass the floats 0.75 (match_status) and 0.6 (acq_test)
+OK   auditor = test: exact MATCHED (assert 1), float difference > tau (assert 2); a float would judge MATCH_FAILED
+== (c) read-only: iso._exact, acq_test, match_status
+   _exact: def _exact(values): |     out = [Fraction(v) for v in values] |     for v, x in zip(values, out): |         if not isinstance(v, (int, Fraction)): |             raise TypeError('acquisition %r is not exact (protocol 6.4 2a: fractions.Fraction)' % (v,)) |     return out
+OK   _exact accepts only instances of (int, Fraction): ['int', 'Fraction']
+OK   the type test is on the caller's original value v (not on its Fraction conversion)
+OK   a non-exact value raises TypeError('... not exact ...')
+   accepted by the (int, Fraction) test: float 0.75                           False
+OK   float 0.75 refused
+   accepted by the (int, Fraction) test: float subclass                       False
+OK   float subclass refused
+   accepted by the (int, Fraction) test: str '0.75'                           False
+OK   str '0.75' refused
+   accepted by the (int, Fraction) test: Decimal('0.75')                      False
+OK   Decimal('0.75') refused
+   accepted by the (int, Fraction) test: int 1                                True
+OK   int 1 accepted
+   accepted by the (int, Fraction) test: bool True                            True
+OK   bool True accepted
+   accepted by the (int, Fraction) test: Fraction('3/4')                      True
+OK   Fraction('3/4') accepted
+   accepted by the (int, Fraction) test: Fraction(0.7) (made from a float)    True
+OK   Fraction(0.7) (made from a float) accepted
+   acq_test('test_acc_lo', 'test_acc_hi', 'w'): lo, hi, w = _exact([test_acc_lo, test_acc_hi, w])
+OK   acq_test: first statement passes all of ['test_acc_lo', 'test_acc_hi', 'w'] through _exact
+OK   acq_test: after _exact only the exact names ['lo', 'hi', 'w'] are used; no Fraction()/float() conversion
+   acq_test returns: return (1 - w) * lo + w * hi
+   match_status('acq_x', 'acq_f', 'tau_test'): x, f, tau = _exact([acq_x, acq_f, tau_test])
+OK   match_status: first statement passes all of ['acq_x', 'acq_f', 'tau_test'] through _exact
+OK   match_status: after _exact only the exact names ['x', 'f', 'tau'] are used; no Fraction()/float() conversion
+   match_status returns: return MATCH_FAILED if abs(x - f) > tau else MATCHED
+OK   bracket (DEV acquisitions, source of w) goes through _exact
+OK   should_save (DEV acquisitions, source of w) goes through _exact
+OK   bracket: w = (t - lo) / (hi - lo) of exact values (a Fraction)
+OK   freeze record JSON holds w as str and w_float as float: either one passed back to acq_test is refused by _exact
+== (c) read-only: gate.test_match and gate.gate_m
+   def test_match(points, test_acc, contract):
+       """Protocol 6.5: Acq_TEST(X, t) = mean over the seeds of (1 - w_s) Acc(lo, TEST) + w_s Acc(hi, TEST) (exact) for
+       every comparable (X, t), and the match of L and A with F. `test_acc`: {method: {seed: {dose index: exact TEST
+       Acc(learned)}}}. Returns {(method, t label): {"acq_test", "status"}}."""
+       out = {}
+       seeds = contract.training_seeds
+       for x in ('F', 'L', 'A'):
+           for tl, p in points[x].items():
+               if p['status'] != ISO.COMPARABLE:
+                   continue
+               vals = [ISO.acq_test(test_acc[x][s][p['seeds'][s]['lo']], test_acc[x][s][p['seeds'][s]['hi']], p['seeds'][s]['w']) for s in seeds]
+               out[x, tl] = {'acq_test': sum(vals, Fraction(0)) / len(vals), 'status': None}
+       for x in ('L', 'A'):
+           for tl in [k for m, k in out if m == x]:
+               if ('F', tl) in out:
+                   out[x, tl]['status'] = ISO.match_status(out[x, tl]['acq_test'], out['F', tl]['acq_test'], contract.dose.tau_test)
+       return out
+OK   test_match: Acq_TEST per seed by ISO.acq_test(TEST Acc lo, TEST Acc hi, the DEV w of the bracket)
+OK   test_match: seed mean as sum(vals, Fraction(0)) / len(vals) (exact)
+OK   test_match: ISO.match_status(Acq_TEST(X), Acq_TEST(F), contract.dose.tau_test)
+OK   test_match: no float() anywhere
+OK   gate_m: raises unless match is given exactly on the primary split
+OK   gate_m reads only match[(x, t)]['status'] (it does not recompute): ["match[x, tl]['status']"]
+OK   contract: Comparisons(primary_split="TEST")
+OK   contract.exact: a JSON float becomes Fraction(repr(x)) (0.05 -> Fraction('0.05'))
+OK   contract._dose: tau_test = exact(DOSE_SPACE iso.tau_test)
+OK   own: Fraction(repr(0.05)) = 1/20 (the frozen tau_TEST, exact)
+   call sites of acq_test / match_status / test_match in src: ['gate.py:306', 'gate.py:312']
+OK   only gate.test_match calls acq_test and match_status; nothing in src calls test_match yet (the stage-C driver)
+== (c) read-only: where the TEST accuracies come from
+OK   stats.fact_scores: Score(f) = Fraction(correct count, question count) of integer counts
+OK   stats.acc: exact mean of the Scores (note: Fraction(scores[f]) also takes a float score without refusing it)
+OK   evaluate.judge: correct is a bool (no float reaches Score)
+checks: 45 OK, 0 FAIL
+RESULT: PASS

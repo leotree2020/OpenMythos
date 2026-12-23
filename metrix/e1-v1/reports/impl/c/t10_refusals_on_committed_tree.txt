@@ -1,0 +1,50 @@
+# Stage C raw output (report commit): the commands test-generate and test-evaluate of run_v1.py run on the committed tree of the second work commit (code-reviewer, second work commit, round 1, MAJOR 4: in the smoke test both refused at testgate.code_commit because the code was not committed). Each with a fresh --work outside the repository; expected: refused at the TEST authorization (the PENDING interpretations V1-I26 to V1-I32), nothing written to the repository or its remote, no TEST file. Host vm (Claude Code cloud container, CPU only; no model is loaded). Sun Nov 29 12:01:44 UTC 2026
+# $S = /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad. Commands recorded by metrix/e1-pilot/reports/round5/logrun.sh; stdout+stderr merged, unedited.
+$ git rev-parse HEAD
+27cdce75836273864775c50b3a5f449bc03287ef
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git ls-remote origin refs/heads/metrix-e1-v1-protocol-v1
+27cdce75836273864775c50b3a5f449bc03287ef	refs/heads/metrix-e1-v1-protocol-v1
+exit=0
+$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results
+exit=0
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python metrix/e1-v1/run_v1.py test-generate --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --work /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work
+[2026-11-29T12:01:48Z] running /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python -m metrix_e1v1.test_data --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --data /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work/data --out /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work/test
+Traceback (most recent call last):
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/_cli.py", line 14, in run_guarded
+    main()
+    ~~~~^^
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/test_data.py", line 80, in main
+    auth = TG.authorize(fz, root)
+  File "/home/user/OpenMythos/metrix/e1-v1/src/metrix_e1v1/testgate.py", line 260, in authorize
+    raise _refuse(problem)
+metrix_e1v1.errors.ImplementationFail: IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32
+RESULT: FAIL
+RESULT: FAIL
+exit=1
+$ env METRIX_INPUTS_DIR=/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/venv/bin/python metrix/e1-v1/run_v1.py test-evaluate --inputs /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/inputs --work /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work
+[2026-11-29T12:01:52Z] TEST evaluation refused before it began (nothing evaluated): IMPLEMENTATION_FAIL: TEST path refused: interpretations not yet ruled by Review Gate: V1-I26, V1-I27, V1-I28, V1-I29, V1-I30, V1-I31, V1-I32
+test-evaluate stopped or refused: IMPLEMENTATION_FAIL
+RESULT: FAIL
+exit=1
+$ git status --porcelain --untracked-files=all -- metrix/e1-v1/results
+exit=0
+$ git status --short --untracked-files=no
+exit=0
+$ git rev-parse HEAD
+27cdce75836273864775c50b3a5f449bc03287ef
+exit=0
+$ git ls-remote origin refs/heads/metrix-e1-v1-protocol-v1
+27cdce75836273864775c50b3a5f449bc03287ef	refs/heads/metrix-e1-v1-protocol-v1
+exit=0
+$ sh -c ls\ -la\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work\ 2\>\&1\;\ find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work\ -type\ f\ 2\>/dev/null\ \|\ sort
+ls: cannot access '/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work': No such file or directory
+ls: cannot access '/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work': No such file or directory
+exit=0
+$ sh -c find\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work\ /tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work\ -name\ test_qa.jsonl\ -o\ -name\ general_test.jsonl\ -o\ -name\ d2_test.jsonl\ \|\ wc\ -l
+find: '/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_generate_work': No such file or directory
+find: '/tmp/claude-0/-home-user-OpenMythos/b3551989-af9a-5082-b503-8ce41f0ead69/scratchpad/refusal_test_evaluate_work': No such file or directory
+0
+exit=0

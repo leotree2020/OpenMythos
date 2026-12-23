@@ -1,0 +1,164 @@
+== 0. frozen values
+OK   DOSE_SPACE iso.targets [0.7, 0.8, 0.9], tau_dev 0.1 = Fraction('0.70'), ('0.80'), ('0.90'); Fraction('0.10')
+OK   protocol 6.7 states the rule (quoted in this script)
+OK   protocol 6.7 states the always-saved checkpoints (quoted in this script)
+DOSE_SPACE checkpoint_retention.rule: after the DEV evaluation of dose point j: save (with state_sha256) if some target t not yet crossed before j has |a_j - t| <= 0.10; never delete
+DOSE_SPACE checkpoint_retention.always_saved: ['F at d0 (3 seeds)', 'S and Y final (3 seeds each)', 'P+ final (3 seeds)', 'Z0 final (3 seeds)']
+OK   always_saved[0] = 'F at d0 (3 seeds)'; no curve method other than F is always saved
+== A. tests/test_train.py::test_3_dose_point_handler_saves_in_place_by_6_7 (round-2 tree, read with ast)
+OK   one pytest.mark.parametrize decorator
+parametrize names: 'method, acqs, want'
+  case: ('L', ['0.55', '0.65', '0.75', '0.95'], [2, 3, 4])
+  case: ('F', ['0.10', '0.20', '0.30', '0.40'], [3])
+  case: ('A', ['0.85', '0.86', '0.92', '0.99'], [1, 2, 3])
+OK   three cases L, F, A
+OK   the curves are those of the instruction (L 0.55 0.65 0.75 0.95; F 0.10 0.20 0.30 0.40; A 0.85 0.86 0.92 0.99)
+OK   one small_contract call
+small_contract keywords: {'passes': 4, 'ladder': (1, 2, 3, 4)}
+OK   small_contract(contract, passes=4, ladder=(1, 2, 3, 4))
+OK   conftest.small_contract sets d0 = ladder[len(ladder) // 2] (expression read: ladder[len(ladder) // 2])
+small_contract keyword arguments named 'passes': ['tuple(ladder)', 'passes']
+OK   small_contract: methods F, L, A get passes=passes; dose.passes = tuple(ladder)
+OK   small_contract changes F, L, A only
+ladder (1, 2, 3, 4) -> d0 = 3 (the 3rd dose point)
+OK   d0 = 3 passes = the 3rd dose point
+OK   small_contract does not change targets or tau_dev
+-- L  a = ['11/20', '13/20', '3/4', '19/20']
+   dose point j=1 (pass 1) a_j=11/20 6.7 targets (literal) []             (streaming) []            
+   dose point j=2 (pass 2) a_j=13/20 6.7 targets (literal) ['7/10']       (streaming) ['7/10']      
+   dose point j=3 (pass 3) a_j=3/4   6.7 targets (literal) ['7/10', '4/5'] (streaming) ['7/10', '4/5']
+   dose point j=4 (pass 4) a_j=19/20 6.7 targets (literal) ['9/10']       (streaming) ['9/10']      
+OK   L: the two formulations agree at every dose point
+   auditor saved passes: [2, 3, 4]  reasons: [(2, ['6.7 t=7/10']), (3, ['6.7 t=7/10', '6.7 t=4/5']), (4, ['6.7 t=9/10'])]
+   test expected want:   [2, 3, 4]
+OK   L: the auditor's saved passes [2, 3, 4] = the test's expected value [2, 3, 4]
+   t=7/10 bracket lo=2 hi=3 (passes 2, 3)
+OK   L: both ends of the t=7/10 bracket are saved
+   t=4/5 bracket NOT_REACHED
+   t=9/10 bracket NOT_REACHED
+-- F  a = ['1/10', '1/5', '3/10', '2/5']
+   dose point j=1 (pass 1) a_j=1/10  6.7 targets (literal) []             (streaming) []            
+   dose point j=2 (pass 2) a_j=1/5   6.7 targets (literal) []             (streaming) []            
+   dose point j=3 (pass 3) a_j=3/10  6.7 targets (literal) []             (streaming) []              + always: F at d0
+   dose point j=4 (pass 4) a_j=2/5   6.7 targets (literal) []             (streaming) []            
+OK   F: the two formulations agree at every dose point
+   auditor saved passes: [3]  reasons: [(3, ['always: F at d0'])]
+   test expected want:   [3]
+OK   F: the auditor's saved passes [3] = the test's expected value [3]
+   t=7/10 bracket NOT_REACHED
+   t=4/5 bracket NOT_REACHED
+   t=9/10 bracket NOT_REACHED
+-- A  a = ['17/20', '43/50', '23/25', '99/100']
+   dose point j=1 (pass 1) a_j=17/20 6.7 targets (literal) ['4/5', '9/10'] (streaming) ['4/5', '9/10']
+   dose point j=2 (pass 2) a_j=43/50 6.7 targets (literal) ['4/5', '9/10'] (streaming) ['4/5', '9/10']
+   dose point j=3 (pass 3) a_j=23/25 6.7 targets (literal) ['9/10']       (streaming) ['9/10']      
+   dose point j=4 (pass 4) a_j=99/100 6.7 targets (literal) []             (streaming) []            
+OK   A: the two formulations agree at every dose point
+   auditor saved passes: [1, 2, 3]  reasons: [(1, ['6.7 t=4/5', '6.7 t=9/10']), (2, ['6.7 t=4/5', '6.7 t=9/10']), (3, ['6.7 t=9/10'])]
+   test expected want:   [1, 2, 3]
+OK   A: the auditor's saved passes [1, 2, 3] = the test's expected value [1, 2, 3]
+   t=7/10 bracket NOT_REACHED
+   t=4/5 bracket NOT_REACHED
+   t=9/10 bracket lo=2 hi=3 (passes 2, 3)
+OK   A: both ends of the t=9/10 bracket are saved
+== B. properties of the auditor's rule (auditor's own random curves)
+OK   literal and streaming formulations agree on 20000 curves (lengths 4 and 10)
+OK   prefix invariance on 20000 curves: decisions at 1..j unchanged when a_{j+1}.. are redrawn
+OK   9408 qualified brackets, ends not saved: 0
+== C. the streaming form against the Executor's 300 saved sets (iso_cases.json, by iso.should_save)
+OK   300 sequences, saved sets equal: mismatches 0
+OK   cases.py (read) fills 'saved' with iso.should_save(sq, j, ...) for j = 1..10
+OK   iso.should_save: code identical in the round-1 and round-2 trees
+OK   iso.crossed_at: code identical in the round-1 and round-2 trees
+OK   iso.bracket: code identical in the round-1 and round-2 trees
+OK   iso._exact: code identical in the round-1 and round-2 trees
+OK   iso.py: the round-2 change is docstring only (ASTs without docstrings equal)
+== D. the production path in the round-2 tree (read, not run)
+---- train.save_reasons (ast.unparse of the round-2 blob)
+   | def save_reasons(spec, contract, k, j, acqs):
+   |     """Protocol 6.7 at the dose point of pass k (index j for a curve; None for a control's last pass), with acqs =
+   |     a_1..a_j of the curve so far: the reasons to save, empty when the checkpoint is not saved. Curves: the targets of
+   |     iso.should_save; F also at d0 (G0.8, T1). Controls: always at their last pass."""
+   |     out = []
+   |     if contract.methods[spec.method].curve:
+   |         out += ['6.7 t=%s' % t for t in ISO.should_save(acqs, j, contract.dose.targets, contract.dose.tau_dev)]
+   |         if spec.method == 'F' and k == contract.dose.d0:
+   |             out.append('always: F at d0')
+   |     else:
+   |         out.append('always: %s final' % spec.method)
+   |     return out
+---- train.dose_point_handler (ast.unparse of the round-2 blob)
+   | def dose_point_handler(spec, contract, evaluate, acquisition, ckpt_dir, base_state_sha256=None, disk_check=None):
+   |     """The on_dose_point callback of one run (protocol 6.3, 6.7): evaluate(model) gives the DEV evaluation of the dose
+   |     point, acquisition(evaluation) its Acq (exact); the decision of 6.7 is made in place from a_1..a_j of this run
+   |     (save_reasons) and the checkpoint saved when there is a reason (save_checkpoint; disk_check is ST18). Each call
+   |     returns {"evaluation", "acq", "save_reasons", "checkpoint"}; the callback's attribute `acquisitions` holds the
+   |     curve so far."""
+   |     acqs = []
+   | 
+   |     def handle(event):
+   |         ev = evaluate(event['model'])
+   |         a = Fraction(acquisition(ev))
+   |         j = event['dose_index']
+   |         if j is not None:
+   |             acqs.append(a)
+   |             if len(acqs) != j:
+   |                 raise ImplementationFail('%s: dose point %d evaluated out of order' % (spec.name, j))
+   |         reasons = save_reasons(spec, contract, event['pass'], j, acqs)
+   |         ck = save_checkpoint(event['model'], spec, event['pass'], ckpt_dir, base_state_sha256=base_state_sha256, disk_check=disk_check) if reasons else None
+   |         return {'evaluation': ev, 'acq': str(a), 'save_reasons': reasons, 'checkpoint': ck}
+   |     handle.acquisitions = acqs
+   |     return handle
+---- iso.should_save, iso.crossed_at (ast.unparse of the round-2 blob)
+   | def crossed_at(a, t):
+   |     """Protocol 6.4 rule 1: the smallest j >= 2 (1-based) with a_{j-1} < t <= a_j, or None."""
+   |     for j in range(2, len(a) + 1):
+   |         if a[j - 2] < t <= a[j - 1]:
+   |             return j
+   |     return None
+   | def should_save(acqs, j, targets, tau_dev):
+   |     """Protocol 6.7 at dose point j (1-based), after its DEV evaluation, with acqs = a_1..a_j: save iff some t is not
+   |     yet crossed before j (no i < j with a_{i-1} < t <= a_i) and |a_j - t| <= tau_DEV. Returns the targets that ask
+   |     for the save (empty: no save)."""
+   |     a = _exact(acqs[:j])
+   |     if len(a) != j:
+   |         raise ValueError('should_save needs a_1..a_j')
+   |     out = []
+   |     for t in targets:
+   |         t = Fraction(t)
+   |         c = crossed_at(a[:j - 1], t)
+   |         if c is None and abs(a[j - 1] - t) <= Fraction(tau_dev):
+   |             out.append(t)
+   |     return out
+handle(event) statements in order:
+   - ev = evaluate(event['model'])
+   - a = Fraction(acquisition(ev))
+   - j = event['dose_index']
+   - if j is not None:     acqs.append(a)     if len(acqs) != j:         raise ImplementationFail('%s: dose point %d evaluated out of order' % (spec.name, j))
+   - reasons = save_reasons(spec, contract, event['pass'], j, acqs)
+   - ck = save_checkpoint(event['model'], spec, event['pass'], ckpt_dir, base_state_sha256=base_state_sha256, disk_check=disk_check) if reasons else None
+   - return {'evaluation': ev, 'acq': str(a), 'save_reasons': reasons, 'checkpoint': ck}
+OK   handle: evaluate the model of this dose point, then its Acq, then the dose index
+OK   handle: a curve point appends a_j and requires len(acqs) == j (a_1..a_j exactly, in order)
+OK   handle: the 6.7 decision is save_reasons(spec, contract, pass, j, acqs) with acqs = a_1..a_j at this moment
+OK   handle: save_checkpoint of this model at this pass iff reasons is non-empty; no other save
+OK   handle returns the record
+calls in dose_point_handler: ['Fraction', 'ImplementationFail', 'acqs.append', 'acquisition', 'evaluate', 'len', 'save_checkpoint', 'save_reasons', 'str']
+OK   dose_point_handler calls nothing else (no file read, no lookahead)
+OK   save_reasons: curves use iso.should_save(acqs, j, targets, tau_dev)
+OK   save_reasons: F at d0 always
+OK   save_reasons: a control (not a curve) is always saved at its last pass
+OK   should_save: uses a_1..a_j only; 'not crossed before j' = no crossing within a_1..a_{j-1}; |a_j - t| <= tau_DEV
+OK   crossed_at: a_{j-1} < t <= a_j for j >= 2
+OK   train_run: on_dose_point is called inside the step loop right after the last step of pass k (later passes not yet trained)
+OK   train_run: the handler's record (with 'checkpoint') is stored in RunResult.dose_points
+OK   dose_points: curve dose index j = position of pass k in dose.passes (1-based)
+OK   observation: dose_point_handler has no caller inside train.py (the caller is the stage-C entry; the test drives it)
+== E. observation: how the handler takes the Acq (protocol 6.4 2a: exact rationals)
+OK   handle converts acquisition(ev) with Fraction(...) and has no type check of its own
+OK   iso._exact (inside should_save) rejects a float, but it receives the already converted Fraction
+auditor arithmetic: Fraction(0.7) = 3152519739159347/4503599627370496 < Fraction('0.70'): True
+auditor arithmetic: |Fraction(0.8) - Fraction('0.70')| = 2251799813685249/22517998136852480 > Fraction('0.10'): True
+auditor rule at j=1, a_1 = 0.80: exact input -> ['7/10', '4/5', '9/10'] ; the same value passed as the float 0.8 -> ['4/5', '9/10']
+(stats.acc returns a Fraction, so the formal path gives exact values; a float would be converted silently. MINOR, see report.)
+RESULT: PASS

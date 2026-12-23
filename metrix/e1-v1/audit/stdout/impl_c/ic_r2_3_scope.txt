@@ -1,0 +1,48 @@
+review tree: 7579 files, .gitignore files ['.gitignore', 'metrix/e1-v1/.gitignore', 'research/mini_mythos/.gitignore', 'research/mini_mythos/m2/.gitignore', 'research/mini_mythos/m2_long/.gitignore']; real working tree: 100 untracked files
+OK   the review tree holds metrix/e1-v1/.gitignore
+path universe: 8447 (tracked 7579, untracked 100, directory probes 744, special probes 33; dropped as file/dir collisions 0: [])
+OK   every special probe is in the universe
+OK   WITH has metrix/e1-v1/.gitignore, WITHOUT and NORUNS do not
+ignored: WITH 895, WITHOUT 906, NORUNS 157 (of 8447)
+re-included by the new file (ignored WITHOUT, not WITH): 11
+  + metrix/e1-v1/results/runs/F-seed101.json
+  + metrix/e1-v1/results/runs/F-seed101/pass3.pt
+  + metrix/e1-v1/results/runs/F-seed101/x.json
+  + metrix/e1-v1/results/runs/L-seed101/adapter.pt
+  + metrix/e1-v1/results/runs/P+-seed303.json
+  + metrix/e1-v1/results/runs/ckpt.pt
+  + metrix/e1-v1/results/runs/d2_test.jsonl
+  + metrix/e1-v1/results/runs/general_test.jsonl
+  + metrix/e1-v1/results/runs/ic_probe.json
+  + metrix/e1-v1/results/runs/model.safetensors
+  + metrix/e1-v1/results/runs/test_qa.jsonl
+newly ignored by the new file (ignored WITH, not WITHOUT): 0 []
+OK   (1) the new file makes nothing ignored that was not ignored before
+OK   (2) every re-included path lies under metrix/e1-v1/results/runs/ (11 paths)
+under results/runs/: 21 paths; WITH ignores ['metrix/e1-v1/results/runs/.env', 'metrix/e1-v1/results/runs/__pycache__/m.cpython-313.pyc', 'metrix/e1-v1/results/runs/a.log', 'metrix/e1-v1/results/runs/logs/a.txt', 'metrix/e1-v1/results/runs/m.pyc', 'metrix/e1-v1/results/runs/models/w.bin', 'metrix/e1-v1/results/runs/runs/nested.json', 'metrix/e1-v1/results/runs/sub/runs/nested.json', 'metrix/e1-v1/results/runs/venv/x.py', 'metrix/e1-v1/results/runs/x~']
+OK   (3) under results/runs/, WITH ignores exactly what NORUNS ignores plus paths below a deeper `runs` directory (the root rules other than `runs` still apply: __pycache__, *.pyc, *.log, logs, models/, .env, *~, venv)
+OK   (4) outside metrix/e1-v1/results/runs/ WITH = WITHOUT for all 8426 paths
+OK   the real working tree's 100 untracked files keep their status (none is under results/runs/)
+OK   still ignored WITH (not re-included): metrix/e1-v1/runs/x.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/reports/runs/x.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/results/x/runs/y.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/src/results/runs/x.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/audit/results/runs/x.json
+OK   still ignored WITH (not re-included): metrix/e1-pilot/results/runs/x.json
+OK   still ignored WITH (not re-included): metrix/results/runs/x.json
+OK   still ignored WITH (not re-included): results/runs/x.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/results/runs/runs/nested.json
+OK   still ignored WITH (not re-included): metrix/e1-v1/results/runs/sub/runs/nested.json
+checkpoint- or TEST-like probe names re-included under results/runs/: ['metrix/e1-v1/results/runs/F-seed101/pass3.pt', 'metrix/e1-v1/results/runs/L-seed101/adapter.pt', 'metrix/e1-v1/results/runs/ckpt.pt', 'metrix/e1-v1/results/runs/d2_test.jsonl', 'metrix/e1-v1/results/runs/general_test.jsonl', 'metrix/e1-v1/results/runs/model.safetensors', 'metrix/e1-v1/results/runs/test_qa.jsonl']
+OK   the same names elsewhere in results/ were never ignored (no root rule for *.pt, *.safetensors, *.jsonl): keeping checkpoints and TEST out of git never depended on the `runs` rule
+== static: what the code of this tree writes into results/runs/
+  src/metrix_e1v1/record.py:34  "gate_d": "gate_d_record.json", "margin": "margin_record.json", "run": "runs/<run>.json",
+  src/metrix_e1v1/termination.py:5  field it names is a top-level key of that JSON file. Patterns: results/runs/<run>.json is one file per run of the
+  src/metrix_e1v1/testgate.py:416  """state_sha256 of the checkpoint of pass k in the pushed run record results/runs/<run>.json (its "checkpoints":
+  src/metrix_e1v1/testgate.py:418  rel = "%s/runs/%s.json" % (RESULTS, run)
+OK   results/runs/ is named only by record.KIND_FILES (run record), the termination docstring and testgate's reader
+OK   checkpoints are written only by train.save_checkpoint into the caller's ckpt_dir; no src caller passes a path (run_v1.py, the caller, is not in this tree)
+OK   test_data refuses a TEST --out inside the repository
+OK   run_v1.py is not in the review tree
+checks: 23 OK, 0 FAIL
+RESULT: PASS

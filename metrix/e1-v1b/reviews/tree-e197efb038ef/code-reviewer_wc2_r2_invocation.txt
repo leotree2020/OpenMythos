@@ -1,0 +1,35 @@
+先读仓库中的 .claude/agents/code-reviewer.md，以它为你的完整定义；它与你已加载的定义冲突时，以仓库文件为准。
+
+审查对象：METRIX-E1-V1B 实现阶段的工作提交 2（最后一个工作提交）的第 2 轮代码审查（每个工作提交最多送审 2 轮；这是最后一轮：本轮仍有 BLOCKER 即停止，交 Review Gate）。当前阶段 E1-V1B：目录 metrix/e1-v1b/，协议文件 metrix/e1-v1b/METRIX_E1V1B_PROTOCOL.md（冻结提交 cad9de8e594c400083cabffcd99830c94b81f486；沿用的 v1 条文在 metrix/e1-v1/METRIX_E1V1_PROTOCOL.md）。仓库根目录 /home/user/OpenMythos。你只读，不修改任何文件。
+
+依据：Implementation Task Order V1.0（E1-V1B），原文 metrix/e1-v1b/tasks/E1V1B_IMPLEMENTATION_TASK_ORDER_V1.md（以下称「Task Order」；第四部分第 2 项：Executor 只修 BLOCKER 与实质性 MAJOR，其余登记）。第 1 轮审查的是暂存树 318b33187b827baefac7b24d9ab53f69ce578357，你的第 1 轮报告原文：metrix/e1-v1b/reviews/tree-318b33187b82/code-reviewer_wc2_r1.md（结论 PASS；MAJOR 2 条；MINOR 报告开头写 10 条，「MINOR」一节实列 11 条；含四个问题的回答）；同一棵树的 data-auditor 第 1 轮报告：同目录 data-auditor_wc2_r1.md（结论 BLOCK：BLOCKER 1 条，MINOR 4 条）。本轮被审查的是暂存树 e197efb038eff51ceaa99cb2ca4370ae5660d68d（git write-tree；HEAD 55df93651ae02ddb086df848b956891f1d3d3af9 = 工作提交 1，不变）。这棵树审查通过后将原样（加上两轮的审查记录与 data-auditor 的 audit 文件）作为工作提交 2。
+
+本轮的改动（相对 318b3318 的完整 diff：metrix/e1-v1b/reviews/tree-e197efb038ef/review_input_r1_to_r2.diff）：
+1. 你的 MAJOR 1（粘贴脚本全文时 readline 把非 ASCII 字节当作编辑键）：采用你建议的第一种修改。Owner 不再粘贴脚本全文，而是在 RUNBOOK_A100_V1B.md 第 3.0 节粘贴一行只含 ASCII 的命令：没有 curl 时先用 apt-get 安装，从本分支的 raw URL 下载 scripts/owner_setup_a100.sh 到 ~，打印 sha256，再以 `bash owner_setup_a100.sh` 作为文件运行。脚本开头的 Use 说明相应改写；脚本末尾打印的命令改为四组、命令行只含 ASCII（说明行以「(」或空格开头，Owner 不粘贴）；`git push --dry-run` 一行单独成组（提示出现时后面粘贴的行会被当作用户名或密码读走）。第 3.0 节变量文件一块增加一行：记录下载的脚本与克隆中的脚本的 sha256；原来块内的中文核对注释移到块外。第 3.1 节与停点表 P1 一行相应改写。
+   检查记录 reports/impl/setup_dryrun.txt 重录，驱动 reports/impl/setup_dryrun.sh 改写：D1–D5、D7 不变；原 D6 删除；新增 A（reports/impl/owner_paste_ascii.py：第 3.0 节各代码块的每一行与脚本末尾打印的每一条命令行都只含 ASCII）、D6a（reports/impl/paste_pty.py：在真实伪终端上的 `bash --norc -i`（readline 生效）中粘贴第 3.0 节那一行（URL 换成指向暂存脚本的 file://），LANG=C / C.UTF-8 × bracketed paste 开 / 关 四种组合，比较 bash 收到的命令（history）与那一行是否逐字相同；没有桩，脚本在本容器因没有 GPU 以 2 退出）、D6c（同一行，用 D1–D5 的桩，期望以 0 退出）、D6d（为对照，把本版脚本全文粘贴进同样的四种组合，用 declare -f 与文件比较）、D6e（第 1 轮的脚本全文，即你 MAJOR 1 所说的文本；它从未提交，原文保存为 reports/impl/d6e_round1_owner_setup_a100.sh.txt，sha256 4d8f2ffe…，同样四种组合）。Executor 在重录中发现：本版全文在四种组合下都未受损（D6d 全部 EQUAL），而第 1 轮的全文在 LANG=C、不用 bracketed paste 时受损（D6e，declare -f 不同：脚本中一行以中文开头的 heredoc 文字前半丢失）；是否受损取决于具体字节，所以脚本开头的说明与第 3.0 节的理由改写为「可能与文件不同……D6e……D6d」，Owner 的做法仍是只粘贴第 3.0 节那一行。同时修正 paste_pty.py：--function 的核对为 DIFFERENT 时也以 1 退出（原来只有 --expect-line 影响退出码）。
+2. 你的 MAJOR 2（SUBMISSION_NOTE 的重生成记录不在被审树上）：reviews/tree-318b33187b82/note_rows_check.sh（只读 git 对象，独立于 make_submission_note.py）把被审树中 SUBMISSION_NOTE.md 的每一行与该树中的文件逐个比 sha256；在 318b3318 上的结果（55 行全部 EQUAL，0 缺、0 多）和两棵记录树与 318b3318 的差别：reviews/tree-318b33187b82/submission_note_vs_reviewed_tree.txt。本轮暂存树上的同一核对：reviews/tree-e197efb038ef/submission_note_vs_reviewed_tree.txt。
+3. data-auditor 第 1 轮 BLOCKER（TARGET_SPACE.json reported_values 第 12 项的 value 写明 ST10 记录中的「TEST memory pre-check values (V1-I35)」，而它的 field 只列 counts, files, exclusions；冒烟合成的 ST10 记录没有 test_load_precheck，终止前核对也不核对它，所以缺了它仍给出 PASS）：
+   - record.py：ADDED_FIELDS（V1B-I19：st10_record.json 的 test_load_precheck），reported_entries 把它接在该项的 field 之后（因此 required_fields('st10') 与终止前核对的字段核对都要求它；正式路径 testgate.write_st10_record 已经写它）；test_load_problems 核对其布局（qa、d1、d2 三部分，各有 batch_size、dev、test 三个非负整数与布尔 over；ratio "3/2"），TEST_LOAD_PARTS、TEST_LOAD_RATIO 不从 evaluate 导入（evaluate 导入 torch），测试比对两处相同。
+   - termination.py：test_load_precheck_problems，在 st10 记录存在时调用；字段缺失由字段核对报告。
+   - synthetic.py：synthetic_test_load 按 test_data.test_load_values 的布局写入编造的值（TEST ≤ DEV，over 为 False），test_stage 的 ST10 记录带上它。
+   - interpretations.py：V1B-I19 的 where、text、reason 相应补充（仍为 PENDING_REVIEW_GATE）。
+   - 新测试 tests/test_termination.py::test_14_the_st10_record_needs_the_test_load_precheck_values；它在第 1 轮代码上失败（没有该字段的记录得到 PASS）、在修正后的代码上通过的原始记录：reports/impl/wc2_fix_r1_tests_on_old_code.txt（在临时克隆中运行，不碰工作区）。
+4. 修正之后重跑并覆盖第 1 轮同名记录的：完整测试 reports/impl/wc2_pytest.txt（新文件；工作提交 1 的 wc1_pytest.txt 不变）；三个演练的输入 reports/impl/drills/make_drill_inputs.txt、normal.bundle、declined.bundle、st21.bundle、normal_smoke_stdout.txt（Executor 自检：normal PASS，declined 与 st21 PASS_EARLY_STOP）；reports/impl/setup_dryrun.txt。各记录头中的 write-tree 与本轮暂存树的关系：reviews/tree-e197efb038ef/tested_vs_reviewed_tree.txt 与 drill_code_vs_reviewed_tree.txt。
+5. SUBMISSION_NOTE.md 由 make_submission_note.py 重新生成（sha256 列随 src/、tests/、脚本与 RUNBOOK 变化），生成记录 reports/impl/wc2_submission_note.txt（含生成后那棵树上的 note_rows_check）。
+其余 MINOR（你列出的 11 条中第 1 条（D6 的 harness）已由 MAJOR 1 的修改处理：D6 改为真实伪终端；其余 10 条与 data-auditor 的 4 条）按 Task Order 第四部分第 2 项不修，登记在之后报告提交的 reports/DEFERRED_MINORS.md 新一节。
+
+请审查：
+(a) MAJOR 1、MAJOR 2 是否已解决（逐条写明）；第 3.0 节那一行在 Owner 的新机器上是否能按所写工作（apt-get 需要 root 的前提、curl 的 -f 使 HTTP 错误以非 0 退出、`&&` 链在任何一步失败时不运行脚本、raw URL 与分支名和路径是否正确、下载的脚本与克隆中的脚本 sha256 的核对是否有意义）；脚本末尾四组命令与 RUNBOOK 第 3.1 节是否一致；新的 A、D6a、D6c、D6d、D6e 是否真的验证了所写的结论（看 setup_dryrun.txt 原文与 paste_pty.py、owner_paste_ascii.py）。
+(b) data-auditor BLOCKER 的修改：是否按 reported_values 与 V1B-I19 修正；修改有没有引入新问题（例如 ADDED_FIELDS 进入 reported_entries 后对 required_fields / result_record 的其它记录种类、对正式路径 testgate.write_st10_record 与 test-evaluate 的影响；test_load_problems 对 test_data.test_load_values 实际写出的布局（含 note 等其它键）是否过严或过宽；TEST_LOAD_PARTS、TEST_LOAD_RATIO 两处定义的一致性；字段存在但值为 null 时的处理）；新测试是否真正覆盖了问题。
+(c) 修正后重跑的测试、演练输入与试运行记录是否全部通过、是否就是本轮暂存树的代码。
+(d) 本提交是最后一个工作提交：请在本轮暂存树上重新确认第 1 轮四个问题的回答（Task Order 第四部分第 3 项），每个问题给出结论与代码位置（文件:行号，按本轮暂存树）；本轮代码改动（record.py、termination.py、synthetic.py、interpretations.py）是否改变任何一个回答。四个问题：
+(1) 学习量检查前后，参数、优化器状态与随机流是否逐位不变？（代码中如何保证与核对；测试 tests/test_train.py::test_checks_do_not_change_training 是否充分）
+(2) 每个停止条件（方法内提前结束、ST21、ST22，以及两段式检查的停止）是否只读 a_q，不读任何损伤数值？
+(3) TEST 路径上相对 v1（metrix/e1-v1/src/metrix_e1v1/，提交 a8de7a438cdf2cbb0b205ee0fd64071091967ed2）有没有任何放宽？（批准核对、V1-I35 的最大批前置核对、写标记之前在 CPU 上重算全部 TEST checkpoint 的 state_sha256、只评一次、标记到结果之间不做 git 操作；v1b 新增的拒绝）
+(4) 正式运行（run_v1b.py formal，段 1–7）中有没有任何一处会在两段之间等待人工输入？
+(e) diff 中有没有超出上述改动的内容。
+
+防范对象（metrix/e1-pilot/tasks/IMPL_C1_RULING.md 第 5 行原文，按此范围判定）：
+「防范对象：TEST 闸门要防的是「按规则办事的 Executor 在按 RUNBOOK 操作时，意外评测 TEST 两次，或在 ST10 不成立时评测 TEST」；不防有仓库写权限者的故意篡改（改写历史、伪造记录），这类风险由 GitHub 分支保护和审查记录承担。审查按此范围判定：范围外的边缘情况记为 MINOR 并登记，不作为 BLOCKER。调用两份审查时，把本段防范对象原文写进调用文字。」
+
+严重度：BLOCKER（使正式运行得出错误结果、违反冻结协议的数值或规则、TEST 防线失效、正式运行无法完成，或 RUNBOOK / 脚本会使 Owner 在机器上做错误或不可逆的操作）；MAJOR（实质性的错误或不一致，但有限制）；MINOR（其余）。每条发现写明：严重度、文件:行号、问题、为何是该严重度、建议的修改。四个问题的回答单列一节。最后一行写「结论：PASS」或「结论：BLOCK」（有 BLOCKER 即 BLOCK）。
