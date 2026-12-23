@@ -1,0 +1,528 @@
+{
+ "label": "SANDBOX：不是证据",
+ "verdict": "NOT_TRAINABLE",
+ "verdict_record": {
+  "word": "NOT_TRAINABLE",
+  "trainable": [],
+  "recipe": null,
+  "by_recipe": {
+   "A": {
+    "word": "NOT_TRAINABLE",
+    "recipe": "A",
+    "passes": false,
+    "reasons": [
+     "recipe A: stage 1: max_memory_reserved 83.221 GB > 76 GB",
+     "recipe A: stage 2: max_memory_reserved 83.062 GB > 76 GB"
+    ],
+    "incomplete": []
+   },
+   "B": {
+    "word": "NOT_TRAINABLE",
+    "recipe": "B",
+    "passes": false,
+    "reasons": [
+     "recipe B: not run"
+    ],
+    "incomplete": [
+     "recipe B: NOT_RUN (not reached)"
+    ]
+   },
+   "C": {
+    "word": "NOT_TRAINABLE",
+    "recipe": "C",
+    "passes": false,
+    "reasons": [
+     "recipe C: not run"
+    ],
+    "incomplete": [
+     "recipe C: NOT_RUN (not reached)"
+    ]
+   }
+  },
+  "reasons": [
+   "recipe A: stage 1: max_memory_reserved 83.221 GB > 76 GB",
+   "recipe A: stage 2: max_memory_reserved 83.062 GB > 76 GB",
+   "recipe B: not run",
+   "recipe C: not run"
+  ],
+  "incomplete": [
+   "recipe B: NOT_RUN (not reached)",
+   "recipe C: NOT_RUN (not reached)"
+  ]
+ },
+ "lines": {
+  "steps_per_stage": 10,
+  "max_memory_reserved_limit_gb": 76.0,
+  "gb": "10^9 bytes",
+  "stage2_step_seconds_limit": 20.0,
+  "stage2_step_seconds_statistic": "the slowest of the 10 steps",
+  "no_new_segment_after_seconds": 3300,
+  "hard_stop_seconds": 3600,
+  "text": "per recipe: both stages complete, max_memory_reserved <= 76 GB in both, every stage-2 step <= 20 s and bit-for-bit equal weights in the second run of stage 1: TRAINABLE_A, TRAINABLE_B or TRAINABLE_C; otherwise NOT_TRAINABLE. The run's word: the TRAINABLE words joined by '+', or NOT_TRAINABLE"
+ },
+ "recipes": {
+  "A": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "A",
+   "optimizer": "torch.optim.AdamW (defaults: amsgrad False; foreach / fused not set, so torch chooses foreach on CUDA)",
+   "optimizer_kind": "adamw",
+   "gradient_checkpointing": false,
+   "optimizer_state": "float32 (two states per parameter)"
+  },
+  "B": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "B",
+   "optimizer": "bitsandbytes.optim.AdamW8bit (the same two parameter groups, lr, betas, eps and weight decay; min_8bit_size 4096 and the blockwise 8-bit state are bitsandbytes' defaults)",
+   "optimizer_kind": "adamw8bit",
+   "gradient_checkpointing": true,
+   "gradient_checkpointing_how": "model.gradient_checkpointing_enable()",
+   "optimizer_state": "uint8 for tensors of >= 4096 elements (float32 below that), two states per parameter",
+   "differs_from_A": [
+    "gradient checkpointing",
+    "8-bit optimizer state"
+   ]
+  },
+  "C": {
+   "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+   "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+   "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+   "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+   "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+   "sentences_per_step": 8,
+   "stage1": {
+    "e2b_stage": "F-stage1",
+    "parts": [
+     [
+      "stage1",
+      8
+     ]
+    ],
+    "start": "N",
+    "what": "8 batch-1 training sentences per step"
+   },
+   "stage2": {
+    "e2b_stage": "F-rep4.stage2",
+    "parts": [
+     [
+      "stage2",
+      4
+     ],
+     [
+      "replay",
+      4
+     ]
+    ],
+    "start": "the stage-1 model",
+    "what": "4 batch-2 training sentences + 4 replayed batch-1 sentences per step"
+   },
+   "steps_per_stage": 10,
+   "seed": 101,
+   "learning_rate_peak": 3e-05,
+   "warmup_steps": 30,
+   "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+   "weight_decay": 0.0,
+   "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "eps": 1e-08,
+   "grad_clip_norm": 1.0,
+   "grad_accumulation": "none",
+   "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 10 steps of each stage)",
+   "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+   "name": "C",
+   "optimizer": "torch.optim.AdamW(foreach=False): the same class, parameter groups, lr, betas, eps and weight decay as recipe A; the update runs tensor by tensor (torch's single-tensor path) instead of over all tensors at once",
+   "optimizer_kind": "adamw_foreach_false",
+   "gradient_checkpointing": false,
+   "optimizer_state": "float32 (two states per parameter)",
+   "differs_from_A": [
+    "foreach=False"
+   ]
+  }
+ },
+ "recipe_b_trigger": null,
+ "segments": {
+  "recipe_A": {
+   "recipe": "A",
+   "status": "DONE",
+   "why": "both stages ran 10 steps",
+   "stages": [
+    {
+     "stage": 1,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      1.590442803222686,
+      0.5166688691824675,
+      0.5102217099629343,
+      0.5054930504411459,
+      0.49821944208815694,
+      0.5044505847617984,
+      0.4968190803192556,
+      0.49269402027130127,
+      0.5270919082686305,
+      0.5186842498369515
+     ],
+     "loss": [
+      7.468841075897217,
+      6.776708602905273,
+      6.808957576751709,
+      7.613440036773682,
+      7.154766082763672,
+      6.295455455780029,
+      5.819971561431885,
+      5.184051990509033,
+      5.271944522857666,
+      4.6221160888671875
+     ],
+     "max_memory_allocated_bytes": 81123798016,
+     "max_memory_reserved_bytes": 83221282816,
+     "max_memory_allocated_gb": 81.124,
+     "max_memory_reserved_gb": 83.221,
+     "run": "DIRECT-s1-101",
+     "e2b_stage": "F-stage1",
+     "parts": [
+      [
+       "stage1",
+       8
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      93.48838806152344,
+      88.04627990722656,
+      80.09521484375,
+      89.80137634277344,
+      74.89139556884766,
+      71.29015350341797,
+      56.029014587402344,
+      51.72005844116211,
+      52.197059631347656,
+      62.54087829589844
+     ],
+     "fact_tokens": [
+      127,
+      136,
+      148,
+      115,
+      124,
+      128,
+      131,
+      135,
+      107,
+      120
+     ],
+     "step_seconds_max": 1.590442803222686,
+     "step_seconds_mean": 0.6160785718355328,
+     "step_seconds_median": 0.5078573802020401
+    },
+    {
+     "stage": 2,
+     "steps_planned": 10,
+     "steps_run": 10,
+     "oom": false,
+     "error": null,
+     "step_seconds": [
+      0.9414660800248384,
+      0.5206479439511895,
+      0.4896605690009892,
+      0.4927551872096956,
+      0.4895775127224624,
+      0.4902607910335064,
+      0.49316182313486934,
+      0.48404686199501157,
+      0.48789298394694924,
+      0.4918184191919863
+     ],
+     "loss": [
+      4.022347450256348,
+      3.919823169708252,
+      4.120014667510986,
+      3.4243931770324707,
+      3.3696844577789307,
+      3.141629219055176,
+      3.374783754348755,
+      2.742964506149292,
+      3.2747459411621094,
+      3.2614760398864746
+     ],
+     "max_memory_allocated_bytes": 81125958656,
+     "max_memory_reserved_bytes": 83061899264,
+     "max_memory_allocated_gb": 81.126,
+     "max_memory_reserved_gb": 83.062,
+     "run": "DIRECT-s2-101",
+     "e2b_stage": "F-rep4.stage2",
+     "parts": [
+      [
+       "stage2",
+       4
+      ],
+      [
+       "replay",
+       4
+      ]
+     ],
+     "learning_rate": [
+      1e-06,
+      2e-06,
+      3e-06,
+      4e-06,
+      5e-06,
+      6e-06,
+      7e-06,
+      8e-06,
+      9e-06,
+      1e-05
+     ],
+     "grad_norm": [
+      49.50065612792969,
+      39.534854888916016,
+      42.51570129394531,
+      44.61503601074219,
+      39.5197639465332,
+      30.611164093017578,
+      38.457496643066406,
+      37.322425842285156,
+      34.36981201171875,
+      35.087921142578125
+     ],
+     "fact_tokens": [
+      131,
+      128,
+      118,
+      126,
+      129,
+      129,
+      120,
+      135,
+      127,
+      130
+     ],
+     "step_seconds_max": 0.9414660800248384,
+     "step_seconds_mean": 0.5381288172211498,
+     "step_seconds_median": 0.49103960511274636
+    }
+   ],
+   "clock_start_seconds": 2359.8215069770813,
+   "seconds": {
+    "load": 11.513618156779557,
+    "step_A_stage1": 6.160785718355328,
+    "snapshot": 39.01607305603102,
+    "step_A_stage2": 5.381288172211498
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16203381760,
+     "max_memory_reserved": 16204693504
+    },
+    "step_A_stage1": {
+     "max_memory_allocated": 81123798016,
+     "max_memory_reserved": 83221282816
+    },
+    "snapshot": {
+     "max_memory_allocated": 16270490624,
+     "max_memory_reserved": 16332619776
+    },
+    "step_A_stage2": {
+     "max_memory_allocated": 81125958656,
+     "max_memory_reserved": 83061899264
+    }
+   },
+   "parameters": 4022468096,
+   "gradient_checkpointing": false,
+   "passes": false,
+   "not_passing": [
+    "stage 1: max_memory_reserved 83.221 GB > 76 GB",
+    "stage 2: max_memory_reserved 83.062 GB > 76 GB"
+   ],
+   "clock_end_seconds": 2423.86398935318
+  },
+  "replay_A": {
+   "status": "NOT_RUN",
+   "recipe": "A",
+   "why": "not reached"
+  },
+  "recipe_B": {
+   "recipe": "B",
+   "status": "NOT_RUN",
+   "why": "not reached",
+   "stages": []
+  },
+  "replay_B": {
+   "status": "NOT_RUN",
+   "recipe": "B",
+   "why": "not reached"
+  },
+  "recipe_C": {
+   "recipe": "C",
+   "status": "NOT_RUN",
+   "why": "not reached",
+   "stages": []
+  },
+  "replay_C": {
+   "status": "NOT_RUN",
+   "recipe": "C",
+   "why": "not reached"
+  },
+  "n_baseline": {
+   "status": "NOT_RUN",
+   "why": "not reached"
+  }
+ },
+ "started_utc": "2026-12-23T04:46:06Z",
+ "model": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "dir": "/root/metrix-run/inputs/base4b/qwen3-4b",
+  "parameters": 4022468096
+ },
+ "run_commit": "94b7acb2196ca728dd43be51e91dcd3ff6dbee62",
+ "device": {
+  "name": "NVIDIA A100 80GB PCIe",
+  "total_memory": 85094825984
+ },
+ "hostname": "de3ef8ec95a0",
+ "plan_from_contract": {
+  "learning_rate_peak": 3e-05,
+  "warmup_steps": 30,
+  "weight_decay": 0.0,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-08,
+  "grad_clip_norm": 1.0,
+  "stage1_parts": [
+   [
+    "stage1",
+    8
+   ]
+  ],
+  "stage2_parts": [
+   [
+    "stage2",
+    4
+   ],
+   [
+    "replay",
+    4
+   ]
+  ]
+ },
+ "train_sentences": {
+  "batch1": 120,
+  "batch2": 120
+ },
+ "data_note": "E2B 非 TEST 文件（TRAIN、DEV），哈希等于 E2B 冻结的参考值与 E2B 第 1 步记录（metrix/e2b/results/step1_record.json）；批 1 / 批 2 sha256 16c500ac9842… / a4b3374a5039…",
+ "gpu_clock_seconds": 2423.8641333580017,
+ "written_utc": "2026-12-23T04:47:10Z",
+ "test_guard_refused": []
+}
