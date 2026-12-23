@@ -1,0 +1,752 @@
+{
+ "label": "SANDBOX：不是证据",
+ "task": "SKEL-3 (metrix/skeleton/OWNER_MESSAGE_3.md)",
+ "verdicts": {
+  "module": {
+   "40": {
+    "step": 40,
+    "light": true,
+    "word": null,
+    "shown": null,
+    "damaged": [],
+    "incomplete": [
+     "exam (a) of step 40 or of base"
+    ]
+   },
+   "80": {
+    "step": 80,
+    "light": true,
+    "word": null,
+    "shown": null,
+    "damaged": [],
+    "incomplete": [
+     "exam (a) of step 80 or of base"
+    ]
+   },
+   "120": {
+    "step": 120,
+    "light": false,
+    "word": null,
+    "shown": null,
+    "damaged": [],
+    "incomplete": [
+     "exam (a) of step 120 or of base"
+    ]
+   }
+  },
+  "gains": {
+   "40": null,
+   "80": null,
+   "120": null,
+   "rag": null
+  },
+  "damage": {
+   "40": {
+    "rulers": {},
+    "damaged": [],
+    "missing": [
+     "d2prime"
+    ],
+    "noise_lines_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算"
+   },
+   "80": {
+    "rulers": {},
+    "damaged": [],
+    "missing": [
+     "d2prime"
+    ],
+    "noise_lines_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算"
+   },
+   "120": {
+    "rulers": {},
+    "damaged": [],
+    "missing": [
+     "d1_diff",
+     "d2prime",
+     "gsm8k",
+     "ifeval_loose"
+    ],
+    "noise_lines_note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算"
+   }
+  },
+  "rag": {
+   "word": null,
+   "incomplete": [
+    "exam (c) of rag or exam (a) of base"
+   ]
+  },
+  "delta": {
+   "word": "DELTA_FAIL_4B",
+   "failed": [],
+   "incomplete": [
+    "detached_equals_n",
+    "reattached_equals_trained"
+   ],
+   "checks": {
+    "detached_equals_n": null,
+    "reattached_equals_trained": null
+   },
+   "closed_equals_n": null
+  },
+  "base_mismatch": "BASE_MISMATCH",
+  "rag_mismatch": null,
+  "marks": [
+   "BASE_MISMATCH"
+  ]
+ },
+ "recipe": {
+  "source": "E2B F-rep4 as SB16 / SKEL-2 run it: sb16_train.train_f (the step body of metrix_e2b.train.train_stage)",
+  "trainable": "all parameters (float32 master weights; the tied embedding / lm_head once)",
+  "model_load": "metrix_e2b.train.load_model: float32, attn_implementation='eager'",
+  "autocast": "torch.autocast(bfloat16) around the forward pass; loss in float32",
+  "loss": "token-weighted cross entropy over the step's 8 sentences (train.token_ce)",
+  "sentences_per_step": 8,
+  "seed": 101,
+  "learning_rate_peak": 3e-05,
+  "warmup_steps": 30,
+  "learning_rate_rule": "lr(s) = peak * s / 30 for s <= 30 (so steps 1..10 run at 1e-06 .. 1e-05); a new optimizer and its own warmup at the start of each stage",
+  "weight_decay": 0.0,
+  "weight_decay_groups": "2-D parameters: weight_decay; other parameters: 0.0 (train.make_optimizer)",
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-08,
+  "grad_clip_norm": 1.0,
+  "grad_accumulation": "none",
+  "checks_and_stop_rule": "none (no Acq scoring, no stop rule: all 120 steps)",
+  "padding": "right, with <|endoftext|> (id 151643); every sentence ends with <|endoftext|>",
+  "name": "SKEL-3 = base4b recipe B, one stage",
+  "optimizer": "bitsandbytes.optim.AdamW8bit (the same two parameter groups, lr, betas, eps and weight decay; min_8bit_size 4096 and the blockwise 8-bit state are bitsandbytes' defaults)",
+  "optimizer_kind": "adamw8bit",
+  "gradient_checkpointing": true,
+  "gradient_checkpointing_how": "model.gradient_checkpointing_enable()",
+  "optimizer_state": "uint8 for tensors of >= 4096 elements (float32 below that), two states per parameter",
+  "differs_from_A": [
+   "gradient checkpointing",
+   "8-bit optimizer state"
+  ],
+  "stage": {
+   "e2b_stage_configuration": "F-stage1",
+   "parts": [
+    [
+     "stage1",
+     8
+    ]
+   ],
+   "start": "N",
+   "sentences": "metrix/specialist/exam_v1/data/train_rules.jsonl (84 rows, file order = row number)",
+   "order": "E2B's stream of the seed: the permutations P_k = rng_rule(101, 'e2:stage1:order:<k>').shuffle(range(84)), k = 1, 2, ..., joined; step s takes its positions 8 (s - 1) .. 8 s - 1 (every sentence once per round of 84; a step may span two rounds)"
+  },
+  "steps": 120,
+  "checkpoints": [
+   40,
+   80,
+   120
+  ],
+  "light_checks": [
+   40,
+   80
+  ]
+ },
+ "lines": {
+  "gain": {
+   "one_type_120": "7/100",
+   "all_360": "1/25",
+   "against": "base (a) of the same run",
+   "readings": [
+    "有增益",
+    "分不出"
+   ],
+   "checkpoint_has_gain": "at least one of LAYER, CONFLICT, MATCH, ALL reads 有增益"
+  },
+  "damage": {
+   "noise_lines": {
+    "D1-diff": 0.0555,
+    "D2'": 0.03,
+    "GSM8K": 0.05,
+    "IFEval loose": 0.06
+   },
+   "start": {
+    "D1-diff reference NLL": 3.0678612525822118,
+    "D2'": "17/25",
+    "GSM8K": "93/100",
+    "IFEval loose": "113/150"
+   },
+   "start_in_the_message": {
+    "d2prime": "0.68",
+    "gsm8k": "0.93",
+    "ifeval_loose": "0.753"
+   },
+   "rule": "worsening > line (strictly)",
+   "note": "沿用 E2B 在 Qwen3-1.7B 上的噪声线（SB17），没有在 4B 上重算"
+  },
+  "words": {
+   "module": [
+    "MODULE_GAIN_NO_DAMAGE",
+    "MODULE_GAIN_WITH_DAMAGE",
+    "MODULE_NO_GAIN"
+   ],
+   "light_suffix": "_LIGHT",
+   "rag": [
+    "RAG_GAIN",
+    "RAG_NO_GAIN"
+   ],
+   "delta": [
+    "DELTA_OK_4B",
+    "DELTA_FAIL_4B"
+   ],
+   "marks": [
+    "BASE_MISMATCH",
+    "RAG_MISMATCH"
+   ]
+  },
+  "checkpoints": [
+   40,
+   80,
+   120
+  ],
+  "light_checks": [
+   40,
+   80
+  ],
+  "no_new_segment_after_seconds": 3300,
+  "hard_stop_seconds": 3600,
+  "disk_needed_bytes": 33179744768
+ },
+ "segments": {
+  "base": {
+   "status": "DONE",
+   "why": "exam (a) scored",
+   "clock_start_seconds": 43.06971859931946,
+   "seconds": {
+    "load": 14.690650858916342,
+    "state_sha": 64.8404147780966,
+    "exam": 16.514937414089218
+   },
+   "memory_peaks": {
+    "load": {
+     "max_memory_allocated": 16203381760,
+     "max_memory_reserved": 16204693504
+    },
+    "state_sha": {
+     "max_memory_allocated": 16203381760,
+     "max_memory_reserved": 16204693504
+    },
+    "exam": {
+     "max_memory_allocated": 26372642816,
+     "max_memory_reserved": 27506245632
+    }
+   },
+   "parameters": 4022468096,
+   "hashes": {
+    "n": "dd1f10e08239268598946851b5a4b1ea9adf8d6c13f4ae9a899c49e6ef140be7"
+   },
+   "n_state_sha256": "dd1f10e08239268598946851b5a4b1ea9adf8d6c13f4ae9a899c49e6ef140be7",
+   "n_record_state_sha256": "dd1f10e08239268598946851b5a4b1ea9adf8d6c13f4ae9a899c49e6ef140be7",
+   "mode": {
+    "mode": "base"
+   },
+   "exam": {
+    "who": "base",
+    "prompt": "a",
+    "cells": {
+     "LAYER": {
+      "n": 120,
+      "correct": 43,
+      "ties": 1
+     },
+     "CONFLICT": {
+      "n": 120,
+      "correct": 48,
+      "ties": 1
+     },
+     "MATCH": {
+      "n": 120,
+      "correct": 55,
+      "ties": 3
+     },
+     "ALL": {
+      "n": 360,
+      "correct": 146,
+      "ties": 5
+     }
+    },
+    "accuracy": {
+     "LAYER": "43/120",
+     "CONFLICT": "2/5",
+     "MATCH": "11/24",
+     "ALL": "73/180"
+    },
+    "precision": "float32 weights, torch.autocast(bfloat16)",
+    "info": {
+     "letter_token_ids": {
+      "A": 32,
+      "B": 33,
+      "C": 34,
+      "D": 35,
+      "E": 36,
+      "F": 37,
+      "G": 38
+     },
+     "pad_id": 151643,
+     "template_head": "<|im_start|>user\n",
+     "template_tail": "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+     "batch_size": 8,
+     "forward_passes": 360,
+     "recheck": {
+      "questions": [
+       "LAYER-025",
+       "LAYER-028",
+       "LAYER-035",
+       "LAYER-037",
+       "LAYER-055",
+       "LAYER-068",
+       "LAYER-100",
+       "LAYER-112",
+       "LAYER-120",
+       "CONFLICT-001",
+       "CONFLICT-016",
+       "CONFLICT-109",
+       "MATCH-018",
+       "MATCH-028",
+       "MATCH-048",
+       "MATCH-076",
+       "MATCH-090",
+       "MATCH-097",
+       "MATCH-108",
+       "MATCH-110"
+      ],
+      "prompt_kinds": [
+       "a"
+      ],
+      "compared": 20,
+      "differing": [],
+      "identical": true,
+      "rule": "random.Random(20261221).sample(range(360), 20); the whole batch of each sampled question is recomputed"
+     },
+     "seconds": {
+      "encode_and_letter_checks": 1.34,
+      "score": 11.063,
+      "recheck": 4.105
+     }
+    },
+    "seconds": 16.514937414089218,
+    "file": "exam_base.jsonl"
+   },
+   "compare": {
+    "equal": false,
+    "questions": 360,
+    "differing_choices": 16,
+    "differing": [
+     {
+      "id": "LAYER-030",
+      "this_run": "E",
+      "base_select": "tie",
+      "answer": "E"
+     },
+     {
+      "id": "LAYER-045",
+      "this_run": "tie",
+      "base_select": "A",
+      "answer": "A"
+     },
+     {
+      "id": "LAYER-064",
+      "this_run": "G",
+      "base_select": "B",
+      "answer": "E"
+     },
+     {
+      "id": "LAYER-065",
+      "this_run": "B",
+      "base_select": "G",
+      "answer": "E"
+     },
+     {
+      "id": "LAYER-070",
+      "this_run": "B",
+      "base_select": "tie",
+      "answer": "F"
+     },
+     {
+      "id": "LAYER-084",
+      "this_run": "C",
+      "base_select": "B",
+      "answer": "A"
+     },
+     {
+      "id": "LAYER-100",
+      "this_run": "C",
+      "base_select": "D",
+      "answer": "D"
+     },
+     {
+      "id": "LAYER-119",
+      "this_run": "C",
+      "base_select": "E",
+      "answer": "G"
+     },
+     {
+      "id": "CONFLICT-032",
+      "this_run": "tie",
+      "base_select": "D",
+      "answer": "B"
+     },
+     {
+      "id": "CONFLICT-040",
+      "this_run": "B",
+      "base_select": "D",
+      "answer": "B"
+     },
+     {
+      "id": "CONFLICT-054",
+      "this_run": "A",
+      "base_select": "D",
+      "answer": "D"
+     },
+     {
+      "id": "CONFLICT-062",
+      "this_run": "A",
+      "base_select": "B",
+      "answer": "B"
+     },
+     {
+      "id": "CONFLICT-073",
+      "this_run": "C",
+      "base_select": "A",
+      "answer": "A"
+     },
+     {
+      "id": "MATCH-008",
+      "this_run": "tie",
+      "base_select": "A",
+      "answer": "C"
+     },
+     {
+      "id": "MATCH-026",
+      "this_run": "tie",
+      "base_select": "D",
+      "answer": "D"
+     },
+     {
+      "id": "MATCH-062",
+      "this_run": "C",
+      "base_select": "tie",
+      "answer": "D"
+     }
+    ],
+    "questions_with_equal_logits": 1,
+    "base_select_correct": 150,
+    "this_run_correct": 146,
+    "mark": "BASE_MISMATCH",
+    "reference": "metrix/specialist/base_select/results/qwen3-4b/per_question.jsonl"
+   },
+   "clock_end_seconds": 139.45338463783264
+  },
+  "rag": {
+   "status": "NOT_RUN",
+   "why": "not reached"
+  },
+  "train": {
+   "status": "NOT_RUN",
+   "why": "not reached"
+  },
+  "delta": {
+   "status": "NOT_RUN",
+   "why": "not reached"
+  },
+  "module": {
+   "status": "NOT_RUN",
+   "why": "not reached"
+  }
+ },
+ "started_utc": "2026-12-23T07:14:29Z",
+ "model": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "dir": "/root/metrix-run/inputs/base4b/qwen3-4b",
+  "parameters": 4022468096
+ },
+ "run_commit": "d7d2fee42e8d98bcb522356bf7579d39f63afc0b",
+ "branch": "metrix-e2",
+ "hostname": "d768782f820a",
+ "environment": "rented GPU machine",
+ "gpu": {
+  "name": "NVIDIA A100 80GB PCIe",
+  "total_memory": 85094825984,
+  "same_as_base_select": true
+ },
+ "device": {
+  "name": "NVIDIA A100 80GB PCIe",
+  "total_memory": 85094825984
+ },
+ "torch": "2.11.0+cu130",
+ "transformers": "5.22.2",
+ "bitsandbytes": "0.51.0",
+ "python": "3.13.18",
+ "determinism": {
+  "deterministic_algorithms": true,
+  "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+  "cuda_matmul_allow_tf32": false,
+  "cudnn_allow_tf32": false,
+  "cudnn_benchmark": false,
+  "cudnn_deterministic": true,
+  "float32_matmul_precision": "highest"
+ },
+ "determinism_first": {
+  "deterministic_algorithms": true,
+  "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+  "cuda_matmul_allow_tf32": false,
+  "cudnn_allow_tf32": false,
+  "cudnn_benchmark": false,
+  "cudnn_deterministic": true,
+  "float32_matmul_precision": "highest"
+ },
+ "command": [
+  "metrix/skeleton/run_skel3.py",
+  "--inputs",
+  "/root/metrix-run/inputs",
+  "--work",
+  "/root/metrix-run/work/skel3"
+ ],
+ "plan_from_contract": {
+  "learning_rate_peak": 3e-05,
+  "warmup_steps": 30,
+  "weight_decay": 0.0,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-08,
+  "grad_clip_norm": 1.0,
+  "stage1_parts": [
+   [
+    "stage1",
+    8
+   ]
+  ],
+  "stage2_parts": [
+   [
+    "stage2",
+    4
+   ],
+   [
+    "replay",
+    4
+   ]
+  ],
+  "steps": 120,
+  "parts": [
+   [
+    "stage1",
+    8
+   ]
+  ],
+  "rag_top_k": 4,
+  "rag_words": "[0-9a-z]+"
+ },
+ "files_4b": {
+  "files": [
+   {
+    "path": "config.json",
+    "bytes": 726,
+    "sha256": "8ba006f74fecfaaeb392872a60f4a480e7ec9860153d2e1b769ec81f9a147f8a"
+   },
+   {
+    "path": "generation_config.json",
+    "bytes": 239,
+    "sha256": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+   },
+   {
+    "path": "merges.txt",
+    "bytes": 1671853,
+    "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+   },
+   {
+    "path": "model-00001-of-00003.safetensors",
+    "bytes": 3957900840,
+    "sha256": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223"
+   },
+   {
+    "path": "model-00002-of-00003.safetensors",
+    "bytes": 3987450520,
+    "sha256": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5"
+   },
+   {
+    "path": "model-00003-of-00003.safetensors",
+    "bytes": 99630640,
+    "sha256": "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1"
+   },
+   {
+    "path": "model.safetensors.index.json",
+    "bytes": 32819,
+    "sha256": "6dc0981b8829fead746441f68f38f24c5ca4a3a66351f652c26c6df0efc43ab2"
+   },
+   {
+    "path": "tokenizer.json",
+    "bytes": 11422654,
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+   },
+   {
+    "path": "tokenizer_config.json",
+    "bytes": 9732,
+    "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+   },
+   {
+    "path": "vocab.json",
+    "bytes": 2776833,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   }
+  ],
+  "checked": {
+   "equal_to_base_select_record": true,
+   "downloaded_from_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tokenizer_files_equal_e2b": {
+    "tokenizer.json": {
+     "qwen3_4b": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+     "e2b_tokenizer": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+     "equal": true
+    },
+    "tokenizer_config.json": {
+     "qwen3_4b": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+     "e2b_tokenizer": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+     "equal": true
+    },
+    "vocab.json": {
+     "qwen3_4b": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+     "e2b_tokenizer": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+     "equal": true
+    },
+    "merges.txt": {
+     "qwen3_4b": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+     "e2b_tokenizer": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+     "equal": true
+    }
+   }
+  },
+  "seconds": {
+   "download": 14.129,
+   "sha256": 18.987
+  }
+ },
+ "exam": {
+  "questions": 360,
+  "sections": 84,
+  "data_sha256": {
+   "data/RULE_MANUAL.md": "b012f368883172b2537ae672963e2456cbfaef01d0b1843aa41f8bae580e3410",
+   "data/SEED.json": "9aa1bd20c06f6f8acff08d1d95f5249602750e8a05668d317410e667f7ca7a32",
+   "data/SETTINGS_GUIDE.md": "652f8c63f3ad8ae096cff0db3802fece2c00d9c60179226f5230d843bed6c0e6",
+   "data/dev_questions.jsonl": "942f216993a0a08c9a10fb8e47463c1cc490a035a48b40e0f1010a336cc0ce17",
+   "data/rules.json": "1b7c3fddd285b89eefffcde8d8fb80edb1231ad2782c6925e312e75f0677f426",
+   "data/settings.json": "f4fd832cfab79eb87d241672115efeae24ef7c729a1541b7e78af5cf7adeb4ae",
+   "data/train_rules.jsonl": "2398c09b7c94105cd2f60f4299070d29bc38da6257a189d2308a6c1a79c98aef"
+  }
+ },
+ "train_data": {
+  "file": "metrix/specialist/exam_v1/data/train_rules.jsonl",
+  "file_sha256": "2398c09b7c94105cd2f60f4299070d29bc38da6257a189d2308a6c1a79c98aef",
+  "rows": 84,
+  "sentences_sha256": "dbd9ecd93f12bc9954043cecd2175cbe86135d2d20ed207dd99524dfb9d7a4ea",
+  "token_ids_sha256": "db8480db80b056a9fdafe39342dfc62ea396b51c8adb17c721fe1a418bce7b45",
+  "tokens": 8370,
+  "longest": 182
+ },
+ "n_record": {
+  "state_sha256": "dd1f10e08239268598946851b5a4b1ea9adf8d6c13f4ae9a899c49e6ef140be7",
+  "reference_nll": 3.0678612525822118,
+  "baselines": {
+   "d2prime": "17/25",
+   "gsm8k": "93/100",
+   "ifeval_loose": "113/150"
+  },
+  "sha256": "d12773f63fbe638780f16c4de49bb68caa890bac771c7dffb5a7f85302fb75d8",
+  "file": "metrix/base4b/results/n_baseline.json"
+ },
+ "disk": {
+  "dir": "/root/metrix-run/work/skel3",
+  "free_bytes_before": 368868401152,
+  "needed_bytes": 33179744768
+ },
+ "code_sha256": {
+  "run_skel3.py": "9c7a590a1ac4eff3345d1fff6e0958804c8a62441f4e6162d9cbc005bc27623b",
+  "skel3_logic.py": "d72e9d9ec0cdc7989f8c9bf8d996e3f80d7d774fea6bf8af7d59b5e5bf0fb81c",
+  "skel_delta.py": "5ef59099b638722f3ecdd8b0c34f8a5ec9bbf8d63c4590debed2c308c69975bb",
+  "skel_modes.py": "af6c7923f1051e91f67cbb27d88a325236b3898087be03427d1598e284c12450",
+  "skel_module.py": "efbd64163289cbdd5700b657c4ecabedac1a23926d69228c31bd8cb1a45b919c"
+ },
+ "records_read": {
+  "metrix/specialist/base_select/results/manifest.json": "dbeeaae9343887b005b6cd0dbdd9688246d99f0259913e1e6e39ed45126aae88",
+  "metrix/specialist/base_select/results/qwen3-4b/per_question.jsonl": "9f611f0a6486a50da8b9958216deabbfb48e3ee7e3d0a980e9fa5f60db23c0b7",
+  "metrix/base4b/results/n_baseline.json": "d12773f63fbe638780f16c4de49bb68caa890bac771c7dffb5a7f85302fb75d8"
+ },
+ "data": {
+  "synthetic": false,
+  "dir": "/root/metrix-run/work/skel3/data",
+  "checked": {
+   "reference": {
+    "file:facts.jsonl": "87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84",
+    "file:train_F.jsonl": "374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096",
+    "file:dev_qa.jsonl": "d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa",
+    "file:candidates.json": "9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d",
+    "file:anchor_text.jsonl": "2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5",
+    "file:general_dev.jsonl": "e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281",
+    "file:d2_dev.jsonl": "977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a",
+    "aux:pilot_facts": "406c8801c5b69ed235cbe516658ad9ee3e3a8cfe8e4e348a0c1fd7952f2e6b97",
+    "aux:v1_facts": "0fc5ad819500e8a9f56771405af67d0fa71bafabba25bf8f4c3e5b6d684e01f4",
+    "aux:v1_d2_dev": "f40c146a3da500f13797dcfedfb2932e8a5dc88a6b43cbd423bf8fb549a688be"
+   },
+   "step1": {
+    "record": "metrix/e2b/results/step1_record.json",
+    "files": {
+     "file:anchor_text.jsonl": "2089e656819d1fe0f6ececcc26e5cade09ee80a92c50e7c8f607fa4e0ef46da5",
+     "file:candidates.json": "9a74a130148bba649000c591c9518087c0830c9c19e5f140eecfad96e4bb368d",
+     "file:d2_dev.jsonl": "977d45060e284a561d8e76dc75c326f1e8df31e9e9b216238264f5037ffc659a",
+     "file:dev_qa.jsonl": "d2f91fb395cfca1a4caa2a47cdb55806e9390a54da4ad026d89853aa414b59fa",
+     "file:facts.jsonl": "87470d2dfcd547f2c0c56e320c39989b8b6d6efebf10e82a56033e86dd2a5b84",
+     "file:general_dev.jsonl": "e8350160464963e684e0c58826d53250dec4de366a716d3111aa8ec5089ce281",
+     "file:train_F.jsonl": "374a759ced0e79c90703f1937856a64cae52b14b66516a74b9eb32b3e1e2b096"
+    },
+    "batches": {
+     "batch1": "16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706",
+     "batch2": "a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b"
+    },
+    "equal": true
+   },
+   "batches": {
+    "batch1": "16c500ac98427f241676c884357c45d712bc9e2f49c098061992019246557706",
+    "batch2": "a4b3374a5039163d0ff07f6417e9a6e8cbf022bb9490259743aa937a563bdd0b"
+   },
+   "input_sha256": {
+    "qwen:tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "qwen:tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "qwen:vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "qwen:merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+    "parcae_tokenizer": "e0021e26057088d68047dbe6e77e2ba1c9fe9ae45bae3df9d67d48c82405ea77",
+    "anchor_parquet": "6a3450ea745ee6b6830c09819c0f2c72682eba443022de595bcb50ceb3092c22",
+    "d2_dev_source": "66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef",
+    "eval_sets": "8816fe5a39d8b89e8c4203bf7d660e798faa471d2b72b5ce43c411cf5925a155",
+    "qa_source": "2b19bde1ed8ca6b482fb283abc90e8e0d9d228947029c0b91795d64b28b3bc3f"
+   }
+  }
+ },
+ "data_note": "E2B 非 TEST 文件（TRAIN、DEV），哈希等于 E2B 冻结的参考值与 E2B 第 1 步记录（metrix/e2b/results/step1_record.json）；批 1 / 批 2 sha256 16c500ac9842… / a4b3374a5039…",
+ "frozen_e2b": {
+  "protocol_frozen": "e2b",
+  "freeze_commit": "89c64b089e7917541cfb36f6dc6daad5dfad1f1d"
+ },
+ "clock": {
+  "file": "/root/metrix-run/work/skel3/clock.json",
+  "start_unix": 1798010026.4564314
+ },
+ "gpu_clock_seconds": 139.4534878730774,
+ "written_utc": "2026-12-23T07:16:05Z",
+ "test_guard_refused": [],
+ "files": {
+  "per_question": [
+   "exam_base.jsonl"
+  ],
+  "rulers": [],
+  "loss": null
+ }
+}
